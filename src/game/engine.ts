@@ -70,41 +70,14 @@ export function updateGame(state: GameState, input: InputState): GameState {
     if (p.deathAnimFrame < 20) {
       p.vy = -5;
     } else {
-      p.vy += GRAVITY;
-    }
     p.y += p.vy;
     if (p.deathAnimFrame > 120) {
       state.lives--;
       if (state.lives <= 0) {
         state.gameOver = true;
       } else {
-        // Reset level
-        const { buildLevel } = require('./level');
-        const level = buildLevel();
-        state.player = {
-          x: level.playerStart.x,
-          y: level.playerStart.y,
-          vx: 0, vy: 0,
-          width: TILE_SIZE - 16,
-          height: TILE_SIZE - 4,
-          facing: 1,
-          isGrounded: false, isJumping: false,
-          jumpHoldFrames: 0,
-          power: 'small',
-          invincibleFrames: 0,
-          isDead: false,
-          deathAnimFrame: 0,
-        };
-        state.tiles = level.tiles;
-        state.enemies = level.enemies;
-        state.coins = level.coins;
-        state.fireballs = [];
-        state.particles = [];
-        state.powerUps = [];
-        state.floatingTexts = [];
-        state.cameraX = 0;
-        state.time = 400;
-        state.attempts++;
+        // Signal reset needed
+        state.needsReset = true;
       }
     }
     return state;

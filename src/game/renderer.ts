@@ -240,7 +240,7 @@ function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number, y: num
       ctx.closePath();
       ctx.fill();
       // Ball on top
-      ctx.fillStyle = COLORS.accent;
+      ctx.fillStyle = COLORS.coin;
       ctx.beginPath();
       ctx.arc(x + TILE_SIZE / 2, y + 2, 5, 0, Math.PI * 2);
       ctx.fill();
