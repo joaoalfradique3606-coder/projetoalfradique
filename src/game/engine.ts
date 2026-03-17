@@ -1,0 +1,525 @@
+import { GameState, InputState, Tile, Enemy, PowerUp } from './types';
+import {
+  TILE_SIZE, GRAVITY, WALK_SPEED, RUN_SPEED,
+  ACCELERATION, FRICTION, JUMP_IMPULSE,
+  JUMP_HOLD_GRAVITY_FACTOR, JUMP_HOLD_MAX_FRAMES,
+  FIREBALL_SPEED, CANVAS_WIDTH, COINS_FOR_LIFE,
+} from './constants';
+
+function getTile(state: GameState, col: number, row: number): Tile {
+  if (row < 0 || row >= state.levelHeight || col < 0 || col >= state.levelWidth) {
+    return { type: 'empty' };
+  }
+  return state.tiles[row]?.[col] || { type: 'empty' };
+}
+
+function isSolid(tile: Tile): boolean {
+  return ['ground', 'brick', 'question', 'question_used', 'pipe_tl', 'pipe_tr', 'pipe_bl', 'pipe_br'].includes(tile.type);
+}
+
+function addFloatingText(state: GameState, text: string, x: number, y: number) {
+  state.floatingTexts.push({ text, x, y, vy: -2, life: 40 });
+}
+
+function addParticles(state: GameState, x: number, y: number, color: string, count: number) {
+  for (let i = 0; i < count; i++) {
+    state.particles.push({
+      x, y,
+      vx: (Math.random() - 0.5) * 6,
+      vy: -Math.random() * 5 - 2,
+      life: 30 + Math.random() * 20,
+      maxLife: 50,
+      color,
+      size: 4 + Math.random() * 4,
+    });
+  }
+}
+
+function spawnPowerUp(state: GameState, col: number, row: number, content: string) {
+  const type = content === 'fireflower' ? 'fireflower' as const : 'mushroom' as const;
+  if (content === 'coin') {
+    state.coinCount++;
+    state.score += 200;
+    addFloatingText(state, '200', col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE);
+    addParticles(state, col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE, '#FFD700', 5);
+    if (state.coinCount >= COINS_FOR_LIFE) {
+      state.coinCount -= COINS_FOR_LIFE;
+      state.lives++;
+    }
+    return;
+  }
+  state.powerUps.push({
+    type,
+    x: col * TILE_SIZE,
+    y: row * TILE_SIZE,
+    vx: type === 'mushroom' ? 2 : 0,
+    vy: 0,
+    active: true,
+    emerging: true,
+    emergeY: row * TILE_SIZE,
+  });
+}
+
+export function updateGame(state: GameState, input: InputState): GameState {
+  if (state.levelComplete || state.gameOver || state.paused) return state;
+
+  const p = state.player;
+
+  if (p.isDead) {
+    p.deathAnimFrame++;
+    if (p.deathAnimFrame < 20) {
+      p.vy = -5;
+    } else {
+      p.vy += GRAVITY;
+    }
+    p.y += p.vy;
+    if (p.deathAnimFrame > 120) {
+      state.lives--;
+      if (state.lives <= 0) {
+        state.gameOver = true;
+      } else {
+        state.needsReset = true;
+      }
+    }
+    return state;
+  }
+
+  // Timer
+  state.timeAccumulator++;
+  if (state.timeAccumulator >= 60) {
+    state.timeAccumulator = 0;
+    state.time--;
+    if (state.time <= 0) {
+      p.isDead = true;
+      p.vy = -5;
+    }
+  }
+
+  // Player dimensions based on power
+  if (p.power === 'small') {
+    p.height = TILE_SIZE - 4;
+  } else {
+    p.height = TILE_SIZE * 2 - 4;
+  }
+
+  // Horizontal movement
+  const maxSpeed = input.run ? RUN_SPEED : WALK_SPEED;
+  if (input.left) {
+    p.vx = Math.max(p.vx - ACCELERATION, -maxSpeed);
+    p.facing = -1;
+  } else if (input.right) {
+    p.vx = Math.min(p.vx + ACCELERATION, maxSpeed);
+    p.facing = 1;
+  } else {
+    if (Math.abs(p.vx) < FRICTION) {
+      p.vx = 0;
+    } else {
+      p.vx -= Math.sign(p.vx) * FRICTION;
+    }
+  }
+
+  // Jump
+  if (input.jumpPressed && p.isGrounded) {
+    p.vy = JUMP_IMPULSE;
+    p.isJumping = true;
+    p.isGrounded = false;
+    p.jumpHoldFrames = 0;
+  }
+
+  // Variable jump height
+  if (p.isJumping && input.jump && p.jumpHoldFrames < JUMP_HOLD_MAX_FRAMES) {
+    p.vy += GRAVITY * JUMP_HOLD_GRAVITY_FACTOR;
+    p.jumpHoldFrames++;
+  } else {
+    p.vy += GRAVITY;
+    if (p.vy > 0) p.isJumping = false;
+  }
+
+  if (p.vy > 12) p.vy = 12;
+
+  // Fire
+  if (input.run && p.power === 'fire' && input.jumpPressed === false) {
+    // Fireball on run press - handled separately
+  }
+
+  // Move X
+  p.x += p.vx;
+  if (p.x < 0) { p.x = 0; p.vx = 0; }
+  if (p.x < state.cameraX) { p.x = state.cameraX; p.vx = 0; }
+
+  // Collision X
+  resolveCollisionX(state);
+
+  // Move Y
+  p.y += p.vy;
+
+  // Collision Y
+  p.isGrounded = false;
+  resolveCollisionY(state);
+
+  // Fall death
+  if (p.y > state.levelHeight * TILE_SIZE + 100) {
+    p.isDead = true;
+    p.deathAnimFrame = 50; // skip the jump-up animation
+  }
+
+  // Invincibility timer
+  if (p.invincibleFrames > 0) p.invincibleFrames--;
+
+  // Camera
+  const targetCam = p.x - CANVAS_WIDTH / 3;
+  state.cameraX = Math.max(state.cameraX, Math.max(0, targetCam));
+
+  // Enemies
+  updateEnemies(state);
+
+  // Player-enemy collision
+  checkEnemyCollision(state);
+
+  // Coins (floating)
+  state.coins.forEach(coin => {
+    if (coin.collected) return;
+    const dx = p.x + p.width / 2 - coin.x;
+    const dy = p.y + p.height / 2 - coin.y;
+    if (Math.abs(dx) < TILE_SIZE && Math.abs(dy) < TILE_SIZE) {
+      coin.collected = true;
+      state.coinCount++;
+      state.score += 200;
+      addFloatingText(state, '200', coin.x, coin.y);
+      addParticles(state, coin.x, coin.y, '#FFD700', 5);
+      if (state.coinCount >= COINS_FOR_LIFE) {
+        state.coinCount -= COINS_FOR_LIFE;
+        state.lives++;
+      }
+    }
+  });
+
+  // PowerUps
+  updatePowerUps(state);
+
+  // Fireballs
+  updateFireballs(state);
+
+  // Particles
+  state.particles = state.particles.filter(pt => {
+    pt.x += pt.vx;
+    pt.y += pt.vy;
+    pt.vy += 0.15;
+    pt.life--;
+    return pt.life > 0;
+  });
+
+  // Floating texts
+  state.floatingTexts = state.floatingTexts.filter(ft => {
+    ft.y += ft.vy;
+    ft.life--;
+    return ft.life > 0;
+  });
+
+  // Flag pole check
+  const pCol = Math.floor((p.x + p.width / 2) / TILE_SIZE);
+  const pRow = Math.floor((p.y + p.height / 2) / TILE_SIZE);
+  for (let r = 0; r < state.levelHeight; r++) {
+    const tile = getTile(state, pCol, r);
+    if (tile.type === 'flag_pole' || tile.type === 'flag_top') {
+      state.levelComplete = true;
+      // Time bonus
+      const timeBonus = state.time * 50;
+      state.score += timeBonus;
+      break;
+    }
+  }
+
+  return state;
+}
+
+function resolveCollisionX(state: GameState) {
+  const p = state.player;
+  const top = Math.floor(p.y / TILE_SIZE);
+  const bottom = Math.floor((p.y + p.height - 1) / TILE_SIZE);
+  const left = Math.floor(p.x / TILE_SIZE);
+  const right = Math.floor((p.x + p.width - 1) / TILE_SIZE);
+
+  for (let r = top; r <= bottom; r++) {
+    // Right collision
+    const rightTile = getTile(state, right, r);
+    if (isSolid(rightTile) && p.vx > 0) {
+      p.x = right * TILE_SIZE - p.width;
+      p.vx = 0;
+    }
+    // Left collision
+    const leftTile = getTile(state, left, r);
+    if (isSolid(leftTile) && p.vx < 0) {
+      p.x = (left + 1) * TILE_SIZE;
+      p.vx = 0;
+    }
+  }
+}
+
+function resolveCollisionY(state: GameState) {
+  const p = state.player;
+  const left = Math.floor(p.x / TILE_SIZE);
+  const right = Math.floor((p.x + p.width - 1) / TILE_SIZE);
+
+  if (p.vy >= 0) {
+    // Falling - check below
+    const bottom = Math.floor((p.y + p.height) / TILE_SIZE);
+    for (let c = left; c <= right; c++) {
+      const tile = getTile(state, c, bottom);
+      if (isSolid(tile)) {
+        p.y = bottom * TILE_SIZE - p.height;
+        p.vy = 0;
+        p.isGrounded = true;
+        p.isJumping = false;
+      }
+    }
+  } else {
+    // Rising - check above
+    const top = Math.floor(p.y / TILE_SIZE);
+    for (let c = left; c <= right; c++) {
+      const tile = getTile(state, c, top);
+      if (isSolid(tile)) {
+        p.y = (top + 1) * TILE_SIZE;
+        p.vy = 0;
+        // Hit block from below
+        handleBlockHit(state, c, top);
+      }
+    }
+  }
+}
+
+function handleBlockHit(state: GameState, col: number, row: number) {
+  const tile = state.tiles[row]?.[col];
+  if (!tile) return;
+
+  if (tile.type === 'question' && tile.content) {
+    if (state.player.power === 'small' && tile.content === 'mushroom') {
+      spawnPowerUp(state, col, row, 'mushroom');
+    } else if (state.player.power !== 'small' && tile.content === 'mushroom') {
+      spawnPowerUp(state, col, row, 'fireflower');
+    } else {
+      spawnPowerUp(state, col, row, tile.content);
+    }
+    tile.type = 'question_used';
+    tile.content = undefined;
+    addParticles(state, col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE, '#FFD700', 3);
+  } else if (tile.type === 'brick') {
+    if (state.player.power !== 'small') {
+      tile.type = 'empty';
+      tile.broken = true;
+      state.score += 50;
+      addParticles(state, col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2, '#B85C3A', 8);
+    } else {
+      // Bump animation (just particles)
+      addParticles(state, col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE, '#B85C3A', 2);
+    }
+  }
+}
+
+function updateEnemies(state: GameState) {
+  state.enemies.forEach(enemy => {
+    if (enemy.isDead) {
+      enemy.deathTimer--;
+      if (enemy.type === 'goomba') {
+        // Flatten and disappear
+      }
+      return;
+    }
+
+    // Gravity
+    enemy.vy += GRAVITY;
+    if (enemy.vy > 8) enemy.vy = 8;
+
+    // Move
+    enemy.x += enemy.vx;
+    enemy.y += enemy.vy;
+
+    // Ground collision
+    const bottom = Math.floor((enemy.y + enemy.height) / TILE_SIZE);
+    const left = Math.floor(enemy.x / TILE_SIZE);
+    const right = Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE);
+
+    for (let c = left; c <= right; c++) {
+      const tile = getTile(state, c, bottom);
+      if (isSolid(tile)) {
+        enemy.y = bottom * TILE_SIZE - enemy.height;
+        enemy.vy = 0;
+      }
+    }
+
+    // Wall collision
+    const top = Math.floor(enemy.y / TILE_SIZE);
+    const btm = Math.floor((enemy.y + enemy.height - 1) / TILE_SIZE);
+    for (let r = top; r <= btm; r++) {
+      if (enemy.vx > 0) {
+        const rt = Math.floor((enemy.x + enemy.width) / TILE_SIZE);
+        if (isSolid(getTile(state, rt, r))) {
+          enemy.vx = -Math.abs(enemy.vx);
+        }
+      } else if (enemy.vx < 0) {
+        const lt = Math.floor(enemy.x / TILE_SIZE);
+        if (isSolid(getTile(state, lt, r))) {
+          enemy.vx = Math.abs(enemy.vx);
+        }
+      }
+    }
+
+    // Fall off world
+    if (enemy.y > state.levelHeight * TILE_SIZE + 100) {
+      enemy.isDead = true;
+      enemy.deathTimer = 0;
+    }
+  });
+
+  // Clean up dead enemies
+  state.enemies = state.enemies.filter(e => !e.isDead || e.deathTimer > 0);
+}
+
+function checkEnemyCollision(state: GameState) {
+  const p = state.player;
+  if (p.invincibleFrames > 0 || p.isDead) return;
+
+  state.enemies.forEach(enemy => {
+    if (enemy.isDead) return;
+
+    // AABB check
+    if (
+      p.x < enemy.x + enemy.width &&
+      p.x + p.width > enemy.x &&
+      p.y < enemy.y + enemy.height &&
+      p.y + p.height > enemy.y
+    ) {
+      // Check if stomping (player falling and feet above enemy center)
+      if (p.vy > 0 && p.y + p.height - enemy.y < TILE_SIZE / 2) {
+        // Stomp!
+        enemy.isDead = true;
+        enemy.deathTimer = 30;
+        p.vy = JUMP_IMPULSE * 0.6;
+        state.score += 100;
+        addFloatingText(state, '100', enemy.x + enemy.width / 2, enemy.y);
+      } else {
+        // Player hit
+        if (p.power === 'small') {
+          p.isDead = true;
+          p.vy = JUMP_IMPULSE;
+        } else {
+          p.power = 'small';
+          p.invincibleFrames = 120;
+        }
+      }
+    }
+  });
+}
+
+function updatePowerUps(state: GameState) {
+  const p = state.player;
+
+  state.powerUps = state.powerUps.filter(pu => {
+    if (!pu.active) return false;
+
+    if (pu.emerging) {
+      pu.y -= 1;
+      if (pu.emergeY - pu.y >= TILE_SIZE) {
+        pu.emerging = false;
+      }
+      return true;
+    }
+
+    // Gravity & movement (mushroom moves, fireflower stays)
+    if (pu.type === 'mushroom') {
+      pu.vy += GRAVITY;
+      pu.x += pu.vx;
+      pu.y += pu.vy;
+
+      // Ground collision
+      const bottom = Math.floor((pu.y + TILE_SIZE) / TILE_SIZE);
+      const col = Math.floor((pu.x + TILE_SIZE / 2) / TILE_SIZE);
+      if (isSolid(getTile(state, col, bottom))) {
+        pu.y = bottom * TILE_SIZE - TILE_SIZE;
+        pu.vy = 0;
+      }
+
+      // Wall collision
+      const left = Math.floor(pu.x / TILE_SIZE);
+      const right = Math.floor((pu.x + TILE_SIZE - 1) / TILE_SIZE);
+      const row = Math.floor((pu.y + TILE_SIZE / 2) / TILE_SIZE);
+      if (pu.vx > 0 && isSolid(getTile(state, right, row))) pu.vx = -pu.vx;
+      if (pu.vx < 0 && isSolid(getTile(state, left, row))) pu.vx = -pu.vx;
+    }
+
+    // Player collision
+    if (
+      p.x < pu.x + TILE_SIZE &&
+      p.x + p.width > pu.x &&
+      p.y < pu.y + TILE_SIZE &&
+      p.y + p.height > pu.y
+    ) {
+      if (pu.type === 'mushroom') {
+        if (p.power === 'small') {
+          p.power = 'big';
+          // Adjust position so player doesn't clip into ground
+          p.y -= TILE_SIZE;
+        }
+        state.score += 1000;
+        addFloatingText(state, '1000', pu.x, pu.y);
+      } else {
+        p.power = 'fire';
+        state.score += 1000;
+        addFloatingText(state, '1000', pu.x, pu.y);
+      }
+      addParticles(state, pu.x + TILE_SIZE / 2, pu.y + TILE_SIZE / 2, '#FFD700', 8);
+      return false;
+    }
+
+    // Off screen
+    if (pu.y > state.levelHeight * TILE_SIZE + 100) return false;
+
+    return true;
+  });
+}
+
+function updateFireballs(state: GameState) {
+  state.fireballs = state.fireballs.filter(fb => {
+    if (!fb.active) return false;
+    fb.x += fb.vx;
+    fb.vy += GRAVITY;
+    fb.y += fb.vy;
+
+    // Ground bounce
+    const bottom = Math.floor((fb.y + 8) / TILE_SIZE);
+    const col = Math.floor((fb.x + 4) / TILE_SIZE);
+    if (isSolid(getTile(state, col, bottom))) {
+      fb.y = bottom * TILE_SIZE - 8;
+      fb.vy = -4;
+      fb.bounces++;
+    }
+
+    // Wall collision
+    const row = Math.floor(fb.y / TILE_SIZE);
+    if (isSolid(getTile(state, Math.floor(fb.x / TILE_SIZE), row))) {
+      addParticles(state, fb.x, fb.y, '#FF4500', 4);
+      return false;
+    }
+
+    // Enemy collision
+    for (const enemy of state.enemies) {
+      if (enemy.isDead) continue;
+      if (
+        fb.x > enemy.x && fb.x < enemy.x + enemy.width &&
+        fb.y > enemy.y && fb.y < enemy.y + enemy.height
+      ) {
+        enemy.isDead = true;
+        enemy.deathTimer = 20;
+        state.score += 200;
+        addFloatingText(state, '200', enemy.x + enemy.width / 2, enemy.y);
+        addParticles(state, fb.x, fb.y, '#FF4500', 6);
+        return false;
+      }
+    }
+
+    if (fb.bounces > 3) return false;
+    if (fb.x < state.cameraX - 100 || fb.x > state.cameraX + CANVAS_WIDTH + 100) return false;
+
+    return true;
+  });
+}
