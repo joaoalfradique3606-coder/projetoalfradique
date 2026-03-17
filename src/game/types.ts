@@ -110,6 +110,7 @@ export interface GameState {
   levelWidth: number;
   levelHeight: number;
   attempts: number;
+  needsReset?: boolean;
 }
 
 export interface InputState {

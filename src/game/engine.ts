@@ -70,13 +70,14 @@ export function updateGame(state: GameState, input: InputState): GameState {
     if (p.deathAnimFrame < 20) {
       p.vy = -5;
     } else {
+      p.vy += GRAVITY;
+    }
     p.y += p.vy;
     if (p.deathAnimFrame > 120) {
       state.lives--;
       if (state.lives <= 0) {
         state.gameOver = true;
       } else {
-        // Signal reset needed
         state.needsReset = true;
       }
     }
