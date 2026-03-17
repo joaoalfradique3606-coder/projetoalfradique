@@ -1,0 +1,121 @@
+export type PowerState = 'small' | 'big' | 'fire';
+
+export interface Player {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  width: number;
+  height: number;
+  facing: 1 | -1;
+  isGrounded: boolean;
+  isJumping: boolean;
+  jumpHoldFrames: number;
+  power: PowerState;
+  invincibleFrames: number;
+  isDead: boolean;
+  deathAnimFrame: number;
+}
+
+export type TileType = 
+  | 'empty' | 'ground' | 'brick' | 'question' 
+  | 'question_used' | 'pipe_tl' | 'pipe_tr' | 'pipe_bl' | 'pipe_br'
+  | 'flag_pole' | 'flag_top' | 'invisible';
+
+export interface Tile {
+  type: TileType;
+  content?: 'coin' | 'mushroom' | 'fireflower' | 'star';
+  broken?: boolean;
+}
+
+export type EnemyType = 'goomba' | 'koopa';
+
+export interface Enemy {
+  type: EnemyType;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  width: number;
+  height: number;
+  isDead: boolean;
+  deathTimer: number;
+  isShell?: boolean;
+  shellMoving?: boolean;
+}
+
+export interface Coin {
+  x: number;
+  y: number;
+  collected: boolean;
+}
+
+export interface Fireball {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  bounces: number;
+  active: boolean;
+}
+
+export interface Particle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  color: string;
+  size: number;
+}
+
+export interface PowerUp {
+  type: 'mushroom' | 'fireflower';
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  active: boolean;
+  emerging: boolean;
+  emergeY: number;
+}
+
+export interface FloatingText {
+  text: string;
+  x: number;
+  y: number;
+  vy: number;
+  life: number;
+}
+
+export interface GameState {
+  player: Player;
+  tiles: Tile[][];
+  enemies: Enemy[];
+  coins: Coin[];
+  fireballs: Fireball[];
+  particles: Particle[];
+  powerUps: PowerUp[];
+  floatingTexts: FloatingText[];
+  cameraX: number;
+  score: number;
+  coinCount: number;
+  lives: number;
+  time: number;
+  timeAccumulator: number;
+  levelComplete: boolean;
+  gameOver: boolean;
+  paused: boolean;
+  levelWidth: number;
+  levelHeight: number;
+  attempts: number;
+}
+
+export interface InputState {
+  left: boolean;
+  right: boolean;
+  jump: boolean;
+  run: boolean;
+  jumpPressed: boolean; // just pressed this frame
+}

@@ -1,0 +1,164 @@
+import { Tile, Enemy, Coin, GameState, Player } from './types';
+import { TILE_SIZE, LEVEL_TIME } from './constants';
+
+// Legend:
+// . = empty, G = ground, B = brick, ? = question(coin), ! = question(mushroom), F = question(fireflower)
+// [ = pipe_tl, ] = pipe_tr, { = pipe_bl, } = pipe_br
+// P = flag_pole, T = flag_top
+// g = goomba, k = koopa, c = coin
+// S = player start
+
+const LEVEL_1_MAP = [
+  //         1111111111222222222233333333334444444444555555555566666666667777777777888888888899999999990000000000
+  //1234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012
+  '....................................................................................................................',
+  '....................................................................................................................',
+  '....................................................................................................................',
+  '....................................................................................................................',
+  '....................................................................................................................',
+  '....................................................................................................................',
+  '....................................................................................................................',
+  '..........................????....................................................................................PT..',
+  '...................................................................................................................P..',
+  '.............?........?..B?B....................c.c.c.............................................................P..',
+  '...................................................................................................................P..',
+  '.....................................................................................................................',
+  '..........................................................[].....................[]...................................',
+  '.S.....g.......g.....g..........g..g...........{}..........{}......g....g........{}...................................',
+  'GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG....GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG',
+  'GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG....GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG',
+];
+
+export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[], playerStart: { x: number, y: number }, width: number, height: number } {
+  const rows = LEVEL_1_MAP.length;
+  const cols = LEVEL_1_MAP[0].length;
+  const tiles: Tile[][] = [];
+  const enemies: Enemy[] = [];
+  const coins: Coin[] = [];
+  let playerStart = { x: TILE_SIZE * 2, y: TILE_SIZE * 12 };
+
+  for (let r = 0; r < rows; r++) {
+    tiles[r] = [];
+    for (let c = 0; c < cols; c++) {
+      const ch = LEVEL_1_MAP[r]?.[c] || '.';
+      switch (ch) {
+        case 'G':
+          tiles[r][c] = { type: 'ground' };
+          break;
+        case 'B':
+          tiles[r][c] = { type: 'brick' };
+          break;
+        case '?':
+          tiles[r][c] = { type: 'question', content: 'coin' };
+          break;
+        case '!':
+          tiles[r][c] = { type: 'question', content: 'mushroom' };
+          break;
+        case 'F':
+          tiles[r][c] = { type: 'question', content: 'fireflower' };
+          break;
+        case '[':
+          tiles[r][c] = { type: 'pipe_tl' };
+          break;
+        case ']':
+          tiles[r][c] = { type: 'pipe_tr' };
+          break;
+        case '{':
+          tiles[r][c] = { type: 'pipe_bl' };
+          break;
+        case '}':
+          tiles[r][c] = { type: 'pipe_br' };
+          break;
+        case 'P':
+          tiles[r][c] = { type: 'flag_pole' };
+          break;
+        case 'T':
+          tiles[r][c] = { type: 'flag_top' };
+          break;
+        case 'g':
+          tiles[r][c] = { type: 'empty' };
+          enemies.push({
+            type: 'goomba',
+            x: c * TILE_SIZE,
+            y: r * TILE_SIZE,
+            vx: -1.5,
+            vy: 0,
+            width: TILE_SIZE - 8,
+            height: TILE_SIZE - 8,
+            isDead: false,
+            deathTimer: 0,
+          });
+          break;
+        case 'k':
+          tiles[r][c] = { type: 'empty' };
+          enemies.push({
+            type: 'koopa',
+            x: c * TILE_SIZE,
+            y: r * TILE_SIZE - TILE_SIZE * 0.3,
+            vx: -1.5,
+            vy: 0,
+            width: TILE_SIZE - 8,
+            height: TILE_SIZE * 1.2,
+            isDead: false,
+            deathTimer: 0,
+          });
+          break;
+        case 'c':
+          tiles[r][c] = { type: 'empty' };
+          coins.push({ x: c * TILE_SIZE + TILE_SIZE / 2, y: r * TILE_SIZE + TILE_SIZE / 2, collected: false });
+          break;
+        case 'S':
+          tiles[r][c] = { type: 'empty' };
+          playerStart = { x: c * TILE_SIZE, y: (r - 1) * TILE_SIZE };
+          break;
+        default:
+          tiles[r][c] = { type: 'empty' };
+      }
+    }
+  }
+
+  return { tiles, enemies, coins, playerStart, width: cols, height: rows };
+}
+
+export function createInitialState(): GameState {
+  const level = buildLevel();
+  const player: Player = {
+    x: level.playerStart.x,
+    y: level.playerStart.y,
+    vx: 0,
+    vy: 0,
+    width: TILE_SIZE - 16,
+    height: TILE_SIZE - 4,
+    facing: 1,
+    isGrounded: false,
+    isJumping: false,
+    jumpHoldFrames: 0,
+    power: 'small',
+    invincibleFrames: 0,
+    isDead: false,
+    deathAnimFrame: 0,
+  };
+
+  return {
+    player,
+    tiles: level.tiles,
+    enemies: level.enemies,
+    coins: level.coins,
+    fireballs: [],
+    particles: [],
+    powerUps: [],
+    floatingTexts: [],
+    cameraX: 0,
+    score: 0,
+    coinCount: 0,
+    lives: 3,
+    time: LEVEL_TIME,
+    timeAccumulator: 0,
+    levelComplete: false,
+    gameOver: false,
+    paused: false,
+    levelWidth: level.width,
+    levelHeight: level.height,
+    attempts: 1,
+  };
+}
