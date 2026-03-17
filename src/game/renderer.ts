@@ -1,5 +1,13 @@
 import { GameState } from './types';
 import { TILE_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT, COLORS } from './constants';
+import playerSpriteUrl from '../assets/player-sprite.png';
+import enemyCatUrl from '../assets/enemy-cat.png';
+
+// Preload sprites
+const playerSprite = new Image();
+playerSprite.src = playerSpriteUrl;
+const enemyCatImg = new Image();
+enemyCatImg.src = enemyCatUrl;
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   const cam = state.cameraX;
@@ -304,39 +312,35 @@ function drawFireFlower(ctx: CanvasRenderingContext2D, x: number, y: number) {
 }
 
 function drawGoomba(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
-  // Body
-  ctx.fillStyle = COLORS.goomba;
-  ctx.beginPath();
-  ctx.arc(x + w / 2, y + h - w / 2, w / 2, 0, Math.PI * 2);
-  ctx.fill();
-  // Head (wider)
-  ctx.fillStyle = COLORS.goomba;
-  ctx.beginPath();
-  ctx.ellipse(x + w / 2, y + h / 3, w / 1.6, h / 3, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // Eyes
-  ctx.fillStyle = '#FFF';
-  ctx.beginPath();
-  ctx.arc(x + w / 3, y + h / 3 - 2, 5, 0, Math.PI * 2);
-  ctx.arc(x + w * 2 / 3, y + h / 3 - 2, 5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#000';
-  ctx.beginPath();
-  ctx.arc(x + w / 3 + 1, y + h / 3 - 1, 2.5, 0, Math.PI * 2);
-  ctx.arc(x + w * 2 / 3 - 1, y + h / 3 - 1, 2.5, 0, Math.PI * 2);
-  ctx.fill();
-  // Feet
-  ctx.fillStyle = COLORS.goombaDark;
-  ctx.fillRect(x + 2, y + h - 8, w / 2 - 4, 8);
-  ctx.fillRect(x + w / 2 + 2, y + h - 8, w / 2 - 4, 8);
+  if (enemyCatImg.complete && enemyCatImg.naturalWidth > 0) {
+    // Draw cat sprite, scaled to fit enemy bounds with some extra width
+    const catW = w * 2;
+    const catH = h * 1.5;
+    ctx.drawImage(enemyCatImg, x - w * 0.5, y + h - catH, catW, catH);
+  } else {
+    // Fallback
+    ctx.fillStyle = COLORS.goomba;
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + h - w / 2, w / 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   const p = state.player;
   if (p.isDead) {
-    // Dead pose
-    ctx.fillStyle = COLORS.player;
-    ctx.fillRect(p.x + 4, p.y + 4, p.width - 8, p.height - 8);
+    // Use standing frame, rotated
+    if (playerSprite.complete && playerSprite.naturalWidth > 0) {
+      ctx.save();
+      ctx.translate(p.x + p.width / 2, p.y + p.height / 2);
+      ctx.rotate(Math.PI);
+      const frameW = playerSprite.naturalWidth / 3;
+      const drawH = p.height + 20;
+      const drawW = drawH * (frameW / playerSprite.naturalHeight);
+      ctx.drawImage(playerSprite, 0, 0, frameW, playerSprite.naturalHeight,
+        -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.restore();
+    }
     return;
   }
 
@@ -344,64 +348,36 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     return; // Blink
   }
 
-  const cx = p.x + p.width / 2;
-  const dir = p.facing;
-  const isSmall = p.power === 'small';
-  const bodyColor = p.power === 'fire' ? '#FFF' : COLORS.player;
-  const overallsColor = p.power === 'fire' ? COLORS.player : '#4444DD';
+  if (playerSprite.complete && playerSprite.naturalWidth > 0) {
+    // Sprite has 3 frames: standing (0), walking (1), jumping (2)
+    const frameW = playerSprite.naturalWidth / 3;
+    let frameIdx = 0; // standing
+    if (!p.isGrounded) {
+      frameIdx = 2; // jumping
+    } else if (Math.abs(p.vx) > 0.5) {
+      frameIdx = 1; // walking
+    }
 
-  if (isSmall) {
-    // Small Mario - simple
-    // Hat
-    ctx.fillStyle = bodyColor;
-    ctx.fillRect(p.x + 4, p.y + 2, p.width - 8, 14);
-    // Face
-    ctx.fillStyle = COLORS.playerSkin;
-    ctx.fillRect(p.x + 6, p.y + 16, p.width - 12, 10);
-    // Eye
-    ctx.fillStyle = '#000';
-    ctx.fillRect(cx + dir * 4, p.y + 18, 3, 4);
-    // Body
-    ctx.fillStyle = overallsColor;
-    ctx.fillRect(p.x + 4, p.y + 26, p.width - 8, 16);
-    // Shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.2)';
-    ctx.fillRect(p.x + 4, p.y + p.height - 4, p.width - 8, 4);
+    const drawH = p.height + 20;
+    const drawW = drawH * (frameW / playerSprite.naturalHeight);
+
+    ctx.save();
+    if (p.facing === -1) {
+      ctx.translate(p.x + p.width / 2, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(playerSprite,
+        frameIdx * frameW, 0, frameW, playerSprite.naturalHeight,
+        -drawW / 2, p.y + p.height - drawH, drawW, drawH);
+    } else {
+      ctx.drawImage(playerSprite,
+        frameIdx * frameW, 0, frameW, playerSprite.naturalHeight,
+        p.x + p.width / 2 - drawW / 2, p.y + p.height - drawH, drawW, drawH);
+    }
+    ctx.restore();
   } else {
-    // Big / Fire Mario
-    // Hat
-    ctx.fillStyle = bodyColor;
-    ctx.fillRect(p.x + 2, p.y + 4, p.width - 4, 18);
-    ctx.fillRect(p.x - 2 + (dir > 0 ? 4 : 0), p.y + 8, p.width + 2, 8);
-    // Face
-    ctx.fillStyle = COLORS.playerSkin;
-    ctx.fillRect(p.x + 4, p.y + 22, p.width - 8, 14);
-    // Eye
-    ctx.fillStyle = '#000';
-    ctx.fillRect(cx + dir * 5, p.y + 26, 3, 5);
-    // Mustache
-    ctx.fillStyle = COLORS.playerDark;
-    ctx.fillRect(p.x + 6 + (dir > 0 ? 2 : 0), p.y + 32, p.width - 14, 3);
-    // Shirt
-    ctx.fillStyle = bodyColor;
-    ctx.fillRect(p.x + 2, p.y + 36, p.width - 4, 18);
-    // Overalls
-    ctx.fillStyle = overallsColor;
-    ctx.fillRect(p.x + 4, p.y + 42, p.width - 8, 14);
-    // Buttons
-    ctx.fillStyle = COLORS.coin;
-    ctx.fillRect(cx - 2, p.y + 46, 4, 4);
-    // Legs
-    ctx.fillStyle = overallsColor;
-    ctx.fillRect(p.x + 4, p.y + 56, (p.width - 12) / 2, 20);
-    ctx.fillRect(cx + 2, p.y + 56, (p.width - 12) / 2, 20);
-    // Shoes
-    ctx.fillStyle = COLORS.playerDark;
-    ctx.fillRect(p.x + 2, p.y + p.height - 10, p.width / 2 - 2, 10);
-    ctx.fillRect(cx, p.y + p.height - 10, p.width / 2 - 2, 10);
-    // Shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.2)';
-    ctx.fillRect(p.x + 2, p.y + p.height - 4, p.width - 4, 4);
+    // Fallback rectangle
+    ctx.fillStyle = COLORS.player;
+    ctx.fillRect(p.x, p.y, p.width, p.height);
   }
 }
 
