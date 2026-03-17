@@ -312,31 +312,18 @@ function drawFireFlower(ctx: CanvasRenderingContext2D, x: number, y: number) {
 }
 
 function drawGoomba(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
-  // Body
-  ctx.fillStyle = COLORS.goomba;
-  ctx.beginPath();
-  ctx.arc(x + w / 2, y + h - w / 2, w / 2, 0, Math.PI * 2);
-  ctx.fill();
-  // Head (wider)
-  ctx.fillStyle = COLORS.goomba;
-  ctx.beginPath();
-  ctx.ellipse(x + w / 2, y + h / 3, w / 1.6, h / 3, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // Eyes
-  ctx.fillStyle = '#FFF';
-  ctx.beginPath();
-  ctx.arc(x + w / 3, y + h / 3 - 2, 5, 0, Math.PI * 2);
-  ctx.arc(x + w * 2 / 3, y + h / 3 - 2, 5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#000';
-  ctx.beginPath();
-  ctx.arc(x + w / 3 + 1, y + h / 3 - 1, 2.5, 0, Math.PI * 2);
-  ctx.arc(x + w * 2 / 3 - 1, y + h / 3 - 1, 2.5, 0, Math.PI * 2);
-  ctx.fill();
-  // Feet
-  ctx.fillStyle = COLORS.goombaDark;
-  ctx.fillRect(x + 2, y + h - 8, w / 2 - 4, 8);
-  ctx.fillRect(x + w / 2 + 2, y + h - 8, w / 2 - 4, 8);
+  if (enemyCatImg.complete && enemyCatImg.naturalWidth > 0) {
+    // Draw cat sprite, scaled to fit enemy bounds with some extra width
+    const catW = w * 2;
+    const catH = h * 1.5;
+    ctx.drawImage(enemyCatImg, x - w * 0.5, y + h - catH, catW, catH);
+  } else {
+    // Fallback
+    ctx.fillStyle = COLORS.goomba;
+    ctx.beginPath();
+    ctx.arc(x + w / 2, y + h - w / 2, w / 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
