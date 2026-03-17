@@ -13,6 +13,10 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ['Public Sans', 'system-ui', 'sans-serif'],
+        mono: ['Geist Mono', 'SF Mono', 'Fira Code', 'monospace'],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
@@ -56,6 +60,15 @@ export default {
           "accent-foreground": "hsl(var(--sidebar-accent-foreground))",
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
+        },
+        game: {
+          sky: "hsl(var(--sky-top))",
+          ground: "hsl(var(--ground))",
+          brick: "hsl(var(--block-brick))",
+          question: "hsl(var(--block-question))",
+          coin: "hsl(var(--coin-gold))",
+          pipe: "hsl(var(--pipe-green))",
+          goomba: "hsl(var(--enemy-goomba))",
         },
       },
       borderRadius: {
