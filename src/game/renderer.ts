@@ -357,8 +357,9 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       frameIdx = 1; // walking
     }
 
-    const drawH = p.height + 54;
+    const drawH = p.height + 68;
     const drawW = drawH * (frameW / playerSprite.naturalHeight);
+    const footOffset = drawH * 0.12;
 
     ctx.save();
     if (p.facing === -1) {
@@ -366,11 +367,11 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.scale(-1, 1);
       ctx.drawImage(playerSprite,
         frameIdx * frameW, 0, frameW, playerSprite.naturalHeight,
-        -drawW / 2, p.y + p.height - drawH, drawW, drawH);
+        -drawW / 2, p.y + p.height - drawH + footOffset, drawW, drawH);
     } else {
       ctx.drawImage(playerSprite,
         frameIdx * frameW, 0, frameW, playerSprite.naturalHeight,
-        p.x + p.width / 2 - drawW / 2, p.y + p.height - drawH, drawW, drawH);
+        p.x + p.width / 2 - drawW / 2, p.y + p.height - drawH + footOffset, drawW, drawH);
     }
     ctx.restore();
   } else {
