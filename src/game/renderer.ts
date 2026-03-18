@@ -15,15 +15,27 @@ cityBg.src = cityBgUrl;
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   const cam = state.cameraX;
 
-  // Sky gradient
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
-  skyGrad.addColorStop(0, COLORS.skyTop);
-  skyGrad.addColorStop(1, COLORS.skyBottom);
-  ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-
-  // Background hills
-  drawBackground(ctx, cam);
+  // City background image with parallax
+  if (cityBg.complete && cityBg.naturalWidth > 0) {
+    const bgW = cityBg.naturalWidth;
+    const bgH = cityBg.naturalHeight;
+    const scale = CANVAS_HEIGHT / bgH;
+    const scaledW = bgW * scale;
+    const parallaxX = -(cam * 0.3) % scaledW;
+    
+    ctx.drawImage(cityBg, parallaxX, 0, scaledW, CANVAS_HEIGHT);
+    ctx.drawImage(cityBg, parallaxX + scaledW, 0, scaledW, CANVAS_HEIGHT);
+    if (parallaxX > 0) {
+      ctx.drawImage(cityBg, parallaxX - scaledW, 0, scaledW, CANVAS_HEIGHT);
+    }
+  } else {
+    // Fallback sky gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+    skyGrad.addColorStop(0, COLORS.skyTop);
+    skyGrad.addColorStop(1, COLORS.skyBottom);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  }
 
   ctx.save();
   ctx.translate(-cam, 0);
