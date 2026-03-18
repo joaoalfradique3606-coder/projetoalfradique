@@ -375,7 +375,8 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
     const drawH = p.height + 68;
     const drawW = drawH * (frameW / playerSprite.naturalHeight);
-    const footOffset = drawH * 0.12;
+    // Push sprite down so feet align with collision box bottom
+    const footOffset = drawH * 0.22;
 
     ctx.save();
     if (p.facing === -1) {
