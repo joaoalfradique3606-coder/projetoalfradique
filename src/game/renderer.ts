@@ -2,12 +2,15 @@ import { GameState } from './types';
 import { TILE_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT, COLORS } from './constants';
 import playerSpriteUrl from '../assets/player-sprite.png';
 import enemyCatUrl from '../assets/enemy-cat.png';
+import cityBgUrl from '../assets/city-background.png';
 
 // Preload sprites
 const playerSprite = new Image();
 playerSprite.src = playerSpriteUrl;
 const enemyCatImg = new Image();
 enemyCatImg.src = enemyCatUrl;
+const cityBg = new Image();
+cityBg.src = cityBgUrl;
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   const cam = state.cameraX;
