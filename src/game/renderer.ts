@@ -314,9 +314,9 @@ function drawFireFlower(ctx: CanvasRenderingContext2D, x: number, y: number) {
 function drawGoomba(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
   if (enemyCatImg.complete && enemyCatImg.naturalWidth > 0) {
     // Draw cat sprite, scaled to fit enemy bounds with some extra width
-    const catW = w * 2;
-    const catH = h * 1.5;
-    ctx.drawImage(enemyCatImg, x - w * 0.5, y + h - catH, catW, catH);
+    const catW = w * 2.8;
+    const catH = h * 2.2;
+    ctx.drawImage(enemyCatImg, x - w * 0.9, y + h - catH, catW, catH);
   } else {
     // Fallback
     ctx.fillStyle = COLORS.goomba;
