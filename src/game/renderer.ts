@@ -335,7 +335,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.translate(p.x + p.width / 2, p.y + p.height / 2);
       ctx.rotate(Math.PI);
       const frameW = playerSprite.naturalWidth / 3;
-      const drawH = p.height + 40;
+      const drawH = p.height + 54;
       const drawW = drawH * (frameW / playerSprite.naturalHeight);
       ctx.drawImage(playerSprite, 0, 0, frameW, playerSprite.naturalHeight,
         -drawW / 2, -drawH / 2, drawW, drawH);
@@ -358,7 +358,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       frameIdx = 1; // walking
     }
 
-    const drawH = p.height + 40;
+    const drawH = p.height + 54;
     const drawW = drawH * (frameW / playerSprite.naturalHeight);
 
     ctx.save();
