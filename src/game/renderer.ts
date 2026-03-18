@@ -2,25 +2,40 @@ import { GameState } from './types';
 import { TILE_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT, COLORS } from './constants';
 import playerSpriteUrl from '../assets/player-sprite.png';
 import enemyCatUrl from '../assets/enemy-cat.png';
+import cityBgUrl from '../assets/city-background.png';
 
 // Preload sprites
 const playerSprite = new Image();
 playerSprite.src = playerSpriteUrl;
 const enemyCatImg = new Image();
 enemyCatImg.src = enemyCatUrl;
+const cityBg = new Image();
+cityBg.src = cityBgUrl;
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   const cam = state.cameraX;
 
-  // Sky gradient
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
-  skyGrad.addColorStop(0, COLORS.skyTop);
-  skyGrad.addColorStop(1, COLORS.skyBottom);
-  ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-
-  // Background hills
-  drawBackground(ctx, cam);
+  // City background image with parallax
+  if (cityBg.complete && cityBg.naturalWidth > 0) {
+    const bgW = cityBg.naturalWidth;
+    const bgH = cityBg.naturalHeight;
+    const scale = CANVAS_HEIGHT / bgH;
+    const scaledW = bgW * scale;
+    const parallaxX = -(cam * 0.3) % scaledW;
+    
+    ctx.drawImage(cityBg, parallaxX, 0, scaledW, CANVAS_HEIGHT);
+    ctx.drawImage(cityBg, parallaxX + scaledW, 0, scaledW, CANVAS_HEIGHT);
+    if (parallaxX > 0) {
+      ctx.drawImage(cityBg, parallaxX - scaledW, 0, scaledW, CANVAS_HEIGHT);
+    }
+  } else {
+    // Fallback sky gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+    skyGrad.addColorStop(0, COLORS.skyTop);
+    skyGrad.addColorStop(1, COLORS.skyBottom);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  }
 
   ctx.save();
   ctx.translate(-cam, 0);
@@ -315,7 +330,8 @@ function drawGoomba(ctx: CanvasRenderingContext2D, x: number, y: number, w: numb
   if (enemyCatImg.complete && enemyCatImg.naturalWidth > 0) {
     const catW = w * 2.0;
     const catH = h * 1.5;
-    const footOffset = catH * 0.12;
+    // Push sprite down so feet align with collision box bottom
+    const footOffset = catH * 0.25;
     ctx.drawImage(enemyCatImg, x - w * 0.5, y + h - catH + footOffset, catW, catH);
   } else {
     ctx.fillStyle = COLORS.goomba;
@@ -359,7 +375,8 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
     const drawH = p.height + 68;
     const drawW = drawH * (frameW / playerSprite.naturalHeight);
-    const footOffset = drawH * 0.12;
+    // Push sprite down so feet align with collision box bottom
+    const footOffset = drawH * 0.22;
 
     ctx.save();
     if (p.facing === -1) {
