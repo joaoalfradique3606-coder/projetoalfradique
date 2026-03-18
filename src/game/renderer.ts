@@ -330,7 +330,8 @@ function drawGoomba(ctx: CanvasRenderingContext2D, x: number, y: number, w: numb
   if (enemyCatImg.complete && enemyCatImg.naturalWidth > 0) {
     const catW = w * 2.0;
     const catH = h * 1.5;
-    const footOffset = catH * 0.12;
+    // Push sprite down so feet align with collision box bottom
+    const footOffset = catH * 0.25;
     ctx.drawImage(enemyCatImg, x - w * 0.5, y + h - catH + footOffset, catW, catH);
   } else {
     ctx.fillStyle = COLORS.goomba;
