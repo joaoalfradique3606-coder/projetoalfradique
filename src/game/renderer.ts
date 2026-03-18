@@ -358,7 +358,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       frameIdx = 1; // walking
     }
 
-    const drawH = p.height + 20;
+    const drawH = p.height + 40;
     const drawW = drawH * (frameW / playerSprite.naturalHeight);
 
     ctx.save();
