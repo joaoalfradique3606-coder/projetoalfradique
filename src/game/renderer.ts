@@ -328,6 +328,18 @@ function drawFireFlower(ctx: CanvasRenderingContext2D, x: number, y: number) {
   ctx.fill();
 }
 
+function drawCoffee(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  if (coffeeImg.complete && coffeeImg.naturalWidth > 0) {
+    const size = TILE_SIZE * 1.2;
+    ctx.drawImage(coffeeImg, x + (TILE_SIZE - size) / 2, y + (TILE_SIZE - size) / 2, size, size);
+  } else {
+    ctx.fillStyle = '#8B4513';
+    ctx.fillRect(x + TILE_SIZE * 0.2, y + TILE_SIZE * 0.3, TILE_SIZE * 0.6, TILE_SIZE * 0.5);
+    ctx.fillStyle = '#D2691E';
+    ctx.fillRect(x + TILE_SIZE * 0.25, y + TILE_SIZE * 0.35, TILE_SIZE * 0.5, TILE_SIZE * 0.2);
+  }
+}
+
 function drawGoomba(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
   if (enemyCatImg.complete && enemyCatImg.naturalWidth > 0) {
     const catW = w * 2.0;
