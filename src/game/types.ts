@@ -71,7 +71,7 @@ export interface Particle {
 }
 
 export interface PowerUp {
-  type: 'mushroom' | 'fireflower';
+  type: 'mushroom' | 'fireflower' | 'coffee';
   x: number;
   y: number;
   vx: number;
