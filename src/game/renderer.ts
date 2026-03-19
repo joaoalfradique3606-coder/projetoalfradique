@@ -15,6 +15,9 @@ cityBg.src = cityBgUrl;
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   const cam = state.cameraX;
 
+  // Clear canvas fully first
+  ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
   // City background image with parallax - seamless tiling
   if (cityBg.complete && cityBg.naturalWidth > 0) {
     const bgH = cityBg.naturalHeight;
