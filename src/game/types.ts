@@ -24,7 +24,7 @@ export type TileType =
 
 export interface Tile {
   type: TileType;
-  content?: 'coin' | 'mushroom' | 'fireflower' | 'star';
+  content?: 'coin' | 'mushroom' | 'fireflower' | 'star' | 'coffee';
   broken?: boolean;
 }
 
