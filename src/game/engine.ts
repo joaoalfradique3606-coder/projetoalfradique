@@ -36,7 +36,6 @@ function addParticles(state: GameState, x: number, y: number, color: string, cou
 }
 
 function spawnPowerUp(state: GameState, col: number, row: number, content: string) {
-  const type = content === 'fireflower' ? 'fireflower' as const : 'mushroom' as const;
   if (content === 'coin') {
     state.coinCount++;
     state.score += 200;
@@ -47,6 +46,14 @@ function spawnPowerUp(state: GameState, col: number, row: number, content: strin
       state.lives++;
     }
     return;
+  }
+  let type: 'mushroom' | 'fireflower' | 'coffee';
+  if (content === 'coffee') {
+    type = 'coffee';
+  } else if (content === 'fireflower') {
+    type = 'fireflower';
+  } else {
+    type = 'mushroom';
   }
   state.powerUps.push({
     type,
