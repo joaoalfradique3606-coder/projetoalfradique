@@ -118,5 +118,7 @@ export interface InputState {
   right: boolean;
   jump: boolean;
   run: boolean;
+  shoot: boolean;
+  shootPressed: boolean; // just pressed this frame
   jumpPressed: boolean; // just pressed this frame
 }
