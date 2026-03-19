@@ -2,7 +2,7 @@ import { Tile, Enemy, Coin, GameState, Player } from './types';
 import { TILE_SIZE, LEVEL_TIME } from './constants';
 
 // Legend:
-// . = empty, G = ground, B = brick, ? = question(coin), ! = question(mushroom), F = question(fireflower)
+// . = empty, G = ground, B = brick, ? = question(coin), ! = question(mushroom), F = question(fireflower), C = question(coffee)
 // * = star (level end)
 // g = goomba, k = koopa, c = coin
 // S = player start
