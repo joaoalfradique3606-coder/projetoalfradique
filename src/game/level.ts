@@ -74,6 +74,9 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
         case 'T':
           tiles[r][c] = { type: 'flag_top' };
           break;
+        case '*':
+          tiles[r][c] = { type: 'star' };
+          break;
         case 'g':
           tiles[r][c] = { type: 'empty' };
           enemies.push({
