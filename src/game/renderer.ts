@@ -68,6 +68,8 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
     if (!pu.active) return;
     if (pu.type === 'mushroom') {
       drawMushroom(ctx, pu.x, pu.y);
+    } else if (pu.type === 'coffee') {
+      drawCoffee(ctx, pu.x, pu.y);
     } else {
       drawFireFlower(ctx, pu.x, pu.y);
     }
