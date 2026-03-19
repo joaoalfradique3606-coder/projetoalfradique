@@ -222,55 +222,50 @@ function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number, y: num
       ctx.lineWidth = 1;
       break;
     case 'pipe_tl':
-      ctx.fillStyle = COLORS.pipe;
-      ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-      ctx.fillStyle = COLORS.pipeHighlight;
-      ctx.fillRect(x, y, 8, TILE_SIZE);
-      ctx.fillStyle = COLORS.pipeDark;
-      ctx.fillRect(x + TILE_SIZE - 4, y, 4, TILE_SIZE);
-      ctx.fillRect(x, y, TILE_SIZE, 6);
-      break;
     case 'pipe_tr':
-      ctx.fillStyle = COLORS.pipe;
-      ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-      ctx.fillStyle = COLORS.pipeDark;
-      ctx.fillRect(x + TILE_SIZE - 8, y, 8, TILE_SIZE);
-      ctx.fillRect(x, y, TILE_SIZE, 6);
-      break;
     case 'pipe_bl':
     case 'pipe_br':
-      ctx.fillStyle = COLORS.pipe;
-      ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
-      if (type === 'pipe_bl') {
-        ctx.fillStyle = COLORS.pipeHighlight;
-        ctx.fillRect(x + 4, y, 6, TILE_SIZE);
-      } else {
-        ctx.fillStyle = COLORS.pipeDark;
-        ctx.fillRect(x + TILE_SIZE - 10, y, 6, TILE_SIZE);
-      }
+      // Pipes removed - render as empty
       break;
     case 'flag_pole':
-      ctx.fillStyle = COLORS.flagPole;
-      ctx.fillRect(x + TILE_SIZE / 2 - 3, y, 6, TILE_SIZE);
-      break;
     case 'flag_top':
-      ctx.fillStyle = COLORS.flagPole;
-      ctx.fillRect(x + TILE_SIZE / 2 - 3, y, 6, TILE_SIZE);
-      // Flag
-      ctx.fillStyle = COLORS.flagColor;
-      ctx.beginPath();
-      ctx.moveTo(x + TILE_SIZE / 2 + 3, y + 4);
-      ctx.lineTo(x + TILE_SIZE / 2 + 28, y + 16);
-      ctx.lineTo(x + TILE_SIZE / 2 + 3, y + 28);
-      ctx.closePath();
-      ctx.fill();
-      // Ball on top
-      ctx.fillStyle = COLORS.coin;
-      ctx.beginPath();
-      ctx.arc(x + TILE_SIZE / 2, y + 2, 5, 0, Math.PI * 2);
-      ctx.fill();
+      // Flag removed - render as empty
+      break;
+    case 'star':
+      // Draw a golden rotating star
+      const time = Date.now() / 500;
+      const glow = 0.7 + 0.3 * Math.sin(Date.now() / 200);
+      ctx.save();
+      ctx.translate(x + TILE_SIZE / 2, y + TILE_SIZE / 2);
+      ctx.rotate(time);
+      ctx.globalAlpha = glow;
+      // Outer glow
+      ctx.fillStyle = '#FFD700';
+      ctx.shadowColor = '#FFD700';
+      ctx.shadowBlur = 15;
+      drawStarShape(ctx, 0, 0, TILE_SIZE * 0.45, TILE_SIZE * 0.2, 5);
+      ctx.shadowBlur = 0;
+      // Inner bright
+      ctx.fillStyle = '#FFF8DC';
+      drawStarShape(ctx, 0, 0, TILE_SIZE * 0.25, TILE_SIZE * 0.1, 5);
+      ctx.globalAlpha = 1;
+      ctx.restore();
       break;
   }
+}
+
+function drawStarShape(ctx: CanvasRenderingContext2D, cx: number, cy: number, outerR: number, innerR: number, points: number) {
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 === 0 ? outerR : innerR;
+    const angle = (i * Math.PI) / points - Math.PI / 2;
+    const px = cx + Math.cos(angle) * r;
+    const py = cy + Math.sin(angle) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
 }
 
 function drawCoin(ctx: CanvasRenderingContext2D, x: number, y: number) {

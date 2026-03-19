@@ -216,14 +216,13 @@ export function updateGame(state: GameState, input: InputState): GameState {
     return ft.life > 0;
   });
 
-  // Flag pole check
+  // Star check (level end)
   const pCol = Math.floor((p.x + p.width / 2) / TILE_SIZE);
   const pRow = Math.floor((p.y + p.height / 2) / TILE_SIZE);
   for (let r = 0; r < state.levelHeight; r++) {
     const tile = getTile(state, pCol, r);
-    if (tile.type === 'flag_pole' || tile.type === 'flag_top') {
+    if (tile.type === 'star' || tile.type === 'flag_pole' || tile.type === 'flag_top') {
       state.levelComplete = true;
-      // Time bonus
       const timeBonus = state.time * 50;
       state.score += timeBonus;
       break;

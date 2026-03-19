@@ -20,7 +20,7 @@ export interface Player {
 export type TileType = 
   | 'empty' | 'ground' | 'brick' | 'question' 
   | 'question_used' | 'pipe_tl' | 'pipe_tr' | 'pipe_bl' | 'pipe_br'
-  | 'flag_pole' | 'flag_top' | 'invisible';
+  | 'flag_pole' | 'flag_top' | 'star' | 'invisible';
 
 export interface Tile {
   type: TileType;
