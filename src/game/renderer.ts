@@ -12,6 +12,8 @@ const enemyCatImg = new Image();
 enemyCatImg.src = enemyCatUrl;
 const cityBg = new Image();
 cityBg.src = cityBgUrl;
+const coffeeImg = new Image();
+coffeeImg.src = coffeePowerUpUrl;
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   const cam = state.cameraX;
