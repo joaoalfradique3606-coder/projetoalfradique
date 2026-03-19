@@ -3,6 +3,7 @@ import { TILE_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT, COLORS } from './constants';
 import playerSpriteUrl from '../assets/player-sprite.png';
 import enemyCatUrl from '../assets/enemy-cat.png';
 import cityBgUrl from '../assets/city-background.png';
+import coffeePowerUpUrl from '../assets/coffee-powerup.png';
 
 // Preload sprites
 const playerSprite = new Image();
@@ -11,6 +12,8 @@ const enemyCatImg = new Image();
 enemyCatImg.src = enemyCatUrl;
 const cityBg = new Image();
 cityBg.src = cityBgUrl;
+const coffeeImg = new Image();
+coffeeImg.src = coffeePowerUpUrl;
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   const cam = state.cameraX;
@@ -65,6 +68,8 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
     if (!pu.active) return;
     if (pu.type === 'mushroom') {
       drawMushroom(ctx, pu.x, pu.y);
+    } else if (pu.type === 'coffee') {
+      drawCoffee(ctx, pu.x, pu.y);
     } else {
       drawFireFlower(ctx, pu.x, pu.y);
     }
@@ -321,6 +326,18 @@ function drawFireFlower(ctx: CanvasRenderingContext2D, x: number, y: number) {
   ctx.beginPath();
   ctx.arc(x + TILE_SIZE / 2, y + TILE_SIZE / 3, 5, 0, Math.PI * 2);
   ctx.fill();
+}
+
+function drawCoffee(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  if (coffeeImg.complete && coffeeImg.naturalWidth > 0) {
+    const size = TILE_SIZE * 1.2;
+    ctx.drawImage(coffeeImg, x + (TILE_SIZE - size) / 2, y + (TILE_SIZE - size) / 2, size, size);
+  } else {
+    ctx.fillStyle = '#8B4513';
+    ctx.fillRect(x + TILE_SIZE * 0.2, y + TILE_SIZE * 0.3, TILE_SIZE * 0.6, TILE_SIZE * 0.5);
+    ctx.fillStyle = '#D2691E';
+    ctx.fillRect(x + TILE_SIZE * 0.25, y + TILE_SIZE * 0.35, TILE_SIZE * 0.5, TILE_SIZE * 0.2);
+  }
 }
 
 function drawGoomba(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {

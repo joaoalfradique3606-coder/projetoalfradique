@@ -36,7 +36,6 @@ function addParticles(state: GameState, x: number, y: number, color: string, cou
 }
 
 function spawnPowerUp(state: GameState, col: number, row: number, content: string) {
-  const type = content === 'fireflower' ? 'fireflower' as const : 'mushroom' as const;
   if (content === 'coin') {
     state.coinCount++;
     state.score += 200;
@@ -47,6 +46,14 @@ function spawnPowerUp(state: GameState, col: number, row: number, content: strin
       state.lives++;
     }
     return;
+  }
+  let type: 'mushroom' | 'fireflower' | 'coffee';
+  if (content === 'coffee') {
+    type = 'coffee';
+  } else if (content === 'fireflower') {
+    type = 'fireflower';
+  } else {
+    type = 'mushroom';
   }
   state.powerUps.push({
     type,
@@ -137,9 +144,16 @@ export function updateGame(state: GameState, input: InputState): GameState {
 
   if (p.vy > 12) p.vy = 12;
 
-  // Fire
-  if (input.run && p.power === 'fire' && input.jumpPressed === false) {
-    // Fireball on run press - handled separately
+  // Shoot with Shift (coffee or fire power)
+  if (input.shootPressed && (p.power === 'coffee' || p.power === 'fire') && state.fireballs.length < 2) {
+    state.fireballs.push({
+      x: p.x + (p.facing === 1 ? p.width : 0),
+      y: p.y + p.height / 2,
+      vx: p.facing * FIREBALL_SPEED,
+      vy: 0,
+      bounces: 0,
+      active: true,
+    });
   }
 
   // Move X
@@ -456,11 +470,14 @@ function updatePowerUps(state: GameState) {
       if (pu.type === 'mushroom') {
         if (p.power === 'small') {
           p.power = 'big';
-          // Adjust position so player doesn't clip into ground
           p.y -= TILE_SIZE;
         }
         state.score += 1000;
         addFloatingText(state, '1000', pu.x, pu.y);
+      } else if (pu.type === 'coffee') {
+        p.power = 'coffee';
+        state.score += 1500;
+        addFloatingText(state, 'CAFÉ!', pu.x, pu.y);
       } else {
         p.power = 'fire';
         state.score += 1000;

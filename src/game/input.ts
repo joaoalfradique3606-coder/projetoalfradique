@@ -15,16 +15,22 @@ export function createInputHandler() {
     keys[e.key] = false;
   };
 
+  let shootWasPressed = false;
+
   const getInput = (): InputState => {
     const left = !!(keys['ArrowLeft'] || keys['a'] || keys['A']);
     const right = !!(keys['ArrowRight'] || keys['d'] || keys['D']);
     const jump = !!(keys[' '] || keys['z'] || keys['Z'] || keys['ArrowUp'] || keys['w'] || keys['W']);
-    const run = !!(keys['Shift'] || keys['x'] || keys['X']);
+    const run = !!(keys['x'] || keys['X']);
+    const shoot = !!(keys['Shift']);
 
     const jumpPressed = jump && !jumpWasPressed;
     jumpWasPressed = jump;
 
-    return { left, right, jump, run, jumpPressed };
+    const shootPressed = shoot && !shootWasPressed;
+    shootWasPressed = shoot;
+
+    return { left, right, jump, run, shoot, shootPressed, jumpPressed };
   };
 
   const attach = () => {

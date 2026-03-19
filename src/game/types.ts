@@ -1,4 +1,4 @@
-export type PowerState = 'small' | 'big' | 'fire';
+export type PowerState = 'small' | 'big' | 'fire' | 'coffee';
 
 export interface Player {
   x: number;
@@ -24,7 +24,7 @@ export type TileType =
 
 export interface Tile {
   type: TileType;
-  content?: 'coin' | 'mushroom' | 'fireflower' | 'star';
+  content?: 'coin' | 'mushroom' | 'fireflower' | 'star' | 'coffee';
   broken?: boolean;
 }
 
@@ -71,7 +71,7 @@ export interface Particle {
 }
 
 export interface PowerUp {
-  type: 'mushroom' | 'fireflower';
+  type: 'mushroom' | 'fireflower' | 'coffee';
   x: number;
   y: number;
   vx: number;
@@ -118,5 +118,7 @@ export interface InputState {
   right: boolean;
   jump: boolean;
   run: boolean;
+  shoot: boolean;
+  shootPressed: boolean; // just pressed this frame
   jumpPressed: boolean; // just pressed this frame
 }
