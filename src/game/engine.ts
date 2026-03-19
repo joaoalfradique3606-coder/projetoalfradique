@@ -470,11 +470,14 @@ function updatePowerUps(state: GameState) {
       if (pu.type === 'mushroom') {
         if (p.power === 'small') {
           p.power = 'big';
-          // Adjust position so player doesn't clip into ground
           p.y -= TILE_SIZE;
         }
         state.score += 1000;
         addFloatingText(state, '1000', pu.x, pu.y);
+      } else if (pu.type === 'coffee') {
+        p.power = 'coffee';
+        state.score += 1500;
+        addFloatingText(state, 'CAFÉ!', pu.x, pu.y);
       } else {
         p.power = 'fire';
         state.score += 1000;
