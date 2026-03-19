@@ -56,6 +56,9 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
         case 'F':
           tiles[r][c] = { type: 'question', content: 'fireflower' };
           break;
+        case 'C':
+          tiles[r][c] = { type: 'question', content: 'coffee' };
+          break;
         case '[':
           tiles[r][c] = { type: 'pipe_tl' };
           break;
