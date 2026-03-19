@@ -15,18 +15,17 @@ cityBg.src = cityBgUrl;
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   const cam = state.cameraX;
 
-  // City background image with parallax
+  // City background image with parallax - seamless tiling
   if (cityBg.complete && cityBg.naturalWidth > 0) {
-    const bgW = cityBg.naturalWidth;
     const bgH = cityBg.naturalHeight;
     const scale = CANVAS_HEIGHT / bgH;
-    const scaledW = bgW * scale;
-    const parallaxX = -(cam * 0.3) % scaledW;
-    
-    ctx.drawImage(cityBg, parallaxX, 0, scaledW, CANVAS_HEIGHT);
-    ctx.drawImage(cityBg, parallaxX + scaledW, 0, scaledW, CANVAS_HEIGHT);
-    if (parallaxX > 0) {
-      ctx.drawImage(cityBg, parallaxX - scaledW, 0, scaledW, CANVAS_HEIGHT);
+    const scaledW = cityBg.naturalWidth * scale;
+    // Ensure offset is always negative or zero so we tile correctly
+    let offset = -(cam * 0.3) % scaledW;
+    if (offset > 0) offset -= scaledW;
+    // Draw enough copies to fill the entire canvas width
+    for (let x = offset; x < CANVAS_WIDTH; x += scaledW) {
+      ctx.drawImage(cityBg, x, 0, scaledW, CANVAS_HEIGHT);
     }
   } else {
     // Fallback sky gradient
