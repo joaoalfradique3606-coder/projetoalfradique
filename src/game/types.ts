@@ -111,6 +111,9 @@ export interface GameState {
   levelHeight: number;
   attempts: number;
   needsReset?: boolean;
+  coffeeActive: boolean;
+  coffeeTimer: number;
+  coffeeCooldown: number;
 }
 
 export interface InputState {
@@ -119,6 +122,7 @@ export interface InputState {
   jump: boolean;
   run: boolean;
   shoot: boolean;
-  shootPressed: boolean; // just pressed this frame
-  jumpPressed: boolean; // just pressed this frame
+  shootPressed: boolean;
+  jumpPressed: boolean;
+  coffeePressed: boolean;
 }

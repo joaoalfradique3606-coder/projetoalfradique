@@ -3,7 +3,7 @@ import { createInitialState, buildLevel } from '../game/level';
 import { updateGame } from '../game/engine';
 import { renderGame } from '../game/renderer';
 import { createInputHandler } from '../game/input';
-import { CANVAS_WIDTH, CANVAS_HEIGHT, FIREBALL_SPEED, TILE_SIZE } from '../game/constants';
+import { CANVAS_WIDTH, CANVAS_HEIGHT, TILE_SIZE } from '../game/constants';
 import { GameState } from '../game/types';
 import GameHUD from './GameHUD';
 
@@ -15,8 +15,8 @@ export default function GameCanvas() {
   const [hudState, setHudState] = useState({
     score: 0, coins: 0, time: 400, lives: 3, attempts: 1,
     levelComplete: false, gameOver: false,
+    coffeeActive: false, coffeeTimer: 0, coffeeCooldown: 0,
   });
-  const fireballCooldownRef = useRef(0);
 
   const resetLevel = useCallback(() => {
     const level = buildLevel();
@@ -46,11 +46,18 @@ export default function GameCanvas() {
     s.time = 400;
     s.timeAccumulator = 0;
     s.needsReset = false;
+    s.coffeeActive = false;
+    s.coffeeTimer = 0;
+    s.coffeeCooldown = 0;
     s.attempts++;
   }, []);
 
   const restartGame = useCallback(() => {
     stateRef.current = createInitialState();
+  }, []);
+
+  const handleCoffeeClick = useCallback(() => {
+    inputRef.current.triggerCoffee();
   }, []);
 
   useEffect(() => {
@@ -71,20 +78,12 @@ export default function GameCanvas() {
       const state = stateRef.current;
       const inp = input.getInput();
 
-      // Handle reset
       if (state.needsReset) {
         resetLevel();
       }
 
-      // Fireball shooting
-      if (fireballCooldownRef.current > 0) fireballCooldownRef.current--;
-      if (inp.run && state.player.power === 'fire' && inp.jumpPressed === false && fireballCooldownRef.current <= 0) {
-        // We need a separate fire button check - use jumpPressed for now
-      }
-
       updateGame(state, inp);
 
-      // Render
       const canvas = canvasRef.current;
       if (canvas) {
         const ctx = canvas.getContext('2d');
@@ -93,7 +92,6 @@ export default function GameCanvas() {
         }
       }
 
-      // Update HUD (throttled)
       setHudState({
         score: state.score,
         coins: state.coinCount,
@@ -102,6 +100,9 @@ export default function GameCanvas() {
         attempts: state.attempts,
         levelComplete: state.levelComplete,
         gameOver: state.gameOver,
+        coffeeActive: state.coffeeActive,
+        coffeeTimer: state.coffeeTimer,
+        coffeeCooldown: state.coffeeCooldown,
       });
 
       rafRef.current = requestAnimationFrame(gameLoop);
@@ -132,6 +133,10 @@ export default function GameCanvas() {
           time={hudState.time}
           lives={hudState.lives}
           attempts={hudState.attempts}
+          coffeeActive={hudState.coffeeActive}
+          coffeeTimer={hudState.coffeeTimer}
+          coffeeCooldown={hudState.coffeeCooldown}
+          onCoffeeClick={handleCoffeeClick}
         />
       </div>
     </div>

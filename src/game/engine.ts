@@ -91,6 +91,29 @@ export function updateGame(state: GameState, input: InputState): GameState {
     return state;
   }
 
+  // Coffee ability timers
+  if (state.coffeeActive) {
+    state.coffeeTimer--;
+    if (state.coffeeTimer <= 0) {
+      state.coffeeActive = false;
+      state.coffeeTimer = 0;
+      state.coffeeCooldown = 1800; // 30s cooldown
+      if (p.power === 'coffee') {
+        p.power = 'small';
+      }
+    }
+  }
+  if (state.coffeeCooldown > 0) {
+    state.coffeeCooldown--;
+  }
+
+  // Activate coffee with S key
+  if (input.coffeePressed && !state.coffeeActive && state.coffeeCooldown <= 0) {
+    state.coffeeActive = true;
+    state.coffeeTimer = 900; // 15s
+    p.power = 'coffee';
+  }
+
   // Timer
   state.timeAccumulator++;
   if (state.timeAccumulator >= 60) {
@@ -145,7 +168,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
   if (p.vy > 12) p.vy = 12;
 
   // Shoot with Shift (coffee or fire power)
-  if (input.shootPressed && (p.power === 'coffee' || p.power === 'fire') && state.fireballs.length < 2) {
+  if (input.shootPressed && (state.coffeeActive || p.power === 'fire') && state.fireballs.length < 2) {
     state.fireballs.push({
       x: p.x + (p.facing === 1 ? p.width : 0),
       y: p.y + p.height / 2,
