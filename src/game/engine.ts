@@ -168,7 +168,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
   if (p.vy > 12) p.vy = 12;
 
   // Shoot with Shift (coffee or fire power)
-  if (input.shootPressed && (p.power === 'coffee' || p.power === 'fire') && state.fireballs.length < 2) {
+  if (input.shootPressed && (state.coffeeActive || p.power === 'fire') && state.fireballs.length < 2) {
     state.fireballs.push({
       x: p.x + (p.facing === 1 ? p.width : 0),
       y: p.y + p.height / 2,
