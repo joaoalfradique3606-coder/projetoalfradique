@@ -439,7 +439,7 @@ function updatePowerUps(state: GameState) {
     }
 
     // Gravity & movement (mushroom moves, fireflower stays)
-    if (pu.type === 'mushroom') {
+    if (pu.type === 'mushroom' || pu.type === 'coffee') {
       pu.vy += GRAVITY;
       pu.x += pu.vx;
       pu.y += pu.vy;
