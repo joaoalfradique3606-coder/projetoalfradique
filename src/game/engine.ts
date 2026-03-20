@@ -59,7 +59,7 @@ function spawnPowerUp(state: GameState, col: number, row: number, content: strin
     type,
     x: col * TILE_SIZE,
     y: row * TILE_SIZE,
-    vx: type === 'mushroom' ? 2 : 0,
+    vx: (type === 'mushroom' || type === 'coffee') ? 2 : 0,
     vy: 0,
     active: true,
     emerging: true,
