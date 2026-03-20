@@ -360,16 +360,18 @@ function drawGoomba(ctx: CanvasRenderingContext2D, x: number, y: number, w: numb
 
 function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   const p = state.player;
+  const useCoffeeSprite = state.coffeeActive && playerCoffeeSprite.complete && playerCoffeeSprite.naturalWidth > 0;
+  const sprite = useCoffeeSprite ? playerCoffeeSprite : playerSprite;
+
   if (p.isDead) {
-    // Use standing frame, rotated
-    if (playerSprite.complete && playerSprite.naturalWidth > 0) {
+    if (sprite.complete && sprite.naturalWidth > 0) {
       ctx.save();
       ctx.translate(p.x + p.width / 2, p.y + p.height / 2);
       ctx.rotate(Math.PI);
-      const frameW = playerSprite.naturalWidth / 3;
+      const frameW = sprite.naturalWidth / 3;
       const drawH = p.height + 54;
-      const drawW = drawH * (frameW / playerSprite.naturalHeight);
-      ctx.drawImage(playerSprite, 0, 0, frameW, playerSprite.naturalHeight,
+      const drawW = drawH * (frameW / sprite.naturalHeight);
+      ctx.drawImage(sprite, 0, 0, frameW, sprite.naturalHeight,
         -drawW / 2, -drawH / 2, drawW, drawH);
       ctx.restore();
     }
@@ -377,39 +379,45 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   }
 
   if (p.invincibleFrames > 0 && Math.floor(p.invincibleFrames / 4) % 2 === 0) {
-    return; // Blink
+    return;
   }
 
-  if (playerSprite.complete && playerSprite.naturalWidth > 0) {
-    // Sprite has 3 frames: standing (0), walking (1), jumping (2)
-    const frameW = playerSprite.naturalWidth / 3;
-    let frameIdx = 0; // standing
+  if (sprite.complete && sprite.naturalWidth > 0) {
+    const frameW = sprite.naturalWidth / 3;
+    let frameIdx = 0;
     if (!p.isGrounded) {
-      frameIdx = 2; // jumping
+      frameIdx = 2;
     } else if (Math.abs(p.vx) > 0.5) {
-      frameIdx = 1; // walking
+      frameIdx = 1;
     }
 
     const drawH = p.height + 68;
-    const drawW = drawH * (frameW / playerSprite.naturalHeight);
-    // Push sprite down so feet align with collision box bottom
+    const drawW = drawH * (frameW / sprite.naturalHeight);
     const footOffset = drawH * 0.22;
 
     ctx.save();
+
+    // Coffee glow effect
+    if (useCoffeeSprite) {
+      const glowIntensity = 0.3 + 0.2 * Math.sin(Date.now() / 150);
+      ctx.shadowColor = '#FFD700';
+      ctx.shadowBlur = 20 * glowIntensity;
+    }
+
     if (p.facing === -1) {
       ctx.translate(p.x + p.width / 2, 0);
       ctx.scale(-1, 1);
-      ctx.drawImage(playerSprite,
-        frameIdx * frameW, 0, frameW, playerSprite.naturalHeight,
+      ctx.drawImage(sprite,
+        frameIdx * frameW, 0, frameW, sprite.naturalHeight,
         -drawW / 2, p.y + p.height - drawH + footOffset, drawW, drawH);
     } else {
-      ctx.drawImage(playerSprite,
-        frameIdx * frameW, 0, frameW, playerSprite.naturalHeight,
+      ctx.drawImage(sprite,
+        frameIdx * frameW, 0, frameW, sprite.naturalHeight,
         p.x + p.width / 2 - drawW / 2, p.y + p.height - drawH + footOffset, drawW, drawH);
     }
+    ctx.shadowBlur = 0;
     ctx.restore();
   } else {
-    // Fallback rectangle
     ctx.fillStyle = COLORS.player;
     ctx.fillRect(p.x, p.y, p.width, p.height);
   }
