@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
+import coffeeIconUrl from '../assets/coffee-button-icon.png';
 
 interface GameHUDProps {
   score: number;
@@ -6,10 +7,17 @@ interface GameHUDProps {
   time: number;
   lives: number;
   attempts: number;
+  coffeeActive: boolean;
+  coffeeTimer: number;
+  coffeeCooldown: number;
+  onCoffeeClick: () => void;
 }
 
-export default function GameHUD({ score, coins, time, lives, attempts }: GameHUDProps) {
+export default function GameHUD({ score, coins, time, lives, attempts, coffeeActive, coffeeTimer, coffeeCooldown, onCoffeeClick }: GameHUDProps) {
   const timeWarning = time <= 30;
+  const coffeeReady = !coffeeActive && coffeeCooldown <= 0;
+  const coffeeCooldownPercent = coffeeCooldown > 0 ? coffeeCooldown / 1800 : 0;
+  const coffeeTimerPercent = coffeeActive ? coffeeTimer / 900 : 0;
 
   return (
     <div className="absolute inset-x-0 top-0 flex items-start justify-between p-4 pointer-events-none select-none">
@@ -34,6 +42,62 @@ export default function GameHUD({ score, coins, time, lives, attempts }: GameHUD
             ×{coins.toString().padStart(2, '0')}
           </motion.span>
         </AnimatePresence>
+      </div>
+
+      {/* Coffee Button */}
+      <div className="flex flex-col gap-1 items-center pointer-events-auto">
+        <span className="hud-label">CAFÉ [S]</span>
+        <button
+          onClick={onCoffeeClick}
+          disabled={!coffeeReady}
+          className="relative w-14 h-14 rounded-lg border-2 transition-all duration-200 overflow-hidden"
+          style={{
+            borderColor: coffeeActive ? '#FFD700' : coffeeReady ? '#8B4513' : '#555',
+            background: coffeeActive
+              ? 'linear-gradient(135deg, #8B4513, #D2691E)'
+              : coffeeReady
+                ? 'linear-gradient(135deg, #3a2010, #5a3520)'
+                : '#2a2a2a',
+            boxShadow: coffeeActive
+              ? '0 0 15px rgba(255, 215, 0, 0.6), inset 0 0 10px rgba(255, 215, 0, 0.3)'
+              : coffeeReady
+                ? '0 0 8px rgba(139, 69, 19, 0.4)'
+                : 'none',
+            cursor: coffeeReady ? 'pointer' : 'not-allowed',
+            opacity: coffeeReady || coffeeActive ? 1 : 0.6,
+          }}
+        >
+          <img
+            src={coffeeIconUrl}
+            alt="Coffee Power"
+            className="w-10 h-10 mx-auto mt-0.5"
+            style={{
+              imageRendering: 'pixelated',
+              filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)',
+            }}
+          />
+          {/* Cooldown overlay */}
+          {coffeeCooldown > 0 && (
+            <div
+              className="absolute bottom-0 left-0 right-0 bg-black/60"
+              style={{ height: `${coffeeCooldownPercent * 100}%` }}
+            />
+          )}
+          {/* Active timer ring */}
+          {coffeeActive && (
+            <div className="absolute inset-0 rounded-lg border-2 border-yellow-400 animate-pulse" />
+          )}
+        </button>
+        {coffeeActive && (
+          <span className="text-xs font-bold" style={{ color: '#FFD700' }}>
+            {Math.ceil(coffeeTimer / 60)}s
+          </span>
+        )}
+        {coffeeCooldown > 0 && (
+          <span className="text-xs font-bold" style={{ color: '#888' }}>
+            {Math.ceil(coffeeCooldown / 60)}s
+          </span>
+        )}
       </div>
 
       {/* Timer */}
