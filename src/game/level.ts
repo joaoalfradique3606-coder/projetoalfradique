@@ -165,5 +165,8 @@ export function createInitialState(): GameState {
     levelWidth: level.width,
     levelHeight: level.height,
     attempts: 1,
+    coffeeActive: false,
+    coffeeTimer: 0,
+    coffeeCooldown: 0,
   };
 }
