@@ -91,6 +91,32 @@ export function updateGame(state: GameState, input: InputState): GameState {
     return state;
   }
 
+  // Coffee transformation ritual (player frozen during animation)
+  if (state.coffeeTransforming) {
+    state.coffeeTransformFrame++;
+    // Each phase lasts 40 frames (~0.67s), 3 phases = ~2s total
+    const PHASE_DURATION = 40;
+    state.coffeeTransformPhase = Math.min(2, Math.floor(state.coffeeTransformFrame / PHASE_DURATION));
+    
+    // Player stays completely static - zero all velocities
+    p.vx = 0;
+    p.vy = 0;
+    
+    // After all 3 phases complete, activate coffee
+    if (state.coffeeTransformFrame >= PHASE_DURATION * 3) {
+      state.coffeeTransforming = false;
+      state.coffeeTransformFrame = 0;
+      state.coffeeTransformPhase = 0;
+      state.coffeeActive = true;
+      state.coffeeTimer = 900; // 15s
+      p.power = 'coffee';
+      addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#FF4500', 12);
+      addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#FFD700', 8);
+    }
+    
+    return state; // Skip all other updates while transforming
+  }
+
   // Coffee ability timers
   if (state.coffeeActive) {
     state.coffeeTimer--;
@@ -107,11 +133,14 @@ export function updateGame(state: GameState, input: InputState): GameState {
     state.coffeeCooldown--;
   }
 
-  // Activate coffee with S key
-  if (input.coffeePressed && !state.coffeeActive && state.coffeeCooldown <= 0) {
-    state.coffeeActive = true;
-    state.coffeeTimer = 900; // 15s
-    p.power = 'coffee';
+  // Activate coffee with S key - start ritual
+  if (input.coffeePressed && !state.coffeeActive && state.coffeeCooldown <= 0 && !state.coffeeTransforming) {
+    state.coffeeTransforming = true;
+    state.coffeeTransformFrame = 0;
+    state.coffeeTransformPhase = 0;
+    p.vx = 0;
+    p.vy = 0;
+    return state;
   }
 
   // Timer
