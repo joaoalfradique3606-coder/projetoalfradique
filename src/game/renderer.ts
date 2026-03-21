@@ -363,14 +363,17 @@ function drawGoomba(ctx: CanvasRenderingContext2D, x: number, y: number, w: numb
 function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   const p = state.player;
   
+  // Consistent sprite sizing - all forms use the same draw height
+  const SPRITE_DRAW_H = p.height + 68;
+  const FOOT_OFFSET = 10; // fixed pixel offset to align feet to ground
+  
   // Coffee ritual animation
   if (state.coffeeTransforming && coffeeRitualSprite.complete && coffeeRitualSprite.naturalWidth > 0) {
     const frameW = coffeeRitualSprite.naturalWidth / 3;
     const phase = state.coffeeTransformPhase;
     
-    const drawH = p.height + 68;
+    const drawH = SPRITE_DRAW_H;
     const drawW = drawH * (frameW / coffeeRitualSprite.naturalHeight);
-    const footOffset = drawH * 0.22;
 
     ctx.save();
     if (p.facing === -1) {
@@ -378,11 +381,11 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.scale(-1, 1);
       ctx.drawImage(coffeeRitualSprite,
         phase * frameW, 0, frameW, coffeeRitualSprite.naturalHeight,
-        -drawW / 2, p.y + p.height - drawH + footOffset, drawW, drawH);
+        -drawW / 2, p.y + p.height - drawH + FOOT_OFFSET, drawW, drawH);
     } else {
       ctx.drawImage(coffeeRitualSprite,
         phase * frameW, 0, frameW, coffeeRitualSprite.naturalHeight,
-        p.x + p.width / 2 - drawW / 2, p.y + p.height - drawH + footOffset, drawW, drawH);
+        p.x + p.width / 2 - drawW / 2, p.y + p.height - drawH + FOOT_OFFSET, drawW, drawH);
     }
     ctx.restore();
     return;
@@ -397,7 +400,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.translate(p.x + p.width / 2, p.y + p.height / 2);
       ctx.rotate(Math.PI);
       const frameW = sprite.naturalWidth / 3;
-      const drawH = p.height + 54;
+      const drawH = SPRITE_DRAW_H;
       const drawW = drawH * (frameW / sprite.naturalHeight);
       ctx.drawImage(sprite, 0, 0, frameW, sprite.naturalHeight,
         -drawW / 2, -drawH / 2, drawW, drawH);
@@ -419,9 +422,8 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       frameIdx = 1;
     }
 
-    const drawH = p.height + 68;
+    const drawH = SPRITE_DRAW_H;
     const drawW = drawH * (frameW / sprite.naturalHeight);
-    const footOffset = drawH * 0.22;
 
     ctx.save();
 
@@ -429,8 +431,6 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     if (useCoffeeSprite) {
       const t = Date.now() / 100;
       const glowIntensity = 0.5 + 0.3 * Math.sin(t);
-      
-      // Red aura glow
       ctx.shadowColor = `rgba(255, 50, 0, ${glowIntensity})`;
       ctx.shadowBlur = 25 + 10 * Math.sin(t * 1.3);
     }
@@ -440,11 +440,11 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.scale(-1, 1);
       ctx.drawImage(sprite,
         frameIdx * frameW, 0, frameW, sprite.naturalHeight,
-        -drawW / 2, p.y + p.height - drawH + footOffset, drawW, drawH);
+        -drawW / 2, p.y + p.height - drawH + FOOT_OFFSET, drawW, drawH);
     } else {
       ctx.drawImage(sprite,
         frameIdx * frameW, 0, frameW, sprite.naturalHeight,
-        p.x + p.width / 2 - drawW / 2, p.y + p.height - drawH + footOffset, drawW, drawH);
+        p.x + p.width / 2 - drawW / 2, p.y + p.height - drawH + FOOT_OFFSET, drawW, drawH);
     }
     
     ctx.shadowBlur = 0;
