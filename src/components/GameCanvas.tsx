@@ -15,7 +15,7 @@ export default function GameCanvas() {
   const [hudState, setHudState] = useState({
     score: 0, coins: 0, time: 400, lives: 3, attempts: 1,
     levelComplete: false, gameOver: false,
-    coffeeActive: false, coffeeTimer: 0, coffeeCooldown: 0,
+    coffeeActive: false, coffeeTimer: 0, coffeeCooldown: 0, coffeeTransforming: false,
   });
 
   const resetLevel = useCallback(() => {
