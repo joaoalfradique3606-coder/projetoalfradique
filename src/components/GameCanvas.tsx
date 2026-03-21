@@ -140,6 +140,7 @@ export default function GameCanvas() {
           coffeeActive={hudState.coffeeActive}
           coffeeTimer={hudState.coffeeTimer}
           coffeeCooldown={hudState.coffeeCooldown}
+          coffeeTransforming={hudState.coffeeTransforming}
           onCoffeeClick={handleCoffeeClick}
         />
       </div>
