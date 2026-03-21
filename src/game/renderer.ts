@@ -363,6 +363,32 @@ function drawGoomba(ctx: CanvasRenderingContext2D, x: number, y: number, w: numb
 
 function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   const p = state.player;
+  
+  // Coffee ritual animation
+  if (state.coffeeTransforming && coffeeRitualSprite.complete && coffeeRitualSprite.naturalWidth > 0) {
+    const frameW = coffeeRitualSprite.naturalWidth / 3;
+    const phase = state.coffeeTransformPhase;
+    
+    const drawH = p.height + 68;
+    const drawW = drawH * (frameW / coffeeRitualSprite.naturalHeight);
+    const footOffset = drawH * 0.22;
+
+    ctx.save();
+    if (p.facing === -1) {
+      ctx.translate(p.x + p.width / 2, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(coffeeRitualSprite,
+        phase * frameW, 0, frameW, coffeeRitualSprite.naturalHeight,
+        -drawW / 2, p.y + p.height - drawH + footOffset, drawW, drawH);
+    } else {
+      ctx.drawImage(coffeeRitualSprite,
+        phase * frameW, 0, frameW, coffeeRitualSprite.naturalHeight,
+        p.x + p.width / 2 - drawW / 2, p.y + p.height - drawH + footOffset, drawW, drawH);
+    }
+    ctx.restore();
+    return;
+  }
+
   const useCoffeeSprite = state.coffeeActive && playerCoffeeSprite.complete && playerCoffeeSprite.naturalWidth > 0;
   const sprite = useCoffeeSprite ? playerCoffeeSprite : playerSprite;
 
@@ -400,11 +426,14 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
     ctx.save();
 
-    // Coffee glow effect
+    // Fire/coffee aura effect - vibrant red aura
     if (useCoffeeSprite) {
-      const glowIntensity = 0.3 + 0.2 * Math.sin(Date.now() / 150);
-      ctx.shadowColor = '#FFD700';
-      ctx.shadowBlur = 20 * glowIntensity;
+      const t = Date.now() / 100;
+      const glowIntensity = 0.5 + 0.3 * Math.sin(t);
+      
+      // Red aura glow
+      ctx.shadowColor = `rgba(255, 50, 0, ${glowIntensity})`;
+      ctx.shadowBlur = 25 + 10 * Math.sin(t * 1.3);
     }
 
     if (p.facing === -1) {
@@ -418,6 +447,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
         frameIdx * frameW, 0, frameW, sprite.naturalHeight,
         p.x + p.width / 2 - drawW / 2, p.y + p.height - drawH + footOffset, drawW, drawH);
     }
+    
     ctx.shadowBlur = 0;
     ctx.restore();
   } else {
