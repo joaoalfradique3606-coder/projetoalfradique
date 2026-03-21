@@ -154,6 +154,7 @@ export function createInitialState(): GameState {
     powerUps: [],
     floatingTexts: [],
     cameraX: 0,
+    cameraY: 0,
     score: 0,
     coinCount: 0,
     lives: 3,
