@@ -49,6 +49,9 @@ export default function GameCanvas() {
     s.coffeeActive = false;
     s.coffeeTimer = 0;
     s.coffeeCooldown = 0;
+    s.coffeeTransforming = false;
+    s.coffeeTransformFrame = 0;
+    s.coffeeTransformPhase = 0;
     s.attempts++;
   }, []);
 
