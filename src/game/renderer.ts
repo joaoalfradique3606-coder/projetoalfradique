@@ -22,7 +22,8 @@ const coffeeImg = new Image();
 coffeeImg.src = coffeePowerUpUrl;
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
-  const cam = state.cameraX;
+  const camX = state.cameraX;
+  const camY = state.cameraY;
 
   // Clear canvas fully first
   ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
@@ -32,15 +33,13 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
     const bgH = cityBg.naturalHeight;
     const scale = CANVAS_HEIGHT / bgH;
     const scaledW = cityBg.naturalWidth * scale;
-    // Ensure offset is always negative or zero so we tile correctly
-    let offset = -(cam * 0.3) % scaledW;
+    let offset = -(camX * 0.3) % scaledW;
     if (offset > 0) offset -= scaledW;
-    // Draw enough copies to fill the entire canvas width
+    const bgYOffset = -(camY * 0.2);
     for (let x = offset; x < CANVAS_WIDTH; x += scaledW) {
-      ctx.drawImage(cityBg, x, 0, scaledW, CANVAS_HEIGHT);
+      ctx.drawImage(cityBg, x, bgYOffset, scaledW, CANVAS_HEIGHT);
     }
   } else {
-    // Fallback sky gradient
     const skyGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
     skyGrad.addColorStop(0, COLORS.skyTop);
     skyGrad.addColorStop(1, COLORS.skyBottom);
@@ -49,7 +48,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   }
 
   ctx.save();
-  ctx.translate(-cam, 0);
+  ctx.translate(-camX, -camY);
 
   // Tiles
   const startCol = Math.max(0, Math.floor(cam / TILE_SIZE) - 1);
