@@ -51,8 +51,8 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   ctx.translate(-camX, -camY);
 
   // Tiles
-  const startCol = Math.max(0, Math.floor(cam / TILE_SIZE) - 1);
-  const endCol = Math.min(state.levelWidth, Math.ceil((cam + CANVAS_WIDTH) / TILE_SIZE) + 1);
+  const startCol = Math.max(0, Math.floor(camX / TILE_SIZE) - 1);
+  const endCol = Math.min(state.levelWidth, Math.ceil((camX + CANVAS_WIDTH) / TILE_SIZE) + 1);
 
   for (let r = 0; r < state.levelHeight; r++) {
     for (let c = startCol; c < endCol; c++) {
