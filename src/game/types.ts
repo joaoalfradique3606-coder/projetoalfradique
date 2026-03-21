@@ -99,6 +99,7 @@ export interface GameState {
   powerUps: PowerUp[];
   floatingTexts: FloatingText[];
   cameraX: number;
+  cameraY: number;
   score: number;
   coinCount: number;
   lives: number;

@@ -232,9 +232,14 @@ export function updateGame(state: GameState, input: InputState): GameState {
   // Invincibility timer
   if (p.invincibleFrames > 0) p.invincibleFrames--;
 
-  // Camera
-  const targetCam = p.x - CANVAS_WIDTH / 3;
-  state.cameraX = Math.max(state.cameraX, Math.max(0, targetCam));
+  // Camera X
+  const targetCamX = p.x - CANVAS_WIDTH / 3;
+  state.cameraX = Math.max(state.cameraX, Math.max(0, targetCamX));
+
+  // Camera Y - track player vertically, keep player in lower portion
+  const targetCamY = p.y - CANVAS_HEIGHT * 0.5;
+  const maxCamY = state.levelHeight * TILE_SIZE - CANVAS_HEIGHT;
+  state.cameraY = Math.max(0, Math.min(maxCamY, targetCamY));
 
   // Enemies
   updateEnemies(state);
