@@ -106,6 +106,7 @@ export default function GameCanvas() {
         coffeeActive: state.coffeeActive,
         coffeeTimer: state.coffeeTimer,
         coffeeCooldown: state.coffeeCooldown,
+        coffeeTransforming: state.coffeeTransforming,
       });
 
       rafRef.current = requestAnimationFrame(gameLoop);
