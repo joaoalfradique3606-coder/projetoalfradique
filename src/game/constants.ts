@@ -11,7 +11,7 @@ export const JUMP_HOLD_MAX_FRAMES = 15;
 export const FIREBALL_SPEED = 8;
 export const ENEMY_SPEED = 1.5;
 export const CANVAS_WIDTH = 960;
-export const CANVAS_HEIGHT = 480;
+export const CANVAS_HEIGHT = 720;
 export const LEVEL_TIME = 400; // seconds
 export const COINS_FOR_LIFE = 100;
 
