@@ -10,6 +10,7 @@ interface GameHUDProps {
   coffeeActive: boolean;
   coffeeTimer: number;
   coffeeCooldown: number;
+  coffeeTransforming: boolean;
   onCoffeeClick: () => void;
 }
 
