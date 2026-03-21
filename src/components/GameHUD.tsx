@@ -10,12 +10,13 @@ interface GameHUDProps {
   coffeeActive: boolean;
   coffeeTimer: number;
   coffeeCooldown: number;
+  coffeeTransforming: boolean;
   onCoffeeClick: () => void;
 }
 
-export default function GameHUD({ score, coins, time, lives, attempts, coffeeActive, coffeeTimer, coffeeCooldown, onCoffeeClick }: GameHUDProps) {
+export default function GameHUD({ score, coins, time, lives, attempts, coffeeActive, coffeeTimer, coffeeCooldown, coffeeTransforming, onCoffeeClick }: GameHUDProps) {
   const timeWarning = time <= 30;
-  const coffeeReady = !coffeeActive && coffeeCooldown <= 0;
+  const coffeeReady = !coffeeActive && coffeeCooldown <= 0 && !coffeeTransforming;
   const coffeeCooldownPercent = coffeeCooldown > 0 ? coffeeCooldown / 1800 : 0;
   const coffeeTimerPercent = coffeeActive ? coffeeTimer / 900 : 0;
 

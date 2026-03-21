@@ -168,5 +168,8 @@ export function createInitialState(): GameState {
     coffeeActive: false,
     coffeeTimer: 0,
     coffeeCooldown: 0,
+    coffeeTransforming: false,
+    coffeeTransformFrame: 0,
+    coffeeTransformPhase: 0,
   };
 }

@@ -114,6 +114,9 @@ export interface GameState {
   coffeeActive: boolean;
   coffeeTimer: number;
   coffeeCooldown: number;
+  coffeeTransforming: boolean;
+  coffeeTransformFrame: number;
+  coffeeTransformPhase: number;
 }
 
 export interface InputState {

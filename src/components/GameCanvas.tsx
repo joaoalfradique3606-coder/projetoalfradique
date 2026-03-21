@@ -15,7 +15,7 @@ export default function GameCanvas() {
   const [hudState, setHudState] = useState({
     score: 0, coins: 0, time: 400, lives: 3, attempts: 1,
     levelComplete: false, gameOver: false,
-    coffeeActive: false, coffeeTimer: 0, coffeeCooldown: 0,
+    coffeeActive: false, coffeeTimer: 0, coffeeCooldown: 0, coffeeTransforming: false,
   });
 
   const resetLevel = useCallback(() => {
@@ -49,6 +49,9 @@ export default function GameCanvas() {
     s.coffeeActive = false;
     s.coffeeTimer = 0;
     s.coffeeCooldown = 0;
+    s.coffeeTransforming = false;
+    s.coffeeTransformFrame = 0;
+    s.coffeeTransformPhase = 0;
     s.attempts++;
   }, []);
 
@@ -103,6 +106,7 @@ export default function GameCanvas() {
         coffeeActive: state.coffeeActive,
         coffeeTimer: state.coffeeTimer,
         coffeeCooldown: state.coffeeCooldown,
+        coffeeTransforming: state.coffeeTransforming,
       });
 
       rafRef.current = requestAnimationFrame(gameLoop);
@@ -136,6 +140,7 @@ export default function GameCanvas() {
           coffeeActive={hudState.coffeeActive}
           coffeeTimer={hudState.coffeeTimer}
           coffeeCooldown={hudState.coffeeCooldown}
+          coffeeTransforming={hudState.coffeeTransforming}
           onCoffeeClick={handleCoffeeClick}
         />
       </div>
