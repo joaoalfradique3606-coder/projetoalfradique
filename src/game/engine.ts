@@ -236,9 +236,9 @@ export function updateGame(state: GameState, input: InputState): GameState {
   const targetCamX = p.x - CANVAS_WIDTH / 3;
   state.cameraX = Math.max(state.cameraX, Math.max(0, targetCamX));
 
-  // Camera Y - track player vertically, keep player in lower portion
-  const targetCamY = p.y - CANVAS_HEIGHT * 0.5;
-  const maxCamY = state.levelHeight * TILE_SIZE - CANVAS_HEIGHT;
+  // Camera Y - keep ground visible, player in upper-middle area
+  const maxCamY = Math.max(0, state.levelHeight * TILE_SIZE - CANVAS_HEIGHT);
+  const targetCamY = p.y - CANVAS_HEIGHT * 0.35;
   state.cameraY = Math.max(0, Math.min(maxCamY, targetCamY));
 
   // Enemies

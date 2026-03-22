@@ -30,14 +30,18 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
 
   // City background image with parallax - seamless tiling
   if (cityBg.complete && cityBg.naturalWidth > 0) {
+    // Scale bg to be tall enough, then offset by camera
     const bgH = cityBg.naturalHeight;
-    const scale = CANVAS_HEIGHT / bgH;
-    const scaledW = cityBg.naturalWidth * scale;
+    const bgScale = Math.max(CANVAS_HEIGHT / bgH, 1.2);
+    const scaledW = cityBg.naturalWidth * bgScale;
+    const scaledH = bgH * bgScale;
     let offset = -(camX * 0.3) % scaledW;
     if (offset > 0) offset -= scaledW;
-    const bgYOffset = -(camY * 0.2);
+    const bgYOffset = -(camY * 0.15);
+    // Ensure background covers full canvas
+    const bgY = Math.min(0, CANVAS_HEIGHT - scaledH + bgYOffset);
     for (let x = offset; x < CANVAS_WIDTH; x += scaledW) {
-      ctx.drawImage(cityBg, x, bgYOffset, scaledW, CANVAS_HEIGHT);
+      ctx.drawImage(cityBg, x, bgY, scaledW, scaledH);
     }
   } else {
     const skyGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
