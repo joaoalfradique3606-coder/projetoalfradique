@@ -367,17 +367,20 @@ function drawGoomba(ctx: CanvasRenderingContext2D, x: number, y: number, w: numb
 function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   const p = state.player;
   
-  // Consistent sprite sizing - all forms use the same draw height
-  const SPRITE_DRAW_H = p.height + 68;
-  const FOOT_OFFSET = 10; // fixed pixel offset to align feet to ground
+  // FIXED draw height for ALL forms — ensures consistent visual size
+  // This is purely visual; collision box (p.height) stays the same
+  const FIXED_DRAW_H = 112; // consistent visual height for player
+  const FOOT_OFFSET = 8; // tweak to align sprite feet to collision bottom
   
   // Coffee ritual animation
   if (state.coffeeTransforming && coffeeRitualSprite.complete && coffeeRitualSprite.naturalWidth > 0) {
     const frameW = coffeeRitualSprite.naturalWidth / 3;
     const phase = state.coffeeTransformPhase;
     
-    const drawH = SPRITE_DRAW_H;
+    const drawH = FIXED_DRAW_H;
     const drawW = drawH * (frameW / coffeeRitualSprite.naturalHeight);
+    const drawX = p.x + p.width / 2 - drawW / 2;
+    const drawY = p.y + p.height - drawH + FOOT_OFFSET;
 
     ctx.save();
     if (p.facing === -1) {
@@ -385,11 +388,11 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.scale(-1, 1);
       ctx.drawImage(coffeeRitualSprite,
         phase * frameW, 0, frameW, coffeeRitualSprite.naturalHeight,
-        -drawW / 2, p.y + p.height - drawH + FOOT_OFFSET, drawW, drawH);
+        -drawW / 2, drawY, drawW, drawH);
     } else {
       ctx.drawImage(coffeeRitualSprite,
         phase * frameW, 0, frameW, coffeeRitualSprite.naturalHeight,
-        p.x + p.width / 2 - drawW / 2, p.y + p.height - drawH + FOOT_OFFSET, drawW, drawH);
+        drawX, drawY, drawW, drawH);
     }
     ctx.restore();
     return;
@@ -404,7 +407,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.translate(p.x + p.width / 2, p.y + p.height / 2);
       ctx.rotate(Math.PI);
       const frameW = sprite.naturalWidth / 3;
-      const drawH = SPRITE_DRAW_H;
+      const drawH = FIXED_DRAW_H;
       const drawW = drawH * (frameW / sprite.naturalHeight);
       ctx.drawImage(sprite, 0, 0, frameW, sprite.naturalHeight,
         -drawW / 2, -drawH / 2, drawW, drawH);
@@ -426,8 +429,10 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       frameIdx = 1;
     }
 
-    const drawH = SPRITE_DRAW_H;
+    const drawH = FIXED_DRAW_H;
     const drawW = drawH * (frameW / sprite.naturalHeight);
+    const drawX = p.x + p.width / 2 - drawW / 2;
+    const drawY = p.y + p.height - drawH + FOOT_OFFSET;
 
     ctx.save();
 
@@ -444,11 +449,11 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.scale(-1, 1);
       ctx.drawImage(sprite,
         frameIdx * frameW, 0, frameW, sprite.naturalHeight,
-        -drawW / 2, p.y + p.height - drawH + FOOT_OFFSET, drawW, drawH);
+        -drawW / 2, drawY, drawW, drawH);
     } else {
       ctx.drawImage(sprite,
         frameIdx * frameW, 0, frameW, sprite.naturalHeight,
-        p.x + p.width / 2 - drawW / 2, p.y + p.height - drawH + FOOT_OFFSET, drawW, drawH);
+        drawX, drawY, drawW, drawH);
     }
     
     ctx.shadowBlur = 0;
