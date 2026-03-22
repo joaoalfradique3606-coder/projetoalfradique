@@ -366,17 +366,16 @@ function drawGoomba(ctx: CanvasRenderingContext2D, x: number, y: number, w: numb
 
 function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   const p = state.player;
-  
-  // FIXED draw height for ALL forms — ensures consistent visual size
-  // This is purely visual; collision box (p.height) stays the same
-  const FIXED_DRAW_H = 112; // consistent visual height for player
-  const FOOT_OFFSET = 8; // tweak to align sprite feet to collision bottom
-  
+
+  // Fixed visual size for all forms; collision stays independent
+  const FIXED_DRAW_H = 112;
+  const FOOT_OFFSET = 12;
+
   // Coffee ritual animation
   if (state.coffeeTransforming && coffeeRitualSprite.complete && coffeeRitualSprite.naturalWidth > 0) {
     const frameW = coffeeRitualSprite.naturalWidth / 3;
     const phase = state.coffeeTransformPhase;
-    
+
     const drawH = FIXED_DRAW_H;
     const drawW = drawH * (frameW / coffeeRitualSprite.naturalHeight);
     const drawX = p.x + p.width / 2 - drawW / 2;
@@ -386,20 +385,37 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     if (p.facing === -1) {
       ctx.translate(p.x + p.width / 2, 0);
       ctx.scale(-1, 1);
-      ctx.drawImage(coffeeRitualSprite,
-        phase * frameW, 0, frameW, coffeeRitualSprite.naturalHeight,
-        -drawW / 2, drawY, drawW, drawH);
+      ctx.drawImage(
+        coffeeRitualSprite,
+        phase * frameW,
+        0,
+        frameW,
+        coffeeRitualSprite.naturalHeight,
+        -drawW / 2,
+        drawY,
+        drawW,
+        drawH,
+      );
     } else {
-      ctx.drawImage(coffeeRitualSprite,
-        phase * frameW, 0, frameW, coffeeRitualSprite.naturalHeight,
-        drawX, drawY, drawW, drawH);
+      ctx.drawImage(
+        coffeeRitualSprite,
+        phase * frameW,
+        0,
+        frameW,
+        coffeeRitualSprite.naturalHeight,
+        drawX,
+        drawY,
+        drawW,
+        drawH,
+      );
     }
     ctx.restore();
     return;
   }
 
-  const useCoffeeSprite = state.coffeeActive && playerCoffeeSprite.complete && playerCoffeeSprite.naturalWidth > 0;
-  const sprite = useCoffeeSprite ? playerCoffeeSprite : playerSprite;
+  // Coffee form reuses the base sprite to avoid white backgrounds/edges
+  const coffeeFormActive = state.coffeeActive;
+  const sprite = playerSprite;
 
   if (p.isDead) {
     if (sprite.complete && sprite.naturalWidth > 0) {
@@ -409,8 +425,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       const frameW = sprite.naturalWidth / 3;
       const drawH = FIXED_DRAW_H;
       const drawW = drawH * (frameW / sprite.naturalHeight);
-      ctx.drawImage(sprite, 0, 0, frameW, sprite.naturalHeight,
-        -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.drawImage(sprite, 0, 0, frameW, sprite.naturalHeight, -drawW / 2, -drawH / 2, drawW, drawH);
       ctx.restore();
     }
     return;
@@ -436,27 +451,25 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
     ctx.save();
 
-    // Fire/coffee aura effect - vibrant red aura
-    if (useCoffeeSprite) {
+    // Fire aura in coffee mode (same sprite, powered look)
+    if (coffeeFormActive) {
       const t = Date.now() / 100;
       const glowIntensity = 0.5 + 0.3 * Math.sin(t);
       ctx.shadowColor = `rgba(255, 50, 0, ${glowIntensity})`;
-      ctx.shadowBlur = 25 + 10 * Math.sin(t * 1.3);
+      ctx.shadowBlur = 22 + 8 * Math.sin(t * 1.3);
+      ctx.filter = 'saturate(1.2) contrast(1.05)';
     }
 
     if (p.facing === -1) {
       ctx.translate(p.x + p.width / 2, 0);
       ctx.scale(-1, 1);
-      ctx.drawImage(sprite,
-        frameIdx * frameW, 0, frameW, sprite.naturalHeight,
-        -drawW / 2, drawY, drawW, drawH);
+      ctx.drawImage(sprite, frameIdx * frameW, 0, frameW, sprite.naturalHeight, -drawW / 2, drawY, drawW, drawH);
     } else {
-      ctx.drawImage(sprite,
-        frameIdx * frameW, 0, frameW, sprite.naturalHeight,
-        drawX, drawY, drawW, drawH);
+      ctx.drawImage(sprite, frameIdx * frameW, 0, frameW, sprite.naturalHeight, drawX, drawY, drawW, drawH);
     }
-    
+
     ctx.shadowBlur = 0;
+    ctx.filter = 'none';
     ctx.restore();
   } else {
     ctx.fillStyle = COLORS.player;
