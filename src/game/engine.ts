@@ -109,6 +109,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
       state.coffeeTransformPhase = 0;
       state.coffeeActive = true;
       state.coffeeTimer = 900; // 15s
+      // Keep same height — coffee is visual only, no collision box change
       p.power = 'coffee';
       addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#FF4500', 12);
       addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#FFD700', 8);
