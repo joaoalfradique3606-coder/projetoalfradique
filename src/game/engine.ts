@@ -109,6 +109,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
       state.coffeeTransformPhase = 0;
       state.coffeeActive = true;
       state.coffeeTimer = 900; // 15s
+      // Keep same height — coffee is visual only, no collision box change
       p.power = 'coffee';
       addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#FF4500', 12);
       addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#FFD700', 8);
@@ -155,10 +156,16 @@ export function updateGame(state: GameState, input: InputState): GameState {
   }
 
   // Player dimensions based on power
-  if (p.power === 'small') {
+  // Coffee keeps same collision size as small — the visual change is in the renderer only
+  const oldHeight = p.height;
+  if (p.power === 'small' || p.power === 'coffee') {
     p.height = TILE_SIZE - 4;
   } else {
     p.height = TILE_SIZE * 2 - 4;
+  }
+  // Adjust Y so feet stay on ground when height changes
+  if (p.height !== oldHeight && p.isGrounded) {
+    p.y -= (p.height - oldHeight);
   }
 
   // Horizontal movement
