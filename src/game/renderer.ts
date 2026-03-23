@@ -369,7 +369,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
   // Fixed visual size for all forms; collision stays independent
   const FIXED_DRAW_H = 112;
-  const FOOT_OFFSET = 12;
+  const FOOT_OFFSET = 28;
 
   // Coffee ritual animation
   if (state.coffeeTransforming && coffeeRitualSprite.complete && coffeeRitualSprite.naturalWidth > 0) {
