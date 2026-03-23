@@ -46,7 +46,8 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
         </AnimatePresence>
       </div>
 
-      {/* Coffee Button */}
+      {/* Coffee Button - only for JP */}
+      {showCoffee && (
       <div className="flex flex-col gap-1 items-center pointer-events-auto">
         <span className="hud-label">CAFÉ [S]</span>
         <button
@@ -101,6 +102,7 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
           </span>
         )}
       </div>
+      )}
 
       {/* Timer */}
       <div className="flex flex-col gap-0.5 items-center">
