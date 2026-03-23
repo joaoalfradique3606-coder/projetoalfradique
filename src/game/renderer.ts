@@ -3,6 +3,7 @@ import { TILE_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT, COLORS } from './constants';
 import playerSpriteUrl from '../assets/player-sprite.png';
 import playerCoffeeSpriteUrl from '../assets/player-coffee-sprite.png';
 import coffeeRitualSpriteUrl from '../assets/coffee-ritual-sprite.png';
+import henrySpriteUrl from '../assets/henry-sprite.png';
 import enemyCatUrl from '../assets/enemy-cat.png';
 import cityBgUrl from '../assets/city-background.png';
 import coffeePowerUpUrl from '../assets/coffee-powerup.png';
