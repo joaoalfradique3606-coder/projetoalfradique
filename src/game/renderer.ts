@@ -21,6 +21,8 @@ const cityBg = new Image();
 cityBg.src = cityBgUrl;
 const coffeeImg = new Image();
 coffeeImg.src = coffeePowerUpUrl;
+const henrySprite = new Image();
+henrySprite.src = henrySpriteUrl;
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   const camX = state.cameraX;
