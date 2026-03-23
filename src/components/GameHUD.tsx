@@ -12,6 +12,7 @@ interface GameHUDProps {
   coffeeCooldown: number;
   coffeeTransforming: boolean;
   onCoffeeClick: () => void;
+  showCoffee?: boolean;
 }
 
 export default function GameHUD({ score, coins, time, lives, attempts, coffeeActive, coffeeTimer, coffeeCooldown, coffeeTransforming, onCoffeeClick }: GameHUDProps) {
