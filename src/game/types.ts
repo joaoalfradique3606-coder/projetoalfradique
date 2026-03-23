@@ -89,8 +89,11 @@ export interface FloatingText {
   life: number;
 }
 
+export type CharacterId = 'jp' | 'henry';
+
 export interface GameState {
   player: Player;
+  selectedCharacter: CharacterId;
   tiles: Tile[][];
   enemies: Enemy[];
   coins: Coin[];
