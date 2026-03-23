@@ -4,14 +4,16 @@ import { updateGame } from '../game/engine';
 import { renderGame } from '../game/renderer';
 import { createInputHandler } from '../game/input';
 import { CANVAS_WIDTH, CANVAS_HEIGHT, TILE_SIZE } from '../game/constants';
-import { GameState } from '../game/types';
+import { GameState, CharacterId } from '../game/types';
 import GameHUD from './GameHUD';
+import CharacterSelect from './CharacterSelect';
 
 export default function GameCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const stateRef = useRef<GameState>(createInitialState());
+  const stateRef = useRef<GameState | null>(null);
   const inputRef = useRef(createInputHandler());
   const rafRef = useRef<number>(0);
+  const [selectedCharacter, setSelectedCharacter] = useState<CharacterId | null>(null);
   const [hudState, setHudState] = useState({
     score: 0, coins: 0, time: 400, lives: 3, attempts: 1,
     levelComplete: false, gameOver: false,
@@ -21,6 +23,7 @@ export default function GameCanvas() {
   const resetLevel = useCallback(() => {
     const level = buildLevel();
     const s = stateRef.current;
+    if (!s) return;
     s.player = {
       x: level.playerStart.x,
       y: level.playerStart.y,
@@ -56,22 +59,34 @@ export default function GameCanvas() {
   }, []);
 
   const restartGame = useCallback(() => {
-    stateRef.current = createInitialState();
-  }, []);
+    if (!selectedCharacter) return;
+    const state = createInitialState();
+    state.selectedCharacter = selectedCharacter;
+    stateRef.current = state;
+  }, [selectedCharacter]);
 
   const handleCoffeeClick = useCallback(() => {
     inputRef.current.triggerCoffee();
   }, []);
 
+  const handleCharacterSelect = useCallback((char: CharacterId) => {
+    setSelectedCharacter(char);
+    const state = createInitialState();
+    state.selectedCharacter = char;
+    stateRef.current = state;
+  }, []);
+
   useEffect(() => {
+    if (!selectedCharacter || !stateRef.current) return;
+
     const input = inputRef.current;
     input.attach();
 
     const handleRestart = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' && stateRef.current.gameOver) {
+      if (e.key === 'Enter' && stateRef.current?.gameOver) {
         restartGame();
       }
-      if (e.key === 'Enter' && stateRef.current.levelComplete) {
+      if (e.key === 'Enter' && stateRef.current?.levelComplete) {
         restartGame();
       }
     };
@@ -79,6 +94,7 @@ export default function GameCanvas() {
 
     const gameLoop = () => {
       const state = stateRef.current;
+      if (!state) return;
       const inp = input.getInput();
 
       if (state.needsReset) {
@@ -119,7 +135,14 @@ export default function GameCanvas() {
       window.removeEventListener('keydown', handleRestart);
       cancelAnimationFrame(rafRef.current);
     };
-  }, [resetLevel, restartGame]);
+  }, [selectedCharacter, resetLevel, restartGame]);
+
+  // Show character select if not chosen yet
+  if (!selectedCharacter) {
+    return <CharacterSelect onSelect={handleCharacterSelect} />;
+  }
+
+  const showCoffee = selectedCharacter === 'jp';
 
   return (
     <div className="relative flex items-center justify-center min-h-screen bg-background">
@@ -142,6 +165,7 @@ export default function GameCanvas() {
           coffeeCooldown={hudState.coffeeCooldown}
           coffeeTransforming={hudState.coffeeTransforming}
           onCoffeeClick={handleCoffeeClick}
+          showCoffee={showCoffee}
         />
       </div>
     </div>

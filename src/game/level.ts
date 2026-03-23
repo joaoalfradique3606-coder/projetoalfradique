@@ -146,6 +146,7 @@ export function createInitialState(): GameState {
 
   return {
     player,
+    selectedCharacter: 'jp' as const,
     tiles: level.tiles,
     enemies: level.enemies,
     coins: level.coins,

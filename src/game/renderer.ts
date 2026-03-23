@@ -3,6 +3,7 @@ import { TILE_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT, COLORS } from './constants';
 import playerSpriteUrl from '../assets/player-sprite.png';
 import playerCoffeeSpriteUrl from '../assets/player-coffee-sprite.png';
 import coffeeRitualSpriteUrl from '../assets/coffee-ritual-sprite.png';
+import henrySpriteUrl from '../assets/henry-sprite.png';
 import enemyCatUrl from '../assets/enemy-cat.png';
 import cityBgUrl from '../assets/city-background.png';
 import coffeePowerUpUrl from '../assets/coffee-powerup.png';
@@ -20,6 +21,8 @@ const cityBg = new Image();
 cityBg.src = cityBgUrl;
 const coffeeImg = new Image();
 coffeeImg.src = coffeePowerUpUrl;
+const henrySprite = new Image();
+henrySprite.src = henrySpriteUrl;
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   const camX = state.cameraX;
@@ -420,7 +423,8 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
   // Coffee form reuses the base sprite to avoid white backgrounds/edges
   const coffeeFormActive = state.coffeeActive;
-  const sprite = playerSprite;
+  const isHenry = state.selectedCharacter === 'henry';
+  const sprite = isHenry ? henrySprite : playerSprite;
 
   if (p.isDead) {
     if (sprite.complete && sprite.naturalWidth > 0) {

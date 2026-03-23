@@ -135,7 +135,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
   }
 
   // Activate coffee with S key - start ritual
-  if (input.coffeePressed && !state.coffeeActive && state.coffeeCooldown <= 0 && !state.coffeeTransforming) {
+  if (input.coffeePressed && !state.coffeeActive && state.coffeeCooldown <= 0 && !state.coffeeTransforming && state.selectedCharacter !== 'henry') {
     state.coffeeTransforming = true;
     state.coffeeTransformFrame = 0;
     state.coffeeTransformPhase = 0;
