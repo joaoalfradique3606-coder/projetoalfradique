@@ -369,17 +369,22 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
   // Fixed visual size for all forms; collision stays independent
   const FIXED_DRAW_H = 112;
-  const FOOT_OFFSET = 44;
+
+  // Ground alignment per-frame (based on transparent bottom margins of each sprite frame)
+  const FOOT_GROUND_OVERHANG = 4;
+  const PLAYER_FOOT_MARGIN_RATIO = [201 / 1024, 212 / 1024, 281 / 1024] as const;
+  const RITUAL_FOOT_MARGIN_RATIO = [42 / 623, 37 / 623, 37 / 623] as const;
 
   // Coffee ritual animation
   if (state.coffeeTransforming && coffeeRitualSprite.complete && coffeeRitualSprite.naturalWidth > 0) {
     const frameW = coffeeRitualSprite.naturalWidth / 3;
-    const phase = state.coffeeTransformPhase;
+    const phase = Math.max(0, Math.min(2, state.coffeeTransformPhase));
 
     const drawH = FIXED_DRAW_H;
     const drawW = drawH * (frameW / coffeeRitualSprite.naturalHeight);
     const drawX = p.x + p.width / 2 - drawW / 2;
-    const drawY = p.y + p.height - drawH + FOOT_OFFSET;
+    const ritualFootOffset = drawH * RITUAL_FOOT_MARGIN_RATIO[phase] + FOOT_GROUND_OVERHANG;
+    const drawY = p.y + p.height - drawH + ritualFootOffset;
 
     ctx.save();
     if (p.facing === -1) {
@@ -447,7 +452,8 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     const drawH = FIXED_DRAW_H;
     const drawW = drawH * (frameW / sprite.naturalHeight);
     const drawX = p.x + p.width / 2 - drawW / 2;
-    const drawY = p.y + p.height - drawH + FOOT_OFFSET;
+    const playerFootOffset = drawH * PLAYER_FOOT_MARGIN_RATIO[frameIdx] + FOOT_GROUND_OVERHANG;
+    const drawY = p.y + p.height - drawH + playerFootOffset;
 
     ctx.save();
 
