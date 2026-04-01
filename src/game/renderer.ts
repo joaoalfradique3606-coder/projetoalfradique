@@ -457,7 +457,8 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     const drawH = FIXED_DRAW_H;
     const drawW = drawH * (frameW / sprite.naturalHeight);
     const drawX = p.x + p.width / 2 - drawW / 2;
-    const playerFootOffset = drawH * PLAYER_FOOT_MARGIN_RATIO[frameIdx] + FOOT_GROUND_OVERHANG;
+    const footRatios = isHenry ? HENRY_FOOT_MARGIN_RATIO : PLAYER_FOOT_MARGIN_RATIO;
+    const playerFootOffset = drawH * footRatios[frameIdx] + FOOT_GROUND_OVERHANG;
     const drawY = p.y + p.height - drawH + playerFootOffset;
 
     ctx.save();

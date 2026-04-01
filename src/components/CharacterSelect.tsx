@@ -82,25 +82,36 @@ export default function CharacterSelect({ onSelect }: CharacterSelectProps) {
               >
                 {/* Sprite preview */}
                 <div
-                  className="relative overflow-hidden"
+                  className="flex items-center justify-center"
                   style={{
                     width: 120,
                     height: 140,
                   }}
                 >
-                  <img
-                    src={char.sprite}
-                    alt={char.name}
-                    style={{
-                      imageRendering: 'pixelated',
-                      position: 'absolute',
-                      height: '100%',
-                      width: '300%',
-                      left: 0,
-                      top: 0,
-                      objectFit: 'cover',
-                      objectPosition: '0% 0%',
+                  <canvas
+                    ref={(canvas) => {
+                      if (!canvas) return;
+                      const ctx = canvas.getContext('2d');
+                      if (!ctx) return;
+                      const img = new Image();
+                      img.src = char.sprite;
+                      img.onload = () => {
+                        const frameW = img.naturalWidth / 3;
+                        const frameH = img.naturalHeight;
+                        canvas.width = 120;
+                        canvas.height = 140;
+                        ctx.clearRect(0, 0, 120, 140);
+                        ctx.imageSmoothingEnabled = false;
+                        // Scale to fit height, center horizontally
+                        const scale = 130 / frameH;
+                        const dw = frameW * scale;
+                        const dh = frameH * scale;
+                        const dx = (120 - dw) / 2;
+                        const dy = 140 - dh;
+                        ctx.drawImage(img, 0, 0, frameW, frameH, dx, dy, dw, dh);
+                      };
                     }}
+                    style={{ imageRendering: 'pixelated' }}
                   />
                   {/* Animated glow behind character */}
                   {isSelected && (
