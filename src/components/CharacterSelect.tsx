@@ -20,7 +20,7 @@ const characters = [
   },
   {
     id: 'henry' as CharacterId,
-    name: 'HENRY',
+    name: 'HENNRY',
     sprite: henrySpriteUrl,
     description: 'Velocidade Pura',
     color: '#6B8BA4',
