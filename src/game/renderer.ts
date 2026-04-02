@@ -4,6 +4,7 @@ import playerSpriteUrl from '../assets/player-sprite.png';
 import playerCoffeeSpriteUrl from '../assets/player-coffee-sprite.png';
 import coffeeRitualSpriteUrl from '../assets/coffee-ritual-sprite.png';
 import henrySpriteUrl from '../assets/henry-sprite.png';
+import henryActingSpriteUrl from '../assets/henry-acting-sprite.png';
 import enemyCatUrl from '../assets/enemy-cat.png';
 import cityBgUrl from '../assets/city-background.png';
 import coffeePowerUpUrl from '../assets/coffee-powerup.png';
@@ -23,6 +24,8 @@ const coffeeImg = new Image();
 coffeeImg.src = coffeePowerUpUrl;
 const henrySprite = new Image();
 henrySprite.src = henrySpriteUrl;
+const henryActingSprite = new Image();
+henryActingSprite.src = henryActingSpriteUrl;
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   const camX = state.cameraX;
@@ -377,7 +380,8 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   // Ground alignment per-frame (based on transparent bottom margins of each sprite frame)
   const FOOT_GROUND_OVERHANG = 4;
   const PLAYER_FOOT_MARGIN_RATIO = [201 / 1024, 212 / 1024, 281 / 1024] as const;
-  const HENRY_FOOT_MARGIN_RATIO = [106 / 1080, 117 / 1080, 176 / 1080] as const;
+  const HENRY_FOOT_MARGIN_RATIO = [0, 0, 0] as const;
+  const HENRY_ACTING_FOOT_MARGIN_RATIO = [0, 0, 0] as const;
   const RITUAL_FOOT_MARGIN_RATIO = [42 / 623, 37 / 623, 37 / 623] as const;
 
   // Coffee ritual animation
@@ -426,7 +430,10 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   // Coffee form reuses the base sprite to avoid white backgrounds/edges
   const coffeeFormActive = state.coffeeActive;
   const isHenry = state.selectedCharacter === 'henry';
-  const sprite = isHenry ? henrySprite : playerSprite;
+  const isActing = isHenry && coffeeFormActive;
+  const sprite = isHenry 
+    ? (isActing && henryActingSprite.complete && henryActingSprite.naturalWidth > 0 ? henryActingSprite : henrySprite)
+    : playerSprite;
 
   if (p.isDead) {
     if (sprite.complete && sprite.naturalWidth > 0) {
@@ -458,14 +465,14 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     const drawH = isHenry ? HENRY_DRAW_H : FIXED_DRAW_H;
     const drawW = drawH * (frameW / sprite.naturalHeight);
     const drawX = p.x + p.width / 2 - drawW / 2;
-    const footRatios = isHenry ? HENRY_FOOT_MARGIN_RATIO : PLAYER_FOOT_MARGIN_RATIO;
+    const footRatios = isActing ? HENRY_ACTING_FOOT_MARGIN_RATIO : (isHenry ? HENRY_FOOT_MARGIN_RATIO : PLAYER_FOOT_MARGIN_RATIO);
     const playerFootOffset = drawH * footRatios[frameIdx] + FOOT_GROUND_OVERHANG;
     const drawY = p.y + p.height - drawH + playerFootOffset;
 
     ctx.save();
 
     // Fire aura in coffee mode (same sprite, powered look)
-    if (coffeeFormActive) {
+    if (coffeeFormActive && !isHenry) {
       const t = Date.now() / 100;
       const glowIntensity = 0.5 + 0.3 * Math.sin(t);
       ctx.shadowColor = `rgba(255, 50, 0, ${glowIntensity})`;

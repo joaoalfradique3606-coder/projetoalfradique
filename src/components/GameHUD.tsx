@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import coffeeIconUrl from '../assets/coffee-button-icon.png';
+import { CharacterId } from '../game/types';
 
 interface GameHUDProps {
   score: number;
@@ -13,11 +14,14 @@ interface GameHUDProps {
   coffeeTransforming: boolean;
   onCoffeeClick: () => void;
   showCoffee?: boolean;
+  selectedCharacter?: CharacterId;
 }
 
-export default function GameHUD({ score, coins, time, lives, attempts, coffeeActive, coffeeTimer, coffeeCooldown, coffeeTransforming, onCoffeeClick, showCoffee = true }: GameHUDProps) {
+export default function GameHUD({ score, coins, time, lives, attempts, coffeeActive, coffeeTimer, coffeeCooldown, coffeeTransforming, onCoffeeClick, showCoffee = true, selectedCharacter = 'jp' }: GameHUDProps) {
   const timeWarning = time <= 30;
   const coffeeReady = !coffeeActive && coffeeCooldown <= 0 && !coffeeTransforming;
+  const isHenry = selectedCharacter === 'henry';
+  const abilityLabel = isHenry ? 'ATUAÇÃO [S]' : 'CAFÉ [S]';
   const coffeeCooldownPercent = coffeeCooldown > 0 ? coffeeCooldown / 1800 : 0;
   const coffeeTimerPercent = coffeeActive ? coffeeTimer / 900 : 0;
 
@@ -49,36 +53,40 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
       {/* Coffee Button - only for JP */}
       {showCoffee && (
       <div className="flex flex-col gap-1 items-center pointer-events-auto">
-        <span className="hud-label">CAFÉ [S]</span>
+        <span className="hud-label">{abilityLabel}</span>
         <button
           onClick={onCoffeeClick}
           disabled={!coffeeReady}
           className="relative w-14 h-14 rounded-lg border-2 transition-all duration-200 overflow-hidden"
           style={{
-            borderColor: coffeeActive ? '#FFD700' : coffeeReady ? '#8B4513' : '#555',
+            borderColor: coffeeActive ? (isHenry ? '#888' : '#FFD700') : coffeeReady ? (isHenry ? '#333' : '#8B4513') : '#555',
             background: coffeeActive
-              ? 'linear-gradient(135deg, #8B4513, #D2691E)'
+              ? (isHenry ? 'linear-gradient(135deg, #222, #444)' : 'linear-gradient(135deg, #8B4513, #D2691E)')
               : coffeeReady
-                ? 'linear-gradient(135deg, #3a2010, #5a3520)'
+                ? (isHenry ? 'linear-gradient(135deg, #1a1a1a, #333)' : 'linear-gradient(135deg, #3a2010, #5a3520)')
                 : '#2a2a2a',
             boxShadow: coffeeActive
-              ? '0 0 15px rgba(255, 215, 0, 0.6), inset 0 0 10px rgba(255, 215, 0, 0.3)'
+              ? (isHenry ? '0 0 15px rgba(200, 200, 200, 0.4)' : '0 0 15px rgba(255, 215, 0, 0.6), inset 0 0 10px rgba(255, 215, 0, 0.3)')
               : coffeeReady
-                ? '0 0 8px rgba(139, 69, 19, 0.4)'
+                ? (isHenry ? '0 0 8px rgba(100, 100, 100, 0.4)' : '0 0 8px rgba(139, 69, 19, 0.4)')
                 : 'none',
             cursor: coffeeReady ? 'pointer' : 'not-allowed',
             opacity: coffeeReady || coffeeActive ? 1 : 0.6,
           }}
         >
-          <img
-            src={coffeeIconUrl}
-            alt="Coffee Power"
-            className="w-10 h-10 mx-auto mt-0.5"
-            style={{
-              imageRendering: 'pixelated',
-              filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)',
-            }}
-          />
+          {isHenry ? (
+            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🎭</span>
+          ) : (
+            <img
+              src={coffeeIconUrl}
+              alt="Coffee Power"
+              className="w-10 h-10 mx-auto mt-0.5"
+              style={{
+                imageRendering: 'pixelated',
+                filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)',
+              }}
+            />
+          )}
           {/* Cooldown overlay */}
           {coffeeCooldown > 0 && (
             <div
