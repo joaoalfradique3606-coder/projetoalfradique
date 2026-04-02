@@ -372,6 +372,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
   // Fixed visual size for all forms; collision stays independent
   const FIXED_DRAW_H = 112;
+  const HENRY_DRAW_H = 86;
 
   // Ground alignment per-frame (based on transparent bottom margins of each sprite frame)
   const FOOT_GROUND_OVERHANG = 4;
@@ -433,7 +434,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.translate(p.x + p.width / 2, p.y + p.height / 2);
       ctx.rotate(Math.PI);
       const frameW = sprite.naturalWidth / 3;
-      const drawH = FIXED_DRAW_H;
+      const drawH = isHenry ? HENRY_DRAW_H : FIXED_DRAW_H;
       const drawW = drawH * (frameW / sprite.naturalHeight);
       ctx.drawImage(sprite, 0, 0, frameW, sprite.naturalHeight, -drawW / 2, -drawH / 2, drawW, drawH);
       ctx.restore();
@@ -454,7 +455,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       frameIdx = 1;
     }
 
-    const drawH = FIXED_DRAW_H;
+    const drawH = isHenry ? HENRY_DRAW_H : FIXED_DRAW_H;
     const drawW = drawH * (frameW / sprite.naturalHeight);
     const drawX = p.x + p.width / 2 - drawW / 2;
     const footRatios = isHenry ? HENRY_FOOT_MARGIN_RATIO : PLAYER_FOOT_MARGIN_RATIO;
