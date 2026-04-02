@@ -141,7 +141,6 @@ export function updateGame(state: GameState, input: InputState): GameState {
       state.coffeeActive = false;
       state.coffeeTimer = 0;
       state.coffeeCooldown = 1800; // 30s cooldown
-      if (p.power === 'coffee') {
       if (p.power === 'coffee' || p.power === 'acting') {
         p.power = 'small';
         // Smoke puff when acting ends for Hennry
@@ -167,7 +166,8 @@ export function updateGame(state: GameState, input: InputState): GameState {
   }
 
   // Activate coffee with S key - start ritual
-  if (input.coffeePressed && !state.coffeeActive && state.coffeeCooldown <= 0 && !state.coffeeTransforming && state.selectedCharacter !== 'henry') {
+  // Activate ability with S key - coffee for JP, acting for Hennry
+  if (input.coffeePressed && !state.coffeeActive && state.coffeeCooldown <= 0 && !state.coffeeTransforming) {
     state.coffeeTransforming = true;
     state.coffeeTransformFrame = 0;
     state.coffeeTransformPhase = 0;
@@ -236,7 +236,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
   if (p.vy > 12) p.vy = 12;
 
   // Shoot with Shift (coffee or fire power)
-  if (input.shootPressed && (state.coffeeActive || p.power === 'fire') && state.fireballs.length < 2) {
+  if (input.shootPressed && (state.coffeeActive || p.power === 'fire') && p.power !== 'acting' && state.fireballs.length < 2) {
     state.fireballs.push({
       x: p.x + (p.facing === 1 ? p.width : 0),
       y: p.y + p.height / 2,
@@ -486,6 +486,8 @@ function updateEnemies(state: GameState) {
 
 function checkEnemyCollision(state: GameState) {
   const p = state.player;
+  // Acting power: immune to enemies but can't kill them
+  if (p.power === 'acting') return;
   if (p.invincibleFrames > 0 || p.isDead) return;
 
   state.enemies.forEach(enemy => {
