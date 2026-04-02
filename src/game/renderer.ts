@@ -376,7 +376,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   // Ground alignment per-frame (based on transparent bottom margins of each sprite frame)
   const FOOT_GROUND_OVERHANG = 4;
   const PLAYER_FOOT_MARGIN_RATIO = [201 / 1024, 212 / 1024, 281 / 1024] as const;
-  const HENRY_FOOT_MARGIN_RATIO = [201 / 1080, 212 / 1080, 281 / 1080] as const;
+  const HENRY_FOOT_MARGIN_RATIO = [106 / 1080, 117 / 1080, 176 / 1080] as const;
   const RITUAL_FOOT_MARGIN_RATIO = [42 / 623, 37 / 623, 37 / 623] as const;
 
   // Coffee ritual animation
