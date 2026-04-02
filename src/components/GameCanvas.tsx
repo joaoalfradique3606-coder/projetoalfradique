@@ -142,7 +142,7 @@ export default function GameCanvas() {
     return <CharacterSelect onSelect={handleCharacterSelect} />;
   }
 
-  const showCoffee = selectedCharacter === 'jp';
+  const showCoffee = true; // Both characters have abilities
 
   return (
     <div className="relative flex items-center justify-center min-h-screen bg-background">
@@ -166,6 +166,7 @@ export default function GameCanvas() {
           coffeeTransforming={hudState.coffeeTransforming}
           onCoffeeClick={handleCoffeeClick}
           showCoffee={showCoffee}
+          selectedCharacter={selectedCharacter}
         />
       </div>
     </div>
