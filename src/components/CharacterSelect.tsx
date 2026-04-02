@@ -102,10 +102,10 @@ export default function CharacterSelect({ onSelect }: CharacterSelectProps) {
                         canvas.height = 140;
                         ctx.clearRect(0, 0, 120, 140);
                         ctx.imageSmoothingEnabled = false;
-                        // Scale to fit height, center horizontally
-                        const scale = 130 / frameH;
-                        const dw = frameW * scale;
-                        const dh = frameH * scale;
+                        // Fixed draw height for both characters
+                        const fixedH = 120;
+                        const dw = fixedH * (frameW / frameH);
+                        const dh = fixedH;
                         const dx = (120 - dw) / 2;
                         const dy = 140 - dh;
                         ctx.drawImage(img, 0, 0, frameW, frameH, dx, dy, dw, dh);
