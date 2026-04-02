@@ -113,6 +113,22 @@ export function updateGame(state: GameState, input: InputState): GameState {
       p.power = 'coffee';
       addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#FF4500', 12);
       addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#FFD700', 8);
+      // Smoke puff for Hennry acting
+      if (state.selectedCharacter === 'henry') {
+        p.power = 'acting';
+        for (let i = 0; i < 15; i++) {
+          state.particles.push({
+            x: p.x + p.width / 2 + (Math.random() - 0.5) * 40,
+            y: p.y + p.height / 2 + (Math.random() - 0.5) * 40,
+            vx: (Math.random() - 0.5) * 3,
+            vy: -Math.random() * 3 - 1,
+            life: 40 + Math.random() * 20,
+            maxLife: 60,
+            color: ['#CCCCCC', '#DDDDDD', '#EEEEEE', '#FFFFFF'][Math.floor(Math.random() * 4)],
+            size: 8 + Math.random() * 12,
+          });
+        }
+      }
     }
     
     return state; // Skip all other updates while transforming
@@ -126,7 +142,23 @@ export function updateGame(state: GameState, input: InputState): GameState {
       state.coffeeTimer = 0;
       state.coffeeCooldown = 1800; // 30s cooldown
       if (p.power === 'coffee') {
+      if (p.power === 'coffee' || p.power === 'acting') {
         p.power = 'small';
+        // Smoke puff when acting ends for Hennry
+        if (state.selectedCharacter === 'henry') {
+          for (let i = 0; i < 10; i++) {
+            state.particles.push({
+              x: p.x + p.width / 2 + (Math.random() - 0.5) * 30,
+              y: p.y + p.height / 2 + (Math.random() - 0.5) * 30,
+              vx: (Math.random() - 0.5) * 2,
+              vy: -Math.random() * 2 - 0.5,
+              life: 25 + Math.random() * 15,
+              maxLife: 40,
+              color: '#BBBBBB',
+              size: 6 + Math.random() * 8,
+            });
+          }
+        }
       }
     }
   }
