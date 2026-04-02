@@ -22,9 +22,10 @@ const characters = [
     id: 'henry' as CharacterId,
     name: 'HENNRY',
     sprite: henrySpriteUrl,
-    description: 'Velocidade Pura',
+    description: 'Mestre da Atuação',
     color: '#6B8BA4',
     hasCoffee: false,
+    hasActing: true,
   },
 ];
 
@@ -152,6 +153,11 @@ export default function CharacterSelect({ onSelect }: CharacterSelectProps) {
                   {char.hasCoffee && (
                     <span className="text-xs px-2 py-0.5 rounded" style={{ background: '#8B451322', color: '#D2691E', border: '1px solid #8B451344' }}>
                       ☕ Café
+                    </span>
+                  )}
+                  {(char as any).hasActing && (
+                    <span className="text-xs px-2 py-0.5 rounded" style={{ background: '#33333322', color: '#AAAAAA', border: '1px solid #55555544' }}>
+                      🎭 Atuação
                     </span>
                   )}
                   <span className="text-xs px-2 py-0.5 rounded" style={{ background: '#FFD70022', color: '#FFD700', border: '1px solid #FFD70044' }}>
