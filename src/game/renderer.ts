@@ -384,47 +384,34 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   const HENRY_ACTING_FOOT_MARGIN_RATIO = [0, 0, 0] as const;
   const RITUAL_FOOT_MARGIN_RATIO = [42 / 623, 37 / 623, 37 / 623] as const;
 
-  // Coffee ritual animation
-  if (state.coffeeTransforming && coffeeRitualSprite.complete && coffeeRitualSprite.naturalWidth > 0) {
-    const frameW = coffeeRitualSprite.naturalWidth / 3;
-    const phase = Math.max(0, Math.min(2, state.coffeeTransformPhase));
+  // Coffee ritual animation (JP only - Hennry uses instant smoke)
+  if (state.coffeeTransforming) {
+    const isHenryTransform = state.selectedCharacter === 'henry';
+    
+    if (isHenryTransform) {
+      // Hennry: just draw normal sprite, smoke particles handle the visual effect
+      // (don't return early - fall through to normal sprite drawing below)
+    } else if (coffeeRitualSprite.complete && coffeeRitualSprite.naturalWidth > 0) {
+      const frameW = coffeeRitualSprite.naturalWidth / 3;
+      const phase = Math.max(0, Math.min(2, state.coffeeTransformPhase));
 
-    const drawH = FIXED_DRAW_H;
-    const drawW = drawH * (frameW / coffeeRitualSprite.naturalHeight);
-    const drawX = p.x + p.width / 2 - drawW / 2;
-    const ritualFootOffset = drawH * RITUAL_FOOT_MARGIN_RATIO[phase] + FOOT_GROUND_OVERHANG;
-    const drawY = p.y + p.height - drawH + ritualFootOffset;
+      const drawH = FIXED_DRAW_H;
+      const drawW = drawH * (frameW / coffeeRitualSprite.naturalHeight);
+      const drawX = p.x + p.width / 2 - drawW / 2;
+      const ritualFootOffset = drawH * RITUAL_FOOT_MARGIN_RATIO[phase] + FOOT_GROUND_OVERHANG;
+      const drawY = p.y + p.height - drawH + ritualFootOffset;
 
-    ctx.save();
-    if (p.facing === -1) {
-      ctx.translate(p.x + p.width / 2, 0);
-      ctx.scale(-1, 1);
-      ctx.drawImage(
-        coffeeRitualSprite,
-        phase * frameW,
-        0,
-        frameW,
-        coffeeRitualSprite.naturalHeight,
-        -drawW / 2,
-        drawY,
-        drawW,
-        drawH,
-      );
-    } else {
-      ctx.drawImage(
-        coffeeRitualSprite,
-        phase * frameW,
-        0,
-        frameW,
-        coffeeRitualSprite.naturalHeight,
-        drawX,
-        drawY,
-        drawW,
-        drawH,
-      );
+      ctx.save();
+      if (p.facing === -1) {
+        ctx.translate(p.x + p.width / 2, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(coffeeRitualSprite, phase * frameW, 0, frameW, coffeeRitualSprite.naturalHeight, -drawW / 2, drawY, drawW, drawH);
+      } else {
+        ctx.drawImage(coffeeRitualSprite, phase * frameW, 0, frameW, coffeeRitualSprite.naturalHeight, drawX, drawY, drawW, drawH);
+      }
+      ctx.restore();
+      return;
     }
-    ctx.restore();
-    return;
   }
 
   // Coffee form reuses the base sprite to avoid white backgrounds/edges

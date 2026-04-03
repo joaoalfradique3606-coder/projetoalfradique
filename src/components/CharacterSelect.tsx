@@ -103,8 +103,8 @@ export default function CharacterSelect({ onSelect }: CharacterSelectProps) {
                         canvas.height = 140;
                         ctx.clearRect(0, 0, 120, 140);
                         ctx.imageSmoothingEnabled = false;
-                        // Fixed draw height for both characters
-                        const fixedH = char.id === 'henry' ? 92 : 120;
+                        // Fixed draw height for both characters - same size, aligned at bottom
+                        const fixedH = 120;
                         const dw = fixedH * (frameW / frameH);
                         const dh = fixedH;
                         const dx = (120 - dw) / 2;
