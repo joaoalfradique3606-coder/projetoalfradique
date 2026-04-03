@@ -93,45 +93,52 @@ export function updateGame(state: GameState, input: InputState): GameState {
 
   // Coffee transformation ritual (player frozen during animation)
   if (state.coffeeTransforming) {
-    state.coffeeTransformFrame++;
-    // Each phase lasts 40 frames (~0.67s), 3 phases = ~2s total
-    const PHASE_DURATION = 40;
-    state.coffeeTransformPhase = Math.min(2, Math.floor(state.coffeeTransformFrame / PHASE_DURATION));
+    const isHenryTransform = state.selectedCharacter === 'henry';
     
-    // Player stays completely static - zero all velocities
-    p.vx = 0;
-    p.vy = 0;
-    
-    // After all 3 phases complete, activate coffee
-    if (state.coffeeTransformFrame >= PHASE_DURATION * 3) {
+    // Hennry: instant transformation with smoke puff (no ritual)
+    if (isHenryTransform) {
       state.coffeeTransforming = false;
       state.coffeeTransformFrame = 0;
       state.coffeeTransformPhase = 0;
       state.coffeeActive = true;
       state.coffeeTimer = 900; // 15s
-      // Keep same height — coffee is visual only, no collision box change
-      p.power = 'coffee';
-      addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#FF4500', 12);
-      addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#FFD700', 8);
-      // Smoke puff for Hennry acting
-      if (state.selectedCharacter === 'henry') {
-        p.power = 'acting';
-        for (let i = 0; i < 15; i++) {
-          state.particles.push({
-            x: p.x + p.width / 2 + (Math.random() - 0.5) * 40,
-            y: p.y + p.height / 2 + (Math.random() - 0.5) * 40,
-            vx: (Math.random() - 0.5) * 3,
-            vy: -Math.random() * 3 - 1,
-            life: 40 + Math.random() * 20,
-            maxLife: 60,
-            color: ['#CCCCCC', '#DDDDDD', '#EEEEEE', '#FFFFFF'][Math.floor(Math.random() * 4)],
-            size: 8 + Math.random() * 12,
-          });
-        }
+      p.power = 'acting';
+      // Big smoke puff covering the character
+      for (let i = 0; i < 20; i++) {
+        state.particles.push({
+          x: p.x + p.width / 2 + (Math.random() - 0.5) * 50,
+          y: p.y + p.height / 2 + (Math.random() - 0.5) * 50,
+          vx: (Math.random() - 0.5) * 4,
+          vy: -Math.random() * 4 - 1,
+          life: 35 + Math.random() * 25,
+          maxLife: 60,
+          color: ['#AAAAAA', '#CCCCCC', '#DDDDDD', '#EEEEEE'][Math.floor(Math.random() * 4)],
+          size: 10 + Math.random() * 15,
+        });
       }
+      // Don't return - let the game continue immediately
+    } else {
+      // JP: full coffee ritual with 3 phases
+      state.coffeeTransformFrame++;
+      const PHASE_DURATION = 40;
+      state.coffeeTransformPhase = Math.min(2, Math.floor(state.coffeeTransformFrame / PHASE_DURATION));
+      
+      p.vx = 0;
+      p.vy = 0;
+      
+      if (state.coffeeTransformFrame >= PHASE_DURATION * 3) {
+        state.coffeeTransforming = false;
+        state.coffeeTransformFrame = 0;
+        state.coffeeTransformPhase = 0;
+        state.coffeeActive = true;
+        state.coffeeTimer = 900;
+        p.power = 'coffee';
+        addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#FF4500', 12);
+        addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#FFD700', 8);
+      }
+      
+      return state; // JP stays frozen during ritual
     }
-    
-    return state; // Skip all other updates while transforming
   }
 
   // Coffee ability timers
