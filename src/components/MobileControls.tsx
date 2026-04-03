@@ -5,74 +5,84 @@ interface MobileControlsProps {
   onCoffeeClick: () => void;
   coffeeReady: boolean;
   coffeeActive: boolean;
+  isHenry?: boolean;
 }
 
-export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeReady, coffeeActive }: MobileControlsProps) {
+export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeReady, coffeeActive, isHenry }: MobileControlsProps) {
   const handleTouch = useCallback((key: string, pressed: boolean) => (e: React.TouchEvent | React.MouseEvent) => {
     e.preventDefault();
+    e.stopPropagation();
     onTouchChange(key, pressed);
   }, [onTouchChange]);
 
-  const btnBase = "select-none touch-none active:scale-95 transition-transform flex items-center justify-center rounded-xl font-bold text-white border-2 border-white/30";
-  const btnBg = "bg-black/50 backdrop-blur-sm";
-
   return (
-    <div className="absolute inset-x-0 bottom-0 pb-4 px-4 pointer-events-auto select-none" style={{ touchAction: 'none' }}>
-      <div className="flex items-end justify-between">
-        {/* D-Pad Left/Right */}
-        <div className="flex gap-2">
-          <button
-            className={`${btnBase} ${btnBg} w-16 h-16 text-2xl`}
-            onTouchStart={handleTouch('left', true)}
-            onTouchEnd={handleTouch('left', false)}
-            onMouseDown={handleTouch('left', true)}
-            onMouseUp={handleTouch('left', false)}
-          >
-            ◀
-          </button>
-          <button
-            className={`${btnBase} ${btnBg} w-16 h-16 text-2xl`}
-            onTouchStart={handleTouch('right', true)}
-            onTouchEnd={handleTouch('right', false)}
-            onMouseDown={handleTouch('right', true)}
-            onMouseUp={handleTouch('right', false)}
-          >
-            ▶
-          </button>
-        </div>
+    <div className="absolute inset-0 pointer-events-auto select-none" style={{ touchAction: 'none' }}>
+      {/* Left side - D-Pad */}
+      <div className="absolute left-4 bottom-4 flex gap-3">
+        <button
+          className="w-[72px] h-[72px] rounded-2xl bg-black/40 backdrop-blur-sm border-2 border-white/20 flex items-center justify-center text-white text-3xl font-bold active:scale-90 active:bg-white/20 transition-transform"
+          onTouchStart={handleTouch('left', true)}
+          onTouchEnd={handleTouch('left', false)}
+          onTouchCancel={handleTouch('left', false)}
+          onMouseDown={handleTouch('left', true)}
+          onMouseUp={handleTouch('left', false)}
+        >
+          ◀
+        </button>
+        <button
+          className="w-[72px] h-[72px] rounded-2xl bg-black/40 backdrop-blur-sm border-2 border-white/20 flex items-center justify-center text-white text-3xl font-bold active:scale-90 active:bg-white/20 transition-transform"
+          onTouchStart={handleTouch('right', true)}
+          onTouchEnd={handleTouch('right', false)}
+          onTouchCancel={handleTouch('right', false)}
+          onMouseDown={handleTouch('right', true)}
+          onMouseUp={handleTouch('right', false)}
+        >
+          ▶
+        </button>
+      </div>
 
-        {/* Action buttons */}
-        <div className="flex gap-2 items-end">
-          {/* Coffee */}
-          <button
-            className={`${btnBase} w-14 h-14 text-xs ${coffeeActive ? 'bg-orange-600/70 border-yellow-400' : coffeeReady ? 'bg-amber-900/60' : 'bg-gray-800/50 opacity-50'}`}
-            onTouchStart={(e) => { e.preventDefault(); onCoffeeClick(); }}
-            onMouseDown={(e) => { e.preventDefault(); onCoffeeClick(); }}
-            disabled={!coffeeReady}
-          >
-            ☕
-          </button>
-          {/* Shoot */}
-          <button
-            className={`${btnBase} ${btnBg} w-14 h-14 text-xs`}
-            onTouchStart={handleTouch('shoot', true)}
-            onTouchEnd={handleTouch('shoot', false)}
-            onMouseDown={handleTouch('shoot', true)}
-            onMouseUp={handleTouch('shoot', false)}
-          >
-            🔥
-          </button>
-          {/* Jump */}
-          <button
-            className={`${btnBase} bg-red-600/60 w-20 h-20 text-lg`}
-            onTouchStart={handleTouch('jump', true)}
-            onTouchEnd={handleTouch('jump', false)}
-            onMouseDown={handleTouch('jump', true)}
-            onMouseUp={handleTouch('jump', false)}
-          >
-            ▲
-          </button>
-        </div>
+      {/* Right side - Action buttons */}
+      <div className="absolute right-4 bottom-4 flex gap-3 items-end">
+        {/* Ability (Coffee/Acting) */}
+        <button
+          className={`w-[56px] h-[56px] rounded-2xl border-2 flex items-center justify-center text-2xl active:scale-90 transition-transform ${
+            coffeeActive
+              ? 'bg-yellow-600/60 border-yellow-400'
+              : coffeeReady
+                ? 'bg-black/40 border-white/20'
+                : 'bg-black/30 border-white/10 opacity-40'
+          }`}
+          onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); onCoffeeClick(); }}
+          onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); onCoffeeClick(); }}
+          disabled={!coffeeReady}
+          style={{ backdropFilter: 'blur(8px)' }}
+        >
+          {isHenry ? '🎭' : '☕'}
+        </button>
+
+        {/* Shoot */}
+        <button
+          className="w-[56px] h-[56px] rounded-2xl bg-black/40 backdrop-blur-sm border-2 border-white/20 flex items-center justify-center text-2xl active:scale-90 active:bg-white/20 transition-transform"
+          onTouchStart={handleTouch('shoot', true)}
+          onTouchEnd={handleTouch('shoot', false)}
+          onTouchCancel={handleTouch('shoot', false)}
+          onMouseDown={handleTouch('shoot', true)}
+          onMouseUp={handleTouch('shoot', false)}
+        >
+          🔥
+        </button>
+
+        {/* Jump - larger */}
+        <button
+          className="w-[88px] h-[88px] rounded-full bg-red-600/50 backdrop-blur-sm border-2 border-red-400/40 flex items-center justify-center text-white text-3xl font-bold active:scale-90 active:bg-red-500/60 transition-transform"
+          onTouchStart={handleTouch('jump', true)}
+          onTouchEnd={handleTouch('jump', false)}
+          onTouchCancel={handleTouch('jump', false)}
+          onMouseDown={handleTouch('jump', true)}
+          onMouseUp={handleTouch('jump', false)}
+        >
+          ▲
+        </button>
       </div>
     </div>
   );
