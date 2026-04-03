@@ -2,6 +2,8 @@ import { InputState } from './types';
 
 export function createInputHandler() {
   const keys: Record<string, boolean> = {};
+  // Touch keys from mobile controls
+  const touchKeys: Record<string, boolean> = {};
   let jumpWasPressed = false;
   let shootWasPressed = false;
   let coffeeWasPressed = false;
@@ -24,12 +26,16 @@ export function createInputHandler() {
     coffeeButtonTriggered = true;
   };
 
+  const setTouchKey = (key: string, pressed: boolean) => {
+    touchKeys[key] = pressed;
+  };
+
   const getInput = (): InputState => {
-    const left = !!(keys['ArrowLeft'] || keys['a'] || keys['A']);
-    const right = !!(keys['ArrowRight'] || keys['d'] || keys['D']);
-    const jump = !!(keys[' '] || keys['z'] || keys['Z'] || keys['ArrowUp'] || keys['w'] || keys['W']);
-    const run = !!(keys['x'] || keys['X']);
-    const shoot = !!(keys['Shift']);
+    const left = !!(keys['ArrowLeft'] || keys['a'] || keys['A'] || touchKeys['left']);
+    const right = !!(keys['ArrowRight'] || keys['d'] || keys['D'] || touchKeys['right']);
+    const jump = !!(keys[' '] || keys['z'] || keys['Z'] || keys['ArrowUp'] || keys['w'] || keys['W'] || touchKeys['jump']);
+    const run = !!(keys['x'] || keys['X'] || touchKeys['run']);
+    const shoot = !!(keys['Shift'] || touchKeys['shoot']);
     const coffee = !!(keys['s'] || keys['S']) || coffeeButtonTriggered;
 
     const jumpPressed = jump && !jumpWasPressed;
@@ -57,5 +63,5 @@ export function createInputHandler() {
     window.removeEventListener('keyup', onKeyUp);
   };
 
-  return { getInput, attach, detach, triggerCoffee };
+  return { getInput, attach, detach, triggerCoffee, setTouchKey };
 }
