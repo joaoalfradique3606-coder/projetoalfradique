@@ -375,7 +375,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
   // Fixed visual size for all forms; collision stays independent
   const FIXED_DRAW_H = 112;
-  const HENRY_DRAW_H = 86;
+  const HENRY_DRAW_H = 112;
 
   // Ground alignment per-frame (based on transparent bottom margins of each sprite frame)
   const FOOT_GROUND_OVERHANG = 4;
