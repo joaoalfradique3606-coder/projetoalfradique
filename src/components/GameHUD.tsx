@@ -15,6 +15,7 @@ interface GameHUDProps {
   onCoffeeClick: () => void;
   showCoffee?: boolean;
   selectedCharacter?: CharacterId;
+  tempCoins?: number;
 }
 
 export default function GameHUD({ score, coins, time, lives, attempts, coffeeActive, coffeeTimer, coffeeCooldown, coffeeTransforming, onCoffeeClick, showCoffee = true, selectedCharacter = 'jp' }: GameHUDProps) {
