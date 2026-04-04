@@ -303,7 +303,8 @@ export function updateGame(state: GameState, input: InputState): GameState {
       coin.collected = true;
       state.coinCount++;
       state.score += 200;
-      addFloatingText(state, '200', coin.x, coin.y);
+      state.tempCoins += 1; // Floating coin gives +1
+      addFloatingText(state, '+1🪙', coin.x, coin.y);
       addParticles(state, coin.x, coin.y, '#FFD700', 5);
       if (state.coinCount >= COINS_FOR_LIFE) {
         state.coinCount -= COINS_FOR_LIFE;
