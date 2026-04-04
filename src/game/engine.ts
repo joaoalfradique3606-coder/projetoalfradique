@@ -39,7 +39,8 @@ function spawnPowerUp(state: GameState, col: number, row: number, content: strin
   if (content === 'coin') {
     state.coinCount++;
     state.score += 200;
-    addFloatingText(state, '200', col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE);
+    state.tempCoins += 3; // Block ? gives +3 temp coins
+    addFloatingText(state, '+3🪙', col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE);
     addParticles(state, col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE, '#FFD700', 5);
     if (state.coinCount >= COINS_FOR_LIFE) {
       state.coinCount -= COINS_FOR_LIFE;
