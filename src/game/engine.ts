@@ -516,7 +516,8 @@ function checkEnemyCollision(state: GameState) {
         enemy.deathTimer = 30;
         p.vy = JUMP_IMPULSE * 0.6;
         state.score += 100;
-        addFloatingText(state, '100', enemy.x + enemy.width / 2, enemy.y);
+        state.tempCoins += 5; // Kill enemy gives +5
+        addFloatingText(state, '+5🪙', enemy.x + enemy.width / 2, enemy.y);
       } else {
         // Player hit
         if (p.power === 'small') {
