@@ -635,7 +635,8 @@ function updateFireballs(state: GameState) {
         enemy.isDead = true;
         enemy.deathTimer = 20;
         state.score += 200;
-        addFloatingText(state, '200', enemy.x + enemy.width / 2, enemy.y);
+        state.tempCoins += 5;
+        addFloatingText(state, '+5🪙', enemy.x + enemy.width / 2, enemy.y);
         addParticles(state, fb.x, fb.y, '#FF4500', 6);
         return false;
       }
