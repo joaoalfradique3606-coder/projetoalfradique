@@ -18,7 +18,7 @@ interface GameHUDProps {
   tempCoins?: number;
 }
 
-export default function GameHUD({ score, coins, time, lives, attempts, coffeeActive, coffeeTimer, coffeeCooldown, coffeeTransforming, onCoffeeClick, showCoffee = true, selectedCharacter = 'jp' }: GameHUDProps) {
+export default function GameHUD({ score, coins, time, lives, attempts, coffeeActive, coffeeTimer, coffeeCooldown, coffeeTransforming, onCoffeeClick, showCoffee = true, selectedCharacter = 'jp', tempCoins = 0 }: GameHUDProps) {
   const timeWarning = time <= 30;
   const coffeeReady = !coffeeActive && coffeeCooldown <= 0 && !coffeeTransforming;
   const isHenry = selectedCharacter === 'henry';

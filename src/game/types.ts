@@ -121,6 +121,7 @@ export interface GameState {
   coffeeTransforming: boolean;
   coffeeTransformFrame: number;
   coffeeTransformPhase: number;
+  tempCoins: number;
 }
 
 export interface InputState {
