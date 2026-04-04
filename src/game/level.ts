@@ -173,5 +173,6 @@ export function createInitialState(): GameState {
     coffeeTransforming: false,
     coffeeTransformFrame: 0,
     coffeeTransformPhase: 0,
+    tempCoins: 0,
   };
 }

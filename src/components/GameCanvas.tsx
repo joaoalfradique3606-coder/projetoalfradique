@@ -6,17 +6,23 @@ import { createInputHandler } from '../game/input';
 import { CANVAS_WIDTH, CANVAS_HEIGHT, TILE_SIZE } from '../game/constants';
 import { GameState, CharacterId } from '../game/types';
 import GameHUD from './GameHUD';
-import CharacterSelect from './CharacterSelect';
 import MobileControls from './MobileControls';
 import { useIsMobile } from '../hooks/use-mobile';
 
-export default function GameCanvas() {
+interface GameCanvasProps {
+  selectedCharacter: CharacterId;
+  onBackToSelect: () => void;
+  onGameEnd?: (tempCoins: number) => void;
+}
+
+export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEnd }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef<GameState | null>(null);
   const inputRef = useRef(createInputHandler());
   const rafRef = useRef<number>(0);
-  const [selectedCharacter, setSelectedCharacter] = useState<CharacterId | null>(null);
+  const lastTimeRef = useRef<number>(0);
+  const accumRef = useRef<number>(0);
   const [showMobileControls, setShowMobileControls] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const isMobile = useIsMobile();
@@ -24,7 +30,15 @@ export default function GameCanvas() {
     score: 0, coins: 0, time: 400, lives: 3, attempts: 1,
     levelComplete: false, gameOver: false,
     coffeeActive: false, coffeeTimer: 0, coffeeCooldown: 0, coffeeTransforming: false,
+    tempCoins: 0, playerPower: 'small' as string,
   });
+
+  // Init game state
+  useEffect(() => {
+    const state = createInitialState();
+    state.selectedCharacter = selectedCharacter;
+    stateRef.current = state;
+  }, [selectedCharacter]);
 
   // Detect touch device
   useEffect(() => {
@@ -39,10 +53,7 @@ export default function GameCanvas() {
     try {
       if (!document.fullscreenElement) {
         await el.requestFullscreen();
-        // Lock to landscape if possible
-        try {
-          await (screen.orientation as any)?.lock?.('landscape');
-        } catch {}
+        try { await (screen.orientation as any)?.lock?.('landscape'); } catch {}
         setIsFullscreen(true);
       } else {
         await document.exitFullscreen();
@@ -62,129 +73,107 @@ export default function GameCanvas() {
     const s = stateRef.current;
     if (!s) return;
     s.player = {
-      x: level.playerStart.x,
-      y: level.playerStart.y,
-      vx: 0, vy: 0,
-      width: TILE_SIZE - 16,
-      height: TILE_SIZE - 4,
-      facing: 1,
-      isGrounded: false, isJumping: false,
-      jumpHoldFrames: 0,
-      power: 'small',
-      invincibleFrames: 0,
-      isDead: false,
-      deathAnimFrame: 0,
+      x: level.playerStart.x, y: level.playerStart.y,
+      vx: 0, vy: 0, width: TILE_SIZE - 16, height: TILE_SIZE - 4,
+      facing: 1, isGrounded: false, isJumping: false,
+      jumpHoldFrames: 0, power: 'small', invincibleFrames: 0,
+      isDead: false, deathAnimFrame: 0,
     };
-    s.tiles = level.tiles;
-    s.enemies = level.enemies;
-    s.coins = level.coins;
-    s.fireballs = [];
-    s.particles = [];
-    s.powerUps = [];
-    s.floatingTexts = [];
-    s.cameraX = 0;
-    s.time = 400;
-    s.timeAccumulator = 0;
+    s.tiles = level.tiles; s.enemies = level.enemies;
+    s.coins = level.coins; s.fireballs = []; s.particles = [];
+    s.powerUps = []; s.floatingTexts = [];
+    s.cameraX = 0; s.time = 400; s.timeAccumulator = 0;
     s.needsReset = false;
-    s.coffeeActive = false;
-    s.coffeeTimer = 0;
-    s.coffeeCooldown = 0;
-    s.coffeeTransforming = false;
-    s.coffeeTransformFrame = 0;
-    s.coffeeTransformPhase = 0;
+    s.coffeeActive = false; s.coffeeTimer = 0; s.coffeeCooldown = 0;
+    s.coffeeTransforming = false; s.coffeeTransformFrame = 0; s.coffeeTransformPhase = 0;
+    // Death penalty
+    s.tempCoins = Math.max(0, s.tempCoins - 10);
     s.attempts++;
   }, []);
 
   const restartGame = useCallback(() => {
-    if (!selectedCharacter) return;
     const state = createInitialState();
     state.selectedCharacter = selectedCharacter;
     stateRef.current = state;
+    lastTimeRef.current = 0;
+    accumRef.current = 0;
   }, [selectedCharacter]);
 
-  const handleCoffeeClick = useCallback(() => {
-    inputRef.current.triggerCoffee();
-  }, []);
+  const handleCoffeeClick = useCallback(() => { inputRef.current.triggerCoffee(); }, []);
+  const handleTouchChange = useCallback((key: string, pressed: boolean) => { inputRef.current.setTouchKey(key, pressed); }, []);
 
-  const handleTouchChange = useCallback((key: string, pressed: boolean) => {
-    inputRef.current.setTouchKey(key, pressed);
-  }, []);
+  const handleBack = useCallback(() => {
+    const s = stateRef.current;
+    if (s && (s.levelComplete || s.gameOver)) {
+      onGameEnd?.(s.tempCoins);
+    }
+    onBackToSelect();
+  }, [onBackToSelect, onGameEnd]);
 
-  const handleCharacterSelect = useCallback((char: CharacterId) => {
-    setSelectedCharacter(char);
-    const state = createInitialState();
-    state.selectedCharacter = char;
-    stateRef.current = state;
-  }, []);
+  // Fixed timestep game loop (60fps physics)
+  const FIXED_DT = 1000 / 60;
 
   useEffect(() => {
-    if (!selectedCharacter || !stateRef.current) return;
-
+    if (!stateRef.current) return;
     const input = inputRef.current;
     input.attach();
 
     const handleRestart = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' && stateRef.current?.gameOver) {
+      if (e.key === 'Enter' && (stateRef.current?.gameOver || stateRef.current?.levelComplete)) {
         restartGame();
       }
-      if (e.key === 'Enter' && stateRef.current?.levelComplete) {
-        restartGame();
-      }
+      if (e.key === 'Escape') handleBack();
     };
     window.addEventListener('keydown', handleRestart);
 
-    const gameLoop = () => {
-      const state = stateRef.current;
-      if (!state) return;
-      const inp = input.getInput();
+    const gameLoop = (timestamp: number) => {
+      if (!lastTimeRef.current) lastTimeRef.current = timestamp;
+      const elapsed = Math.min(timestamp - lastTimeRef.current, 100); // cap at 100ms
+      lastTimeRef.current = timestamp;
+      accumRef.current += elapsed;
 
-      if (state.needsReset) {
-        resetLevel();
+      const state = stateRef.current;
+      if (!state) { rafRef.current = requestAnimationFrame(gameLoop); return; }
+
+      // Step physics at fixed 60fps intervals
+      while (accumRef.current >= FIXED_DT) {
+        if (state.needsReset) resetLevel();
+        const inp = input.getInput();
+        updateGame(state, inp);
+        accumRef.current -= FIXED_DT;
       }
 
-      updateGame(state, inp);
-
+      // Render
       const canvas = canvasRef.current;
       if (canvas) {
         const ctx = canvas.getContext('2d');
-        if (ctx) {
-          renderGame(ctx, state);
-        }
+        if (ctx) renderGame(ctx, state);
       }
 
       setHudState({
-        score: state.score,
-        coins: state.coinCount,
-        time: state.time,
-        lives: state.lives,
-        attempts: state.attempts,
-        levelComplete: state.levelComplete,
-        gameOver: state.gameOver,
-        coffeeActive: state.coffeeActive,
-        coffeeTimer: state.coffeeTimer,
-        coffeeCooldown: state.coffeeCooldown,
-        coffeeTransforming: state.coffeeTransforming,
+        score: state.score, coins: state.coinCount,
+        time: state.time, lives: state.lives, attempts: state.attempts,
+        levelComplete: state.levelComplete, gameOver: state.gameOver,
+        coffeeActive: state.coffeeActive, coffeeTimer: state.coffeeTimer,
+        coffeeCooldown: state.coffeeCooldown, coffeeTransforming: state.coffeeTransforming,
+        tempCoins: state.tempCoins, playerPower: state.player.power,
       });
 
       rafRef.current = requestAnimationFrame(gameLoop);
     };
 
     rafRef.current = requestAnimationFrame(gameLoop);
-
     return () => {
       input.detach();
       window.removeEventListener('keydown', handleRestart);
       cancelAnimationFrame(rafRef.current);
     };
-  }, [selectedCharacter, resetLevel, restartGame]);
-
-  // Show character select if not chosen yet
-  if (!selectedCharacter) {
-    return <CharacterSelect onSelect={handleCharacterSelect} />;
-  }
+  }, [selectedCharacter, resetLevel, restartGame, handleBack]);
 
   const coffeeReady = !hudState.coffeeActive && hudState.coffeeCooldown <= 0 && !hudState.coffeeTransforming;
   const isHenry = selectedCharacter === 'henry';
+  // Show shoot button only when JP has fire/coffee power active
+  const showShootButton = !isHenry && (hudState.coffeeActive || hudState.playerPower === 'fire');
 
   return (
     <div
@@ -193,8 +182,7 @@ export default function GameCanvas() {
       style={{
         minHeight: isFullscreen ? '100%' : '100vh',
         height: isFullscreen ? '100%' : '100vh',
-        width: '100%',
-        overflow: 'hidden',
+        width: '100%', overflow: 'hidden',
       }}
     >
       <div className="relative" style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -205,8 +193,7 @@ export default function GameCanvas() {
           className="block"
           style={{
             imageRendering: 'pixelated',
-            maxWidth: '100%',
-            maxHeight: '100%',
+            maxWidth: '100%', maxHeight: '100%',
             width: isFullscreen || isMobile ? '100%' : undefined,
             height: isFullscreen || isMobile ? '100%' : undefined,
             objectFit: 'contain',
@@ -216,18 +203,12 @@ export default function GameCanvas() {
         {/* HUD overlay */}
         <div className="absolute inset-0" style={{ pointerEvents: 'none' }}>
           <GameHUD
-            score={hudState.score}
-            coins={hudState.coins}
-            time={hudState.time}
-            lives={hudState.lives}
-            attempts={hudState.attempts}
-            coffeeActive={hudState.coffeeActive}
-            coffeeTimer={hudState.coffeeTimer}
-            coffeeCooldown={hudState.coffeeCooldown}
-            coffeeTransforming={hudState.coffeeTransforming}
-            onCoffeeClick={handleCoffeeClick}
-            showCoffee={true}
-            selectedCharacter={selectedCharacter}
+            score={hudState.score} coins={hudState.coins} time={hudState.time}
+            lives={hudState.lives} attempts={hudState.attempts}
+            coffeeActive={hudState.coffeeActive} coffeeTimer={hudState.coffeeTimer}
+            coffeeCooldown={hudState.coffeeCooldown} coffeeTransforming={hudState.coffeeTransforming}
+            onCoffeeClick={handleCoffeeClick} showCoffee={true}
+            selectedCharacter={selectedCharacter} tempCoins={hudState.tempCoins}
           />
         </div>
 
@@ -239,10 +220,25 @@ export default function GameCanvas() {
             coffeeReady={coffeeReady}
             coffeeActive={hudState.coffeeActive}
             isHenry={isHenry}
+            showShoot={showShootButton}
           />
         )}
 
-        {/* Fullscreen toggle button */}
+        {/* Back button - always visible */}
+        <button
+          onClick={handleBack}
+          className="absolute top-2 left-2 px-3 py-1.5 rounded-lg text-xs font-bold z-50 pointer-events-auto transition-all hover:brightness-125"
+          style={{
+            background: 'rgba(0,0,0,0.5)',
+            color: '#fff',
+            border: '1px solid rgba(255,255,255,0.2)',
+            backdropFilter: 'blur(4px)',
+          }}
+        >
+          ← VOLTAR
+        </button>
+
+        {/* Fullscreen toggle */}
         {showMobileControls && (
           <button
             onClick={toggleFullscreen}
@@ -252,14 +248,23 @@ export default function GameCanvas() {
           </button>
         )}
 
-        {/* Game Over / Level Complete restart for mobile */}
+        {/* Game Over / Level Complete overlay for mobile */}
         {showMobileControls && (hudState.gameOver || hudState.levelComplete) && (
-          <button
-            onClick={restartGame}
-            className="absolute bottom-32 left-1/2 -translate-x-1/2 px-8 py-3 rounded-xl bg-yellow-500/80 backdrop-blur-sm border-2 border-yellow-400 text-black font-bold text-lg z-50 pointer-events-auto active:scale-95 transition-transform"
-          >
-            REINICIAR
-          </button>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 z-40 pointer-events-auto">
+            <button
+              onClick={restartGame}
+              className="px-8 py-3 rounded-xl bg-yellow-500/80 backdrop-blur-sm border-2 border-yellow-400 text-black font-bold text-lg active:scale-95 transition-transform"
+            >
+              REINICIAR
+            </button>
+            <button
+              onClick={handleBack}
+              className="px-6 py-2 rounded-xl backdrop-blur-sm border-2 font-bold text-sm active:scale-95 transition-transform"
+              style={{ background: 'rgba(74,138,238,0.6)', borderColor: 'rgba(74,138,238,0.8)', color: '#fff' }}
+            >
+              SELEÇÃO DE PERSONAGENS
+            </button>
+          </div>
         )}
       </div>
     </div>

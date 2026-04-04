@@ -6,9 +6,10 @@ interface MobileControlsProps {
   coffeeReady: boolean;
   coffeeActive: boolean;
   isHenry?: boolean;
+  showShoot?: boolean;
 }
 
-export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeReady, coffeeActive, isHenry }: MobileControlsProps) {
+export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeReady, coffeeActive, isHenry, showShoot = false }: MobileControlsProps) {
   const handleTouch = useCallback((key: string, pressed: boolean) => (e: React.TouchEvent | React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -26,9 +27,7 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
           onTouchCancel={handleTouch('left', false)}
           onMouseDown={handleTouch('left', true)}
           onMouseUp={handleTouch('left', false)}
-        >
-          ◀
-        </button>
+        >◀</button>
         <button
           className="w-[72px] h-[72px] rounded-2xl bg-black/40 backdrop-blur-sm border-2 border-white/20 flex items-center justify-center text-white text-3xl font-bold active:scale-90 active:bg-white/20 transition-transform"
           onTouchStart={handleTouch('right', true)}
@@ -36,9 +35,7 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
           onTouchCancel={handleTouch('right', false)}
           onMouseDown={handleTouch('right', true)}
           onMouseUp={handleTouch('right', false)}
-        >
-          ▶
-        </button>
+        >▶</button>
       </div>
 
       {/* Right side - Action buttons */}
@@ -60,17 +57,17 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
           {isHenry ? '🎭' : '☕'}
         </button>
 
-        {/* Shoot */}
-        <button
-          className="w-[56px] h-[56px] rounded-2xl bg-black/40 backdrop-blur-sm border-2 border-white/20 flex items-center justify-center text-2xl active:scale-90 active:bg-white/20 transition-transform"
-          onTouchStart={handleTouch('shoot', true)}
-          onTouchEnd={handleTouch('shoot', false)}
-          onTouchCancel={handleTouch('shoot', false)}
-          onMouseDown={handleTouch('shoot', true)}
-          onMouseUp={handleTouch('shoot', false)}
-        >
-          🔥
-        </button>
+        {/* Shoot - only visible when JP has fire/coffee power */}
+        {showShoot && (
+          <button
+            className="w-[56px] h-[56px] rounded-2xl bg-black/40 backdrop-blur-sm border-2 border-white/20 flex items-center justify-center text-2xl active:scale-90 active:bg-white/20 transition-transform"
+            onTouchStart={handleTouch('shoot', true)}
+            onTouchEnd={handleTouch('shoot', false)}
+            onTouchCancel={handleTouch('shoot', false)}
+            onMouseDown={handleTouch('shoot', true)}
+            onMouseUp={handleTouch('shoot', false)}
+          >🔥</button>
+        )}
 
         {/* Jump - larger */}
         <button
@@ -80,9 +77,7 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
           onTouchCancel={handleTouch('jump', false)}
           onMouseDown={handleTouch('jump', true)}
           onMouseUp={handleTouch('jump', false)}
-        >
-          ▲
-        </button>
+        >▲</button>
       </div>
     </div>
   );
