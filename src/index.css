@@ -88,3 +88,15 @@
     color: hsl(var(--hud-value));
   }
 }
+
+/* Force landscape orientation message */
+@media screen and (orientation: portrait) {
+  .landscape-lock-overlay {
+    display: flex !important;
+  }
+}
+@media screen and (orientation: landscape) {
+  .landscape-lock-overlay {
+    display: none !important;
+  }
+}
