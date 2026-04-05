@@ -375,13 +375,13 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
   // Fixed visual size for all forms; collision stays independent
   const FIXED_DRAW_H = 112;
-  const HENRY_DRAW_H = 120;
+  const HENRY_DRAW_H = 112; // Same as JP
 
-  // Ground alignment per-frame (based on transparent bottom margins of each sprite frame)
+  // Ground alignment per-frame
   const FOOT_GROUND_OVERHANG = 4;
   const PLAYER_FOOT_MARGIN_RATIO = [201 / 1024, 212 / 1024, 281 / 1024] as const;
-  const HENRY_FOOT_MARGIN_RATIO = [0.08, 0.08, 0.12] as const;
-  const HENRY_ACTING_FOOT_MARGIN_RATIO = [0.08, 0.08, 0.12] as const;
+  const HENRY_FOOT_MARGIN_RATIO = [0.15, 0.15, 0.22] as const;
+  const HENRY_ACTING_FOOT_MARGIN_RATIO = [0.15, 0.15, 0.22] as const;
   const RITUAL_FOOT_MARGIN_RATIO = [42 / 623, 37 / 623, 37 / 623] as const;
 
   // Coffee ritual animation (JP only - Hennry uses instant smoke)

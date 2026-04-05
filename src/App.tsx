@@ -13,10 +13,24 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
+
+      {/* Landscape lock overlay - shown only in portrait on mobile */}
+      <div
+        className="landscape-lock-overlay fixed inset-0 z-[9999] items-center justify-center flex-col gap-4 hidden"
+        style={{
+          background: 'linear-gradient(180deg, #0a0e1a, #1a2040)',
+        }}
+      >
+        <span className="text-5xl">📱</span>
+        <span className="text-lg font-bold text-white text-center px-8" style={{ fontFamily: '"Public Sans", sans-serif' }}>
+          Gire o celular para jogar
+        </span>
+        <span className="text-sm" style={{ color: '#8899bb' }}>Modo paisagem obrigatório</span>
+      </div>
+
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

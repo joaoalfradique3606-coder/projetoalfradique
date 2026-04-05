@@ -39,8 +39,8 @@ function spawnPowerUp(state: GameState, col: number, row: number, content: strin
   if (content === 'coin') {
     state.coinCount++;
     state.score += 200;
-    state.tempCoins += 3; // Block ? gives +3 temp coins
-    addFloatingText(state, '+3🪙', col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE);
+    state.tempCoins += 1; // Block ? gives +1 temp coin
+    addFloatingText(state, '+1🪙', col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE);
     addParticles(state, col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE, '#FFD700', 5);
     if (state.coinCount >= COINS_FOR_LIFE) {
       state.coinCount -= COINS_FOR_LIFE;
@@ -516,8 +516,8 @@ function checkEnemyCollision(state: GameState) {
         enemy.deathTimer = 30;
         p.vy = JUMP_IMPULSE * 0.6;
         state.score += 100;
-        state.tempCoins += 5; // Kill enemy gives +5
-        addFloatingText(state, '+5🪙', enemy.x + enemy.width / 2, enemy.y);
+        state.tempCoins += 1; // Kill enemy gives +1
+        addFloatingText(state, '+1🪙', enemy.x + enemy.width / 2, enemy.y);
       } else {
         // Player hit
         if (p.power === 'small') {
@@ -635,8 +635,8 @@ function updateFireballs(state: GameState) {
         enemy.isDead = true;
         enemy.deathTimer = 20;
         state.score += 200;
-        state.tempCoins += 5;
-        addFloatingText(state, '+5🪙', enemy.x + enemy.width / 2, enemy.y);
+        state.tempCoins += 1;
+        addFloatingText(state, '+1🪙', enemy.x + enemy.width / 2, enemy.y);
         addParticles(state, fb.x, fb.y, '#FF4500', 6);
         return false;
       }
