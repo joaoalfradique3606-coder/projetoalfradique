@@ -30,6 +30,8 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   const [showMobileControls, setShowMobileControls] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const isMobile = useIsMobile();
+  const remotePlayerRef = useRef<PlayerSyncData | null>(null);
+  const syncIntervalRef = useRef<number>(0);
   const [hudState, setHudState] = useState({
     score: 0, coins: 0, time: 400, lives: 3, attempts: 1,
     levelComplete: false, gameOver: false,
