@@ -176,7 +176,50 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     };
   }, [selectedCharacter, resetLevel, restartGame, handleBack]);
 
-  const coffeeReady = !hudState.coffeeActive && hudState.coffeeCooldown <= 0 && !hudState.coffeeTransforming;
+  // Multiplayer sync: broadcast position & subscribe to remote player
+  useEffect(() => {
+    if (!multiplayerRoom) return;
+    const roomId = multiplayerRoom.id;
+    const playerKey = isPlayer1 ? 'p1' : 'p2';
+    const remoteKey = isPlayer1 ? 'p2' : 'p1';
+
+    // Broadcast local player state every 100ms
+    syncIntervalRef.current = window.setInterval(() => {
+      const s = stateRef.current;
+      if (!s) return;
+      const syncData: PlayerSyncData = {
+        x: s.player.x, y: s.player.y,
+        vx: s.player.vx, vy: s.player.vy,
+        facing: s.player.facing, isGrounded: s.player.isGrounded,
+        frameIdx: !s.player.isGrounded ? 2 : Math.abs(s.player.vx) > 0.5 ? 1 : 0,
+        isDead: s.player.isDead, power: s.player.power,
+        coffeeActive: s.coffeeActive,
+      };
+      updateGameState(roomId, { [playerKey]: syncData });
+    }, 100);
+
+    // Subscribe to room updates for remote player
+    const channel = supabase
+      .channel(`game-sync-${roomId}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'game_rooms', filter: `id=eq.${roomId}` },
+        (payload) => {
+          const gs = (payload.new as any).game_state;
+          if (gs && gs[remoteKey]) {
+            remotePlayerRef.current = gs[remoteKey];
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      clearInterval(syncIntervalRef.current);
+      supabase.removeChannel(channel);
+    };
+  }, [multiplayerRoom, isPlayer1]);
+
+
   const isHenry = selectedCharacter === 'henry';
   // Show shoot button only when JP has fire/coffee power active
   const showShootButton = !isHenry && (hudState.coffeeActive || hudState.playerPower === 'fire');
