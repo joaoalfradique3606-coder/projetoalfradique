@@ -374,7 +374,7 @@ function MobileCharacterSelect({
           );
         })}
 
-        {/* Start button column */}
+        {/* Buttons column */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
           {shopMsg && <span style={{ fontSize: 8, fontWeight: 700, color: '#FFD700' }}>{shopMsg}</span>}
           <button
@@ -388,6 +388,19 @@ function MobileCharacterSelect({
           >
             JOGAR
           </button>
+          {onMultiplayer && (
+            <button
+              onClick={onMultiplayer}
+              style={{
+                padding: '4px 10px', borderRadius: 6, fontSize: 9, fontWeight: 700, letterSpacing: 1,
+                background: 'linear-gradient(180deg, #4a8aee, #2a5aaa)', color: '#fff',
+                border: '1px solid #4a8aee', cursor: 'pointer',
+                fontFamily: '"Public Sans", sans-serif',
+              }}
+            >
+              MULTI
+            </button>
+          )}
         </div>
       </div>
     </div>
