@@ -123,6 +123,11 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
   // Player
   drawPlayer(ctx, state);
 
+  // Remote player (multiplayer)
+  if (remotePlayer && !remotePlayer.isDead) {
+    drawRemotePlayer(ctx, remotePlayer, remoteCharacter || 'jp');
+  }
+
   // Particles
   state.particles.forEach(pt => {
     ctx.globalAlpha = pt.life / pt.maxLife;
