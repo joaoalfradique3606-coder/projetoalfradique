@@ -199,20 +199,39 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
         {shopMsg && <span className="text-xs font-bold" style={{ color: '#FFD700' }}>{shopMsg}</span>}
 
-        <motion.button
-          initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.3 }} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-          onClick={handleStart}
-          className="px-12 py-3 rounded-lg text-lg font-bold tracking-wider"
-          style={{
-            background: 'linear-gradient(180deg, #FFD700, #DAA520)', color: '#1a1a2e',
-            border: '2px solid #FFD700',
-            boxShadow: '0 0 15px rgba(255, 215, 0, 0.3)',
-            fontFamily: '"Public Sans", sans-serif',
-          }}
-        >
-          INICIAR JOGO
-        </motion.button>
+        <div className="flex gap-4 items-center">
+          <motion.button
+            initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 0.3 }} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+            onClick={handleStart}
+            className="px-12 py-3 rounded-lg text-lg font-bold tracking-wider"
+            style={{
+              background: 'linear-gradient(180deg, #FFD700, #DAA520)', color: '#1a1a2e',
+              border: '2px solid #FFD700',
+              boxShadow: '0 0 15px rgba(255, 215, 0, 0.3)',
+              fontFamily: '"Public Sans", sans-serif',
+            }}
+          >
+            INICIAR JOGO
+          </motion.button>
+
+          {onMultiplayer && (
+            <motion.button
+              initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
+              transition={{ delay: 0.4 }} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+              onClick={onMultiplayer}
+              className="px-8 py-3 rounded-lg text-lg font-bold tracking-wider"
+              style={{
+                background: 'linear-gradient(180deg, #4a8aee, #2a5aaa)', color: '#fff',
+                border: '2px solid #4a8aee',
+                boxShadow: '0 0 15px rgba(74, 138, 238, 0.3)',
+                fontFamily: '"Public Sans", sans-serif',
+              }}
+            >
+              MULTIPLAYER
+            </motion.button>
+          )}
+        </div>
 
         <div className="flex gap-4 text-[10px]" style={{ color: '#555' }}>
           <span>← → Mover</span><span>Espaço Pular</span><span>Shift Atirar</span><span>S Habilidade</span>
