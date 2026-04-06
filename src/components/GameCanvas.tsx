@@ -8,6 +8,8 @@ import { GameState, CharacterId } from '../game/types';
 import GameHUD from './GameHUD';
 import MobileControls from './MobileControls';
 import { useIsMobile } from '../hooks/use-mobile';
+import { supabase } from '@/integrations/supabase/client';
+import { PlayerSyncData, RoomData, updateGameState } from '../game/multiplayer';
 
 interface GameCanvasProps {
   selectedCharacter: CharacterId;
