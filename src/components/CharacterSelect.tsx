@@ -66,6 +66,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
       onBuyHennry={handleBuyHennry}
       onLogout={onLogout}
       shopMsg={shopMsg}
+      onMultiplayer={onMultiplayer}
     />;
   }
 
@@ -243,7 +244,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
 // ===== MOBILE VERSION =====
 function MobileCharacterSelect({
-  selected, onSelect, onStart, currentProfile, isGuest, hennryLocked, onBuyHennry, onLogout, shopMsg,
+  selected, onSelect, onStart, currentProfile, isGuest, hennryLocked, onBuyHennry, onLogout, shopMsg, onMultiplayer,
 }: {
   selected: CharacterId;
   onSelect: (c: CharacterId) => void;
@@ -254,6 +255,7 @@ function MobileCharacterSelect({
   onBuyHennry: () => void;
   onLogout: () => void;
   shopMsg: string;
+  onMultiplayer?: () => void;
 }) {
   return (
     <div
