@@ -8,14 +8,18 @@ import { GameState, CharacterId } from '../game/types';
 import GameHUD from './GameHUD';
 import MobileControls from './MobileControls';
 import { useIsMobile } from '../hooks/use-mobile';
+import { supabase } from '@/integrations/supabase/client';
+import { PlayerSyncData, RoomData, updateGameState } from '../game/multiplayer';
 
 interface GameCanvasProps {
   selectedCharacter: CharacterId;
   onBackToSelect: () => void;
   onGameEnd?: (tempCoins: number) => void;
+  multiplayerRoom?: any;
+  isPlayer1?: boolean;
 }
 
-export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEnd }: GameCanvasProps) {
+export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEnd, multiplayerRoom, isPlayer1 }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef<GameState | null>(null);
@@ -26,6 +30,8 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   const [showMobileControls, setShowMobileControls] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const isMobile = useIsMobile();
+  const remotePlayerRef = useRef<PlayerSyncData | null>(null);
+  const syncIntervalRef = useRef<number>(0);
   const [hudState, setHudState] = useState({
     score: 0, coins: 0, time: 400, lives: 3, attempts: 1,
     levelComplete: false, gameOver: false,
@@ -147,7 +153,12 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
       const canvas = canvasRef.current;
       if (canvas) {
         const ctx = canvas.getContext('2d');
-        if (ctx) renderGame(ctx, state);
+        if (ctx) {
+          const remoteChar = multiplayerRoom
+            ? (isPlayer1 ? multiplayerRoom.player2_character : multiplayerRoom.player1_character)
+            : undefined;
+          renderGame(ctx, state, remotePlayerRef.current, remoteChar || undefined);
+        }
       }
 
       setHudState({
@@ -169,6 +180,49 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
       cancelAnimationFrame(rafRef.current);
     };
   }, [selectedCharacter, resetLevel, restartGame, handleBack]);
+
+  // Multiplayer sync: broadcast position & subscribe to remote player
+  useEffect(() => {
+    if (!multiplayerRoom) return;
+    const roomId = multiplayerRoom.id;
+    const playerKey = isPlayer1 ? 'p1' : 'p2';
+    const remoteKey = isPlayer1 ? 'p2' : 'p1';
+
+    // Broadcast local player state every 100ms
+    syncIntervalRef.current = window.setInterval(() => {
+      const s = stateRef.current;
+      if (!s) return;
+      const syncData: PlayerSyncData = {
+        x: s.player.x, y: s.player.y,
+        vx: s.player.vx, vy: s.player.vy,
+        facing: s.player.facing, isGrounded: s.player.isGrounded,
+        frameIdx: !s.player.isGrounded ? 2 : Math.abs(s.player.vx) > 0.5 ? 1 : 0,
+        isDead: s.player.isDead, power: s.player.power,
+        coffeeActive: s.coffeeActive,
+      };
+      updateGameState(roomId, { [playerKey]: syncData });
+    }, 100);
+
+    // Subscribe to room updates for remote player
+    const channel = supabase
+      .channel(`game-sync-${roomId}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'game_rooms', filter: `id=eq.${roomId}` },
+        (payload) => {
+          const gs = (payload.new as any).game_state;
+          if (gs && gs[remoteKey]) {
+            remotePlayerRef.current = gs[remoteKey];
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      clearInterval(syncIntervalRef.current);
+      supabase.removeChannel(channel);
+    };
+  }, [multiplayerRoom, isPlayer1]);
 
   const coffeeReady = !hudState.coffeeActive && hudState.coffeeCooldown <= 0 && !hudState.coffeeTransforming;
   const isHenry = selectedCharacter === 'henry';

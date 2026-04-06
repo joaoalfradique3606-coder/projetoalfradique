@@ -1,4 +1,5 @@
 import { GameState } from './types';
+import { PlayerSyncData } from './multiplayer';
 import { TILE_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT, COLORS } from './constants';
 import playerSpriteUrl from '../assets/player-sprite.png';
 import playerCoffeeSpriteUrl from '../assets/player-coffee-sprite.png';
@@ -27,7 +28,7 @@ henrySprite.src = henrySpriteUrl;
 const henryActingSprite = new Image();
 henryActingSprite.src = henryActingSpriteUrl;
 
-export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
+export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remotePlayer?: PlayerSyncData | null, remoteCharacter?: string) {
   const camX = state.cameraX;
   const camY = state.cameraY;
 
@@ -121,6 +122,11 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
 
   // Player
   drawPlayer(ctx, state);
+
+  // Remote player (multiplayer)
+  if (remotePlayer && !remotePlayer.isDead) {
+    drawRemotePlayer(ctx, remotePlayer, remoteCharacter || 'jp');
+  }
 
   // Particles
   state.particles.forEach(pt => {
@@ -495,4 +501,44 @@ function drawOverlay(ctx: CanvasRenderingContext2D, title: string, subtitle: str
   ctx.font = '20px "Public Sans", sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.7)';
   ctx.fillText(subtitle, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 20);
+}
+
+function drawRemotePlayer(ctx: CanvasRenderingContext2D, remote: PlayerSyncData, character: string) {
+  const sprite = character === 'henry' ? henrySprite : playerSprite;
+  if (!sprite.complete || sprite.naturalWidth <= 0) return;
+
+  const frameW = sprite.naturalWidth / 3;
+  const DRAW_H = 112;
+  const drawW = DRAW_H * (frameW / sprite.naturalHeight);
+  const drawX = remote.x - drawW / 2 + (TILE_SIZE - 16) / 2;
+  const footRatio = character === 'henry'
+    ? [0.28, 0.28, 0.34][remote.frameIdx] || 0.28
+    : [201 / 1024, 212 / 1024, 281 / 1024][remote.frameIdx] || 201 / 1024;
+  const footOffset = DRAW_H * footRatio + 4;
+  const playerH = TILE_SIZE - 4;
+  const drawY = remote.y + playerH - DRAW_H + footOffset;
+
+  ctx.save();
+  ctx.globalAlpha = 0.85;
+
+  if (remote.facing === -1) {
+    ctx.translate(remote.x + (TILE_SIZE - 16) / 2, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(sprite, remote.frameIdx * frameW, 0, frameW, sprite.naturalHeight, -drawW / 2, drawY, drawW, DRAW_H);
+  } else {
+    ctx.drawImage(sprite, remote.frameIdx * frameW, 0, frameW, sprite.naturalHeight, drawX, drawY, drawW, DRAW_H);
+  }
+
+  ctx.globalAlpha = 1;
+
+  // Name tag above remote player
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  const tagX = remote.x + (TILE_SIZE - 16) / 2;
+  const tagY = drawY - 8;
+  ctx.font = 'bold 10px "Public Sans", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#FFD700';
+  ctx.fillText('P2', tagX, tagY);
+
+  ctx.restore();
 }

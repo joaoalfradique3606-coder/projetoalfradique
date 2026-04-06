@@ -10,6 +10,7 @@ interface CharacterSelectProps {
   currentProfile: UserProfile | null;
   onProfileChange: (profile: UserProfile | null) => void;
   onLogout: () => void;
+  onMultiplayer?: () => void;
 }
 
 const characters = [
@@ -28,7 +29,7 @@ function useIsMobileLandscape() {
   return is;
 }
 
-export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout }: CharacterSelectProps) {
+export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout, onMultiplayer }: CharacterSelectProps) {
   const [selected, setSelected] = useState<CharacterId>('jp');
   const [shopMsg, setShopMsg] = useState('');
   const isMobile = useIsMobileLandscape();
@@ -65,6 +66,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
       onBuyHennry={handleBuyHennry}
       onLogout={onLogout}
       shopMsg={shopMsg}
+      onMultiplayer={onMultiplayer}
     />;
   }
 
@@ -198,20 +200,39 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
         {shopMsg && <span className="text-xs font-bold" style={{ color: '#FFD700' }}>{shopMsg}</span>}
 
-        <motion.button
-          initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: 0.3 }} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-          onClick={handleStart}
-          className="px-12 py-3 rounded-lg text-lg font-bold tracking-wider"
-          style={{
-            background: 'linear-gradient(180deg, #FFD700, #DAA520)', color: '#1a1a2e',
-            border: '2px solid #FFD700',
-            boxShadow: '0 0 15px rgba(255, 215, 0, 0.3)',
-            fontFamily: '"Public Sans", sans-serif',
-          }}
-        >
-          INICIAR JOGO
-        </motion.button>
+        <div className="flex gap-4 items-center">
+          <motion.button
+            initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 0.3 }} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+            onClick={handleStart}
+            className="px-12 py-3 rounded-lg text-lg font-bold tracking-wider"
+            style={{
+              background: 'linear-gradient(180deg, #FFD700, #DAA520)', color: '#1a1a2e',
+              border: '2px solid #FFD700',
+              boxShadow: '0 0 15px rgba(255, 215, 0, 0.3)',
+              fontFamily: '"Public Sans", sans-serif',
+            }}
+          >
+            INICIAR JOGO
+          </motion.button>
+
+          {onMultiplayer && (
+            <motion.button
+              initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
+              transition={{ delay: 0.4 }} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+              onClick={onMultiplayer}
+              className="px-8 py-3 rounded-lg text-lg font-bold tracking-wider"
+              style={{
+                background: 'linear-gradient(180deg, #4a8aee, #2a5aaa)', color: '#fff',
+                border: '2px solid #4a8aee',
+                boxShadow: '0 0 15px rgba(74, 138, 238, 0.3)',
+                fontFamily: '"Public Sans", sans-serif',
+              }}
+            >
+              MULTIPLAYER
+            </motion.button>
+          )}
+        </div>
 
         <div className="flex gap-4 text-[10px]" style={{ color: '#555' }}>
           <span>← → Mover</span><span>Espaço Pular</span><span>Shift Atirar</span><span>S Habilidade</span>
@@ -223,7 +244,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
 // ===== MOBILE VERSION =====
 function MobileCharacterSelect({
-  selected, onSelect, onStart, currentProfile, isGuest, hennryLocked, onBuyHennry, onLogout, shopMsg,
+  selected, onSelect, onStart, currentProfile, isGuest, hennryLocked, onBuyHennry, onLogout, shopMsg, onMultiplayer,
 }: {
   selected: CharacterId;
   onSelect: (c: CharacterId) => void;
@@ -234,6 +255,7 @@ function MobileCharacterSelect({
   onBuyHennry: () => void;
   onLogout: () => void;
   shopMsg: string;
+  onMultiplayer?: () => void;
 }) {
   return (
     <div
@@ -352,7 +374,7 @@ function MobileCharacterSelect({
           );
         })}
 
-        {/* Start button column */}
+        {/* Buttons column */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
           {shopMsg && <span style={{ fontSize: 8, fontWeight: 700, color: '#FFD700' }}>{shopMsg}</span>}
           <button
@@ -366,6 +388,19 @@ function MobileCharacterSelect({
           >
             JOGAR
           </button>
+          {onMultiplayer && (
+            <button
+              onClick={onMultiplayer}
+              style={{
+                padding: '4px 10px', borderRadius: 6, fontSize: 9, fontWeight: 700, letterSpacing: 1,
+                background: 'linear-gradient(180deg, #4a8aee, #2a5aaa)', color: '#fff',
+                border: '1px solid #4a8aee', cursor: 'pointer',
+                fontFamily: '"Public Sans", sans-serif',
+              }}
+            >
+              MULTI
+            </button>
+          )}
         </div>
       </div>
     </div>
