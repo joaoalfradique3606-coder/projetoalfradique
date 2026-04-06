@@ -28,7 +28,7 @@ henrySprite.src = henrySpriteUrl;
 const henryActingSprite = new Image();
 henryActingSprite.src = henryActingSpriteUrl;
 
-export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
+export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remotePlayer?: PlayerSyncData | null, remoteCharacter?: string) {
   const camX = state.cameraX;
   const camY = state.cameraY;
 
