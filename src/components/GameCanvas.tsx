@@ -219,7 +219,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     };
   }, [multiplayerRoom, isPlayer1]);
 
-
+  const coffeeReady = !hudState.coffeeActive && hudState.coffeeCooldown <= 0 && !hudState.coffeeTransforming;
   const isHenry = selectedCharacter === 'henry';
   // Show shoot button only when JP has fire/coffee power active
   const showShootButton = !isHenry && (hudState.coffeeActive || hudState.playerPower === 'fire');
