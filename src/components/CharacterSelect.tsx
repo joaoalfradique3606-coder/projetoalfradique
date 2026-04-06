@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import playerSpriteUrl from '../assets/player-sprite.png';
 import henrySpriteUrl from '../assets/henry-sprite.png';
@@ -17,12 +17,23 @@ const characters = [
   { id: 'henry' as CharacterId, name: 'HENNRY', sprite: henrySpriteUrl, description: 'Mestre da Atuação', color: '#6B8BA4', hasActing: true },
 ];
 
+function useIsMobileLandscape() {
+  const [is, setIs] = useState(false);
+  useEffect(() => {
+    const check = () => setIs(window.innerWidth < 900 && window.innerHeight < 500);
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
+  return is;
+}
+
 export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout }: CharacterSelectProps) {
   const [selected, setSelected] = useState<CharacterId>('jp');
   const [shopMsg, setShopMsg] = useState('');
+  const isMobile = useIsMobileLandscape();
 
   const isGuest = !currentProfile || currentProfile.id === 'guest';
-  // Hennry is locked for paying accounts that haven't bought him, AND for guests
   const hennryLocked = isGuest || (currentProfile ? !currentProfile.hennryUnlocked : true);
 
   const handleBuyHennry = () => {
@@ -43,6 +54,21 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
     onSelect(selected);
   };
 
+  if (isMobile) {
+    return <MobileCharacterSelect
+      selected={selected}
+      onSelect={handleSelect}
+      onStart={handleStart}
+      currentProfile={currentProfile}
+      isGuest={isGuest}
+      hennryLocked={hennryLocked}
+      onBuyHennry={handleBuyHennry}
+      onLogout={onLogout}
+      shopMsg={shopMsg}
+    />;
+  }
+
+  // ===== DESKTOP VERSION (unchanged) =====
   return (
     <div
       className="flex items-center justify-center overflow-auto"
@@ -51,16 +77,14 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
         background: 'linear-gradient(180deg, #0a0e1a 0%, #1a2040 50%, #0a0e1a 100%)',
       }}
     >
-      {/* Compact layout for mobile landscape */}
-      <div className="flex flex-col items-center gap-2 sm:gap-4 p-3 sm:p-6 w-full" style={{ maxWidth: 700 }}>
-        {/* Top bar: user info + logout */}
+      <div className="flex flex-col items-center gap-4 p-6 w-full" style={{ maxWidth: 700 }}>
         <div className="w-full flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="text-xs sm:text-sm font-bold" style={{ color: '#aab' }}>
+            <span className="text-sm font-bold" style={{ color: '#aab' }}>
               {currentProfile?.name || 'Visitante'}
             </span>
             {currentProfile && currentProfile.id !== 'guest' && (
-              <span className="text-xs sm:text-sm font-bold" style={{ color: '#FFD700' }}>
+              <span className="text-sm font-bold" style={{ color: '#FFD700' }}>
                 🪙 {currentProfile.coinBank}
               </span>
             )}
@@ -74,7 +98,6 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
           </button>
         </div>
 
-        {/* Title - smaller on mobile */}
         <motion.div
           initial={{ y: -20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
@@ -86,15 +109,14 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
           }}
         >
           <h1
-            className="text-base sm:text-xl font-bold tracking-widest"
+            className="text-xl font-bold tracking-widest"
             style={{ color: '#FFD700', textShadow: '0 0 8px rgba(255, 215, 0, 0.4), 1px 1px 0 #8B6914', fontFamily: '"Public Sans", sans-serif' }}
           >
             SELEÇÃO DE PERSONAGEM
           </h1>
         </motion.div>
 
-        {/* Character cards - compact */}
-        <div className="flex gap-3 sm:gap-6 justify-center w-full">
+        <div className="flex gap-6 justify-center w-full">
           {characters.map((char, i) => {
             const isSelected = selected === char.id;
             const isLocked = char.id === 'henry' && hennryLocked;
@@ -105,7 +127,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.1 * i, type: 'spring', stiffness: 200 }}
                 onClick={() => handleSelect(char.id)}
-                className="cursor-pointer flex flex-col items-center gap-1 sm:gap-2 p-2 sm:p-4 rounded-xl transition-all duration-200 relative flex-1"
+                className="cursor-pointer flex flex-col items-center gap-2 p-4 rounded-xl transition-all duration-200 relative flex-1"
                 style={{
                   maxWidth: 180, opacity: isLocked ? 0.5 : 1,
                   background: isSelected ? `linear-gradient(180deg, ${char.color}22, ${char.color}44)` : 'rgba(255,255,255,0.05)',
@@ -135,7 +157,6 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
                   </div>
                 )}
 
-                {/* Character sprite - smaller on mobile */}
                 <div className="flex items-center justify-center" style={{ width: 80, height: 90 }}>
                   <canvas
                     ref={(canvas) => {
@@ -161,10 +182,10 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
                   />
                 </div>
 
-                <span className="text-sm sm:text-base font-bold tracking-wider" style={{ color: isSelected ? char.color : '#888', fontFamily: '"Public Sans", sans-serif' }}>
+                <span className="text-base font-bold tracking-wider" style={{ color: isSelected ? char.color : '#888', fontFamily: '"Public Sans", sans-serif' }}>
                   {char.name}
                 </span>
-                <span className="text-[10px] sm:text-xs" style={{ color: isSelected ? '#ccc' : '#666' }}>{char.description}</span>
+                <span className="text-xs" style={{ color: isSelected ? '#ccc' : '#666' }}>{char.description}</span>
                 <div className="flex gap-1 flex-wrap justify-center">
                   {char.hasCoffee && <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#8B451322', color: '#D2691E', border: '1px solid #8B451344' }}>☕ Café</span>}
                   {char.hasActing && <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#33333322', color: '#AAA', border: '1px solid #55555544' }}>🎭 Atuação</span>}
@@ -177,12 +198,11 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
         {shopMsg && <span className="text-xs font-bold" style={{ color: '#FFD700' }}>{shopMsg}</span>}
 
-        {/* Start button */}
         <motion.button
           initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.3 }} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
           onClick={handleStart}
-          className="px-8 sm:px-12 py-2 sm:py-3 rounded-lg text-sm sm:text-lg font-bold tracking-wider"
+          className="px-12 py-3 rounded-lg text-lg font-bold tracking-wider"
           style={{
             background: 'linear-gradient(180deg, #FFD700, #DAA520)', color: '#1a1a2e',
             border: '2px solid #FFD700',
@@ -193,9 +213,159 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
           INICIAR JOGO
         </motion.button>
 
-        {/* Controls hint - hidden on very small screens */}
-        <div className="hidden sm:flex gap-4 text-[10px]" style={{ color: '#555' }}>
+        <div className="flex gap-4 text-[10px]" style={{ color: '#555' }}>
           <span>← → Mover</span><span>Espaço Pular</span><span>Shift Atirar</span><span>S Habilidade</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ===== MOBILE VERSION =====
+function MobileCharacterSelect({
+  selected, onSelect, onStart, currentProfile, isGuest, hennryLocked, onBuyHennry, onLogout, shopMsg,
+}: {
+  selected: CharacterId;
+  onSelect: (c: CharacterId) => void;
+  onStart: () => void;
+  currentProfile: UserProfile | null;
+  isGuest: boolean;
+  hennryLocked: boolean;
+  onBuyHennry: () => void;
+  onLogout: () => void;
+  shopMsg: string;
+}) {
+  return (
+    <div
+      style={{
+        width: '100vw', height: '100vh', overflow: 'hidden',
+        background: 'linear-gradient(180deg, #0a0e1a 0%, #1a2040 50%, #0a0e1a 100%)',
+        display: 'flex', flexDirection: 'column',
+      }}
+    >
+      {/* Top bar */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 10px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ color: '#aab', fontSize: 10, fontWeight: 700 }}>{currentProfile?.name || 'Visitante'}</span>
+          {currentProfile && currentProfile.id !== 'guest' && (
+            <span style={{ color: '#FFD700', fontSize: 10, fontWeight: 700 }}>🪙 {currentProfile.coinBank}</span>
+          )}
+        </div>
+        <button
+          onClick={onLogout}
+          style={{ background: 'rgba(255,255,255,0.08)', color: '#888', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 4, padding: '2px 8px', fontSize: 9, fontWeight: 700 }}
+        >
+          SAIR
+        </button>
+      </div>
+
+      {/* Title */}
+      <div style={{
+        textAlign: 'center', padding: '3px 10px', margin: '0 10px',
+        background: 'linear-gradient(90deg, #1a3a6a, #2a5aaa, #1a3a6a)',
+        border: '1px solid #4a8aee', borderRadius: 6,
+      }}>
+        <span style={{ color: '#FFD700', fontSize: 11, fontWeight: 700, letterSpacing: 2, fontFamily: '"Public Sans", sans-serif', textShadow: '0 0 6px rgba(255,215,0,0.4)' }}>
+          SELEÇÃO DE PERSONAGEM
+        </span>
+      </div>
+
+      {/* Main content: characters + start button in a row */}
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '2px 8px', minHeight: 0 }}>
+        {/* Character cards */}
+        {characters.map((char) => {
+          const isSelected = selected === char.id;
+          const isLocked = char.id === 'henry' && hennryLocked;
+          return (
+            <div
+              key={char.id}
+              onClick={() => onSelect(char.id)}
+              style={{
+                position: 'relative',
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+                padding: '4px 6px', borderRadius: 8,
+                width: 100, opacity: isLocked ? 0.5 : 1,
+                background: isSelected ? `linear-gradient(180deg, ${char.color}22, ${char.color}44)` : 'rgba(255,255,255,0.05)',
+                border: isSelected ? `2px solid ${char.color}` : '2px solid rgba(255,255,255,0.1)',
+                boxShadow: isSelected ? `0 0 12px ${char.color}44` : 'none',
+                cursor: 'pointer', transition: 'all 0.2s',
+              }}
+            >
+              {isLocked && (
+                <div style={{
+                  position: 'absolute', inset: 0, borderRadius: 8, display: 'flex', flexDirection: 'column',
+                  alignItems: 'center', justifyContent: 'center', zIndex: 10, background: 'rgba(0,0,0,0.65)',
+                }}>
+                  <span style={{ fontSize: 16 }}>🔒</span>
+                  {!isGuest && (
+                    <>
+                      <span style={{ fontSize: 8, color: '#FFD700', marginTop: 2 }}>100 🪙</span>
+                      {currentProfile && currentProfile.coinBank >= 100 && (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); onBuyHennry(); }}
+                          style={{ marginTop: 2, padding: '1px 6px', borderRadius: 3, fontSize: 8, fontWeight: 700, background: '#FFD700', color: '#1a1a2e', border: 'none' }}
+                        >
+                          COMPRAR
+                        </button>
+                      )}
+                    </>
+                  )}
+                  {isGuest && <span style={{ fontSize: 8, color: '#888', marginTop: 2 }}>Faça login</span>}
+                </div>
+              )}
+
+              {/* Sprite */}
+              <canvas
+                width={48}
+                height={54}
+                ref={(canvas) => {
+                  if (!canvas) return;
+                  const ctx = canvas.getContext('2d');
+                  if (!ctx) return;
+                  const img = new Image();
+                  img.src = char.sprite;
+                  img.onload = () => {
+                    const frameW = img.naturalWidth / 3;
+                    const frameH = img.naturalHeight;
+                    ctx.clearRect(0, 0, 48, 54);
+                    ctx.imageSmoothingEnabled = false;
+                    const fixedH = 48;
+                    const dw = fixedH * (frameW / frameH);
+                    const dx = (48 - dw) / 2;
+                    const dy = 54 - fixedH;
+                    ctx.drawImage(img, 0, 0, frameW, frameH, dx, dy, dw, fixedH);
+                  };
+                }}
+                style={{ imageRendering: 'pixelated' }}
+              />
+
+              <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1, color: isSelected ? char.color : '#888', fontFamily: '"Public Sans", sans-serif' }}>
+                {char.name}
+              </span>
+              <span style={{ fontSize: 7, color: isSelected ? '#ccc' : '#666' }}>{char.description}</span>
+              <div style={{ display: 'flex', gap: 2, flexWrap: 'wrap', justifyContent: 'center' }}>
+                {char.hasCoffee && <span style={{ fontSize: 7, padding: '1px 3px', borderRadius: 3, background: '#8B451322', color: '#D2691E', border: '1px solid #8B451344' }}>☕ Café</span>}
+                {char.hasActing && <span style={{ fontSize: 7, padding: '1px 3px', borderRadius: 3, background: '#33333322', color: '#AAA', border: '1px solid #55555544' }}>🎭 Atuação</span>}
+                <span style={{ fontSize: 7, padding: '1px 3px', borderRadius: 3, background: '#FFD70022', color: '#FFD700', border: '1px solid #FFD70044' }}>🔥 Fogo</span>
+              </div>
+            </div>
+          );
+        })}
+
+        {/* Start button column */}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+          {shopMsg && <span style={{ fontSize: 8, fontWeight: 700, color: '#FFD700' }}>{shopMsg}</span>}
+          <button
+            onClick={onStart}
+            style={{
+              padding: '6px 16px', borderRadius: 6, fontSize: 11, fontWeight: 700, letterSpacing: 2,
+              background: 'linear-gradient(180deg, #FFD700, #DAA520)', color: '#1a1a2e',
+              border: '2px solid #FFD700', boxShadow: '0 0 10px rgba(255,215,0,0.3)',
+              fontFamily: '"Public Sans", sans-serif', cursor: 'pointer',
+            }}
+          >
+            JOGAR
+          </button>
         </div>
       </div>
     </div>
