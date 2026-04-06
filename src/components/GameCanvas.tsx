@@ -153,7 +153,12 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
       const canvas = canvasRef.current;
       if (canvas) {
         const ctx = canvas.getContext('2d');
-        if (ctx) renderGame(ctx, state);
+        if (ctx) {
+          const remoteChar = multiplayerRoom
+            ? (isPlayer1 ? multiplayerRoom.player2_character : multiplayerRoom.player1_character)
+            : undefined;
+          renderGame(ctx, state, remotePlayerRef.current, remoteChar || undefined);
+        }
       }
 
       setHudState({
