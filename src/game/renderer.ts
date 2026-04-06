@@ -1,4 +1,5 @@
 import { GameState } from './types';
+import { PlayerSyncData } from './multiplayer';
 import { TILE_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT, COLORS } from './constants';
 import playerSpriteUrl from '../assets/player-sprite.png';
 import playerCoffeeSpriteUrl from '../assets/player-coffee-sprite.png';
