@@ -279,14 +279,16 @@ export function updateGame(state: GameState, input: InputState): GameState {
   // Invincibility timer
   if (p.invincibleFrames > 0) p.invincibleFrames--;
 
-  // Camera X
+  // Camera X - follows player, never goes back
   const targetCamX = p.x - CANVAS_WIDTH / 3;
   state.cameraX = Math.max(state.cameraX, Math.max(0, targetCamX));
 
-  // Camera Y - keep ground visible, player in upper-middle area
+  // Camera Y - smooth lerp to follow player vertically
   const maxCamY = Math.max(0, state.levelHeight * TILE_SIZE - CANVAS_HEIGHT);
-  const targetCamY = p.y - CANVAS_HEIGHT * 0.35;
-  state.cameraY = Math.max(0, Math.min(maxCamY, targetCamY));
+  const targetCamY = p.y - CANVAS_HEIGHT * 0.4;
+  const clampedTargetY = Math.max(0, Math.min(maxCamY, targetCamY));
+  // Smooth interpolation (lerp) for vertical camera
+  state.cameraY += (clampedTargetY - state.cameraY) * 0.08;
 
   // Enemies
   updateEnemies(state);
