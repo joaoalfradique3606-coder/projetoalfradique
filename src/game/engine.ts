@@ -95,6 +95,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
   // Coffee transformation ritual (player frozen during animation)
   if (state.coffeeTransforming) {
     const isHenryTransform = state.selectedCharacter === 'henry';
+    const isAndreyTransform = state.selectedCharacter === 'andrey';
     
     // Hennry: instant transformation with smoke puff (no ritual)
     if (isHenryTransform) {
@@ -118,6 +119,38 @@ export function updateGame(state: GameState, input: InputState): GameState {
         });
       }
       // Don't return - let the game continue immediately
+    } else if (isAndreyTransform) {
+      // Andrey: instant transformation, spawns paper parrot, blue ink burst
+      state.coffeeTransforming = false;
+      state.coffeeTransformFrame = 0;
+      state.coffeeTransformPhase = 0;
+      state.coffeeActive = true;
+      state.coffeeTimer = 900; // 15s ability duration
+      p.power = 'parrot';
+      // Spawn the paper parrot just above and behind the player
+      state.paperParrot = {
+        x: p.x + p.width / 2,
+        y: p.y - 20,
+        vx: 0,
+        vy: 0,
+        targetEnemyIndex: null,
+        active: true,
+        hoverPhase: 0,
+        facing: p.facing,
+      };
+      // Blue ink burst particles
+      for (let i = 0; i < 22; i++) {
+        state.particles.push({
+          x: p.x + p.width / 2 + (Math.random() - 0.5) * 40,
+          y: p.y + p.height / 2 + (Math.random() - 0.5) * 40,
+          vx: (Math.random() - 0.5) * 5,
+          vy: -Math.random() * 4 - 1,
+          life: 30 + Math.random() * 20,
+          maxLife: 50,
+          color: ['#1e3a8a', '#3b82f6', '#60a5fa', '#bfdbfe', '#ffffff'][Math.floor(Math.random() * 5)],
+          size: 6 + Math.random() * 10,
+        });
+      }
     } else {
       // JP: full coffee ritual with 3 phases
       state.coffeeTransformFrame++;
@@ -149,7 +182,8 @@ export function updateGame(state: GameState, input: InputState): GameState {
       state.coffeeActive = false;
       state.coffeeTimer = 0;
       state.coffeeCooldown = 1800; // 30s cooldown
-      if (p.power === 'coffee' || p.power === 'acting') {
+      if (p.power === 'coffee' || p.power === 'acting' || p.power === 'parrot') {
+        const wasParrot = p.power === 'parrot';
         p.power = 'small';
         // Smoke puff when acting ends for Hennry
         if (state.selectedCharacter === 'henry') {
@@ -165,6 +199,24 @@ export function updateGame(state: GameState, input: InputState): GameState {
               size: 6 + Math.random() * 8,
             });
           }
+        }
+        // Andrey: parrot dissolves into ink particles
+        if (wasParrot && state.paperParrot) {
+          const px = state.paperParrot.x;
+          const py = state.paperParrot.y;
+          for (let i = 0; i < 18; i++) {
+            state.particles.push({
+              x: px + (Math.random() - 0.5) * 20,
+              y: py + (Math.random() - 0.5) * 20,
+              vx: (Math.random() - 0.5) * 3,
+              vy: -Math.random() * 2 - 0.5,
+              life: 25 + Math.random() * 20,
+              maxLife: 45,
+              color: ['#1e3a8a', '#3b82f6', '#bfdbfe', '#ffffff'][Math.floor(Math.random() * 4)],
+              size: 5 + Math.random() * 8,
+            });
+          }
+          state.paperParrot = null;
         }
       }
     }
@@ -292,6 +344,9 @@ export function updateGame(state: GameState, input: InputState): GameState {
 
   // Enemies
   updateEnemies(state);
+
+  // Paper parrot (Andrey)
+  updatePaperParrot(state);
 
   // Player-enemy collision
   checkEnemyCollision(state);
@@ -498,7 +553,7 @@ function updateEnemies(state: GameState) {
 function checkEnemyCollision(state: GameState) {
   const p = state.player;
   // Acting power: immune to enemies but can't kill them
-  if (p.power === 'acting') return;
+  if (p.power === 'acting' || p.power === 'parrot') return;
   if (p.invincibleFrames > 0 || p.isDead) return;
 
   state.enemies.forEach(enemy => {
@@ -650,3 +705,91 @@ function updateFireballs(state: GameState) {
     return true;
   });
 }
+
+function updatePaperParrot(state: GameState) {
+  const parrot = state.paperParrot;
+  if (!parrot || !parrot.active) return;
+
+  const p = state.player;
+  parrot.hoverPhase += 0.15;
+
+  // Find/refresh target: nearest visible alive enemy on screen
+  let targetIdx: number | null = null;
+  let targetDist = Infinity;
+  for (let i = 0; i < state.enemies.length; i++) {
+    const e = state.enemies[i];
+    if (e.isDead) continue;
+    // On screen check
+    if (e.x + e.width < state.cameraX - 50) continue;
+    if (e.x > state.cameraX + CANVAS_WIDTH + 50) continue;
+    const dx = e.x - parrot.x;
+    const dy = e.y - parrot.y;
+    const d = dx * dx + dy * dy;
+    if (d < targetDist) {
+      targetDist = d;
+      targetIdx = i;
+    }
+  }
+  parrot.targetEnemyIndex = targetIdx;
+
+  if (targetIdx !== null) {
+    // Dive at target
+    const enemy = state.enemies[targetIdx];
+    const tx = enemy.x + enemy.width / 2;
+    const ty = enemy.y + enemy.height / 2;
+    const dx = tx - parrot.x;
+    const dy = ty - parrot.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const speed = 6.5;
+    parrot.vx = (dx / dist) * speed;
+    parrot.vy = (dy / dist) * speed;
+    parrot.facing = parrot.vx >= 0 ? 1 : -1;
+    parrot.x += parrot.vx;
+    parrot.y += parrot.vy;
+
+    // Hit?
+    if (
+      parrot.x > enemy.x &&
+      parrot.x < enemy.x + enemy.width &&
+      parrot.y > enemy.y &&
+      parrot.y < enemy.y + enemy.height
+    ) {
+      enemy.isDead = true;
+      enemy.deathTimer = 25;
+      state.score += 150;
+      state.tempCoins += 1;
+      // Ink splatter on kill
+      for (let i = 0; i < 14; i++) {
+        state.particles.push({
+          x: enemy.x + enemy.width / 2,
+          y: enemy.y + enemy.height / 2,
+          vx: (Math.random() - 0.5) * 6,
+          vy: -Math.random() * 4 - 1,
+          life: 25 + Math.random() * 15,
+          maxLife: 40,
+          color: ['#1e3a8a', '#3b82f6', '#bfdbfe'][Math.floor(Math.random() * 3)],
+          size: 4 + Math.random() * 6,
+        });
+      }
+      state.floatingTexts.push({
+        text: '+1🪙',
+        x: enemy.x + enemy.width / 2,
+        y: enemy.y,
+        vy: -2,
+        life: 40,
+      });
+    }
+  } else {
+    // Idle: hover beside the player
+    const homeX = p.x + p.width / 2 - p.facing * 40;
+    const homeY = p.y - 10 + Math.sin(parrot.hoverPhase) * 6;
+    const dx = homeX - parrot.x;
+    const dy = homeY - parrot.y;
+    parrot.vx = dx * 0.12;
+    parrot.vy = dy * 0.12;
+    parrot.facing = p.facing;
+    parrot.x += parrot.vx;
+    parrot.y += parrot.vy;
+  }
+}
+

@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import playerSpriteUrl from '../assets/player-sprite.png';
 import henrySpriteUrl from '../assets/henry-sprite.png';
+import andreySpriteUrl from '../assets/andrey-sprite.png';
 import { CharacterId } from '../game/types';
-import { UserProfile, purchaseHennry } from '../game/accounts';
+import { UserProfile, purchaseHennry, purchaseAndrey } from '../game/accounts';
 
 interface CharacterSelectProps {
   onSelect: (character: CharacterId) => void;
@@ -14,8 +15,9 @@ interface CharacterSelectProps {
 }
 
 const characters = [
-  { id: 'jp' as CharacterId, name: 'JP', sprite: playerSpriteUrl, description: 'Poder do Café', color: '#E84030', hasCoffee: true },
-  { id: 'henry' as CharacterId, name: 'HENNRY', sprite: henrySpriteUrl, description: 'Mestre da Atuação', color: '#6B8BA4', hasActing: true },
+  { id: 'jp' as CharacterId, name: 'JP', sprite: playerSpriteUrl, description: 'Poder do Café', color: '#E84030', hasCoffee: true, hasActing: false, hasParrot: false },
+  { id: 'henry' as CharacterId, name: 'HENNRY', sprite: henrySpriteUrl, description: 'Mestre da Atuação', color: '#6B8BA4', hasCoffee: false, hasActing: true, hasParrot: false },
+  { id: 'andrey' as CharacterId, name: 'ANDREY', sprite: andreySpriteUrl, description: 'Papagaio de Tinta', color: '#D4202A', hasCoffee: false, hasActing: false, hasParrot: true },
 ];
 
 function useIsMobileLandscape() {
@@ -36,6 +38,10 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
   const isGuest = !currentProfile || currentProfile.id === 'guest';
   const hennryLocked = isGuest || (currentProfile ? !currentProfile.hennryUnlocked : true);
+  const andreyLocked = isGuest || (currentProfile ? !currentProfile.andreyUnlocked : true);
+
+  const isCharLocked = (id: CharacterId) =>
+    id === 'henry' ? hennryLocked : id === 'andrey' ? andreyLocked : false;
 
   const handleBuyHennry = () => {
     if (!currentProfile || isGuest) return;
@@ -45,13 +51,21 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
     setTimeout(() => setShopMsg(''), 3000);
   };
 
+  const handleBuyAndrey = () => {
+    if (!currentProfile || isGuest) return;
+    const result = purchaseAndrey(currentProfile.id);
+    onProfileChange(result.profile);
+    setShopMsg(result.success ? 'Andrey desbloqueado! 🦜' : 'Moedas insuficientes! (150🪙)');
+    setTimeout(() => setShopMsg(''), 3000);
+  };
+
   const handleSelect = (char: CharacterId) => {
-    if (char === 'henry' && hennryLocked) return;
+    if (isCharLocked(char)) return;
     setSelected(char);
   };
 
   const handleStart = () => {
-    if (selected === 'henry' && hennryLocked) return;
+    if (isCharLocked(selected)) return;
     onSelect(selected);
   };
 
@@ -63,7 +77,9 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
       currentProfile={currentProfile}
       isGuest={isGuest}
       hennryLocked={hennryLocked}
+      andreyLocked={andreyLocked}
       onBuyHennry={handleBuyHennry}
+      onBuyAndrey={handleBuyAndrey}
       onLogout={onLogout}
       shopMsg={shopMsg}
       onMultiplayer={onMultiplayer}
@@ -118,10 +134,12 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
           </h1>
         </motion.div>
 
-        <div className="flex gap-6 justify-center w-full">
+        <div className="flex gap-4 justify-center w-full flex-wrap">
           {characters.map((char, i) => {
             const isSelected = selected === char.id;
-            const isLocked = char.id === 'henry' && hennryLocked;
+            const isLocked = isCharLocked(char.id);
+            const price = char.id === 'andrey' ? 150 : 100;
+            const onBuy = char.id === 'andrey' ? handleBuyAndrey : handleBuyHennry;
             return (
               <motion.div
                 key={char.id}
@@ -143,10 +161,10 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
                     <span className="text-2xl">🔒</span>
                     {!isGuest && (
                       <>
-                        <span className="text-[10px] mt-1" style={{ color: '#FFD700' }}>100 🪙</span>
-                        {currentProfile && currentProfile.coinBank >= 100 && (
+                        <span className="text-[10px] mt-1" style={{ color: '#FFD700' }}>{price} 🪙</span>
+                        {currentProfile && currentProfile.coinBank >= price && (
                           <button
-                            onClick={(e) => { e.stopPropagation(); handleBuyHennry(); }}
+                            onClick={(e) => { e.stopPropagation(); onBuy(); }}
                             className="mt-1 px-2 py-0.5 rounded text-[10px] font-bold"
                             style={{ background: '#FFD700', color: '#1a1a2e' }}
                           >
@@ -191,6 +209,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
                 <div className="flex gap-1 flex-wrap justify-center">
                   {char.hasCoffee && <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#8B451322', color: '#D2691E', border: '1px solid #8B451344' }}>☕ Café</span>}
                   {char.hasActing && <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#33333322', color: '#AAA', border: '1px solid #55555544' }}>🎭 Atuação</span>}
+                  {char.hasParrot && <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#4a8aee22', color: '#88bbee', border: '1px solid #4a8aee44' }}>🦜 Papagaio</span>}
                   <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#FFD70022', color: '#FFD700', border: '1px solid #FFD70044' }}>🔥 Fogo</span>
                 </div>
               </motion.div>
@@ -244,7 +263,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
 // ===== MOBILE VERSION =====
 function MobileCharacterSelect({
-  selected, onSelect, onStart, currentProfile, isGuest, hennryLocked, onBuyHennry, onLogout, shopMsg, onMultiplayer,
+  selected, onSelect, onStart, currentProfile, isGuest, hennryLocked, andreyLocked, onBuyHennry, onBuyAndrey, onLogout, shopMsg, onMultiplayer,
 }: {
   selected: CharacterId;
   onSelect: (c: CharacterId) => void;
@@ -252,7 +271,9 @@ function MobileCharacterSelect({
   currentProfile: UserProfile | null;
   isGuest: boolean;
   hennryLocked: boolean;
+  andreyLocked: boolean;
   onBuyHennry: () => void;
+  onBuyAndrey: () => void;
   onLogout: () => void;
   shopMsg: string;
   onMultiplayer?: () => void;
@@ -297,7 +318,9 @@ function MobileCharacterSelect({
         {/* Character cards */}
         {characters.map((char) => {
           const isSelected = selected === char.id;
-          const isLocked = char.id === 'henry' && hennryLocked;
+          const isLocked = (char.id === 'henry' && hennryLocked) || (char.id === 'andrey' && andreyLocked);
+          const price = char.id === 'andrey' ? 150 : 100;
+          const onBuy = char.id === 'andrey' ? onBuyAndrey : onBuyHennry;
           return (
             <div
               key={char.id}
@@ -306,7 +329,7 @@ function MobileCharacterSelect({
                 position: 'relative',
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
                 padding: '4px 6px', borderRadius: 8,
-                width: 100, opacity: isLocked ? 0.5 : 1,
+                width: 92, opacity: isLocked ? 0.5 : 1,
                 background: isSelected ? `linear-gradient(180deg, ${char.color}22, ${char.color}44)` : 'rgba(255,255,255,0.05)',
                 border: isSelected ? `2px solid ${char.color}` : '2px solid rgba(255,255,255,0.1)',
                 boxShadow: isSelected ? `0 0 12px ${char.color}44` : 'none',
@@ -321,10 +344,10 @@ function MobileCharacterSelect({
                   <span style={{ fontSize: 16 }}>🔒</span>
                   {!isGuest && (
                     <>
-                      <span style={{ fontSize: 8, color: '#FFD700', marginTop: 2 }}>100 🪙</span>
-                      {currentProfile && currentProfile.coinBank >= 100 && (
+                      <span style={{ fontSize: 8, color: '#FFD700', marginTop: 2 }}>{price} 🪙</span>
+                      {currentProfile && currentProfile.coinBank >= price && (
                         <button
-                          onClick={(e) => { e.stopPropagation(); onBuyHennry(); }}
+                          onClick={(e) => { e.stopPropagation(); onBuy(); }}
                           style={{ marginTop: 2, padding: '1px 6px', borderRadius: 3, fontSize: 8, fontWeight: 700, background: '#FFD700', color: '#1a1a2e', border: 'none' }}
                         >
                           COMPRAR
@@ -366,9 +389,10 @@ function MobileCharacterSelect({
               </span>
               <span style={{ fontSize: 7, color: isSelected ? '#ccc' : '#666' }}>{char.description}</span>
               <div style={{ display: 'flex', gap: 2, flexWrap: 'wrap', justifyContent: 'center' }}>
-                {char.hasCoffee && <span style={{ fontSize: 7, padding: '1px 3px', borderRadius: 3, background: '#8B451322', color: '#D2691E', border: '1px solid #8B451344' }}>☕ Café</span>}
-                {char.hasActing && <span style={{ fontSize: 7, padding: '1px 3px', borderRadius: 3, background: '#33333322', color: '#AAA', border: '1px solid #55555544' }}>🎭 Atuação</span>}
-                <span style={{ fontSize: 7, padding: '1px 3px', borderRadius: 3, background: '#FFD70022', color: '#FFD700', border: '1px solid #FFD70044' }}>🔥 Fogo</span>
+                {char.hasCoffee && <span style={{ fontSize: 7, padding: '1px 3px', borderRadius: 3, background: '#8B451322', color: '#D2691E', border: '1px solid #8B451344' }}>☕</span>}
+                {char.hasActing && <span style={{ fontSize: 7, padding: '1px 3px', borderRadius: 3, background: '#33333322', color: '#AAA', border: '1px solid #55555544' }}>🎭</span>}
+                {char.hasParrot && <span style={{ fontSize: 7, padding: '1px 3px', borderRadius: 3, background: '#4a8aee22', color: '#88bbee', border: '1px solid #4a8aee44' }}>🦜</span>}
+                <span style={{ fontSize: 7, padding: '1px 3px', borderRadius: 3, background: '#FFD70022', color: '#FFD700', border: '1px solid #FFD70044' }}>🔥</span>
               </div>
             </div>
           );

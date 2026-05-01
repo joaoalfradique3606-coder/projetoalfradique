@@ -1,4 +1,4 @@
-export type PowerState = 'small' | 'big' | 'fire' | 'coffee' | 'acting';
+export type PowerState = 'small' | 'big' | 'fire' | 'coffee' | 'acting' | 'parrot';
 
 export interface Player {
   x: number;
@@ -89,7 +89,18 @@ export interface FloatingText {
   life: number;
 }
 
-export type CharacterId = 'jp' | 'henry';
+export type CharacterId = 'jp' | 'henry' | 'andrey';
+
+export interface PaperParrot {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  targetEnemyIndex: number | null;
+  active: boolean;
+  hoverPhase: number; // for idle hovering animation
+  facing: 1 | -1;
+}
 
 export interface GameState {
   player: Player;
@@ -122,6 +133,7 @@ export interface GameState {
   coffeeTransformFrame: number;
   coffeeTransformPhase: number;
   tempCoins: number;
+  paperParrot: PaperParrot | null;
 }
 
 export interface InputState {

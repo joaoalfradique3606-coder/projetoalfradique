@@ -6,6 +6,9 @@ import playerCoffeeSpriteUrl from '../assets/player-coffee-sprite.png';
 import coffeeRitualSpriteUrl from '../assets/coffee-ritual-sprite.png';
 import henrySpriteUrl from '../assets/henry-sprite.png';
 import henryActingSpriteUrl from '../assets/henry-acting-sprite.png';
+import andreySpriteUrl from '../assets/andrey-sprite.png';
+import andreyDrawingSpriteUrl from '../assets/andrey-drawing-sprite.png';
+import paperParrotUrl from '../assets/paper-parrot.png';
 import enemyCatUrl from '../assets/enemy-cat.png';
 import cityBgUrl from '../assets/city-background.png';
 import coffeePowerUpUrl from '../assets/coffee-powerup.png';
@@ -27,6 +30,12 @@ const henrySprite = new Image();
 henrySprite.src = henrySpriteUrl;
 const henryActingSprite = new Image();
 henryActingSprite.src = henryActingSpriteUrl;
+const andreySprite = new Image();
+andreySprite.src = andreySpriteUrl;
+const andreyDrawingSprite = new Image();
+andreyDrawingSprite.src = andreyDrawingSpriteUrl;
+const paperParrotImg = new Image();
+paperParrotImg.src = paperParrotUrl;
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remotePlayer?: PlayerSyncData | null, remoteCharacter?: string) {
   const camX = state.cameraX;
@@ -105,7 +114,17 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     if (enemy.type === 'goomba') {
       drawGoomba(ctx, enemy.x, enemy.y, enemy.width, enemy.height);
     }
+    // Andrey targeting reticle on alive on-screen enemies while parrot active
+    if (state.paperParrot && state.paperParrot.active && !enemy.isDead) {
+      drawTargetReticle(ctx, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2,
+        state.paperParrot.targetEnemyIndex !== null && state.enemies[state.paperParrot.targetEnemyIndex] === enemy);
+    }
   });
+
+  // Paper parrot (Andrey ability)
+  if (state.paperParrot && state.paperParrot.active) {
+    drawPaperParrot(ctx, state.paperParrot.x, state.paperParrot.y, state.paperParrot.facing);
+  }
 
   // Fireballs
   state.fireballs.forEach(fb => {
@@ -423,10 +442,15 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   // Coffee form reuses the base sprite to avoid white backgrounds/edges
   const coffeeFormActive = state.coffeeActive;
   const isHenry = state.selectedCharacter === 'henry';
+  const isAndrey = state.selectedCharacter === 'andrey';
   const isActing = isHenry && coffeeFormActive;
-  const sprite = isHenry 
+  const isDrawing = isAndrey && coffeeFormActive;
+  const sprite = isHenry
     ? (isActing && henryActingSprite.complete && henryActingSprite.naturalWidth > 0 ? henryActingSprite : henrySprite)
-    : playerSprite;
+    : isAndrey
+      ? (isDrawing && andreyDrawingSprite.complete && andreyDrawingSprite.naturalWidth > 0 ? andreyDrawingSprite : andreySprite)
+      : playerSprite;
+  const isCustomSprite = isHenry || isAndrey;
 
   if (p.isDead) {
     if (sprite.complete && sprite.naturalWidth > 0) {
@@ -434,7 +458,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.translate(p.x + p.width / 2, p.y + p.height / 2);
       ctx.rotate(Math.PI);
       const frameW = sprite.naturalWidth / 3;
-      const drawH = isHenry ? HENRY_DRAW_H : FIXED_DRAW_H;
+      const drawH = isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H;
       const drawW = drawH * (frameW / sprite.naturalHeight);
       ctx.drawImage(sprite, 0, 0, frameW, sprite.naturalHeight, -drawW / 2, -drawH / 2, drawW, drawH);
       ctx.restore();
@@ -455,22 +479,30 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       frameIdx = 1;
     }
 
-    const drawH = isHenry ? HENRY_DRAW_H : FIXED_DRAW_H;
+    const drawH = isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H;
     const drawW = drawH * (frameW / sprite.naturalHeight);
     const drawX = p.x + p.width / 2 - drawW / 2;
-    const footRatios = isActing ? HENRY_ACTING_FOOT_MARGIN_RATIO : (isHenry ? HENRY_FOOT_MARGIN_RATIO : PLAYER_FOOT_MARGIN_RATIO);
+    const footRatios = isActing
+      ? HENRY_ACTING_FOOT_MARGIN_RATIO
+      : (isCustomSprite ? HENRY_FOOT_MARGIN_RATIO : PLAYER_FOOT_MARGIN_RATIO);
     const playerFootOffset = drawH * footRatios[frameIdx] + FOOT_GROUND_OVERHANG;
     const drawY = p.y + p.height - drawH + playerFootOffset;
 
     ctx.save();
 
-    // Fire aura in coffee mode (same sprite, powered look)
-    if (coffeeFormActive && !isHenry) {
+    // Fire aura in coffee mode (JP only)
+    if (coffeeFormActive && !isCustomSprite) {
       const t = Date.now() / 100;
       const glowIntensity = 0.5 + 0.3 * Math.sin(t);
       ctx.shadowColor = `rgba(255, 50, 0, ${glowIntensity})`;
       ctx.shadowBlur = 22 + 8 * Math.sin(t * 1.3);
       ctx.filter = 'saturate(1.2) contrast(1.05)';
+    } else if (coffeeFormActive && isAndrey) {
+      // Andrey: blue magical aura
+      const t = Date.now() / 120;
+      const glowIntensity = 0.5 + 0.3 * Math.sin(t);
+      ctx.shadowColor = `rgba(80, 140, 255, ${glowIntensity})`;
+      ctx.shadowBlur = 18 + 6 * Math.sin(t * 1.3);
     }
 
     if (p.facing === -1) {
@@ -540,5 +572,49 @@ function drawRemotePlayer(ctx: CanvasRenderingContext2D, remote: PlayerSyncData,
   ctx.fillStyle = '#FFD700';
   ctx.fillText('P2', tagX, tagY);
 
+  ctx.restore();
+}
+
+function drawTargetReticle(ctx: CanvasRenderingContext2D, cx: number, cy: number, isActive: boolean) {
+  const t = Date.now() / 200;
+  const pulse = 0.7 + 0.3 * Math.sin(t * 2);
+  const r = (isActive ? 22 : 18) * pulse;
+  ctx.save();
+  ctx.strokeStyle = isActive ? '#ff3333' : '#ff7777';
+  ctx.lineWidth = isActive ? 2.5 : 1.5;
+  ctx.globalAlpha = 0.9;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+  // Crosshair
+  ctx.beginPath();
+  ctx.moveTo(cx - r - 4, cy); ctx.lineTo(cx - r + 4, cy);
+  ctx.moveTo(cx + r - 4, cy); ctx.lineTo(cx + r + 4, cy);
+  ctx.moveTo(cx, cy - r - 4); ctx.lineTo(cx, cy - r + 4);
+  ctx.moveTo(cx, cy + r - 4); ctx.lineTo(cx, cy + r + 4);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawPaperParrot(ctx: CanvasRenderingContext2D, x: number, y: number, facing: 1 | -1) {
+  const size = 48;
+  ctx.save();
+  if (paperParrotImg.complete && paperParrotImg.naturalWidth > 0) {
+    if (facing === -1) {
+      ctx.translate(x, y);
+      ctx.scale(-1, 1);
+      ctx.drawImage(paperParrotImg, -size / 2, -size / 2, size, size);
+    } else {
+      ctx.drawImage(paperParrotImg, x - size / 2, y - size / 2, size, size);
+    }
+  } else {
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#3b82f6';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 14, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
   ctx.restore();
 }

@@ -4,18 +4,27 @@ export interface UserProfile {
   name: string;
   coinBank: number;
   hennryUnlocked: boolean;
+  andreyUnlocked: boolean;
 }
 
 const STORAGE_KEY = 'cogumelo_profiles';
 const PASSWORDS: Record<string, string> = {
   joao: '127',
   hennry: '667',
+  andrey: '321',
 };
 
 function loadProfiles(): Record<string, UserProfile> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, UserProfile>;
+      // Migration: ensure andreyUnlocked exists
+      Object.values(parsed).forEach(p => {
+        if (typeof p.andreyUnlocked !== 'boolean') p.andreyUnlocked = false;
+      });
+      return parsed;
+    }
   } catch {}
   return {};
 }
@@ -33,14 +42,22 @@ export function getProfile(profileId: string): UserProfile | null {
   return profiles[profileId] || null;
 }
 
+function defaultName(profileId: string): string {
+  if (profileId === 'joao') return 'João';
+  if (profileId === 'hennry') return 'Hennry';
+  if (profileId === 'andrey') return 'Andrey';
+  return 'Convidado';
+}
+
 export function getOrCreateProfile(profileId: string): UserProfile {
   const profiles = loadProfiles();
   if (!profiles[profileId]) {
     profiles[profileId] = {
       id: profileId,
-      name: profileId === 'joao' ? 'João' : profileId === 'hennry' ? 'Hennry' : 'Convidado',
+      name: defaultName(profileId),
       coinBank: 0,
       hennryUnlocked: false,
+      andreyUnlocked: profileId === 'andrey', // andrey profile owns andrey by default
     };
     saveProfiles(profiles);
   }
@@ -65,6 +82,20 @@ export function purchaseHennry(profileId: string): { success: boolean; profile: 
   if (profile.coinBank >= 100 && !profile.hennryUnlocked) {
     profile.coinBank -= 100;
     profile.hennryUnlocked = true;
+    profiles[profileId] = profile;
+    saveProfiles(profiles);
+    return { success: true, profile };
+  }
+  return { success: false, profile };
+}
+
+export function purchaseAndrey(profileId: string): { success: boolean; profile: UserProfile } {
+  if (profileId === 'guest') return { success: false, profile: getOrCreateProfile('guest') };
+  const profiles = loadProfiles();
+  const profile = profiles[profileId] || getOrCreateProfile(profileId);
+  if (profile.coinBank >= 150 && !profile.andreyUnlocked) {
+    profile.coinBank -= 150;
+    profile.andreyUnlocked = true;
     profiles[profileId] = profile;
     saveProfiles(profiles);
     return { success: true, profile };
