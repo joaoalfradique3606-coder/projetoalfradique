@@ -114,7 +114,17 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     if (enemy.type === 'goomba') {
       drawGoomba(ctx, enemy.x, enemy.y, enemy.width, enemy.height);
     }
+    // Andrey targeting reticle on alive on-screen enemies while parrot active
+    if (state.paperParrot && state.paperParrot.active && !enemy.isDead) {
+      drawTargetReticle(ctx, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2,
+        state.paperParrot.targetEnemyIndex !== null && state.enemies[state.paperParrot.targetEnemyIndex] === enemy);
+    }
   });
+
+  // Paper parrot (Andrey ability)
+  if (state.paperParrot && state.paperParrot.active) {
+    drawPaperParrot(ctx, state.paperParrot.x, state.paperParrot.y, state.paperParrot.facing);
+  }
 
   // Fireballs
   state.fireballs.forEach(fb => {
