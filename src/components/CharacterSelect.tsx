@@ -263,7 +263,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
 // ===== MOBILE VERSION =====
 function MobileCharacterSelect({
-  selected, onSelect, onStart, currentProfile, isGuest, hennryLocked, onBuyHennry, onLogout, shopMsg, onMultiplayer,
+  selected, onSelect, onStart, currentProfile, isGuest, hennryLocked, andreyLocked, onBuyHennry, onBuyAndrey, onLogout, shopMsg, onMultiplayer,
 }: {
   selected: CharacterId;
   onSelect: (c: CharacterId) => void;
@@ -271,7 +271,9 @@ function MobileCharacterSelect({
   currentProfile: UserProfile | null;
   isGuest: boolean;
   hennryLocked: boolean;
+  andreyLocked: boolean;
   onBuyHennry: () => void;
+  onBuyAndrey: () => void;
   onLogout: () => void;
   shopMsg: string;
   onMultiplayer?: () => void;
