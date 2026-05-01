@@ -345,6 +345,9 @@ export function updateGame(state: GameState, input: InputState): GameState {
   // Enemies
   updateEnemies(state);
 
+  // Paper parrot (Andrey)
+  updatePaperParrot(state);
+
   // Player-enemy collision
   checkEnemyCollision(state);
 
