@@ -553,7 +553,7 @@ function updateEnemies(state: GameState) {
 function checkEnemyCollision(state: GameState) {
   const p = state.player;
   // Acting power: immune to enemies but can't kill them
-  if (p.power === 'acting') return;
+  if (p.power === 'acting' || p.power === 'parrot') return;
   if (p.invincibleFrames > 0 || p.isDead) return;
 
   state.enemies.forEach(enemy => {
