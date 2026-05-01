@@ -458,7 +458,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.translate(p.x + p.width / 2, p.y + p.height / 2);
       ctx.rotate(Math.PI);
       const frameW = sprite.naturalWidth / 3;
-      const drawH = isHenry ? HENRY_DRAW_H : FIXED_DRAW_H;
+      const drawH = isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H;
       const drawW = drawH * (frameW / sprite.naturalHeight);
       ctx.drawImage(sprite, 0, 0, frameW, sprite.naturalHeight, -drawW / 2, -drawH / 2, drawW, drawH);
       ctx.restore();
@@ -479,22 +479,30 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       frameIdx = 1;
     }
 
-    const drawH = isHenry ? HENRY_DRAW_H : FIXED_DRAW_H;
+    const drawH = isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H;
     const drawW = drawH * (frameW / sprite.naturalHeight);
     const drawX = p.x + p.width / 2 - drawW / 2;
-    const footRatios = isActing ? HENRY_ACTING_FOOT_MARGIN_RATIO : (isHenry ? HENRY_FOOT_MARGIN_RATIO : PLAYER_FOOT_MARGIN_RATIO);
+    const footRatios = isActing
+      ? HENRY_ACTING_FOOT_MARGIN_RATIO
+      : (isCustomSprite ? HENRY_FOOT_MARGIN_RATIO : PLAYER_FOOT_MARGIN_RATIO);
     const playerFootOffset = drawH * footRatios[frameIdx] + FOOT_GROUND_OVERHANG;
     const drawY = p.y + p.height - drawH + playerFootOffset;
 
     ctx.save();
 
-    // Fire aura in coffee mode (same sprite, powered look)
-    if (coffeeFormActive && !isHenry) {
+    // Fire aura in coffee mode (JP only)
+    if (coffeeFormActive && !isCustomSprite) {
       const t = Date.now() / 100;
       const glowIntensity = 0.5 + 0.3 * Math.sin(t);
       ctx.shadowColor = `rgba(255, 50, 0, ${glowIntensity})`;
       ctx.shadowBlur = 22 + 8 * Math.sin(t * 1.3);
       ctx.filter = 'saturate(1.2) contrast(1.05)';
+    } else if (coffeeFormActive && isAndrey) {
+      // Andrey: blue magical aura
+      const t = Date.now() / 120;
+      const glowIntensity = 0.5 + 0.3 * Math.sin(t);
+      ctx.shadowColor = `rgba(80, 140, 255, ${glowIntensity})`;
+      ctx.shadowBlur = 18 + 6 * Math.sin(t * 1.3);
     }
 
     if (p.facing === -1) {
