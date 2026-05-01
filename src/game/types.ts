@@ -133,6 +133,7 @@ export interface GameState {
   coffeeTransformFrame: number;
   coffeeTransformPhase: number;
   tempCoins: number;
+  paperParrot: PaperParrot | null;
 }
 
 export interface InputState {
