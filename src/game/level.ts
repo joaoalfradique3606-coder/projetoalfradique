@@ -181,5 +181,6 @@ export function createInitialState(): GameState {
     coffeeTransformFrame: 0,
     coffeeTransformPhase: 0,
     tempCoins: 0,
+    paperParrot: null,
   };
 }
