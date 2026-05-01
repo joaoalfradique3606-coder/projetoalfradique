@@ -38,6 +38,10 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
   const isGuest = !currentProfile || currentProfile.id === 'guest';
   const hennryLocked = isGuest || (currentProfile ? !currentProfile.hennryUnlocked : true);
+  const andreyLocked = isGuest || (currentProfile ? !currentProfile.andreyUnlocked : true);
+
+  const isCharLocked = (id: CharacterId) =>
+    id === 'henry' ? hennryLocked : id === 'andrey' ? andreyLocked : false;
 
   const handleBuyHennry = () => {
     if (!currentProfile || isGuest) return;
@@ -47,13 +51,21 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
     setTimeout(() => setShopMsg(''), 3000);
   };
 
+  const handleBuyAndrey = () => {
+    if (!currentProfile || isGuest) return;
+    const result = purchaseAndrey(currentProfile.id);
+    onProfileChange(result.profile);
+    setShopMsg(result.success ? 'Andrey desbloqueado! 🦜' : 'Moedas insuficientes! (150🪙)');
+    setTimeout(() => setShopMsg(''), 3000);
+  };
+
   const handleSelect = (char: CharacterId) => {
-    if (char === 'henry' && hennryLocked) return;
+    if (isCharLocked(char)) return;
     setSelected(char);
   };
 
   const handleStart = () => {
-    if (selected === 'henry' && hennryLocked) return;
+    if (isCharLocked(selected)) return;
     onSelect(selected);
   };
 
@@ -65,7 +77,9 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
       currentProfile={currentProfile}
       isGuest={isGuest}
       hennryLocked={hennryLocked}
+      andreyLocked={andreyLocked}
       onBuyHennry={handleBuyHennry}
+      onBuyAndrey={handleBuyAndrey}
       onLogout={onLogout}
       shopMsg={shopMsg}
       onMultiplayer={onMultiplayer}
