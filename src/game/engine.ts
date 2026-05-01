@@ -182,7 +182,8 @@ export function updateGame(state: GameState, input: InputState): GameState {
       state.coffeeActive = false;
       state.coffeeTimer = 0;
       state.coffeeCooldown = 1800; // 30s cooldown
-      if (p.power === 'coffee' || p.power === 'acting') {
+      if (p.power === 'coffee' || p.power === 'acting' || p.power === 'parrot') {
+        const wasParrot = p.power === 'parrot';
         p.power = 'small';
         // Smoke puff when acting ends for Hennry
         if (state.selectedCharacter === 'henry') {
@@ -198,6 +199,24 @@ export function updateGame(state: GameState, input: InputState): GameState {
               size: 6 + Math.random() * 8,
             });
           }
+        }
+        // Andrey: parrot dissolves into ink particles
+        if (wasParrot && state.paperParrot) {
+          const px = state.paperParrot.x;
+          const py = state.paperParrot.y;
+          for (let i = 0; i < 18; i++) {
+            state.particles.push({
+              x: px + (Math.random() - 0.5) * 20,
+              y: py + (Math.random() - 0.5) * 20,
+              vx: (Math.random() - 0.5) * 3,
+              vy: -Math.random() * 2 - 0.5,
+              life: 25 + Math.random() * 20,
+              maxLife: 45,
+              color: ['#1e3a8a', '#3b82f6', '#bfdbfe', '#ffffff'][Math.floor(Math.random() * 4)],
+              size: 5 + Math.random() * 8,
+            });
+          }
+          state.paperParrot = null;
         }
       }
     }
