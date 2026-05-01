@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import playerSpriteUrl from '../assets/player-sprite.png';
 import henrySpriteUrl from '../assets/henry-sprite.png';
+import andreySpriteUrl from '../assets/andrey-sprite.png';
 import { CharacterId } from '../game/types';
-import { UserProfile, purchaseHennry } from '../game/accounts';
+import { UserProfile, purchaseHennry, purchaseAndrey } from '../game/accounts';
 
 interface CharacterSelectProps {
   onSelect: (character: CharacterId) => void;
@@ -14,8 +15,9 @@ interface CharacterSelectProps {
 }
 
 const characters = [
-  { id: 'jp' as CharacterId, name: 'JP', sprite: playerSpriteUrl, description: 'Poder do Café', color: '#E84030', hasCoffee: true },
-  { id: 'henry' as CharacterId, name: 'HENNRY', sprite: henrySpriteUrl, description: 'Mestre da Atuação', color: '#6B8BA4', hasActing: true },
+  { id: 'jp' as CharacterId, name: 'JP', sprite: playerSpriteUrl, description: 'Poder do Café', color: '#E84030', hasCoffee: true, hasActing: false, hasParrot: false },
+  { id: 'henry' as CharacterId, name: 'HENNRY', sprite: henrySpriteUrl, description: 'Mestre da Atuação', color: '#6B8BA4', hasCoffee: false, hasActing: true, hasParrot: false },
+  { id: 'andrey' as CharacterId, name: 'ANDREY', sprite: andreySpriteUrl, description: 'Papagaio de Tinta', color: '#D4202A', hasCoffee: false, hasActing: false, hasParrot: true },
 ];
 
 function useIsMobileLandscape() {
