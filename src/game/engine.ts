@@ -95,6 +95,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
   // Coffee transformation ritual (player frozen during animation)
   if (state.coffeeTransforming) {
     const isHenryTransform = state.selectedCharacter === 'henry';
+    const isAndreyTransform = state.selectedCharacter === 'andrey';
     
     // Hennry: instant transformation with smoke puff (no ritual)
     if (isHenryTransform) {
@@ -118,6 +119,38 @@ export function updateGame(state: GameState, input: InputState): GameState {
         });
       }
       // Don't return - let the game continue immediately
+    } else if (isAndreyTransform) {
+      // Andrey: instant transformation, spawns paper parrot, blue ink burst
+      state.coffeeTransforming = false;
+      state.coffeeTransformFrame = 0;
+      state.coffeeTransformPhase = 0;
+      state.coffeeActive = true;
+      state.coffeeTimer = 900; // 15s ability duration
+      p.power = 'parrot';
+      // Spawn the paper parrot just above and behind the player
+      state.paperParrot = {
+        x: p.x + p.width / 2,
+        y: p.y - 20,
+        vx: 0,
+        vy: 0,
+        targetEnemyIndex: null,
+        active: true,
+        hoverPhase: 0,
+        facing: p.facing,
+      };
+      // Blue ink burst particles
+      for (let i = 0; i < 22; i++) {
+        state.particles.push({
+          x: p.x + p.width / 2 + (Math.random() - 0.5) * 40,
+          y: p.y + p.height / 2 + (Math.random() - 0.5) * 40,
+          vx: (Math.random() - 0.5) * 5,
+          vy: -Math.random() * 4 - 1,
+          life: 30 + Math.random() * 20,
+          maxLife: 50,
+          color: ['#1e3a8a', '#3b82f6', '#60a5fa', '#bfdbfe', '#ffffff'][Math.floor(Math.random() * 5)],
+          size: 6 + Math.random() * 10,
+        });
+      }
     } else {
       // JP: full coffee ritual with 3 phases
       state.coffeeTransformFrame++;
