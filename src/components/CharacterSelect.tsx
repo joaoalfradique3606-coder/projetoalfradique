@@ -134,10 +134,12 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
           </h1>
         </motion.div>
 
-        <div className="flex gap-6 justify-center w-full">
+        <div className="flex gap-4 justify-center w-full flex-wrap">
           {characters.map((char, i) => {
             const isSelected = selected === char.id;
-            const isLocked = char.id === 'henry' && hennryLocked;
+            const isLocked = isCharLocked(char.id);
+            const price = char.id === 'andrey' ? 150 : 100;
+            const onBuy = char.id === 'andrey' ? handleBuyAndrey : handleBuyHennry;
             return (
               <motion.div
                 key={char.id}
@@ -159,10 +161,10 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
                     <span className="text-2xl">🔒</span>
                     {!isGuest && (
                       <>
-                        <span className="text-[10px] mt-1" style={{ color: '#FFD700' }}>100 🪙</span>
-                        {currentProfile && currentProfile.coinBank >= 100 && (
+                        <span className="text-[10px] mt-1" style={{ color: '#FFD700' }}>{price} 🪙</span>
+                        {currentProfile && currentProfile.coinBank >= price && (
                           <button
-                            onClick={(e) => { e.stopPropagation(); handleBuyHennry(); }}
+                            onClick={(e) => { e.stopPropagation(); onBuy(); }}
                             className="mt-1 px-2 py-0.5 rounded text-[10px] font-bold"
                             style={{ background: '#FFD700', color: '#1a1a2e' }}
                           >
@@ -207,6 +209,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
                 <div className="flex gap-1 flex-wrap justify-center">
                   {char.hasCoffee && <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#8B451322', color: '#D2691E', border: '1px solid #8B451344' }}>☕ Café</span>}
                   {char.hasActing && <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#33333322', color: '#AAA', border: '1px solid #55555544' }}>🎭 Atuação</span>}
+                  {char.hasParrot && <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#4a8aee22', color: '#88bbee', border: '1px solid #4a8aee44' }}>🦜 Papagaio</span>}
                   <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#FFD70022', color: '#FFD700', border: '1px solid #FFD70044' }}>🔥 Fogo</span>
                 </div>
               </motion.div>
