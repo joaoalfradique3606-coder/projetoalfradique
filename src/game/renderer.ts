@@ -6,6 +6,9 @@ import playerCoffeeSpriteUrl from '../assets/player-coffee-sprite.png';
 import coffeeRitualSpriteUrl from '../assets/coffee-ritual-sprite.png';
 import henrySpriteUrl from '../assets/henry-sprite.png';
 import henryActingSpriteUrl from '../assets/henry-acting-sprite.png';
+import andreySpriteUrl from '../assets/andrey-sprite.png';
+import andreyDrawingSpriteUrl from '../assets/andrey-drawing-sprite.png';
+import paperParrotUrl from '../assets/paper-parrot.png';
 import enemyCatUrl from '../assets/enemy-cat.png';
 import cityBgUrl from '../assets/city-background.png';
 import coffeePowerUpUrl from '../assets/coffee-powerup.png';
@@ -27,6 +30,12 @@ const henrySprite = new Image();
 henrySprite.src = henrySpriteUrl;
 const henryActingSprite = new Image();
 henryActingSprite.src = henryActingSpriteUrl;
+const andreySprite = new Image();
+andreySprite.src = andreySpriteUrl;
+const andreyDrawingSprite = new Image();
+andreyDrawingSprite.src = andreyDrawingSpriteUrl;
+const paperParrotImg = new Image();
+paperParrotImg.src = paperParrotUrl;
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remotePlayer?: PlayerSyncData | null, remoteCharacter?: string) {
   const camX = state.cameraX;
