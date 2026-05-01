@@ -705,3 +705,91 @@ function updateFireballs(state: GameState) {
     return true;
   });
 }
+
+function updatePaperParrot(state: GameState) {
+  const parrot = state.paperParrot;
+  if (!parrot || !parrot.active) return;
+
+  const p = state.player;
+  parrot.hoverPhase += 0.15;
+
+  // Find/refresh target: nearest visible alive enemy on screen
+  let targetIdx: number | null = null;
+  let targetDist = Infinity;
+  for (let i = 0; i < state.enemies.length; i++) {
+    const e = state.enemies[i];
+    if (e.isDead) continue;
+    // On screen check
+    if (e.x + e.width < state.cameraX - 50) continue;
+    if (e.x > state.cameraX + CANVAS_WIDTH + 50) continue;
+    const dx = e.x - parrot.x;
+    const dy = e.y - parrot.y;
+    const d = dx * dx + dy * dy;
+    if (d < targetDist) {
+      targetDist = d;
+      targetIdx = i;
+    }
+  }
+  parrot.targetEnemyIndex = targetIdx;
+
+  if (targetIdx !== null) {
+    // Dive at target
+    const enemy = state.enemies[targetIdx];
+    const tx = enemy.x + enemy.width / 2;
+    const ty = enemy.y + enemy.height / 2;
+    const dx = tx - parrot.x;
+    const dy = ty - parrot.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const speed = 6.5;
+    parrot.vx = (dx / dist) * speed;
+    parrot.vy = (dy / dist) * speed;
+    parrot.facing = parrot.vx >= 0 ? 1 : -1;
+    parrot.x += parrot.vx;
+    parrot.y += parrot.vy;
+
+    // Hit?
+    if (
+      parrot.x > enemy.x &&
+      parrot.x < enemy.x + enemy.width &&
+      parrot.y > enemy.y &&
+      parrot.y < enemy.y + enemy.height
+    ) {
+      enemy.isDead = true;
+      enemy.deathTimer = 25;
+      state.score += 150;
+      state.tempCoins += 1;
+      // Ink splatter on kill
+      for (let i = 0; i < 14; i++) {
+        state.particles.push({
+          x: enemy.x + enemy.width / 2,
+          y: enemy.y + enemy.height / 2,
+          vx: (Math.random() - 0.5) * 6,
+          vy: -Math.random() * 4 - 1,
+          life: 25 + Math.random() * 15,
+          maxLife: 40,
+          color: ['#1e3a8a', '#3b82f6', '#bfdbfe'][Math.floor(Math.random() * 3)],
+          size: 4 + Math.random() * 6,
+        });
+      }
+      state.floatingTexts.push({
+        text: '+1🪙',
+        x: enemy.x + enemy.width / 2,
+        y: enemy.y,
+        vy: -2,
+        life: 40,
+      });
+    }
+  } else {
+    // Idle: hover beside the player
+    const homeX = p.x + p.width / 2 - p.facing * 40;
+    const homeY = p.y - 10 + Math.sin(parrot.hoverPhase) * 6;
+    const dx = homeX - parrot.x;
+    const dy = homeY - parrot.y;
+    parrot.vx = dx * 0.12;
+    parrot.vy = dy * 0.12;
+    parrot.facing = p.facing;
+    parrot.x += parrot.vx;
+    parrot.y += parrot.vy;
+  }
+}
+
