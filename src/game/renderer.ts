@@ -574,3 +574,47 @@ function drawRemotePlayer(ctx: CanvasRenderingContext2D, remote: PlayerSyncData,
 
   ctx.restore();
 }
+
+function drawTargetReticle(ctx: CanvasRenderingContext2D, cx: number, cy: number, isActive: boolean) {
+  const t = Date.now() / 200;
+  const pulse = 0.7 + 0.3 * Math.sin(t * 2);
+  const r = (isActive ? 22 : 18) * pulse;
+  ctx.save();
+  ctx.strokeStyle = isActive ? '#ff3333' : '#ff7777';
+  ctx.lineWidth = isActive ? 2.5 : 1.5;
+  ctx.globalAlpha = 0.9;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+  // Crosshair
+  ctx.beginPath();
+  ctx.moveTo(cx - r - 4, cy); ctx.lineTo(cx - r + 4, cy);
+  ctx.moveTo(cx + r - 4, cy); ctx.lineTo(cx + r + 4, cy);
+  ctx.moveTo(cx, cy - r - 4); ctx.lineTo(cx, cy - r + 4);
+  ctx.moveTo(cx, cy + r - 4); ctx.lineTo(cx, cy + r + 4);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawPaperParrot(ctx: CanvasRenderingContext2D, x: number, y: number, facing: 1 | -1) {
+  const size = 48;
+  ctx.save();
+  if (paperParrotImg.complete && paperParrotImg.naturalWidth > 0) {
+    if (facing === -1) {
+      ctx.translate(x, y);
+      ctx.scale(-1, 1);
+      ctx.drawImage(paperParrotImg, -size / 2, -size / 2, size, size);
+    } else {
+      ctx.drawImage(paperParrotImg, x - size / 2, y - size / 2, size, size);
+    }
+  } else {
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#3b82f6';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 14, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
