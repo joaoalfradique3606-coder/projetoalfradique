@@ -14,8 +14,12 @@ export default function LoginScreen({ onLogin }: LoginScreenProps) {
   const profiles = [
     { id: 'joao', label: 'João', icon: '🔴', needsPassword: true },
     { id: 'hennry', label: 'Hennry', icon: '🔵', needsPassword: true },
+    { id: 'andrey', label: 'Andrey', icon: '🦜', needsPassword: true },
     { id: 'guest', label: 'Visitante', icon: '⚪', needsPassword: false },
   ];
+
+  const profileDisplayName = (id: string) =>
+    id === 'joao' ? 'João' : id === 'hennry' ? 'Hennry' : id === 'andrey' ? 'Andrey' : id;
 
   const handleSelect = (id: string) => {
     if (id === 'guest') {
@@ -80,7 +84,7 @@ export default function LoginScreen({ onLogin }: LoginScreenProps) {
             }}
           >
             <span className="text-sm text-center" style={{ color: '#aab' }}>
-              Senha para {selectedProfile === 'joao' ? 'João' : 'Hennry'}:
+              Senha para {profileDisplayName(selectedProfile)}:
             </span>
             <input
               type="password"
