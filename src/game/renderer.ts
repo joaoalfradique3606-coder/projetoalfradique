@@ -442,10 +442,15 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   // Coffee form reuses the base sprite to avoid white backgrounds/edges
   const coffeeFormActive = state.coffeeActive;
   const isHenry = state.selectedCharacter === 'henry';
+  const isAndrey = state.selectedCharacter === 'andrey';
   const isActing = isHenry && coffeeFormActive;
-  const sprite = isHenry 
+  const isDrawing = isAndrey && coffeeFormActive;
+  const sprite = isHenry
     ? (isActing && henryActingSprite.complete && henryActingSprite.naturalWidth > 0 ? henryActingSprite : henrySprite)
-    : playerSprite;
+    : isAndrey
+      ? (isDrawing && andreyDrawingSprite.complete && andreyDrawingSprite.naturalWidth > 0 ? andreyDrawingSprite : andreySprite)
+      : playerSprite;
+  const isCustomSprite = isHenry || isAndrey;
 
   if (p.isDead) {
     if (sprite.complete && sprite.naturalWidth > 0) {
