@@ -22,7 +22,8 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
   const timeWarning = time <= 30;
   const coffeeReady = !coffeeActive && coffeeCooldown <= 0 && !coffeeTransforming;
   const isHenry = selectedCharacter === 'henry';
-  const abilityLabel = isHenry ? 'ATUAÇÃO [S]' : 'CAFÉ [S]';
+  const isAndrey = selectedCharacter === 'andrey';
+  const abilityLabel = isHenry ? 'ATUAÇÃO [S]' : isAndrey ? 'PAPAGAIO [S]' : 'CAFÉ [S]';
   const coffeeCooldownPercent = coffeeCooldown > 0 ? coffeeCooldown / 1800 : 0;
   const coffeeTimerPercent = coffeeActive ? coffeeTimer / 900 : 0;
 
