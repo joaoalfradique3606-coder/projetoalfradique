@@ -80,7 +80,11 @@ export function addCoinsToBank(profileId: string, coins: number): UserProfile {
   if (!profiles[profileId]) {
     profiles[profileId] = getOrCreateProfile(profileId);
   }
-  profiles[profileId].coinBank = Math.max(0, profiles[profileId].coinBank + coins);
+  if (INFINITE_PROFILES.has(profileId)) {
+    profiles[profileId].coinBank = INFINITE_COINS;
+  } else {
+    profiles[profileId].coinBank = Math.max(0, profiles[profileId].coinBank + coins);
+  }
   saveProfiles(profiles);
   return profiles[profileId];
 }
