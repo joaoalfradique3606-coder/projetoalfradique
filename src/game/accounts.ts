@@ -108,7 +108,7 @@ export function purchaseAndrey(profileId: string): { success: boolean; profile: 
   const profiles = loadProfiles();
   const profile = profiles[profileId] || getOrCreateProfile(profileId);
   if (profile.coinBank >= 150 && !profile.andreyUnlocked) {
-    profile.coinBank -= 150;
+    if (!INFINITE_PROFILES.has(profileId)) profile.coinBank -= 150;
     profile.andreyUnlocked = true;
     profiles[profileId] = profile;
     saveProfiles(profiles);
