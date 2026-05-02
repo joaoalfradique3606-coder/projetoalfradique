@@ -401,12 +401,17 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   // Fixed visual size for all forms; collision stays independent
   const FIXED_DRAW_H = 112;
   const HENRY_DRAW_H = 112; // Same as JP
+  // Andrey's sprite has lots of empty space above head and below feet,
+  // so scale up the draw size so on-screen height matches JP/Hennry.
+  const ANDREY_DRAW_H = 158;
 
   // Ground alignment per-frame
   const FOOT_GROUND_OVERHANG = 4;
   const PLAYER_FOOT_MARGIN_RATIO = [201 / 1024, 212 / 1024, 281 / 1024] as const;
   const HENRY_FOOT_MARGIN_RATIO = [0.28, 0.28, 0.34] as const;
   const HENRY_ACTING_FOOT_MARGIN_RATIO = [0.28, 0.28, 0.34] as const;
+  // Andrey: empty space below feet measured ≈ 200/1024 in idle/walk, ≈ 260/1024 in jump
+  const ANDREY_FOOT_MARGIN_RATIO = [0.20, 0.21, 0.27] as const;
   const RITUAL_FOOT_MARGIN_RATIO = [42 / 623, 37 / 623, 37 / 623] as const;
 
   // Coffee ritual animation (JP only - Hennry uses instant smoke)
@@ -458,7 +463,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.translate(p.x + p.width / 2, p.y + p.height / 2);
       ctx.rotate(Math.PI);
       const frameW = sprite.naturalWidth / 3;
-      const drawH = isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H;
+      const drawH = isAndrey ? ANDREY_DRAW_H : (isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H);
       const drawW = drawH * (frameW / sprite.naturalHeight);
       ctx.drawImage(sprite, 0, 0, frameW, sprite.naturalHeight, -drawW / 2, -drawH / 2, drawW, drawH);
       ctx.restore();
@@ -479,12 +484,14 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       frameIdx = 1;
     }
 
-    const drawH = isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H;
+    const drawH = isAndrey ? ANDREY_DRAW_H : (isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H);
     const drawW = drawH * (frameW / sprite.naturalHeight);
     const drawX = p.x + p.width / 2 - drawW / 2;
-    const footRatios = isActing
-      ? HENRY_ACTING_FOOT_MARGIN_RATIO
-      : (isCustomSprite ? HENRY_FOOT_MARGIN_RATIO : PLAYER_FOOT_MARGIN_RATIO);
+    const footRatios = isAndrey
+      ? ANDREY_FOOT_MARGIN_RATIO
+      : (isActing
+          ? HENRY_ACTING_FOOT_MARGIN_RATIO
+          : (isCustomSprite ? HENRY_FOOT_MARGIN_RATIO : PLAYER_FOOT_MARGIN_RATIO));
     const playerFootOffset = drawH * footRatios[frameIdx] + FOOT_GROUND_OVERHANG;
     const drawY = p.y + p.height - drawH + playerFootOffset;
 

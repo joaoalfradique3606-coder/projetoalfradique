@@ -22,7 +22,8 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
   const timeWarning = time <= 30;
   const coffeeReady = !coffeeActive && coffeeCooldown <= 0 && !coffeeTransforming;
   const isHenry = selectedCharacter === 'henry';
-  const abilityLabel = isHenry ? 'ATUAÇÃO [S]' : 'CAFÉ [S]';
+  const isAndrey = selectedCharacter === 'andrey';
+  const abilityLabel = isHenry ? 'ATUAÇÃO [S]' : isAndrey ? 'PAPAGAIO [S]' : 'CAFÉ [S]';
   const coffeeCooldownPercent = coffeeCooldown > 0 ? coffeeCooldown / 1800 : 0;
   const coffeeTimerPercent = coffeeActive ? coffeeTimer / 900 : 0;
 
@@ -60,16 +61,20 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
           disabled={!coffeeReady}
           className="relative w-14 h-14 rounded-lg border-2 transition-all duration-200 overflow-hidden"
           style={{
-            borderColor: coffeeActive ? (isHenry ? '#888' : '#FFD700') : coffeeReady ? (isHenry ? '#333' : '#8B4513') : '#555',
-            background: coffeeActive
-              ? (isHenry ? 'linear-gradient(135deg, #222, #444)' : 'linear-gradient(135deg, #8B4513, #D2691E)')
+            borderColor: coffeeActive
+              ? (isHenry ? '#888' : isAndrey ? '#5BA8FF' : '#FFD700')
               : coffeeReady
-                ? (isHenry ? 'linear-gradient(135deg, #1a1a1a, #333)' : 'linear-gradient(135deg, #3a2010, #5a3520)')
+                ? (isHenry ? '#333' : isAndrey ? '#2a4a8a' : '#8B4513')
+                : '#555',
+            background: coffeeActive
+              ? (isHenry ? 'linear-gradient(135deg, #222, #444)' : isAndrey ? 'linear-gradient(135deg, #1e3a8a, #3b82f6)' : 'linear-gradient(135deg, #8B4513, #D2691E)')
+              : coffeeReady
+                ? (isHenry ? 'linear-gradient(135deg, #1a1a1a, #333)' : isAndrey ? 'linear-gradient(135deg, #0f1f4a, #1e3a8a)' : 'linear-gradient(135deg, #3a2010, #5a3520)')
                 : '#2a2a2a',
             boxShadow: coffeeActive
-              ? (isHenry ? '0 0 15px rgba(200, 200, 200, 0.4)' : '0 0 15px rgba(255, 215, 0, 0.6), inset 0 0 10px rgba(255, 215, 0, 0.3)')
+              ? (isHenry ? '0 0 15px rgba(200, 200, 200, 0.4)' : isAndrey ? '0 0 15px rgba(91, 168, 255, 0.6), inset 0 0 10px rgba(91, 168, 255, 0.3)' : '0 0 15px rgba(255, 215, 0, 0.6), inset 0 0 10px rgba(255, 215, 0, 0.3)')
               : coffeeReady
-                ? (isHenry ? '0 0 8px rgba(100, 100, 100, 0.4)' : '0 0 8px rgba(139, 69, 19, 0.4)')
+                ? (isHenry ? '0 0 8px rgba(100, 100, 100, 0.4)' : isAndrey ? '0 0 8px rgba(91, 168, 255, 0.4)' : '0 0 8px rgba(139, 69, 19, 0.4)')
                 : 'none',
             cursor: coffeeReady ? 'pointer' : 'not-allowed',
             opacity: coffeeReady || coffeeActive ? 1 : 0.6,
@@ -77,6 +82,8 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
         >
           {isHenry ? (
             <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🎭</span>
+          ) : isAndrey ? (
+            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🦜</span>
           ) : (
             <img
               src={coffeeIconUrl}

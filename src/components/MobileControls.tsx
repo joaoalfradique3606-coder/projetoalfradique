@@ -6,10 +6,11 @@ interface MobileControlsProps {
   coffeeReady: boolean;
   coffeeActive: boolean;
   isHenry?: boolean;
+  isAndrey?: boolean;
   showShoot?: boolean;
 }
 
-export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeReady, coffeeActive, isHenry, showShoot = false }: MobileControlsProps) {
+export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeReady, coffeeActive, isHenry, isAndrey, showShoot = false }: MobileControlsProps) {
   const handleTouch = useCallback((key: string, pressed: boolean) => (e: React.TouchEvent | React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -54,7 +55,7 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
           disabled={!coffeeReady}
           style={{ backdropFilter: 'blur(8px)' }}
         >
-          {isHenry ? '🎭' : '☕'}
+          {isHenry ? '🎭' : isAndrey ? '🦜' : '☕'}
         </button>
 
         {/* Shoot - only visible when JP has fire/coffee power */}
