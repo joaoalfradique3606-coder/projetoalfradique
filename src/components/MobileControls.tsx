@@ -55,7 +55,7 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
           disabled={!coffeeReady}
           style={{ backdropFilter: 'blur(8px)' }}
         >
-          {isHenry ? '🎭' : '☕'}
+          {isHenry ? '🎭' : isAndrey ? '🦜' : '☕'}
         </button>
 
         {/* Shoot - only visible when JP has fire/coffee power */}
