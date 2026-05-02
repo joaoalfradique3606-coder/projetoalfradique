@@ -14,6 +14,15 @@ const PASSWORDS: Record<string, string> = {
   andrey: '321',
 };
 
+const INFINITE_COINS = 999999999;
+const INFINITE_PROFILES = new Set(['joao']);
+
+function applyInfinite(p: UserProfile) {
+  if (INFINITE_PROFILES.has(p.id)) {
+    p.coinBank = INFINITE_COINS;
+  }
+}
+
 function loadProfiles(): Record<string, UserProfile> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -22,6 +31,7 @@ function loadProfiles(): Record<string, UserProfile> {
       // Migration: ensure andreyUnlocked exists
       Object.values(parsed).forEach(p => {
         if (typeof p.andreyUnlocked !== 'boolean') p.andreyUnlocked = false;
+        applyInfinite(p);
       });
       return parsed;
     }
@@ -70,7 +80,11 @@ export function addCoinsToBank(profileId: string, coins: number): UserProfile {
   if (!profiles[profileId]) {
     profiles[profileId] = getOrCreateProfile(profileId);
   }
-  profiles[profileId].coinBank = Math.max(0, profiles[profileId].coinBank + coins);
+  if (INFINITE_PROFILES.has(profileId)) {
+    profiles[profileId].coinBank = INFINITE_COINS;
+  } else {
+    profiles[profileId].coinBank = Math.max(0, profiles[profileId].coinBank + coins);
+  }
   saveProfiles(profiles);
   return profiles[profileId];
 }
@@ -80,7 +94,7 @@ export function purchaseHennry(profileId: string): { success: boolean; profile: 
   const profiles = loadProfiles();
   const profile = profiles[profileId] || getOrCreateProfile(profileId);
   if (profile.coinBank >= 100 && !profile.hennryUnlocked) {
-    profile.coinBank -= 100;
+    if (!INFINITE_PROFILES.has(profileId)) profile.coinBank -= 100;
     profile.hennryUnlocked = true;
     profiles[profileId] = profile;
     saveProfiles(profiles);
@@ -94,7 +108,7 @@ export function purchaseAndrey(profileId: string): { success: boolean; profile: 
   const profiles = loadProfiles();
   const profile = profiles[profileId] || getOrCreateProfile(profileId);
   if (profile.coinBank >= 150 && !profile.andreyUnlocked) {
-    profile.coinBank -= 150;
+    if (!INFINITE_PROFILES.has(profileId)) profile.coinBank -= 150;
     profile.andreyUnlocked = true;
     profiles[profileId] = profile;
     saveProfiles(profiles);
