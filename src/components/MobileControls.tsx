@@ -6,10 +6,11 @@ interface MobileControlsProps {
   coffeeReady: boolean;
   coffeeActive: boolean;
   isHenry?: boolean;
+  isAndrey?: boolean;
   showShoot?: boolean;
 }
 
-export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeReady, coffeeActive, isHenry, showShoot = false }: MobileControlsProps) {
+export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeReady, coffeeActive, isHenry, isAndrey, showShoot = false }: MobileControlsProps) {
   const handleTouch = useCallback((key: string, pressed: boolean) => (e: React.TouchEvent | React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
