@@ -275,6 +275,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             coffeeReady={coffeeReady}
             coffeeActive={hudState.coffeeActive}
             isHenry={isHenry}
+            isAndrey={isAndrey}
             showShoot={showShootButton}
           />
         )}
