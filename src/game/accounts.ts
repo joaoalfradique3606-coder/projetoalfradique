@@ -14,6 +14,15 @@ const PASSWORDS: Record<string, string> = {
   andrey: '321',
 };
 
+const INFINITE_COINS = 999999999;
+const INFINITE_PROFILES = new Set(['joao']);
+
+function applyInfinite(p: UserProfile) {
+  if (INFINITE_PROFILES.has(p.id)) {
+    p.coinBank = INFINITE_COINS;
+  }
+}
+
 function loadProfiles(): Record<string, UserProfile> {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -22,6 +31,7 @@ function loadProfiles(): Record<string, UserProfile> {
       // Migration: ensure andreyUnlocked exists
       Object.values(parsed).forEach(p => {
         if (typeof p.andreyUnlocked !== 'boolean') p.andreyUnlocked = false;
+        applyInfinite(p);
       });
       return parsed;
     }
