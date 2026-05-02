@@ -484,12 +484,14 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       frameIdx = 1;
     }
 
-    const drawH = isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H;
+    const drawH = isAndrey ? ANDREY_DRAW_H : (isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H);
     const drawW = drawH * (frameW / sprite.naturalHeight);
     const drawX = p.x + p.width / 2 - drawW / 2;
-    const footRatios = isActing
-      ? HENRY_ACTING_FOOT_MARGIN_RATIO
-      : (isCustomSprite ? HENRY_FOOT_MARGIN_RATIO : PLAYER_FOOT_MARGIN_RATIO);
+    const footRatios = isAndrey
+      ? ANDREY_FOOT_MARGIN_RATIO
+      : (isActing
+          ? HENRY_ACTING_FOOT_MARGIN_RATIO
+          : (isCustomSprite ? HENRY_FOOT_MARGIN_RATIO : PLAYER_FOOT_MARGIN_RATIO));
     const playerFootOffset = drawH * footRatios[frameIdx] + FOOT_GROUND_OVERHANG;
     const drawY = p.y + p.height - drawH + playerFootOffset;
 
