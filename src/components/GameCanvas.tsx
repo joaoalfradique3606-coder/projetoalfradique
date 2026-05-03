@@ -10,6 +10,7 @@ import MobileControls from './MobileControls';
 import { useIsMobile } from '../hooks/use-mobile';
 import { supabase } from '@/integrations/supabase/client';
 import { PlayerSyncData, RoomData, updateGameState } from '../game/multiplayer';
+import { markCompleted } from '../game/levels';
 
 interface GameCanvasProps {
   selectedCharacter: CharacterId;
@@ -17,9 +18,11 @@ interface GameCanvasProps {
   onGameEnd?: (tempCoins: number) => void;
   multiplayerRoom?: any;
   isPlayer1?: boolean;
+  currentProfileId?: string;
+  activeLevelId?: string;
 }
 
-export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEnd, multiplayerRoom, isPlayer1 }: GameCanvasProps) {
+export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEnd, multiplayerRoom, isPlayer1, currentProfileId, activeLevelId }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef<GameState | null>(null);
@@ -113,8 +116,11 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     if (s && (s.levelComplete || s.gameOver)) {
       onGameEnd?.(s.tempCoins);
     }
+    if (s?.levelComplete && currentProfileId && activeLevelId) {
+      markCompleted(currentProfileId, activeLevelId).catch(() => {});
+    }
     onBackToSelect();
-  }, [onBackToSelect, onGameEnd]);
+  }, [onBackToSelect, onGameEnd, currentProfileId, activeLevelId]);
 
   // Fixed timestep game loop (60fps physics)
   const FIXED_DT = 1000 / 60;
@@ -173,13 +179,22 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
       rafRef.current = requestAnimationFrame(gameLoop);
     };
 
+    const completionWatcher = setInterval(() => {
+      const s = stateRef.current;
+      if (s?.levelComplete && currentProfileId && activeLevelId) {
+        markCompleted(currentProfileId, activeLevelId).catch(() => {});
+        clearInterval(completionWatcher);
+      }
+    }, 500);
+
     rafRef.current = requestAnimationFrame(gameLoop);
     return () => {
       input.detach();
       window.removeEventListener('keydown', handleRestart);
       cancelAnimationFrame(rafRef.current);
+      clearInterval(completionWatcher);
     };
-  }, [selectedCharacter, resetLevel, restartGame, handleBack]);
+  }, [selectedCharacter, resetLevel, restartGame, handleBack, currentProfileId, activeLevelId]);
 
   // Multiplayer sync: broadcast position & subscribe to remote player
   useEffect(() => {

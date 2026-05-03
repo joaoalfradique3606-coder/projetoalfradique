@@ -53,6 +53,71 @@ export type Database = {
         }
         Relationships: []
       }
+      level_progress: {
+        Row: {
+          completed_at: string
+          id: string
+          level_id: string
+          profile_id: string
+        }
+        Insert: {
+          completed_at?: string
+          id?: string
+          level_id: string
+          profile_id: string
+        }
+        Update: {
+          completed_at?: string
+          id?: string
+          level_id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "level_progress_level_id_fkey"
+            columns: ["level_id"]
+            isOneToOne: false
+            referencedRelation: "levels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      levels: {
+        Row: {
+          author: string
+          created_at: string
+          height: number
+          id: string
+          map_data: Json
+          name: string
+          order_index: number
+          updated_at: string
+          width: number
+        }
+        Insert: {
+          author?: string
+          created_at?: string
+          height: number
+          id?: string
+          map_data: Json
+          name: string
+          order_index?: number
+          updated_at?: string
+          width: number
+        }
+        Update: {
+          author?: string
+          created_at?: string
+          height?: number
+          id?: string
+          map_data?: Json
+          name?: string
+          order_index?: number
+          updated_at?: string
+          width?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

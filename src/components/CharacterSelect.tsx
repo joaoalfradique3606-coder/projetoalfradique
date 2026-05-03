@@ -12,6 +12,7 @@ interface CharacterSelectProps {
   onProfileChange: (profile: UserProfile | null) => void;
   onLogout: () => void;
   onMultiplayer?: () => void;
+  onOpenEditor?: () => void;
 }
 
 const characters = [
@@ -31,7 +32,7 @@ function useIsMobileLandscape() {
   return is;
 }
 
-export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout, onMultiplayer }: CharacterSelectProps) {
+export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout, onMultiplayer, onOpenEditor }: CharacterSelectProps) {
   const [selected, setSelected] = useState<CharacterId>('jp');
   const [shopMsg, setShopMsg] = useState('');
   const isMobile = useIsMobileLandscape();
@@ -83,6 +84,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
       onLogout={onLogout}
       shopMsg={shopMsg}
       onMultiplayer={onMultiplayer}
+      onOpenEditor={onOpenEditor}
     />;
   }
 
@@ -251,6 +253,22 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
               MULTIPLAYER
             </motion.button>
           )}
+
+          {onOpenEditor && (
+            <motion.button
+              initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
+              transition={{ delay: 0.5 }} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+              onClick={onOpenEditor}
+              className="px-6 py-3 rounded-lg text-sm font-bold tracking-wider"
+              style={{
+                background: 'linear-gradient(180deg, #16a34a, #15803d)', color: '#fff',
+                border: '2px solid #22c55e',
+                fontFamily: '"Public Sans", sans-serif',
+              }}
+            >
+              ✏️ EDITOR
+            </motion.button>
+          )}
         </div>
 
         <div className="flex gap-4 text-[10px]" style={{ color: '#555' }}>
@@ -263,7 +281,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
 // ===== MOBILE VERSION =====
 function MobileCharacterSelect({
-  selected, onSelect, onStart, currentProfile, isGuest, hennryLocked, andreyLocked, onBuyHennry, onBuyAndrey, onLogout, shopMsg, onMultiplayer,
+  selected, onSelect, onStart, currentProfile, isGuest, hennryLocked, andreyLocked, onBuyHennry, onBuyAndrey, onLogout, shopMsg, onMultiplayer, onOpenEditor,
 }: {
   selected: CharacterId;
   onSelect: (c: CharacterId) => void;
@@ -277,6 +295,7 @@ function MobileCharacterSelect({
   onLogout: () => void;
   shopMsg: string;
   onMultiplayer?: () => void;
+  onOpenEditor?: () => void;
 }) {
   return (
     <div
@@ -423,6 +442,19 @@ function MobileCharacterSelect({
               }}
             >
               MULTI
+            </button>
+          )}
+          {onOpenEditor && (
+            <button
+              onClick={onOpenEditor}
+              style={{
+                padding: '4px 10px', borderRadius: 6, fontSize: 9, fontWeight: 700, letterSpacing: 1,
+                background: 'linear-gradient(180deg, #16a34a, #15803d)', color: '#fff',
+                border: '1px solid #22c55e', cursor: 'pointer',
+                fontFamily: '"Public Sans", sans-serif',
+              }}
+            >
+              ✏️ EDITOR
             </button>
           )}
         </div>
