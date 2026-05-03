@@ -17,9 +17,11 @@ interface GameCanvasProps {
   onGameEnd?: (tempCoins: number) => void;
   multiplayerRoom?: any;
   isPlayer1?: boolean;
+  currentProfileId?: string;
+  activeLevelId?: string;
 }
 
-export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEnd, multiplayerRoom, isPlayer1 }: GameCanvasProps) {
+export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEnd, multiplayerRoom, isPlayer1, currentProfileId, activeLevelId }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef<GameState | null>(null);
