@@ -84,6 +84,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
       onLogout={onLogout}
       shopMsg={shopMsg}
       onMultiplayer={onMultiplayer}
+      onOpenEditor={onOpenEditor}
     />;
   }
 
@@ -280,7 +281,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
 // ===== MOBILE VERSION =====
 function MobileCharacterSelect({
-  selected, onSelect, onStart, currentProfile, isGuest, hennryLocked, andreyLocked, onBuyHennry, onBuyAndrey, onLogout, shopMsg, onMultiplayer,
+  selected, onSelect, onStart, currentProfile, isGuest, hennryLocked, andreyLocked, onBuyHennry, onBuyAndrey, onLogout, shopMsg, onMultiplayer, onOpenEditor,
 }: {
   selected: CharacterId;
   onSelect: (c: CharacterId) => void;
@@ -294,6 +295,7 @@ function MobileCharacterSelect({
   onLogout: () => void;
   shopMsg: string;
   onMultiplayer?: () => void;
+  onOpenEditor?: () => void;
 }) {
   return (
     <div
@@ -440,6 +442,19 @@ function MobileCharacterSelect({
               }}
             >
               MULTI
+            </button>
+          )}
+          {onOpenEditor && (
+            <button
+              onClick={onOpenEditor}
+              style={{
+                padding: '4px 10px', borderRadius: 6, fontSize: 9, fontWeight: 700, letterSpacing: 1,
+                background: 'linear-gradient(180deg, #16a34a, #15803d)', color: '#fff',
+                border: '1px solid #22c55e', cursor: 'pointer',
+                fontFamily: '"Public Sans", sans-serif',
+              }}
+            >
+              ✏️ EDITOR
             </button>
           )}
         </div>
