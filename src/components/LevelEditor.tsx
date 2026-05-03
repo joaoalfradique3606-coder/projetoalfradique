@@ -1,0 +1,215 @@
+import { useState, useEffect, useRef } from 'react';
+import { LevelData, listLevels, createLevel, updateLevel, deleteLevel } from '../game/levels';
+
+interface Props {
+  onBack: () => void;
+}
+
+type Tool = '.' | 'G' | 'B' | 'c' | 'g' | '*' | 'S' | '?';
+
+const TOOLS: { id: Tool; label: string; emoji: string; color: string }[] = [
+  { id: '.', label: 'Apagar', emoji: '⬜', color: '#374151' },
+  { id: 'G', label: 'Grama (Marrom)', emoji: '🟫', color: '#8B6530' },
+  { id: 'B', label: 'Pedra/Tijolo', emoji: '🧱', color: '#B85C3A' },
+  { id: '?', label: 'Bloco ?', emoji: '❓', color: '#D4A020' },
+  { id: 'c', label: 'Moeda', emoji: '🪙', color: '#FFD700' },
+  { id: 'g', label: 'Gato (Inimigo)', emoji: '🐱', color: '#a855f7' },
+  { id: '*', label: 'Estrela (Fim)', emoji: '⭐', color: '#fbbf24' },
+  { id: 'S', label: 'Início Jogador', emoji: '🚩', color: '#22c55e' },
+];
+
+const DEFAULT_W = 60;
+const DEFAULT_H = 20;
+
+function emptyMap(w: number, h: number): string[] {
+  return Array.from({ length: h }, () => '.'.repeat(w));
+}
+
+function setCell(map: string[], r: number, c: number, ch: string): string[] {
+  if (r < 0 || r >= map.length) return map;
+  const row = map[r];
+  if (c < 0 || c >= row.length) return map;
+  const newRow = row.substring(0, c) + ch + row.substring(c + 1);
+  const next = [...map];
+  next[r] = newRow;
+  return next;
+}
+
+// Ensure 'S' and '*' are unique
+function placeUnique(map: string[], r: number, c: number, ch: string): string[] {
+  let next = map.map(row => row.split('').map(x => (x === ch ? '.' : x)).join(''));
+  return setCell(next, r, c, ch);
+}
+
+export default function LevelEditor({ onBack }: Props) {
+  const [levels, setLevels] = useState<LevelData[]>([]);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [name, setName] = useState('Nova Fase');
+  const [map, setMap] = useState<string[]>(emptyMap(DEFAULT_W, DEFAULT_H));
+  const [tool, setTool] = useState<Tool>('G');
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [paintMode, setPaintMode] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [cellSize, setCellSize] = useState(20);
+
+  useEffect(() => { refresh(); }, []);
+  useEffect(() => {
+    const calc = () => {
+      const w = containerRef.current?.clientWidth || 600;
+      setCellSize(Math.max(12, Math.min(28, Math.floor((w - 20) / map[0].length))));
+    };
+    calc();
+    window.addEventListener('resize', calc);
+    return () => window.removeEventListener('resize', calc);
+  }, [map]);
+
+  async function refresh() {
+    try {
+      const data = await listLevels();
+      setLevels(data);
+    } catch (e: any) {
+      setMsg('Erro: ' + e.message);
+    }
+  }
+
+  function newLevel() {
+    setEditingId(null);
+    setName(`Fase ${levels.length + 1}`);
+    setMap(emptyMap(DEFAULT_W, DEFAULT_H));
+  }
+
+  function loadLevel(lvl: LevelData) {
+    setEditingId(lvl.id);
+    setName(lvl.name);
+    setMap(lvl.map_data);
+  }
+
+  async function save() {
+    if (!map.some(r => r.includes('S'))) { setMsg('Coloque o início do jogador (🚩)'); return; }
+    if (!map.some(r => r.includes('*'))) { setMsg('Coloque a estrela final (⭐)'); return; }
+    setSaving(true); setMsg('');
+    try {
+      const payload = {
+        name, width: map[0].length, height: map.length, map_data: map,
+        order_index: editingId ? (levels.find(l => l.id === editingId)?.order_index ?? levels.length) : levels.length,
+      };
+      if (editingId) await updateLevel(editingId, payload);
+      else {
+        const created = await createLevel(payload);
+        setEditingId(created.id);
+      }
+      setMsg('Salvo! ✓');
+      refresh();
+    } catch (e: any) { setMsg('Erro: ' + e.message); }
+    setSaving(false);
+  }
+
+  async function remove() {
+    if (!editingId) return;
+    if (!confirm('Apagar esta fase?')) return;
+    await deleteLevel(editingId);
+    setEditingId(null);
+    newLevel();
+    refresh();
+  }
+
+  function paint(r: number, c: number) {
+    if (tool === 'S' || tool === '*') setMap(m => placeUnique(m, r, c, tool));
+    else setMap(m => setCell(m, r, c, tool));
+  }
+
+  function resize(dw: number, dh: number) {
+    const newW = Math.max(20, Math.min(200, map[0].length + dw));
+    const newH = Math.max(10, Math.min(40, map.length + dh));
+    const next: string[] = [];
+    for (let r = 0; r < newH; r++) {
+      const old = map[r] || '.'.repeat(newW);
+      next.push((old + '.'.repeat(Math.max(0, newW - old.length))).substring(0, newW));
+    }
+    setMap(next);
+  }
+
+  return (
+    <div style={{ minHeight: '100vh', width: '100%', background: 'linear-gradient(180deg, #0a0e1a, #1a2040)', color: '#fff', padding: 12, fontFamily: '"Public Sans", sans-serif' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+        <button onClick={onBack} style={btn('#374151')}>← Voltar</button>
+        <h1 style={{ fontSize: 18, fontWeight: 800, color: '#FFD700' }}>EDITOR DE FASES</h1>
+        <div style={{ width: 80 }} />
+      </div>
+
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
+        <button onClick={newLevel} style={btn('#2563eb')}>+ Nova</button>
+        {levels.map((l, i) => (
+          <button key={l.id} onClick={() => loadLevel(l)} style={btn(editingId === l.id ? '#FFD700' : '#1f2937', editingId === l.id ? '#000' : '#fff')}>
+            #{i + 1} {l.name}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
+        <input value={name} onChange={(e) => setName(e.target.value)} style={{ padding: '6px 10px', borderRadius: 6, background: '#1f2937', color: '#fff', border: '1px solid #374151' }} />
+        <button onClick={save} disabled={saving} style={btn('#16a34a')}>{saving ? '...' : '💾 Salvar'}</button>
+        {editingId && <button onClick={remove} style={btn('#dc2626')}>🗑 Apagar</button>}
+        <button onClick={() => resize(-10, 0)} style={btn('#374151')}>← W</button>
+        <button onClick={() => resize(10, 0)} style={btn('#374151')}>W →</button>
+        <button onClick={() => resize(0, -2)} style={btn('#374151')}>↑ H</button>
+        <button onClick={() => resize(0, 2)} style={btn('#374151')}>H ↓</button>
+        <span style={{ fontSize: 11, color: '#9ca3af' }}>{map[0].length}×{map.length}</span>
+        {msg && <span style={{ fontSize: 12, color: '#FFD700' }}>{msg}</span>}
+      </div>
+
+      {/* Palette */}
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10, padding: 8, background: 'rgba(0,0,0,0.3)', borderRadius: 8 }}>
+        {TOOLS.map(t => (
+          <button key={t.id} onClick={() => setTool(t.id)} style={{
+            padding: '6px 10px', borderRadius: 6, border: tool === t.id ? '2px solid #FFD700' : '2px solid transparent',
+            background: t.color, color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer',
+          }}>
+            {t.emoji} {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Grid */}
+      <div ref={containerRef} style={{ overflow: 'auto', maxWidth: '100%', background: 'linear-gradient(180deg, #1e293b, #334155)', padding: 6, borderRadius: 8 }}
+        onMouseDown={() => setPaintMode(true)}
+        onMouseUp={() => setPaintMode(false)}
+        onMouseLeave={() => setPaintMode(false)}
+      >
+        <div style={{ display: 'inline-block' }}>
+          {map.map((row, r) => (
+            <div key={r} style={{ display: 'flex', height: cellSize }}>
+              {row.split('').map((ch, c) => {
+                const t = TOOLS.find(x => x.id === ch);
+                return (
+                  <div key={c}
+                    onMouseDown={() => paint(r, c)}
+                    onMouseEnter={() => { if (paintMode) paint(r, c); }}
+                    onTouchStart={(e) => { e.preventDefault(); paint(r, c); }}
+                    style={{
+                      width: cellSize, height: cellSize,
+                      border: '1px solid rgba(255,255,255,0.06)',
+                      background: t ? t.color : 'transparent',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontSize: Math.max(8, cellSize - 8), cursor: 'crosshair', userSelect: 'none',
+                    }}>
+                    {ch !== '.' && ch !== 'G' ? t?.emoji : ''}
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <p style={{ fontSize: 11, color: '#9ca3af', marginTop: 8 }}>
+        Clique e arraste para pintar. Use 🚩 para o início e ⭐ para o fim. Construa chão com 🟫.
+      </p>
+    </div>
+  );
+}
+
+function btn(bg: string, color = '#fff'): React.CSSProperties {
+  return { padding: '6px 12px', borderRadius: 6, background: bg, color, border: 'none', fontSize: 12, fontWeight: 700, cursor: 'pointer' };
+}
