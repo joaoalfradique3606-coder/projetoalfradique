@@ -252,6 +252,22 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
               MULTIPLAYER
             </motion.button>
           )}
+
+          {onOpenEditor && (
+            <motion.button
+              initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
+              transition={{ delay: 0.5 }} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
+              onClick={onOpenEditor}
+              className="px-6 py-3 rounded-lg text-sm font-bold tracking-wider"
+              style={{
+                background: 'linear-gradient(180deg, #16a34a, #15803d)', color: '#fff',
+                border: '2px solid #22c55e',
+                fontFamily: '"Public Sans", sans-serif',
+              }}
+            >
+              ✏️ EDITOR
+            </motion.button>
+          )}
         </div>
 
         <div className="flex gap-4 text-[10px]" style={{ color: '#555' }}>
