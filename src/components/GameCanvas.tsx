@@ -175,9 +175,10 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         coffeeCooldown: state.coffeeCooldown, coffeeTransforming: state.coffeeTransforming,
         tempCoins: state.tempCoins, playerPower: state.player.power,
       });
+
+      rafRef.current = requestAnimationFrame(gameLoop);
     };
 
-    // mark progress on completion
     const completionWatcher = setInterval(() => {
       const s = stateRef.current;
       if (s?.levelComplete && currentProfileId && activeLevelId) {
@@ -185,15 +186,15 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         clearInterval(completionWatcher);
       }
     }, 500);
-    const _origCleanup = () => clearInterval(completionWatcher);
 
     rafRef.current = requestAnimationFrame(gameLoop);
     return () => {
       input.detach();
       window.removeEventListener('keydown', handleRestart);
       cancelAnimationFrame(rafRef.current);
+      clearInterval(completionWatcher);
     };
-  }, [selectedCharacter, resetLevel, restartGame, handleBack]);
+  }, [selectedCharacter, resetLevel, restartGame, handleBack, currentProfileId, activeLevelId]);
 
   // Multiplayer sync: broadcast position & subscribe to remote player
   useEffect(() => {
