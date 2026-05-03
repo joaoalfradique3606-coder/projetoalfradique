@@ -35,9 +35,16 @@ const LEVEL_1_MAP = [
   'GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG....GGGGGGGGGGGG....GGGGGGGGG....GGGG....GGGGGGG...GGGGG..GGGG...GGGGG..GGGG...GGGGG..GGGGGGGGGGGGGGGGGGGG....GGGGGGGGGGGGGGGGGGGGGGGGG.GGGGGGGGGGGGGGGGG....GGGGGGGGGGGGGGGGGG', // 19
 ];
 
+let activeMap: string[] = LEVEL_1_MAP;
+export function setActiveLevelMap(map: string[] | null) {
+  activeMap = map && map.length > 0 ? map : LEVEL_1_MAP;
+}
+export function getActiveLevelMap(): string[] { return activeMap; }
+
 export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[], playerStart: { x: number, y: number }, width: number, height: number } {
-  const rows = LEVEL_1_MAP.length;
-  const cols = LEVEL_1_MAP[0].length;
+  const map = activeMap;
+  const rows = map.length;
+  const cols = Math.max(...map.map(r => r.length));
   const tiles: Tile[][] = [];
   const enemies: Enemy[] = [];
   const coins: Coin[] = [];
@@ -46,7 +53,7 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
   for (let r = 0; r < rows; r++) {
     tiles[r] = [];
     for (let c = 0; c < cols; c++) {
-      const ch = LEVEL_1_MAP[r]?.[c] || '.';
+      const ch = map[r]?.[c] || '.';
       switch (ch) {
         case 'G':
           tiles[r][c] = { type: 'ground' };
