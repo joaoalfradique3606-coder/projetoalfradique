@@ -12,6 +12,7 @@ interface CharacterSelectProps {
   onProfileChange: (profile: UserProfile | null) => void;
   onLogout: () => void;
   onMultiplayer?: () => void;
+  onOpenEditor?: () => void;
 }
 
 const characters = [
@@ -31,7 +32,7 @@ function useIsMobileLandscape() {
   return is;
 }
 
-export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout, onMultiplayer }: CharacterSelectProps) {
+export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout, onMultiplayer, onOpenEditor }: CharacterSelectProps) {
   const [selected, setSelected] = useState<CharacterId>('jp');
   const [shopMsg, setShopMsg] = useState('');
   const isMobile = useIsMobileLandscape();
