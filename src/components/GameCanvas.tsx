@@ -175,9 +175,17 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         coffeeCooldown: state.coffeeCooldown, coffeeTransforming: state.coffeeTransforming,
         tempCoins: state.tempCoins, playerPower: state.player.power,
       });
-
-      rafRef.current = requestAnimationFrame(gameLoop);
     };
+
+    // mark progress on completion
+    const completionWatcher = setInterval(() => {
+      const s = stateRef.current;
+      if (s?.levelComplete && currentProfileId && activeLevelId) {
+        markCompleted(currentProfileId, activeLevelId).catch(() => {});
+        clearInterval(completionWatcher);
+      }
+    }, 500);
+    const _origCleanup = () => clearInterval(completionWatcher);
 
     rafRef.current = requestAnimationFrame(gameLoop);
     return () => {
