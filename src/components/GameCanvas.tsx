@@ -10,6 +10,7 @@ import MobileControls from './MobileControls';
 import { useIsMobile } from '../hooks/use-mobile';
 import { supabase } from '@/integrations/supabase/client';
 import { PlayerSyncData, RoomData, updateGameState } from '../game/multiplayer';
+import { markCompleted } from '../game/levels';
 
 interface GameCanvasProps {
   selectedCharacter: CharacterId;
@@ -115,8 +116,11 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     if (s && (s.levelComplete || s.gameOver)) {
       onGameEnd?.(s.tempCoins);
     }
+    if (s?.levelComplete && currentProfileId && activeLevelId) {
+      markCompleted(currentProfileId, activeLevelId).catch(() => {});
+    }
     onBackToSelect();
-  }, [onBackToSelect, onGameEnd]);
+  }, [onBackToSelect, onGameEnd, currentProfileId, activeLevelId]);
 
   // Fixed timestep game loop (60fps physics)
   const FIXED_DT = 1000 / 60;
