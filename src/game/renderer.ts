@@ -124,7 +124,9 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       return;
     }
     if (enemy.type === 'goomba') {
-      drawGoomba(ctx, enemy.x, enemy.y, enemy.width, enemy.height);
+      drawGoomba(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === -1);
+    } else if (enemy.type === 'car') {
+      drawCar(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.vx >= 0 ? 1 : -1);
     }
     // Andrey targeting reticle on alive on-screen enemies while parrot active
     if (state.paperParrot && state.paperParrot.active && !enemy.isDead) {
