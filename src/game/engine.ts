@@ -356,6 +356,9 @@ export function updateGame(state: GameState, input: InputState): GameState {
   // Player-enemy collision
   checkEnemyCollision(state);
 
+  // Spring / spikes tile interaction
+  checkTileInteractions(state);
+
   // Coins (floating)
   state.coins.forEach(coin => {
     if (coin.collected) return;
