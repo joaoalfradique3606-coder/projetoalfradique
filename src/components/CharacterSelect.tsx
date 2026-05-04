@@ -187,16 +187,19 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
                       if (!ctx) return;
                       const img = new Image();
                       img.src = char.sprite;
+                      const isAndrey = char.id === 'andrey';
                       img.onload = () => {
                         const frameW = img.naturalWidth / 3;
                         const frameH = img.naturalHeight;
                         canvas.width = 80; canvas.height = 90;
                         ctx.clearRect(0, 0, 80, 90);
                         ctx.imageSmoothingEnabled = false;
-                        const fixedH = 80;
+                        // Andrey sprite has lots of empty padding top/bottom; scale up so body fills box
+                        const scale = isAndrey ? 1.42 : 1.0;
+                        const fixedH = 80 * scale;
                         const dw = fixedH * (frameW / frameH);
                         const dx = (80 - dw) / 2;
-                        const dy = 90 - fixedH;
+                        const dy = 90 - fixedH + (isAndrey ? fixedH * 0.13 : 0);
                         ctx.drawImage(img, 0, 0, frameW, frameH, dx, dy, dw, fixedH);
                       };
                     }}
