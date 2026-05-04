@@ -94,6 +94,12 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
         case '*':
           tiles[r][c] = { type: 'star' };
           break;
+        case 'M': // Mola / Spring
+          tiles[r][c] = { type: 'spring' };
+          break;
+        case 'X': // Espinhos
+          tiles[r][c] = { type: 'spikes' };
+          break;
         case 'g':
           tiles[r][c] = { type: 'empty' };
           enemies.push({
@@ -106,6 +112,22 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
             height: TILE_SIZE - 8,
             isDead: false,
             deathTimer: 0,
+            walkDir: 1,
+          });
+          break;
+        case 'V': // Carro inimigo
+          tiles[r][c] = { type: 'empty' };
+          enemies.push({
+            type: 'car',
+            x: c * TILE_SIZE,
+            y: r * TILE_SIZE,
+            vx: -2.6,
+            vy: 0,
+            width: TILE_SIZE * 1.6,
+            height: TILE_SIZE - 6,
+            isDead: false,
+            deathTimer: 0,
+            walkDir: 1,
           });
           break;
         case 'k':
