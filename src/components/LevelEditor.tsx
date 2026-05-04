@@ -5,7 +5,7 @@ interface Props {
   onBack: () => void;
 }
 
-type Tool = '.' | 'G' | 'B' | 'c' | 'g' | '*' | 'S' | '?';
+type Tool = '.' | 'G' | 'B' | 'c' | 'g' | '*' | 'S' | '?' | 'M' | 'X' | 'V';
 
 const TOOLS: { id: Tool; label: string; emoji: string; color: string }[] = [
   { id: '.', label: 'Apagar', emoji: '⬜', color: '#374151' },
@@ -13,7 +13,10 @@ const TOOLS: { id: Tool; label: string; emoji: string; color: string }[] = [
   { id: 'B', label: 'Pedra/Tijolo', emoji: '🧱', color: '#B85C3A' },
   { id: '?', label: 'Bloco ?', emoji: '❓', color: '#D4A020' },
   { id: 'c', label: 'Moeda', emoji: '🪙', color: '#FFD700' },
+  { id: 'M', label: 'Mola', emoji: '🪀', color: '#3b82f6' },
+  { id: 'X', label: 'Espinhos', emoji: '🔺', color: '#6b7280' },
   { id: 'g', label: 'Gato (Inimigo)', emoji: '🐱', color: '#a855f7' },
+  { id: 'V', label: 'Carro (Empurra)', emoji: '🚗', color: '#dc2626' },
   { id: '*', label: 'Estrela (Fim)', emoji: '⭐', color: '#fbbf24' },
   { id: 'S', label: 'Início Jogador', emoji: '🚩', color: '#22c55e' },
 ];
