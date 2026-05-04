@@ -17,6 +17,11 @@ function isSolid(tile: Tile): boolean {
   return ['ground', 'brick', 'question', 'question_used', 'pipe_tl', 'pipe_tr', 'pipe_bl', 'pipe_br'].includes(tile.type);
 }
 
+// Tiles enemies should consider as walkable ground (so they don't walk off cliffs)
+function isEnemyGround(tile: Tile): boolean {
+  return isSolid(tile) || tile.type === 'spikes';
+}
+
 function addFloatingText(state: GameState, text: string, x: number, y: number) {
   state.floatingTexts.push({ text, x, y, vy: -2, life: 40 });
 }
