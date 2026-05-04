@@ -20,7 +20,8 @@ export interface Player {
 export type TileType = 
   | 'empty' | 'ground' | 'brick' | 'question' 
   | 'question_used' | 'pipe_tl' | 'pipe_tr' | 'pipe_bl' | 'pipe_br'
-  | 'flag_pole' | 'flag_top' | 'star' | 'invisible';
+  | 'flag_pole' | 'flag_top' | 'star' | 'invisible'
+  | 'spring' | 'spikes';
 
 export interface Tile {
   type: TileType;
@@ -28,7 +29,7 @@ export interface Tile {
   broken?: boolean;
 }
 
-export type EnemyType = 'goomba' | 'koopa';
+export type EnemyType = 'goomba' | 'koopa' | 'car';
 
 export interface Enemy {
   type: EnemyType;
@@ -42,6 +43,9 @@ export interface Enemy {
   deathTimer: number;
   isShell?: boolean;
   shellMoving?: boolean;
+  // Movement direction visual (for cats): 1 = forward (current facing), -1 = walking backward
+  walkDir?: 1 | -1;
+  // Spring bounce visual cooldown
 }
 
 export interface Coin {
