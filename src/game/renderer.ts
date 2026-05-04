@@ -10,6 +10,10 @@ import andreySpriteUrl from '../assets/andrey-sprite.png';
 import andreyDrawingSpriteUrl from '../assets/andrey-drawing-sprite.png';
 import paperParrotUrl from '../assets/paper-parrot.png';
 import enemyCatUrl from '../assets/enemy-cat.png';
+import enemyCatBackUrl from '../assets/enemy-cat-back.png';
+import carEnemyUrl from '../assets/car-enemy.png';
+import springUrl from '../assets/spring.png';
+import spikesUrl from '../assets/spikes.png';
 import cityBgUrl from '../assets/city-background.png';
 import coffeePowerUpUrl from '../assets/coffee-powerup.png';
 
