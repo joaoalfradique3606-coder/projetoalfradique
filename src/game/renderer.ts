@@ -310,6 +310,32 @@ function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number, y: num
       ctx.globalAlpha = 1;
       ctx.restore();
       break;
+    case 'spring':
+      if (springImg.complete && springImg.naturalWidth > 0) {
+        ctx.drawImage(springImg, x, y, TILE_SIZE, TILE_SIZE);
+      } else {
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(x + 6, y + 12, TILE_SIZE - 12, TILE_SIZE - 14);
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(x + 2, y + 6, TILE_SIZE - 4, 8);
+      }
+      break;
+    case 'spikes':
+      if (spikesImg.complete && spikesImg.naturalWidth > 0) {
+        ctx.drawImage(spikesImg, x, y + TILE_SIZE * 0.2, TILE_SIZE, TILE_SIZE * 0.8);
+      } else {
+        ctx.fillStyle = '#374151';
+        ctx.fillRect(x, y + TILE_SIZE - 8, TILE_SIZE, 8);
+        ctx.fillStyle = '#9ca3af';
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath();
+          ctx.moveTo(x + i * 12, y + TILE_SIZE - 8);
+          ctx.lineTo(x + i * 12 + 6, y + TILE_SIZE - 28);
+          ctx.lineTo(x + i * 12 + 12, y + TILE_SIZE - 8);
+          ctx.fill();
+        }
+      }
+      break;
   }
 }
 
