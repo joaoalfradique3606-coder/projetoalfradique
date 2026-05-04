@@ -10,6 +10,10 @@ import andreySpriteUrl from '../assets/andrey-sprite.png';
 import andreyDrawingSpriteUrl from '../assets/andrey-drawing-sprite.png';
 import paperParrotUrl from '../assets/paper-parrot.png';
 import enemyCatUrl from '../assets/enemy-cat.png';
+import enemyCatBackUrl from '../assets/enemy-cat-back.png';
+import carEnemyUrl from '../assets/car-enemy.png';
+import springUrl from '../assets/spring.png';
+import spikesUrl from '../assets/spikes.png';
 import cityBgUrl from '../assets/city-background.png';
 import coffeePowerUpUrl from '../assets/coffee-powerup.png';
 
@@ -22,6 +26,14 @@ const coffeeRitualSprite = new Image();
 coffeeRitualSprite.src = coffeeRitualSpriteUrl;
 const enemyCatImg = new Image();
 enemyCatImg.src = enemyCatUrl;
+const enemyCatBackImg = new Image();
+enemyCatBackImg.src = enemyCatBackUrl;
+const carEnemyImg = new Image();
+carEnemyImg.src = carEnemyUrl;
+const springImg = new Image();
+springImg.src = springUrl;
+const spikesImg = new Image();
+spikesImg.src = spikesUrl;
 const cityBg = new Image();
 cityBg.src = cityBgUrl;
 const coffeeImg = new Image();
@@ -112,7 +124,9 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       return;
     }
     if (enemy.type === 'goomba') {
-      drawGoomba(ctx, enemy.x, enemy.y, enemy.width, enemy.height);
+      drawGoomba(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === -1);
+    } else if (enemy.type === 'car') {
+      drawCar(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.vx >= 0 ? 1 : -1);
     }
     // Andrey targeting reticle on alive on-screen enemies while parrot active
     if (state.paperParrot && state.paperParrot.active && !enemy.isDead) {
@@ -296,6 +310,32 @@ function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number, y: num
       ctx.globalAlpha = 1;
       ctx.restore();
       break;
+    case 'spring':
+      if (springImg.complete && springImg.naturalWidth > 0) {
+        ctx.drawImage(springImg, x, y, TILE_SIZE, TILE_SIZE);
+      } else {
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(x + 6, y + 12, TILE_SIZE - 12, TILE_SIZE - 14);
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(x + 2, y + 6, TILE_SIZE - 4, 8);
+      }
+      break;
+    case 'spikes':
+      if (spikesImg.complete && spikesImg.naturalWidth > 0) {
+        ctx.drawImage(spikesImg, x, y + TILE_SIZE * 0.2, TILE_SIZE, TILE_SIZE * 0.8);
+      } else {
+        ctx.fillStyle = '#374151';
+        ctx.fillRect(x, y + TILE_SIZE - 8, TILE_SIZE, 8);
+        ctx.fillStyle = '#9ca3af';
+        for (let i = 0; i < 4; i++) {
+          ctx.beginPath();
+          ctx.moveTo(x + i * 12, y + TILE_SIZE - 8);
+          ctx.lineTo(x + i * 12 + 6, y + TILE_SIZE - 28);
+          ctx.lineTo(x + i * 12 + 12, y + TILE_SIZE - 8);
+          ctx.fill();
+        }
+      }
+      break;
   }
 }
 
@@ -380,18 +420,43 @@ function drawCoffee(ctx: CanvasRenderingContext2D, x: number, y: number) {
   }
 }
 
-function drawGoomba(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
-  if (enemyCatImg.complete && enemyCatImg.naturalWidth > 0) {
+function drawGoomba(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, walkBack = false) {
+  // Pick front-facing or back-walking sprite (animated 3 frames)
+  const sheet = walkBack ? enemyCatBackImg : enemyCatImg;
+  if (sheet.complete && sheet.naturalWidth > 0) {
     const catW = w * 2.0;
     const catH = h * 1.5;
-    // Push sprite down so feet align with collision box bottom
     const footOffset = catH * 0.25;
-    ctx.drawImage(enemyCatImg, x - w * 0.5, y + h - catH + footOffset, catW, catH);
+    // Animate 3 frames @ 8fps based on time
+    const frames = walkBack ? 3 : 1;
+    const frameW = sheet.naturalWidth / frames;
+    const frameIdx = frames > 1 ? Math.floor(Date.now() / 150) % frames : 0;
+    ctx.drawImage(
+      sheet,
+      frameIdx * frameW, 0, frameW, sheet.naturalHeight,
+      x - w * 0.5, y + h - catH + footOffset, catW, catH
+    );
   } else {
     ctx.fillStyle = COLORS.goomba;
     ctx.beginPath();
     ctx.arc(x + w / 2, y + h - w / 2, w / 2, 0, Math.PI * 2);
     ctx.fill();
+  }
+}
+
+function drawCar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, facing: 1 | -1) {
+  if (carEnemyImg.complete && carEnemyImg.naturalWidth > 0) {
+    // Sheet: frame 0 = facing right, frame 1 = facing left
+    const frameW = carEnemyImg.naturalWidth / 2;
+    const frameIdx = facing === 1 ? 0 : 1;
+    const drawW = w * 1.15;
+    const drawH = h * 1.4;
+    const dx = x + w / 2 - drawW / 2;
+    const dy = y + h - drawH + drawH * 0.12;
+    ctx.drawImage(carEnemyImg, frameIdx * frameW, 0, frameW, carEnemyImg.naturalHeight, dx, dy, drawW, drawH);
+  } else {
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(x, y + h * 0.3, w, h * 0.7);
   }
 }
 

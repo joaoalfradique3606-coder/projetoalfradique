@@ -17,6 +17,11 @@ function isSolid(tile: Tile): boolean {
   return ['ground', 'brick', 'question', 'question_used', 'pipe_tl', 'pipe_tr', 'pipe_bl', 'pipe_br'].includes(tile.type);
 }
 
+// Tiles enemies should consider as walkable ground (so they don't walk off cliffs)
+function isEnemyGround(tile: Tile): boolean {
+  return isSolid(tile) || tile.type === 'spikes';
+}
+
 function addFloatingText(state: GameState, text: string, x: number, y: number) {
   state.floatingTexts.push({ text, x, y, vy: -2, life: 40 });
 }
@@ -351,6 +356,9 @@ export function updateGame(state: GameState, input: InputState): GameState {
   // Player-enemy collision
   checkEnemyCollision(state);
 
+  // Spring / spikes tile interaction
+  checkTileInteractions(state);
+
   // Coins (floating)
   state.coins.forEach(coin => {
     if (coin.collected) return;
@@ -525,18 +533,40 @@ function updateEnemies(state: GameState) {
     // Wall collision
     const top = Math.floor(enemy.y / TILE_SIZE);
     const btm = Math.floor((enemy.y + enemy.height - 1) / TILE_SIZE);
+    let bumped = false;
     for (let r = top; r <= btm; r++) {
       if (enemy.vx > 0) {
         const rt = Math.floor((enemy.x + enemy.width) / TILE_SIZE);
         if (isSolid(getTile(state, rt, r))) {
           enemy.vx = -Math.abs(enemy.vx);
+          bumped = true;
         }
       } else if (enemy.vx < 0) {
         const lt = Math.floor(enemy.x / TILE_SIZE);
         if (isSolid(getTile(state, lt, r))) {
           enemy.vx = Math.abs(enemy.vx);
+          bumped = true;
         }
       }
+    }
+
+    // Cliff detection (goombas/cats and cars): if no ground in front of feet, turn around
+    if ((enemy.type === 'goomba' || enemy.type === 'car') && Math.abs(enemy.vy) < 0.01) {
+      const footRow = Math.floor((enemy.y + enemy.height + 2) / TILE_SIZE);
+      const probeX = enemy.vx > 0 ? enemy.x + enemy.width + 2 : enemy.x - 2;
+      const probeCol = Math.floor(probeX / TILE_SIZE);
+      const ahead = getTile(state, probeCol, footRow);
+      if (!isEnemyGround(ahead)) {
+        enemy.vx = -enemy.vx;
+        bumped = true;
+      }
+    }
+
+    // Track walking direction for sprite (back-walking sprite when reversed)
+    if (enemy.type === 'goomba') {
+      // facing default = -1 (left). If moving opposite to facing, render back-sprite.
+      const facingDefault = -1;
+      enemy.walkDir = (Math.sign(enemy.vx) === facingDefault) ? 1 : -1;
     }
 
     // Fall off world
@@ -566,6 +596,17 @@ function checkEnemyCollision(state: GameState) {
       p.y < enemy.y + enemy.height &&
       p.y + p.height > enemy.y
     ) {
+      // CAR: never kills, always knocks player away
+      if (enemy.type === 'car') {
+        const dir = p.x + p.width / 2 < enemy.x + enemy.width / 2 ? -1 : 1;
+        p.vx = dir * 12;
+        p.vy = -7;
+        p.isJumping = true;
+        p.isGrounded = false;
+        p.invincibleFrames = 30;
+        addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#FFD700', 6);
+        return;
+      }
       // Check if stomping (player falling and feet above enemy center)
       if (p.vy > 0 && p.y + p.height - enemy.y < TILE_SIZE / 2) {
         // Stomp!
@@ -587,6 +628,34 @@ function checkEnemyCollision(state: GameState) {
       }
     }
   });
+}
+
+// Spring (bigger jump) + spikes (death) tile interactions
+function checkTileInteractions(state: GameState) {
+  const p = state.player;
+  if (p.isDead) return;
+  const left = Math.floor(p.x / TILE_SIZE);
+  const right = Math.floor((p.x + p.width - 1) / TILE_SIZE);
+  const bottom = Math.floor((p.y + p.height) / TILE_SIZE);
+
+  for (let c = left; c <= right; c++) {
+    const below = getTile(state, c, bottom);
+    if (below.type === 'spring' && p.vy >= 0 && p.y + p.height >= bottom * TILE_SIZE - 6) {
+      p.vy = JUMP_IMPULSE * 1.9;
+      p.isJumping = true;
+      p.isGrounded = false;
+      addParticles(state, c * TILE_SIZE + TILE_SIZE / 2, bottom * TILE_SIZE, '#3b82f6', 8);
+      addFloatingText(state, 'BOING!', c * TILE_SIZE + TILE_SIZE / 2, bottom * TILE_SIZE - 10);
+    }
+    for (let r = Math.floor(p.y / TILE_SIZE); r <= bottom; r++) {
+      const t = getTile(state, c, r);
+      if (t.type === 'spikes' && p.invincibleFrames <= 0) {
+        p.isDead = true;
+        p.vy = JUMP_IMPULSE;
+        return;
+      }
+    }
+  }
 }
 
 function updatePowerUps(state: GameState) {
