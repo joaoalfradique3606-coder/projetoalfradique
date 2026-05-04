@@ -593,6 +593,17 @@ function checkEnemyCollision(state: GameState) {
       p.y < enemy.y + enemy.height &&
       p.y + p.height > enemy.y
     ) {
+      // CAR: never kills, always knocks player away
+      if (enemy.type === 'car') {
+        const dir = p.x + p.width / 2 < enemy.x + enemy.width / 2 ? -1 : 1;
+        p.vx = dir * 12;
+        p.vy = -7;
+        p.isJumping = true;
+        p.isGrounded = false;
+        p.invincibleFrames = 30;
+        addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#FFD700', 6);
+        return;
+      }
       // Check if stomping (player falling and feet above enemy center)
       if (p.vy > 0 && p.y + p.height - enemy.y < TILE_SIZE / 2) {
         // Stomp!
@@ -614,6 +625,34 @@ function checkEnemyCollision(state: GameState) {
       }
     }
   });
+}
+
+// Spring (bigger jump) + spikes (death) tile interactions
+function checkTileInteractions(state: GameState) {
+  const p = state.player;
+  if (p.isDead) return;
+  const left = Math.floor(p.x / TILE_SIZE);
+  const right = Math.floor((p.x + p.width - 1) / TILE_SIZE);
+  const bottom = Math.floor((p.y + p.height) / TILE_SIZE);
+
+  for (let c = left; c <= right; c++) {
+    const below = getTile(state, c, bottom);
+    if (below.type === 'spring' && p.vy >= 0 && p.y + p.height >= bottom * TILE_SIZE - 6) {
+      p.vy = JUMP_IMPULSE * 1.9;
+      p.isJumping = true;
+      p.isGrounded = false;
+      addParticles(state, c * TILE_SIZE + TILE_SIZE / 2, bottom * TILE_SIZE, '#3b82f6', 8);
+      addFloatingText(state, 'BOING!', c * TILE_SIZE + TILE_SIZE / 2, bottom * TILE_SIZE - 10);
+    }
+    for (let r = Math.floor(p.y / TILE_SIZE); r <= bottom; r++) {
+      const t = getTile(state, c, r);
+      if (t.type === 'spikes' && p.invincibleFrames <= 0) {
+        p.isDead = true;
+        p.vy = JUMP_IMPULSE;
+        return;
+      }
+    }
+  }
 }
 
 function updatePowerUps(state: GameState) {
