@@ -420,18 +420,43 @@ function drawCoffee(ctx: CanvasRenderingContext2D, x: number, y: number) {
   }
 }
 
-function drawGoomba(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
-  if (enemyCatImg.complete && enemyCatImg.naturalWidth > 0) {
+function drawGoomba(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, walkBack = false) {
+  // Pick front-facing or back-walking sprite (animated 3 frames)
+  const sheet = walkBack ? enemyCatBackImg : enemyCatImg;
+  if (sheet.complete && sheet.naturalWidth > 0) {
     const catW = w * 2.0;
     const catH = h * 1.5;
-    // Push sprite down so feet align with collision box bottom
     const footOffset = catH * 0.25;
-    ctx.drawImage(enemyCatImg, x - w * 0.5, y + h - catH + footOffset, catW, catH);
+    // Animate 3 frames @ 8fps based on time
+    const frames = walkBack ? 3 : 1;
+    const frameW = sheet.naturalWidth / frames;
+    const frameIdx = frames > 1 ? Math.floor(Date.now() / 150) % frames : 0;
+    ctx.drawImage(
+      sheet,
+      frameIdx * frameW, 0, frameW, sheet.naturalHeight,
+      x - w * 0.5, y + h - catH + footOffset, catW, catH
+    );
   } else {
     ctx.fillStyle = COLORS.goomba;
     ctx.beginPath();
     ctx.arc(x + w / 2, y + h - w / 2, w / 2, 0, Math.PI * 2);
     ctx.fill();
+  }
+}
+
+function drawCar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, facing: 1 | -1) {
+  if (carEnemyImg.complete && carEnemyImg.naturalWidth > 0) {
+    // Sheet: frame 0 = facing right, frame 1 = facing left
+    const frameW = carEnemyImg.naturalWidth / 2;
+    const frameIdx = facing === 1 ? 0 : 1;
+    const drawW = w * 1.15;
+    const drawH = h * 1.4;
+    const dx = x + w / 2 - drawW / 2;
+    const dy = y + h - drawH + drawH * 0.12;
+    ctx.drawImage(carEnemyImg, frameIdx * frameW, 0, frameW, carEnemyImg.naturalHeight, dx, dy, drawW, drawH);
+  } else {
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(x, y + h * 0.3, w, h * 0.7);
   }
 }
 
