@@ -576,8 +576,6 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       ? (isDrawing && andreyDrawingSprite.complete && andreyDrawingSprite.naturalWidth > 0 ? andreyDrawingSprite : andreySprite)
       : isLarissa ? larissaSprite : playerSprite;
   const isCustomSprite = isHenry || isAndrey || isLarissa;
-      : playerSprite;
-  const isCustomSprite = isHenry || isAndrey;
 
   if (p.isDead) {
     if (sprite.complete && sprite.naturalWidth > 0) {
