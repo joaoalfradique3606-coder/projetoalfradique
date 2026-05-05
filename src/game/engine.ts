@@ -26,6 +26,23 @@ function addFloatingText(state: GameState, text: string, x: number, y: number) {
   state.floatingTexts.push({ text, x, y, vy: -2, life: 40 });
 }
 
+function grantCoin(state: GameState) {
+  state.tempCoins += 1;
+  // Larissa parcela: every 5 coins, fill the bar to 5 -> add a phone (max 5 phones, max 4 fills)
+  const orbit = state.phoneOrbit;
+  if (orbit && state.coffeeActive) {
+    orbit.parcela += 1;
+    if (orbit.parcela >= 5 && orbit.parcelaFills < 4 && orbit.count < 5) {
+      orbit.parcela = 0;
+      orbit.parcelaFills += 1;
+      orbit.count += 1;
+      addFloatingText(state, '+📱', state.player.x + state.player.width / 2, state.player.y - 20);
+    } else if (orbit.parcela > 5) {
+      orbit.parcela = 5;
+    }
+  }
+}
+
 function addParticles(state: GameState, x: number, y: number, color: string, count: number) {
   for (let i = 0; i < count; i++) {
     state.particles.push({
