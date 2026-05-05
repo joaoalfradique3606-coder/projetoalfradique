@@ -156,6 +156,28 @@ export function updateGame(state: GameState, input: InputState): GameState {
           size: 6 + Math.random() * 10,
         });
       }
+    } else if (state.selectedCharacter === 'larissa') {
+      // Larissa: instant phone orbit, double duration
+      state.coffeeTransforming = false;
+      state.coffeeTransformFrame = 0;
+      state.coffeeTransformPhase = 0;
+      state.coffeeActive = true;
+      state.coffeeTimer = 1800; // 30s (double)
+      p.power = 'phones';
+      state.phoneOrbit = { count: 1, angle: 0, parcela: 0, parcelaFills: 0 };
+      // Cyan magical burst
+      for (let i = 0; i < 22; i++) {
+        state.particles.push({
+          x: p.x + p.width / 2 + (Math.random() - 0.5) * 40,
+          y: p.y + p.height / 2 + (Math.random() - 0.5) * 40,
+          vx: (Math.random() - 0.5) * 5,
+          vy: -Math.random() * 4 - 1,
+          life: 30 + Math.random() * 20,
+          maxLife: 50,
+          color: ['#06b6d4', '#22d3ee', '#67e8f9', '#cffafe', '#ffffff'][Math.floor(Math.random() * 5)],
+          size: 6 + Math.random() * 10,
+        });
+      }
     } else {
       // JP: full coffee ritual with 3 phases
       state.coffeeTransformFrame++;
