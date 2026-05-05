@@ -8,6 +8,9 @@ import henrySpriteUrl from '../assets/henry-sprite.png';
 import henryActingSpriteUrl from '../assets/henry-acting-sprite.png';
 import andreySpriteUrl from '../assets/andrey-sprite.png';
 import andreyDrawingSpriteUrl from '../assets/andrey-drawing-sprite.png';
+import larissaSpriteUrl from '../assets/larissa-sprite.png';
+import phoneWeaponUrl from '../assets/phone-weapon.png';
+import ufoBossUrl from '../assets/ufo-boss.png';
 import paperParrotUrl from '../assets/paper-parrot.png';
 import enemyCatUrl from '../assets/enemy-cat.png';
 import enemyCatBackUrl from '../assets/enemy-cat-back.png';
@@ -46,6 +49,12 @@ const andreySprite = new Image();
 andreySprite.src = andreySpriteUrl;
 const andreyDrawingSprite = new Image();
 andreyDrawingSprite.src = andreyDrawingSpriteUrl;
+const larissaSprite = new Image();
+larissaSprite.src = larissaSpriteUrl;
+const phoneWeaponImg = new Image();
+phoneWeaponImg.src = phoneWeaponUrl;
+const ufoBossImg = new Image();
+ufoBossImg.src = ufoBossUrl;
 const paperParrotImg = new Image();
 paperParrotImg.src = paperParrotUrl;
 
@@ -123,17 +132,53 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       ctx.globalAlpha = 1;
       return;
     }
-    if (enemy.type === 'goomba') {
-      drawGoomba(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === -1);
+    if (enemy.type === 'goomba' || enemy.type === 'alien_cat') {
+      drawGoomba(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1);
     } else if (enemy.type === 'car') {
       drawCar(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.vx >= 0 ? 1 : -1);
     }
-    // Andrey targeting reticle on alive on-screen enemies while parrot active
     if (state.paperParrot && state.paperParrot.active && !enemy.isDead) {
       drawTargetReticle(ctx, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2,
         state.paperParrot.targetEnemyIndex !== null && state.enemies[state.paperParrot.targetEnemyIndex] === enemy);
     }
   });
+
+  // Boss UFO
+  if (state.boss && state.boss.active) {
+    const b = state.boss;
+    const bw = 120, bh = 70;
+    if (ufoBossImg.complete && ufoBossImg.naturalWidth > 0) {
+      ctx.drawImage(ufoBossImg, b.x - bw / 2, b.y - bh / 2, bw, bh);
+    } else {
+      ctx.fillStyle = '#888';
+      ctx.fillRect(b.x - bw / 2, b.y - bh / 2, bw, bh);
+    }
+    // HP bar
+    ctx.fillStyle = '#000';
+    ctx.fillRect(b.x - 40, b.y - bh / 2 - 14, 80, 8);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(b.x - 40, b.y - bh / 2 - 14, 80 * (b.hp / 3), 8);
+  }
+
+  // Phone orbit (Larissa)
+  if (state.phoneOrbit && state.coffeeActive) {
+    const orbit = state.phoneOrbit;
+    const p = state.player;
+    const cx = p.x + p.width / 2;
+    const cy = p.y + p.height / 2;
+    const radius = 60;
+    for (let i = 0; i < orbit.count; i++) {
+      const a = orbit.angle + (i * Math.PI * 2) / orbit.count;
+      const px = cx + Math.cos(a) * radius;
+      const py = cy + Math.sin(a) * radius;
+      if (phoneWeaponImg.complete && phoneWeaponImg.naturalWidth > 0) {
+        ctx.drawImage(phoneWeaponImg, px - 14, py - 14, 28, 28);
+      } else {
+        ctx.fillStyle = '#22d3ee';
+        ctx.fillRect(px - 6, py - 10, 12, 20);
+      }
+    }
+  }
 
   // Paper parrot (Andrey ability)
   if (state.paperParrot && state.paperParrot.active) {
@@ -312,29 +357,36 @@ function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number, y: num
       break;
     case 'spring':
       if (springImg.complete && springImg.naturalWidth > 0) {
+        // Bottom-aligned to ground row
         ctx.drawImage(springImg, x, y, TILE_SIZE, TILE_SIZE);
       } else {
         ctx.fillStyle = '#dc2626';
         ctx.fillRect(x + 6, y + 12, TILE_SIZE - 12, TILE_SIZE - 14);
-        ctx.fillStyle = '#2563eb';
-        ctx.fillRect(x + 2, y + 6, TILE_SIZE - 4, 8);
       }
       break;
     case 'spikes':
       if (spikesImg.complete && spikesImg.naturalWidth > 0) {
-        ctx.drawImage(spikesImg, x, y + TILE_SIZE * 0.2, TILE_SIZE, TILE_SIZE * 0.8);
+        // Bottom-aligned to ground row
+        ctx.drawImage(spikesImg, x, y, TILE_SIZE, TILE_SIZE);
       } else {
-        ctx.fillStyle = '#374151';
-        ctx.fillRect(x, y + TILE_SIZE - 8, TILE_SIZE, 8);
         ctx.fillStyle = '#9ca3af';
         for (let i = 0; i < 4; i++) {
           ctx.beginPath();
-          ctx.moveTo(x + i * 12, y + TILE_SIZE - 8);
-          ctx.lineTo(x + i * 12 + 6, y + TILE_SIZE - 28);
-          ctx.lineTo(x + i * 12 + 12, y + TILE_SIZE - 8);
+          ctx.moveTo(x + i * 12, y + TILE_SIZE);
+          ctx.lineTo(x + i * 12 + 6, y + TILE_SIZE - 24);
+          ctx.lineTo(x + i * 12 + 12, y + TILE_SIZE);
           ctx.fill();
         }
       }
+      break;
+    case 'boss_trigger':
+      ctx.fillStyle = '#1a1a2e';
+      ctx.fillRect(x + 8, y + 8, TILE_SIZE - 16, TILE_SIZE - 16);
+      ctx.fillStyle = '#fff';
+      ctx.font = `${TILE_SIZE * 0.7}px serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('💀', x + TILE_SIZE / 2, y + TILE_SIZE / 2);
       break;
   }
 }
@@ -421,21 +473,23 @@ function drawCoffee(ctx: CanvasRenderingContext2D, x: number, y: number) {
 }
 
 function drawGoomba(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, walkBack = false) {
-  // Pick front-facing or back-walking sprite (animated 3 frames)
-  const sheet = walkBack ? enemyCatBackImg : enemyCatImg;
+  // Use the same sprite, flipped horizontally when walking back
+  const sheet = enemyCatImg;
   if (sheet.complete && sheet.naturalWidth > 0) {
     const catW = w * 2.0;
     const catH = h * 1.5;
     const footOffset = catH * 0.25;
-    // Animate 3 frames @ 8fps based on time
-    const frames = walkBack ? 3 : 1;
-    const frameW = sheet.naturalWidth / frames;
-    const frameIdx = frames > 1 ? Math.floor(Date.now() / 150) % frames : 0;
-    ctx.drawImage(
-      sheet,
-      frameIdx * frameW, 0, frameW, sheet.naturalHeight,
-      x - w * 0.5, y + h - catH + footOffset, catW, catH
-    );
+    const dx = x - w * 0.5;
+    const dy = y + h - catH + footOffset;
+    if (walkBack) {
+      ctx.save();
+      ctx.translate(dx + catW / 2, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(sheet, 0, 0, sheet.naturalWidth, sheet.naturalHeight, -catW / 2, dy, catW, catH);
+      ctx.restore();
+    } else {
+      ctx.drawImage(sheet, 0, 0, sheet.naturalWidth, sheet.naturalHeight, dx, dy, catW, catH);
+    }
   } else {
     ctx.fillStyle = COLORS.goomba;
     ctx.beginPath();
@@ -465,10 +519,9 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
   // Fixed visual size for all forms; collision stays independent
   const FIXED_DRAW_H = 112;
-  const HENRY_DRAW_H = 112; // Same as JP
-  // Andrey's sprite has lots of empty space above head and below feet,
-  // so scale up the draw size so on-screen height matches JP/Hennry.
-  const ANDREY_DRAW_H = 158;
+  const HENRY_DRAW_H = 112;
+  // Match JP/Hennry size — no longer oversized
+  const ANDREY_DRAW_H = 112;
 
   // Ground alignment per-frame
   const FOOT_GROUND_OVERHANG = 4;
@@ -513,14 +566,15 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   const coffeeFormActive = state.coffeeActive;
   const isHenry = state.selectedCharacter === 'henry';
   const isAndrey = state.selectedCharacter === 'andrey';
+  const isLarissa = state.selectedCharacter === 'larissa';
   const isActing = isHenry && coffeeFormActive;
   const isDrawing = isAndrey && coffeeFormActive;
   const sprite = isHenry
     ? (isActing && henryActingSprite.complete && henryActingSprite.naturalWidth > 0 ? henryActingSprite : henrySprite)
     : isAndrey
       ? (isDrawing && andreyDrawingSprite.complete && andreyDrawingSprite.naturalWidth > 0 ? andreyDrawingSprite : andreySprite)
-      : playerSprite;
-  const isCustomSprite = isHenry || isAndrey;
+      : isLarissa ? larissaSprite : playerSprite;
+  const isCustomSprite = isHenry || isAndrey || isLarissa;
 
   if (p.isDead) {
     if (sprite.complete && sprite.naturalWidth > 0) {

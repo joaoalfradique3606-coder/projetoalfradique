@@ -3,8 +3,9 @@ import { motion } from 'framer-motion';
 import playerSpriteUrl from '../assets/player-sprite.png';
 import henrySpriteUrl from '../assets/henry-sprite.png';
 import andreySpriteUrl from '../assets/andrey-sprite.png';
+import larissaSpriteUrl from '../assets/larissa-sprite.png';
 import { CharacterId } from '../game/types';
-import { UserProfile, purchaseHennry, purchaseAndrey } from '../game/accounts';
+import { UserProfile, purchaseHennry, purchaseAndrey, purchaseLarissa } from '../game/accounts';
 
 interface CharacterSelectProps {
   onSelect: (character: CharacterId) => void;
@@ -16,9 +17,10 @@ interface CharacterSelectProps {
 }
 
 const characters = [
-  { id: 'jp' as CharacterId, name: 'JP', sprite: playerSpriteUrl, description: 'Poder do Café', color: '#E84030', hasCoffee: true, hasActing: false, hasParrot: false },
-  { id: 'henry' as CharacterId, name: 'HENNRY', sprite: henrySpriteUrl, description: 'Mestre da Atuação', color: '#6B8BA4', hasCoffee: false, hasActing: true, hasParrot: false },
-  { id: 'andrey' as CharacterId, name: 'ANDREY', sprite: andreySpriteUrl, description: 'Papagaio de Tinta', color: '#D4202A', hasCoffee: false, hasActing: false, hasParrot: true },
+  { id: 'jp' as CharacterId, name: 'JP', sprite: playerSpriteUrl, description: 'Poder do Café', color: '#E84030', hasCoffee: true, hasActing: false, hasParrot: false, hasPhones: false },
+  { id: 'henry' as CharacterId, name: 'HENNRY', sprite: henrySpriteUrl, description: 'Mestre da Atuação', color: '#6B8BA4', hasCoffee: false, hasActing: true, hasParrot: false, hasPhones: false },
+  { id: 'andrey' as CharacterId, name: 'ANDREY', sprite: andreySpriteUrl, description: 'Papagaio de Tinta', color: '#D4202A', hasCoffee: false, hasActing: false, hasParrot: true, hasPhones: false },
+  { id: 'larissa' as CharacterId, name: 'LARISSA', sprite: larissaSpriteUrl, description: 'Telefones Orbitais', color: '#22d3ee', hasCoffee: false, hasActing: false, hasParrot: false, hasPhones: true },
 ];
 
 function useIsMobileLandscape() {

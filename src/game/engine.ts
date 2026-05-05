@@ -26,6 +26,23 @@ function addFloatingText(state: GameState, text: string, x: number, y: number) {
   state.floatingTexts.push({ text, x, y, vy: -2, life: 40 });
 }
 
+function grantCoin(state: GameState) {
+  state.tempCoins += 1;
+  // Larissa parcela: every 5 coins, fill the bar to 5 -> add a phone (max 5 phones, max 4 fills)
+  const orbit = state.phoneOrbit;
+  if (orbit && state.coffeeActive) {
+    orbit.parcela += 1;
+    if (orbit.parcela >= 5 && orbit.parcelaFills < 4 && orbit.count < 5) {
+      orbit.parcela = 0;
+      orbit.parcelaFills += 1;
+      orbit.count += 1;
+      addFloatingText(state, '+📱', state.player.x + state.player.width / 2, state.player.y - 20);
+    } else if (orbit.parcela > 5) {
+      orbit.parcela = 5;
+    }
+  }
+}
+
 function addParticles(state: GameState, x: number, y: number, color: string, count: number) {
   for (let i = 0; i < count; i++) {
     state.particles.push({
@@ -156,6 +173,28 @@ export function updateGame(state: GameState, input: InputState): GameState {
           size: 6 + Math.random() * 10,
         });
       }
+    } else if (state.selectedCharacter === 'larissa') {
+      // Larissa: instant phone orbit, double duration
+      state.coffeeTransforming = false;
+      state.coffeeTransformFrame = 0;
+      state.coffeeTransformPhase = 0;
+      state.coffeeActive = true;
+      state.coffeeTimer = 1800; // 30s (double)
+      p.power = 'phones';
+      state.phoneOrbit = { count: 1, angle: 0, parcela: 0, parcelaFills: 0 };
+      // Cyan magical burst
+      for (let i = 0; i < 22; i++) {
+        state.particles.push({
+          x: p.x + p.width / 2 + (Math.random() - 0.5) * 40,
+          y: p.y + p.height / 2 + (Math.random() - 0.5) * 40,
+          vx: (Math.random() - 0.5) * 5,
+          vy: -Math.random() * 4 - 1,
+          life: 30 + Math.random() * 20,
+          maxLife: 50,
+          color: ['#06b6d4', '#22d3ee', '#67e8f9', '#cffafe', '#ffffff'][Math.floor(Math.random() * 5)],
+          size: 6 + Math.random() * 10,
+        });
+      }
     } else {
       // JP: full coffee ritual with 3 phases
       state.coffeeTransformFrame++;
@@ -187,10 +226,10 @@ export function updateGame(state: GameState, input: InputState): GameState {
       state.coffeeActive = false;
       state.coffeeTimer = 0;
       state.coffeeCooldown = 1800; // 30s cooldown
-      if (p.power === 'coffee' || p.power === 'acting' || p.power === 'parrot') {
+      if (p.power === 'coffee' || p.power === 'acting' || p.power === 'parrot' || p.power === 'phones') {
         const wasParrot = p.power === 'parrot';
+        const wasPhones = p.power === 'phones';
         p.power = 'small';
-        // Smoke puff when acting ends for Hennry
         if (state.selectedCharacter === 'henry') {
           for (let i = 0; i < 10; i++) {
             state.particles.push({
@@ -205,7 +244,6 @@ export function updateGame(state: GameState, input: InputState): GameState {
             });
           }
         }
-        // Andrey: parrot dissolves into ink particles
         if (wasParrot && state.paperParrot) {
           const px = state.paperParrot.x;
           const py = state.paperParrot.y;
@@ -222,6 +260,21 @@ export function updateGame(state: GameState, input: InputState): GameState {
             });
           }
           state.paperParrot = null;
+        }
+        if (wasPhones) {
+          for (let i = 0; i < 18; i++) {
+            state.particles.push({
+              x: p.x + p.width / 2 + (Math.random() - 0.5) * 30,
+              y: p.y + p.height / 2 + (Math.random() - 0.5) * 30,
+              vx: (Math.random() - 0.5) * 4,
+              vy: -Math.random() * 3 - 0.5,
+              life: 25 + Math.random() * 20,
+              maxLife: 45,
+              color: ['#06b6d4', '#22d3ee', '#cffafe'][Math.floor(Math.random() * 3)],
+              size: 5 + Math.random() * 8,
+            });
+          }
+          state.phoneOrbit = null;
         }
       }
     }
@@ -347,16 +400,29 @@ export function updateGame(state: GameState, input: InputState): GameState {
   // Smooth interpolation (lerp) for vertical camera
   state.cameraY += (clampedTargetY - state.cameraY) * 0.08;
 
+  // Boss arena: clamp player horizontally
+  if (state.boss && state.boss.active) {
+    const b = state.boss;
+    if (p.x < b.arenaLeftPx) { p.x = b.arenaLeftPx; if (p.vx < 0) p.vx = 0; }
+    if (p.x + p.width > b.arenaRightPx) { p.x = b.arenaRightPx - p.width; if (p.vx > 0) p.vx = 0; }
+  }
+
   // Enemies
   updateEnemies(state);
 
   // Paper parrot (Andrey)
   updatePaperParrot(state);
 
+  // Phone orbit (Larissa)
+  updatePhoneOrbit(state);
+
+  // Boss
+  updateBoss(state);
+
   // Player-enemy collision
   checkEnemyCollision(state);
 
-  // Spring / spikes tile interaction
+  // Spring / spikes tile interaction + boss trigger
   checkTileInteractions(state);
 
   // Coins (floating)
@@ -562,11 +628,9 @@ function updateEnemies(state: GameState) {
       }
     }
 
-    // Track walking direction for sprite (back-walking sprite when reversed)
-    if (enemy.type === 'goomba') {
-      // facing default = -1 (left). If moving opposite to facing, render back-sprite.
-      const facingDefault = -1;
-      enemy.walkDir = (Math.sign(enemy.vx) === facingDefault) ? 1 : -1;
+    // Track walking direction for sprite (mirror when vx is positive — same sprite, flipped)
+    if (enemy.type === 'goomba' || enemy.type === 'alien_cat') {
+      enemy.walkDir = enemy.vx >= 0 ? 1 : -1;
     }
 
     // Fall off world
@@ -631,32 +695,83 @@ function checkEnemyCollision(state: GameState) {
 }
 
 // Spring (bigger jump) + spikes (death) tile interactions
+// NOTE: spring/spikes tiles are placed ON the ground row. Player stands on them,
+// so we trigger when the player's feet are inside the tile, not when the tile is below.
 function checkTileInteractions(state: GameState) {
   const p = state.player;
   if (p.isDead) return;
   const left = Math.floor(p.x / TILE_SIZE);
   const right = Math.floor((p.x + p.width - 1) / TILE_SIZE);
-  const bottom = Math.floor((p.y + p.height) / TILE_SIZE);
+  const feetRow = Math.floor((p.y + p.height - 2) / TILE_SIZE);
 
   for (let c = left; c <= right; c++) {
-    const below = getTile(state, c, bottom);
-    if (below.type === 'spring' && p.vy >= 0 && p.y + p.height >= bottom * TILE_SIZE - 6) {
+    const t = getTile(state, c, feetRow);
+    if (t.type === 'spring') {
       p.vy = JUMP_IMPULSE * 1.9;
       p.isJumping = true;
       p.isGrounded = false;
-      addParticles(state, c * TILE_SIZE + TILE_SIZE / 2, bottom * TILE_SIZE, '#3b82f6', 8);
-      addFloatingText(state, 'BOING!', c * TILE_SIZE + TILE_SIZE / 2, bottom * TILE_SIZE - 10);
+      addParticles(state, c * TILE_SIZE + TILE_SIZE / 2, feetRow * TILE_SIZE, '#3b82f6', 8);
+      addFloatingText(state, 'BOING!', c * TILE_SIZE + TILE_SIZE / 2, feetRow * TILE_SIZE - 10);
+    } else if (t.type === 'spikes' && p.invincibleFrames <= 0) {
+      p.isDead = true;
+      p.vy = JUMP_IMPULSE;
+      return;
+    } else if (t.type === 'boss_trigger' && !state.boss) {
+      // Stub: trigger boss arena (full implementation pending)
+      addFloatingText(state, '⚠ BATALHA CONTRA CHEFE', p.x, p.y - 30);
+      // Lock arena to current camera area
+      state.boss = {
+        active: true, x: state.cameraX + CANVAS_WIDTH / 2, y: 80,
+        vx: 0, vy: 0, hp: 3, phase: 'spawning_cats', phaseTimer: 0,
+        catsSpawned: 0, catsKilled: 0, diveTargetX: 0, hitInvincible: 0,
+        arenaLeftPx: state.cameraX, arenaRightPx: state.cameraX + CANVAS_WIDTH,
+        introTimer: 120,
+      };
     }
-    for (let r = Math.floor(p.y / TILE_SIZE); r <= bottom; r++) {
-      const t = getTile(state, c, r);
-      if (t.type === 'spikes' && p.invincibleFrames <= 0) {
-        p.isDead = true;
-        p.vy = JUMP_IMPULSE;
-        return;
+  }
+}
+
+// Stub: phone orbit damages enemies it touches
+function updatePhoneOrbit(state: GameState) {
+  const orbit = state.phoneOrbit;
+  if (!orbit || !state.coffeeActive) return;
+  orbit.angle += 0.08;
+  const p = state.player;
+  const cx = p.x + p.width / 2;
+  const cy = p.y + p.height / 2;
+  const radius = 60;
+  for (let i = 0; i < orbit.count; i++) {
+    const a = orbit.angle + (i * Math.PI * 2) / orbit.count;
+    const px = cx + Math.cos(a) * radius;
+    const py = cy + Math.sin(a) * radius;
+    for (const e of state.enemies) {
+      if (e.isDead) continue;
+      if (px > e.x && px < e.x + e.width && py > e.y && py < e.y + e.height) {
+        e.isDead = true;
+        e.deathTimer = 25;
+        state.score += 100;
+        grantCoin(state);
+        addFloatingText(state, '+1🪙', e.x + e.width / 2, e.y);
+        addParticles(state, e.x + e.width / 2, e.y + e.height / 2, '#22d3ee', 8);
       }
     }
   }
 }
+
+// Stub: boss UFO simply expires after a short time and unlocks the arena.
+// Full combat (5 alien cats, dive attack, 3 stomps) coming in a follow-up.
+function updateBoss(state: GameState) {
+  const b = state.boss;
+  if (!b || !b.active) return;
+  if (b.introTimer > 0) b.introTimer--;
+  b.phaseTimer++;
+  // Hover up there for 10s then auto-defeat as placeholder
+  if (b.phaseTimer > 600) {
+    b.active = false;
+    state.levelComplete = true;
+  }
+}
+
 
 function updatePowerUps(state: GameState) {
   const p = state.player;
