@@ -132,17 +132,53 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       ctx.globalAlpha = 1;
       return;
     }
-    if (enemy.type === 'goomba') {
-      drawGoomba(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === -1);
+    if (enemy.type === 'goomba' || enemy.type === 'alien_cat') {
+      drawGoomba(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1);
     } else if (enemy.type === 'car') {
       drawCar(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.vx >= 0 ? 1 : -1);
     }
-    // Andrey targeting reticle on alive on-screen enemies while parrot active
     if (state.paperParrot && state.paperParrot.active && !enemy.isDead) {
       drawTargetReticle(ctx, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2,
         state.paperParrot.targetEnemyIndex !== null && state.enemies[state.paperParrot.targetEnemyIndex] === enemy);
     }
   });
+
+  // Boss UFO
+  if (state.boss && state.boss.active) {
+    const b = state.boss;
+    const bw = 120, bh = 70;
+    if (ufoBossImg.complete && ufoBossImg.naturalWidth > 0) {
+      ctx.drawImage(ufoBossImg, b.x - bw / 2, b.y - bh / 2, bw, bh);
+    } else {
+      ctx.fillStyle = '#888';
+      ctx.fillRect(b.x - bw / 2, b.y - bh / 2, bw, bh);
+    }
+    // HP bar
+    ctx.fillStyle = '#000';
+    ctx.fillRect(b.x - 40, b.y - bh / 2 - 14, 80, 8);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(b.x - 40, b.y - bh / 2 - 14, 80 * (b.hp / 3), 8);
+  }
+
+  // Phone orbit (Larissa)
+  if (state.phoneOrbit && state.coffeeActive) {
+    const orbit = state.phoneOrbit;
+    const p = state.player;
+    const cx = p.x + p.width / 2;
+    const cy = p.y + p.height / 2;
+    const radius = 60;
+    for (let i = 0; i < orbit.count; i++) {
+      const a = orbit.angle + (i * Math.PI * 2) / orbit.count;
+      const px = cx + Math.cos(a) * radius;
+      const py = cy + Math.sin(a) * radius;
+      if (phoneWeaponImg.complete && phoneWeaponImg.naturalWidth > 0) {
+        ctx.drawImage(phoneWeaponImg, px - 14, py - 14, 28, 28);
+      } else {
+        ctx.fillStyle = '#22d3ee';
+        ctx.fillRect(px - 6, py - 10, 12, 20);
+      }
+    }
+  }
 
   // Paper parrot (Andrey ability)
   if (state.paperParrot && state.paperParrot.active) {
