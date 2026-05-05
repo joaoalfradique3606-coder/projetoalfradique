@@ -312,29 +312,36 @@ function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number, y: num
       break;
     case 'spring':
       if (springImg.complete && springImg.naturalWidth > 0) {
+        // Bottom-aligned to ground row
         ctx.drawImage(springImg, x, y, TILE_SIZE, TILE_SIZE);
       } else {
         ctx.fillStyle = '#dc2626';
         ctx.fillRect(x + 6, y + 12, TILE_SIZE - 12, TILE_SIZE - 14);
-        ctx.fillStyle = '#2563eb';
-        ctx.fillRect(x + 2, y + 6, TILE_SIZE - 4, 8);
       }
       break;
     case 'spikes':
       if (spikesImg.complete && spikesImg.naturalWidth > 0) {
-        ctx.drawImage(spikesImg, x, y + TILE_SIZE * 0.2, TILE_SIZE, TILE_SIZE * 0.8);
+        // Bottom-aligned to ground row
+        ctx.drawImage(spikesImg, x, y, TILE_SIZE, TILE_SIZE);
       } else {
-        ctx.fillStyle = '#374151';
-        ctx.fillRect(x, y + TILE_SIZE - 8, TILE_SIZE, 8);
         ctx.fillStyle = '#9ca3af';
         for (let i = 0; i < 4; i++) {
           ctx.beginPath();
-          ctx.moveTo(x + i * 12, y + TILE_SIZE - 8);
-          ctx.lineTo(x + i * 12 + 6, y + TILE_SIZE - 28);
-          ctx.lineTo(x + i * 12 + 12, y + TILE_SIZE - 8);
+          ctx.moveTo(x + i * 12, y + TILE_SIZE);
+          ctx.lineTo(x + i * 12 + 6, y + TILE_SIZE - 24);
+          ctx.lineTo(x + i * 12 + 12, y + TILE_SIZE);
           ctx.fill();
         }
       }
+      break;
+    case 'boss_trigger':
+      ctx.fillStyle = '#1a1a2e';
+      ctx.fillRect(x + 8, y + 8, TILE_SIZE - 16, TILE_SIZE - 16);
+      ctx.fillStyle = '#fff';
+      ctx.font = `${TILE_SIZE * 0.7}px serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('💀', x + TILE_SIZE / 2, y + TILE_SIZE / 2);
       break;
   }
 }
@@ -421,21 +428,23 @@ function drawCoffee(ctx: CanvasRenderingContext2D, x: number, y: number) {
 }
 
 function drawGoomba(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, walkBack = false) {
-  // Pick front-facing or back-walking sprite (animated 3 frames)
-  const sheet = walkBack ? enemyCatBackImg : enemyCatImg;
+  // Use the same sprite, flipped horizontally when walking back
+  const sheet = enemyCatImg;
   if (sheet.complete && sheet.naturalWidth > 0) {
     const catW = w * 2.0;
     const catH = h * 1.5;
     const footOffset = catH * 0.25;
-    // Animate 3 frames @ 8fps based on time
-    const frames = walkBack ? 3 : 1;
-    const frameW = sheet.naturalWidth / frames;
-    const frameIdx = frames > 1 ? Math.floor(Date.now() / 150) % frames : 0;
-    ctx.drawImage(
-      sheet,
-      frameIdx * frameW, 0, frameW, sheet.naturalHeight,
-      x - w * 0.5, y + h - catH + footOffset, catW, catH
-    );
+    const dx = x - w * 0.5;
+    const dy = y + h - catH + footOffset;
+    if (walkBack) {
+      ctx.save();
+      ctx.translate(dx + catW / 2, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(sheet, 0, 0, sheet.naturalWidth, sheet.naturalHeight, -catW / 2, dy, catW, catH);
+      ctx.restore();
+    } else {
+      ctx.drawImage(sheet, 0, 0, sheet.naturalWidth, sheet.naturalHeight, dx, dy, catW, catH);
+    }
   } else {
     ctx.fillStyle = COLORS.goomba;
     ctx.beginPath();
