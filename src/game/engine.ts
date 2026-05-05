@@ -209,10 +209,10 @@ export function updateGame(state: GameState, input: InputState): GameState {
       state.coffeeActive = false;
       state.coffeeTimer = 0;
       state.coffeeCooldown = 1800; // 30s cooldown
-      if (p.power === 'coffee' || p.power === 'acting' || p.power === 'parrot') {
+      if (p.power === 'coffee' || p.power === 'acting' || p.power === 'parrot' || p.power === 'phones') {
         const wasParrot = p.power === 'parrot';
+        const wasPhones = p.power === 'phones';
         p.power = 'small';
-        // Smoke puff when acting ends for Hennry
         if (state.selectedCharacter === 'henry') {
           for (let i = 0; i < 10; i++) {
             state.particles.push({
@@ -227,7 +227,6 @@ export function updateGame(state: GameState, input: InputState): GameState {
             });
           }
         }
-        // Andrey: parrot dissolves into ink particles
         if (wasParrot && state.paperParrot) {
           const px = state.paperParrot.x;
           const py = state.paperParrot.y;
@@ -244,6 +243,21 @@ export function updateGame(state: GameState, input: InputState): GameState {
             });
           }
           state.paperParrot = null;
+        }
+        if (wasPhones) {
+          for (let i = 0; i < 18; i++) {
+            state.particles.push({
+              x: p.x + p.width / 2 + (Math.random() - 0.5) * 30,
+              y: p.y + p.height / 2 + (Math.random() - 0.5) * 30,
+              vx: (Math.random() - 0.5) * 4,
+              vy: -Math.random() * 3 - 0.5,
+              life: 25 + Math.random() * 20,
+              maxLife: 45,
+              color: ['#06b6d4', '#22d3ee', '#cffafe'][Math.floor(Math.random() * 3)],
+              size: 5 + Math.random() * 8,
+            });
+          }
+          state.phoneOrbit = null;
         }
       }
     }
