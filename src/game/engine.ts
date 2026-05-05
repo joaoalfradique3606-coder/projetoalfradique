@@ -628,11 +628,9 @@ function updateEnemies(state: GameState) {
       }
     }
 
-    // Track walking direction for sprite (back-walking sprite when reversed)
-    if (enemy.type === 'goomba') {
-      // facing default = -1 (left). If moving opposite to facing, render back-sprite.
-      const facingDefault = -1;
-      enemy.walkDir = (Math.sign(enemy.vx) === facingDefault) ? 1 : -1;
+    // Track walking direction for sprite (mirror when vx is positive — same sprite, flipped)
+    if (enemy.type === 'goomba' || enemy.type === 'alien_cat') {
+      enemy.walkDir = enemy.vx >= 0 ? 1 : -1;
     }
 
     // Fall off world
@@ -697,32 +695,83 @@ function checkEnemyCollision(state: GameState) {
 }
 
 // Spring (bigger jump) + spikes (death) tile interactions
+// NOTE: spring/spikes tiles are placed ON the ground row. Player stands on them,
+// so we trigger when the player's feet are inside the tile, not when the tile is below.
 function checkTileInteractions(state: GameState) {
   const p = state.player;
   if (p.isDead) return;
   const left = Math.floor(p.x / TILE_SIZE);
   const right = Math.floor((p.x + p.width - 1) / TILE_SIZE);
-  const bottom = Math.floor((p.y + p.height) / TILE_SIZE);
+  const feetRow = Math.floor((p.y + p.height - 2) / TILE_SIZE);
 
   for (let c = left; c <= right; c++) {
-    const below = getTile(state, c, bottom);
-    if (below.type === 'spring' && p.vy >= 0 && p.y + p.height >= bottom * TILE_SIZE - 6) {
+    const t = getTile(state, c, feetRow);
+    if (t.type === 'spring') {
       p.vy = JUMP_IMPULSE * 1.9;
       p.isJumping = true;
       p.isGrounded = false;
-      addParticles(state, c * TILE_SIZE + TILE_SIZE / 2, bottom * TILE_SIZE, '#3b82f6', 8);
-      addFloatingText(state, 'BOING!', c * TILE_SIZE + TILE_SIZE / 2, bottom * TILE_SIZE - 10);
+      addParticles(state, c * TILE_SIZE + TILE_SIZE / 2, feetRow * TILE_SIZE, '#3b82f6', 8);
+      addFloatingText(state, 'BOING!', c * TILE_SIZE + TILE_SIZE / 2, feetRow * TILE_SIZE - 10);
+    } else if (t.type === 'spikes' && p.invincibleFrames <= 0) {
+      p.isDead = true;
+      p.vy = JUMP_IMPULSE;
+      return;
+    } else if (t.type === 'boss_trigger' && !state.boss) {
+      // Stub: trigger boss arena (full implementation pending)
+      addFloatingText(state, '⚠ BATALHA CONTRA CHEFE', p.x, p.y - 30);
+      // Lock arena to current camera area
+      state.boss = {
+        active: true, x: state.cameraX + CANVAS_WIDTH / 2, y: 80,
+        vx: 0, vy: 0, hp: 3, phase: 'spawning_cats', phaseTimer: 0,
+        catsSpawned: 0, catsKilled: 0, diveTargetX: 0, hitInvincible: 0,
+        arenaLeftPx: state.cameraX, arenaRightPx: state.cameraX + CANVAS_WIDTH,
+        introTimer: 120,
+      };
     }
-    for (let r = Math.floor(p.y / TILE_SIZE); r <= bottom; r++) {
-      const t = getTile(state, c, r);
-      if (t.type === 'spikes' && p.invincibleFrames <= 0) {
-        p.isDead = true;
-        p.vy = JUMP_IMPULSE;
-        return;
+  }
+}
+
+// Stub: phone orbit damages enemies it touches
+function updatePhoneOrbit(state: GameState) {
+  const orbit = state.phoneOrbit;
+  if (!orbit || !state.coffeeActive) return;
+  orbit.angle += 0.08;
+  const p = state.player;
+  const cx = p.x + p.width / 2;
+  const cy = p.y + p.height / 2;
+  const radius = 60;
+  for (let i = 0; i < orbit.count; i++) {
+    const a = orbit.angle + (i * Math.PI * 2) / orbit.count;
+    const px = cx + Math.cos(a) * radius;
+    const py = cy + Math.sin(a) * radius;
+    for (const e of state.enemies) {
+      if (e.isDead) continue;
+      if (px > e.x && px < e.x + e.width && py > e.y && py < e.y + e.height) {
+        e.isDead = true;
+        e.deathTimer = 25;
+        state.score += 100;
+        grantCoin(state);
+        addFloatingText(state, '+1🪙', e.x + e.width / 2, e.y);
+        addParticles(state, e.x + e.width / 2, e.y + e.height / 2, '#22d3ee', 8);
       }
     }
   }
 }
+
+// Stub: boss UFO simply expires after a short time and unlocks the arena.
+// Full combat (5 alien cats, dive attack, 3 stomps) coming in a follow-up.
+function updateBoss(state: GameState) {
+  const b = state.boss;
+  if (!b || !b.active) return;
+  if (b.introTimer > 0) b.introTimer--;
+  b.phaseTimer++;
+  // Hover up there for 10s then auto-defeat as placeholder
+  if (b.phaseTimer > 600) {
+    b.active = false;
+    state.levelComplete = true;
+  }
+}
+
 
 function updatePowerUps(state: GameState) {
   const p = state.player;
