@@ -383,16 +383,29 @@ export function updateGame(state: GameState, input: InputState): GameState {
   // Smooth interpolation (lerp) for vertical camera
   state.cameraY += (clampedTargetY - state.cameraY) * 0.08;
 
+  // Boss arena: clamp player horizontally
+  if (state.boss && state.boss.active) {
+    const b = state.boss;
+    if (p.x < b.arenaLeftPx) { p.x = b.arenaLeftPx; if (p.vx < 0) p.vx = 0; }
+    if (p.x + p.width > b.arenaRightPx) { p.x = b.arenaRightPx - p.width; if (p.vx > 0) p.vx = 0; }
+  }
+
   // Enemies
   updateEnemies(state);
 
   // Paper parrot (Andrey)
   updatePaperParrot(state);
 
+  // Phone orbit (Larissa)
+  updatePhoneOrbit(state);
+
+  // Boss
+  updateBoss(state);
+
   // Player-enemy collision
   checkEnemyCollision(state);
 
-  // Spring / spikes tile interaction
+  // Spring / spikes tile interaction + boss trigger
   checkTileInteractions(state);
 
   // Coins (floating)
