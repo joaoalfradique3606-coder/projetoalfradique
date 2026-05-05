@@ -519,10 +519,9 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
   // Fixed visual size for all forms; collision stays independent
   const FIXED_DRAW_H = 112;
-  const HENRY_DRAW_H = 112; // Same as JP
-  // Andrey's sprite has lots of empty space above head and below feet,
-  // so scale up the draw size so on-screen height matches JP/Hennry.
-  const ANDREY_DRAW_H = 158;
+  const HENRY_DRAW_H = 112;
+  // Match JP/Hennry size — no longer oversized
+  const ANDREY_DRAW_H = 112;
 
   // Ground alignment per-frame
   const FOOT_GROUND_OVERHANG = 4;
