@@ -1,4 +1,4 @@
-export type PowerState = 'small' | 'big' | 'fire' | 'coffee' | 'acting' | 'parrot';
+export type PowerState = 'small' | 'big' | 'fire' | 'coffee' | 'acting' | 'parrot' | 'phones';
 
 export interface Player {
   x: number;
@@ -21,7 +21,7 @@ export type TileType =
   | 'empty' | 'ground' | 'brick' | 'question' 
   | 'question_used' | 'pipe_tl' | 'pipe_tr' | 'pipe_bl' | 'pipe_br'
   | 'flag_pole' | 'flag_top' | 'star' | 'invisible'
-  | 'spring' | 'spikes';
+  | 'spring' | 'spikes' | 'boss_trigger';
 
 export interface Tile {
   type: TileType;
@@ -29,7 +29,7 @@ export interface Tile {
   broken?: boolean;
 }
 
-export type EnemyType = 'goomba' | 'koopa' | 'car';
+export type EnemyType = 'goomba' | 'koopa' | 'car' | 'alien_cat';
 
 export interface Enemy {
   type: EnemyType;
@@ -43,9 +43,7 @@ export interface Enemy {
   deathTimer: number;
   isShell?: boolean;
   shellMoving?: boolean;
-  // Movement direction visual (for cats): 1 = forward (current facing), -1 = walking backward
   walkDir?: 1 | -1;
-  // Spring bounce visual cooldown
 }
 
 export interface Coin {
@@ -93,7 +91,7 @@ export interface FloatingText {
   life: number;
 }
 
-export type CharacterId = 'jp' | 'henry' | 'andrey';
+export type CharacterId = 'jp' | 'henry' | 'andrey' | 'larissa';
 
 export interface PaperParrot {
   x: number;
@@ -102,8 +100,36 @@ export interface PaperParrot {
   vy: number;
   targetEnemyIndex: number | null;
   active: boolean;
-  hoverPhase: number; // for idle hovering animation
+  hoverPhase: number;
   facing: 1 | -1;
+}
+
+export interface PhoneOrbit {
+  // Orbiting phones: angle around player, count 1-5
+  count: number;
+  angle: number;          // radians, current orbit phase
+  parcela: number;        // 0..5 coins toward next phone
+  parcelaFills: number;   // how many times parcela was filled this special (max 4)
+}
+
+export type BossPhase = 'idle' | 'spawning_cats' | 'enraged_dive' | 'recover' | 'defeated';
+
+export interface Boss {
+  active: boolean;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  hp: number;            // 3
+  phase: BossPhase;
+  phaseTimer: number;
+  catsSpawned: number;   // out of 5
+  catsKilled: number;    // out of 5
+  diveTargetX: number;
+  hitInvincible: number;
+  arenaLeftPx: number;   // walls preventing player from leaving
+  arenaRightPx: number;
+  introTimer: number;    // shows "BOSS BATTLE" message
 }
 
 export interface GameState {
@@ -138,6 +164,8 @@ export interface GameState {
   coffeeTransformPhase: number;
   tempCoins: number;
   paperParrot: PaperParrot | null;
+  phoneOrbit: PhoneOrbit | null;
+  boss: Boss | null;
 }
 
 export interface InputState {
