@@ -100,6 +100,9 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
         case 'X': // Espinhos
           tiles[r][c] = { type: 'spikes' };
           break;
+        case 'K': // Caveira / Boss trigger
+          tiles[r][c] = { type: 'boss_trigger' };
+          break;
         case 'g':
           tiles[r][c] = { type: 'empty' };
           enemies.push({
@@ -211,5 +214,7 @@ export function createInitialState(): GameState {
     coffeeTransformPhase: 0,
     tempCoins: 0,
     paperParrot: null,
+    phoneOrbit: null,
+    boss: null,
   };
 }
