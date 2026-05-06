@@ -16,16 +16,21 @@ interface GameHUDProps {
   showCoffee?: boolean;
   selectedCharacter?: CharacterId;
   tempCoins?: number;
+  phoneCount?: number;
+  parcela?: number;
+  parcelaFills?: number;
 }
 
-export default function GameHUD({ score, coins, time, lives, attempts, coffeeActive, coffeeTimer, coffeeCooldown, coffeeTransforming, onCoffeeClick, showCoffee = true, selectedCharacter = 'jp', tempCoins = 0 }: GameHUDProps) {
+export default function GameHUD({ score, coins, time, lives, attempts, coffeeActive, coffeeTimer, coffeeCooldown, coffeeTransforming, onCoffeeClick, showCoffee = true, selectedCharacter = 'jp', tempCoins = 0, phoneCount = 0, parcela = 0, parcelaFills = 0 }: GameHUDProps) {
   const timeWarning = time <= 30;
   const coffeeReady = !coffeeActive && coffeeCooldown <= 0 && !coffeeTransforming;
   const isHenry = selectedCharacter === 'henry';
   const isAndrey = selectedCharacter === 'andrey';
-  const abilityLabel = isHenry ? 'ATUAÇÃO [S]' : isAndrey ? 'PAPAGAIO [S]' : 'CAFÉ [S]';
+  const isLarissa = selectedCharacter === 'larissa';
+  const abilityLabel = isHenry ? 'ATUAÇÃO [S]' : isAndrey ? 'PAPAGAIO [S]' : isLarissa ? 'TELEFONE [S]' : 'CAFÉ [S]';
+  const abilityMaxTimer = isLarissa ? 1800 : 900;
   const coffeeCooldownPercent = coffeeCooldown > 0 ? coffeeCooldown / 1800 : 0;
-  const coffeeTimerPercent = coffeeActive ? coffeeTimer / 900 : 0;
+  const coffeeTimerPercent = coffeeActive ? coffeeTimer / abilityMaxTimer : 0;
 
   return (
     <div className="absolute inset-x-0 top-0 flex items-start justify-between p-4 pointer-events-none select-none">
