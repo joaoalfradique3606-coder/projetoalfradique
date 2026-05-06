@@ -124,6 +124,23 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
             {Math.ceil(coffeeCooldown / 60)}s
           </span>
         )}
+        {/* Larissa: Barra Parcela */}
+        {isLarissa && coffeeActive && (
+          <div className="flex flex-col items-center gap-0.5 mt-1" style={{ width: 90 }}>
+            <span className="text-[9px] font-bold tracking-wider" style={{ color: '#22d3ee' }}>
+              BARRA PARCELA {parcelaFills}/4
+            </span>
+            <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: '#0e3a44', border: '1px solid #22d3ee' }}>
+              <div
+                className="h-full transition-all"
+                style={{ width: `${(parcela / 5) * 100}%`, background: 'linear-gradient(90deg, #22d3ee, #67e8f9)' }}
+              />
+            </div>
+            <span className="text-[9px] font-bold" style={{ color: '#67e8f9' }}>
+              📱 ×{phoneCount}
+            </span>
+          </div>
+        )}
       </div>
       )}
 
