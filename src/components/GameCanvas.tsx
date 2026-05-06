@@ -174,6 +174,9 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         coffeeActive: state.coffeeActive, coffeeTimer: state.coffeeTimer,
         coffeeCooldown: state.coffeeCooldown, coffeeTransforming: state.coffeeTransforming,
         tempCoins: state.tempCoins, playerPower: state.player.power,
+        phoneCount: state.phoneOrbit?.count ?? 0,
+        parcela: state.phoneOrbit?.parcela ?? 0,
+        parcelaFills: state.phoneOrbit?.parcelaFills ?? 0,
       });
 
       rafRef.current = requestAnimationFrame(gameLoop);
