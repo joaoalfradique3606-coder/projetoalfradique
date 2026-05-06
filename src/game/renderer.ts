@@ -357,8 +357,9 @@ function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number, y: num
       break;
     case 'spring':
       if (springImg.complete && springImg.naturalWidth > 0) {
-        // Bottom-aligned to ground row
-        ctx.drawImage(springImg, x, y, TILE_SIZE, TILE_SIZE);
+        // Sprite has ~10% empty space below; shift down so it sits on ground
+        const offset = TILE_SIZE * 0.1;
+        ctx.drawImage(springImg, x, y + offset, TILE_SIZE, TILE_SIZE);
       } else {
         ctx.fillStyle = '#dc2626';
         ctx.fillRect(x + 6, y + 12, TILE_SIZE - 12, TILE_SIZE - 14);
@@ -366,7 +367,6 @@ function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number, y: num
       break;
     case 'spikes':
       if (spikesImg.complete && spikesImg.naturalWidth > 0) {
-        // Bottom-aligned to ground row
         ctx.drawImage(spikesImg, x, y, TILE_SIZE, TILE_SIZE);
       } else {
         ctx.fillStyle = '#9ca3af';
