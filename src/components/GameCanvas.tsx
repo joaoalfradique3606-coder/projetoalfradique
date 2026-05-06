@@ -40,6 +40,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     levelComplete: false, gameOver: false,
     coffeeActive: false, coffeeTimer: 0, coffeeCooldown: 0, coffeeTransforming: false,
     tempCoins: 0, playerPower: 'small' as string,
+    phoneCount: 0, parcela: 0, parcelaFills: 0,
   });
 
   // Init game state
@@ -282,6 +283,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             coffeeCooldown={hudState.coffeeCooldown} coffeeTransforming={hudState.coffeeTransforming}
             onCoffeeClick={handleCoffeeClick} showCoffee={true}
             selectedCharacter={selectedCharacter} tempCoins={hudState.tempCoins}
+            phoneCount={hudState.phoneCount} parcela={hudState.parcela} parcelaFills={hudState.parcelaFills}
           />
         </div>
 
