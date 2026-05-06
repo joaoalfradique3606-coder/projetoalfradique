@@ -40,6 +40,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     levelComplete: false, gameOver: false,
     coffeeActive: false, coffeeTimer: 0, coffeeCooldown: 0, coffeeTransforming: false,
     tempCoins: 0, playerPower: 'small' as string,
+    phoneCount: 0, parcela: 0, parcelaFills: 0,
   });
 
   // Init game state
@@ -174,6 +175,9 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         coffeeActive: state.coffeeActive, coffeeTimer: state.coffeeTimer,
         coffeeCooldown: state.coffeeCooldown, coffeeTransforming: state.coffeeTransforming,
         tempCoins: state.tempCoins, playerPower: state.player.power,
+        phoneCount: state.phoneOrbit?.count ?? 0,
+        parcela: state.phoneOrbit?.parcela ?? 0,
+        parcelaFills: state.phoneOrbit?.parcelaFills ?? 0,
       });
 
       rafRef.current = requestAnimationFrame(gameLoop);
@@ -279,6 +283,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             coffeeCooldown={hudState.coffeeCooldown} coffeeTransforming={hudState.coffeeTransforming}
             onCoffeeClick={handleCoffeeClick} showCoffee={true}
             selectedCharacter={selectedCharacter} tempCoins={hudState.tempCoins}
+            phoneCount={hudState.phoneCount} parcela={hudState.parcela} parcelaFills={hudState.parcelaFills}
           />
         </div>
 

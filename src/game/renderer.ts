@@ -357,8 +357,9 @@ function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number, y: num
       break;
     case 'spring':
       if (springImg.complete && springImg.naturalWidth > 0) {
-        // Bottom-aligned to ground row
-        ctx.drawImage(springImg, x, y, TILE_SIZE, TILE_SIZE);
+        // Sprite has ~10% empty space below; shift down so it sits on ground
+        const offset = TILE_SIZE * 0.1;
+        ctx.drawImage(springImg, x, y + offset, TILE_SIZE, TILE_SIZE);
       } else {
         ctx.fillStyle = '#dc2626';
         ctx.fillRect(x + 6, y + 12, TILE_SIZE - 12, TILE_SIZE - 14);
@@ -366,7 +367,6 @@ function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number, y: num
       break;
     case 'spikes':
       if (spikesImg.complete && spikesImg.naturalWidth > 0) {
-        // Bottom-aligned to ground row
         ctx.drawImage(spikesImg, x, y, TILE_SIZE, TILE_SIZE);
       } else {
         ctx.fillStyle = '#9ca3af';
@@ -500,14 +500,25 @@ function drawGoomba(ctx: CanvasRenderingContext2D, x: number, y: number, w: numb
 
 function drawCar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, facing: 1 | -1) {
   if (carEnemyImg.complete && carEnemyImg.naturalWidth > 0) {
-    // Sheet: frame 0 = facing right, frame 1 = facing left
+    // Use only the first frame and mirror it. Default art faces LEFT, so to render
+    // the car facing right we must flip horizontally.
     const frameW = carEnemyImg.naturalWidth / 2;
-    const frameIdx = facing === 1 ? 0 : 1;
-    const drawW = w * 1.15;
-    const drawH = h * 1.4;
+    const frameH = carEnemyImg.naturalHeight;
+    const drawW = w * 1.6;
+    const drawH = h * 1.6;
+    // Empty space below content ≈ 0.377 of frame height — subtract so wheels touch ground
+    const footOffset = drawH * 0.377;
     const dx = x + w / 2 - drawW / 2;
-    const dy = y + h - drawH + drawH * 0.12;
-    ctx.drawImage(carEnemyImg, frameIdx * frameW, 0, frameW, carEnemyImg.naturalHeight, dx, dy, drawW, drawH);
+    const dy = y + h - drawH + footOffset;
+    if (facing === 1) {
+      ctx.save();
+      ctx.translate(dx + drawW / 2, 0);
+      ctx.scale(-1, 1);
+      ctx.drawImage(carEnemyImg, 0, 0, frameW, frameH, -drawW / 2, dy, drawW, drawH);
+      ctx.restore();
+    } else {
+      ctx.drawImage(carEnemyImg, 0, 0, frameW, frameH, dx, dy, drawW, drawH);
+    }
   } else {
     ctx.fillStyle = '#dc2626';
     ctx.fillRect(x, y + h * 0.3, w, h * 0.7);
@@ -530,6 +541,8 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   const HENRY_ACTING_FOOT_MARGIN_RATIO = [0.28, 0.28, 0.34] as const;
   // Andrey: empty space below feet measured ≈ 200/1024 in idle/walk, ≈ 260/1024 in jump
   const ANDREY_FOOT_MARGIN_RATIO = [0.20, 0.21, 0.27] as const;
+  // Larissa shares the same proportions as Andrey
+  const LARISSA_FOOT_MARGIN_RATIO = [0.20, 0.21, 0.28] as const;
   const RITUAL_FOOT_MARGIN_RATIO = [42 / 623, 37 / 623, 37 / 623] as const;
 
   // Coffee ritual animation (JP only - Hennry uses instant smoke)
@@ -608,9 +621,11 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     const drawX = p.x + p.width / 2 - drawW / 2;
     const footRatios = isAndrey
       ? ANDREY_FOOT_MARGIN_RATIO
-      : (isActing
-          ? HENRY_ACTING_FOOT_MARGIN_RATIO
-          : (isCustomSprite ? HENRY_FOOT_MARGIN_RATIO : PLAYER_FOOT_MARGIN_RATIO));
+      : isLarissa
+        ? LARISSA_FOOT_MARGIN_RATIO
+        : (isActing
+            ? HENRY_ACTING_FOOT_MARGIN_RATIO
+            : (isCustomSprite ? HENRY_FOOT_MARGIN_RATIO : PLAYER_FOOT_MARGIN_RATIO));
     const playerFootOffset = drawH * footRatios[frameIdx] + FOOT_GROUND_OVERHANG;
     const drawY = p.y + p.height - drawH + playerFootOffset;
 
