@@ -6,6 +6,7 @@ import andreySpriteUrl from '../assets/andrey-sprite.png';
 import larissaSpriteUrl from '../assets/larissa-sprite.png';
 import { CharacterId } from '../game/types';
 import { UserProfile, purchaseHennry, purchaseAndrey, purchaseLarissa } from '../game/accounts';
+import FunKitButton from './FunKitButton';
 
 interface CharacterSelectProps {
   onSelect: (character: CharacterId) => void;
@@ -274,6 +275,8 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
               ✏️ EDITOR
             </motion.button>
           )}
+
+          <FunKitButton />
         </div>
 
         <div className="flex gap-4 text-[10px]" style={{ color: '#555' }}>
@@ -451,6 +454,7 @@ function MobileCharacterSelect({
               MULTI
             </button>
           )}
+          <FunKitButton />
           {onOpenEditor && (
             <button
               onClick={onOpenEditor}
