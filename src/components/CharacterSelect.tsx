@@ -6,6 +6,7 @@ import andreySpriteUrl from '../assets/andrey-sprite.png';
 import larissaSpriteUrl from '../assets/larissa-sprite.png';
 import { CharacterId } from '../game/types';
 import { UserProfile, purchaseHennry, purchaseAndrey, purchaseLarissa } from '../game/accounts';
+import FunKitButton from './FunKitButton';
 
 interface CharacterSelectProps {
   onSelect: (character: CharacterId) => void;
