@@ -174,15 +174,24 @@ export function updateGame(state: GameState, input: InputState): GameState {
         });
       }
     } else if (state.selectedCharacter === 'larissa') {
-      // Larissa: instant phone orbit, double duration
+      // Larissa: summon ceramic pet for 30s (costs 3 shards, gated already on S press)
       state.coffeeTransforming = false;
       state.coffeeTransformFrame = 0;
       state.coffeeTransformPhase = 0;
       state.coffeeActive = true;
-      state.coffeeTimer = 1800; // 30s (double)
+      state.coffeeTimer = 1800; // 30s
       p.power = 'phones';
-      state.phoneOrbit = { count: 1, angle: 0, parcela: 0, parcelaFills: 0 };
-      // Cyan magical burst
+      state.ceramicPet = {
+        x: p.x + p.width / 2 - p.facing * 40,
+        y: p.y - 8,
+        vx: 0, vy: 0,
+        facing: p.facing,
+        timer: 1800,
+        shootCooldown: 180,
+        walkPhase: 0,
+        isGrounded: false,
+      };
+      // Earthy/cream burst
       for (let i = 0; i < 22; i++) {
         state.particles.push({
           x: p.x + p.width / 2 + (Math.random() - 0.5) * 40,
@@ -191,10 +200,11 @@ export function updateGame(state: GameState, input: InputState): GameState {
           vy: -Math.random() * 4 - 1,
           life: 30 + Math.random() * 20,
           maxLife: 50,
-          color: ['#06b6d4', '#22d3ee', '#67e8f9', '#cffafe', '#ffffff'][Math.floor(Math.random() * 5)],
+          color: ['#c9a87a', '#a37b4f', '#d4b896', '#f5e6d3', '#ffffff'][Math.floor(Math.random() * 5)],
           size: 6 + Math.random() * 10,
         });
       }
+
     } else {
       // JP: full coffee ritual with 3 phases
       state.coffeeTransformFrame++;
@@ -270,11 +280,14 @@ export function updateGame(state: GameState, input: InputState): GameState {
               vy: -Math.random() * 3 - 0.5,
               life: 25 + Math.random() * 20,
               maxLife: 45,
-              color: ['#06b6d4', '#22d3ee', '#cffafe'][Math.floor(Math.random() * 3)],
+              color: ['#c9a87a', '#a37b4f', '#d4b896'][Math.floor(Math.random() * 3)],
               size: 5 + Math.random() * 8,
             });
           }
           state.phoneOrbit = null;
+          state.ceramicPet = null;
+          // Larissa has no cooldown — ability is gated by shard collection
+          state.coffeeCooldown = 0;
         }
       }
     }
