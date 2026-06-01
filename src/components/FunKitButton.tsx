@@ -158,9 +158,11 @@ function buildZip(files: { name: string; data: Uint8Array }[]): Blob {
   ev.setUint32(16, centralOffset, true);
   ev.setUint16(20, 0, true);
 
-  return new Blob([...localParts, ...centralParts, end], {
-    type: 'application/zip',
-  });
+  const parts: BlobPart[] = [];
+  for (const p of localParts) parts.push(p.buffer.slice(p.byteOffset, p.byteOffset + p.byteLength) as ArrayBuffer);
+  for (const p of centralParts) parts.push(p.buffer.slice(p.byteOffset, p.byteOffset + p.byteLength) as ArrayBuffer);
+  parts.push(end.buffer.slice(0) as ArrayBuffer);
+  return new Blob(parts, { type: 'application/zip' });
 }
 
 export default function FunKitButton() {
