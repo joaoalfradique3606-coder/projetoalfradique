@@ -105,12 +105,51 @@ export interface PaperParrot {
 }
 
 export interface PhoneOrbit {
-  // Orbiting phones: angle around player, count 1-5
   count: number;
-  angle: number;          // radians, current orbit phase
-  parcela: number;        // 0..5 coins toward next phone
-  parcelaFills: number;   // how many times parcela was filled this special (max 4)
+  angle: number;
+  parcela: number;
+  parcelaFills: number;
 }
+
+export interface CeramicShard {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  grounded: boolean;
+  life: number;
+  collected: boolean;
+}
+
+export interface CeramicPet {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  facing: 1 | -1;
+  timer: number;          // frames remaining
+  shootCooldown: number;  // frames until next seed
+  walkPhase: number;
+  isGrounded: boolean;
+}
+
+export interface Seed {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  active: boolean;
+}
+
+export interface Flower {
+  x: number;
+  y: number;
+  phase: number;          // 0=bud opening, increments
+  bloomed: boolean;
+  released: boolean;
+}
+
 
 export type BossPhase = 'idle' | 'spawning_cats' | 'enraged_dive' | 'recover' | 'defeated';
 
@@ -166,6 +205,12 @@ export interface GameState {
   paperParrot: PaperParrot | null;
   phoneOrbit: PhoneOrbit | null;
   boss: Boss | null;
+  // Larissa's ceramic system
+  larissaShards: number;       // collected shards counter
+  ceramicShards: CeramicShard[];
+  ceramicPet: CeramicPet | null;
+  seeds: Seed[];
+  flowers: Flower[];
 }
 
 export interface InputState {

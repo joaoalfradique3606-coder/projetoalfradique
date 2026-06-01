@@ -216,5 +216,10 @@ export function createInitialState(): GameState {
     paperParrot: null,
     phoneOrbit: null,
     boss: null,
+    larissaShards: 0,
+    ceramicShards: [],
+    ceramicPet: null,
+    seeds: [],
+    flowers: [],
   };
 }
