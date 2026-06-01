@@ -1008,3 +1008,151 @@ function updatePaperParrot(state: GameState) {
   }
 }
 
+
+// ============= LARISSA: CERAMIC SHARDS / PET / SEEDS / FLOWERS =============
+
+function dropCeramicShard(state: GameState, x: number, y: number) {
+  state.ceramicShards.push({
+    x, y,
+    vx: (Math.random() - 0.5) * 3,
+    vy: -3 - Math.random() * 2,
+    grounded: false,
+    life: 600, // ~10s before disappearing if not collected
+    collected: false,
+  });
+}
+
+function updateCeramicShards(state: GameState) {
+  const p = state.player;
+  state.ceramicShards = state.ceramicShards.filter(s => {
+    if (s.collected) return false;
+    s.life--;
+    if (s.life <= 0) return false;
+    if (!s.grounded) {
+      s.vy += GRAVITY;
+      if (s.vy > 8) s.vy = 8;
+      s.x += s.vx;
+      s.y += s.vy;
+      // Ground collision
+      const col = Math.floor(s.x / TILE_SIZE);
+      const row = Math.floor((s.y + 12) / TILE_SIZE);
+      if (isSolid(getTile(state, col, row))) {
+        s.y = row * TILE_SIZE - 12;
+        s.vy = 0;
+        s.vx *= 0.6;
+        if (Math.abs(s.vx) < 0.3) { s.vx = 0; s.grounded = true; }
+      }
+    }
+    // Collect on touch
+    if (state.selectedCharacter === 'larissa' &&
+        Math.abs(p.x + p.width / 2 - s.x) < 24 &&
+        Math.abs(p.y + p.height / 2 - s.y) < 28) {
+      state.larissaShards = Math.min(99, state.larissaShards + 1);
+      addFloatingText(state, '+🏺', s.x, s.y - 8);
+      addParticles(state, s.x, s.y, '#c9a87a', 5);
+      return false;
+    }
+    return true;
+  });
+}
+
+function updateCeramicPet(state: GameState) {
+  const pet = state.ceramicPet;
+  if (!pet) return;
+  const p = state.player;
+  pet.timer--;
+  if (pet.timer <= 0) { state.ceramicPet = null; return; }
+
+  pet.walkPhase += 0.2;
+
+  // Follow the player (hover beside)
+  const homeX = p.x + p.width / 2 - p.facing * 50;
+  const homeY = p.y + p.height - 26;
+  const dx = homeX - pet.x;
+  const dy = homeY - pet.y;
+  pet.vx = dx * 0.12;
+  pet.vy = dy * 0.12;
+  pet.facing = (dx >= 0 ? 1 : -1) as 1 | -1;
+  pet.x += pet.vx;
+  pet.y += pet.vy;
+
+  // Shoot a seed every 3s upward with bad aim
+  pet.shootCooldown--;
+  if (pet.shootCooldown <= 0) {
+    pet.shootCooldown = 180;
+    const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.9; // ~±25°
+    const speed = 7 + Math.random() * 1.5;
+    state.seeds.push({
+      x: pet.x,
+      y: pet.y - 10,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 240,
+      active: true,
+    });
+    addParticles(state, pet.x, pet.y - 10, '#a37b4f', 3);
+  }
+}
+
+function updateSeeds(state: GameState) {
+  state.seeds = state.seeds.filter(sd => {
+    if (!sd.active) return false;
+    sd.life--;
+    if (sd.life <= 0) return false;
+    sd.vy += GRAVITY * 0.6;
+    sd.x += sd.vx;
+    sd.y += sd.vy;
+
+    // Ground collision
+    const col = Math.floor(sd.x / TILE_SIZE);
+    const row = Math.floor((sd.y + 6) / TILE_SIZE);
+    if (isSolid(getTile(state, col, row))) {
+      return false;
+    }
+    // Enemy collision -> kill + flower
+    for (const e of state.enemies) {
+      if (e.isDead) continue;
+      if (e.type !== 'goomba' && e.type !== 'alien_cat') continue;
+      if (sd.x > e.x && sd.x < e.x + e.width && sd.y > e.y && sd.y < e.y + e.height) {
+        e.isDead = true;
+        e.deathTimer = 25;
+        state.score += 120;
+        // Find ground under the enemy
+        const fx = e.x + e.width / 2;
+        let fy = e.y + e.height;
+        for (let r = Math.floor(fy / TILE_SIZE); r < state.levelHeight; r++) {
+          if (isSolid(getTile(state, Math.floor(fx / TILE_SIZE), r))) {
+            fy = r * TILE_SIZE;
+            break;
+          }
+        }
+        state.flowers.push({ x: fx, y: fy, phase: 0, bloomed: false, released: false });
+        addParticles(state, e.x + e.width / 2, e.y + e.height / 2, '#e84a6a', 8);
+        addFloatingText(state, '🌸', e.x + e.width / 2, e.y);
+        return false;
+      }
+    }
+    if (sd.y > state.levelHeight * TILE_SIZE + 50) return false;
+    return true;
+  });
+}
+
+function updateFlowers(state: GameState) {
+  state.flowers = state.flowers.filter(f => {
+    f.phase++;
+    if (!f.bloomed && f.phase > 60) {
+      f.bloomed = true;
+    }
+    if (f.bloomed && !f.released) {
+      f.released = true;
+      // Spawn 3 coins flying up
+      for (let i = 0; i < 3; i++) {
+        const offX = (i - 1) * 14;
+        state.coins.push({ x: f.x + offX, y: f.y - 28 - i * 6, collected: false });
+        addParticles(state, f.x + offX, f.y - 28, '#FFD700', 6);
+      }
+    }
+    if (f.phase > 600) return false; // remove flower after 10s
+    return true;
+  });
+}
