@@ -454,6 +454,7 @@ function MobileCharacterSelect({
               MULTI
             </button>
           )}
+          <FunKitButton />
           {onOpenEditor && (
             <button
               onClick={onOpenEditor}
