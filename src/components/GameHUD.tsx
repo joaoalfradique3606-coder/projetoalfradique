@@ -19,18 +19,22 @@ interface GameHUDProps {
   phoneCount?: number;
   parcela?: number;
   parcelaFills?: number;
+  larissaShards?: number;
+  ceramicPetTimer?: number;
 }
 
-export default function GameHUD({ score, coins, time, lives, attempts, coffeeActive, coffeeTimer, coffeeCooldown, coffeeTransforming, onCoffeeClick, showCoffee = true, selectedCharacter = 'jp', tempCoins = 0, phoneCount = 0, parcela = 0, parcelaFills = 0 }: GameHUDProps) {
+export default function GameHUD({ score, coins, time, lives, attempts, coffeeActive, coffeeTimer, coffeeCooldown, coffeeTransforming, onCoffeeClick, showCoffee = true, selectedCharacter = 'jp', tempCoins = 0, phoneCount = 0, parcela = 0, parcelaFills = 0, larissaShards = 0, ceramicPetTimer = 0 }: GameHUDProps) {
   const timeWarning = time <= 30;
-  const coffeeReady = !coffeeActive && coffeeCooldown <= 0 && !coffeeTransforming;
   const isHenry = selectedCharacter === 'henry';
   const isAndrey = selectedCharacter === 'andrey';
   const isLarissa = selectedCharacter === 'larissa';
-  const abilityLabel = isHenry ? 'ATUAÇÃO [S]' : isAndrey ? 'PAPAGAIO [S]' : isLarissa ? 'TELEFONE [S]' : 'CAFÉ [S]';
+  const larissaReady = isLarissa && larissaShards >= 3 && !coffeeActive && !coffeeTransforming;
+  const coffeeReady = isLarissa ? larissaReady : (!coffeeActive && coffeeCooldown <= 0 && !coffeeTransforming);
+  const abilityLabel = isHenry ? 'ATUAÇÃO [S]' : isAndrey ? 'PAPAGAIO [S]' : isLarissa ? 'POTE 🏺 [S]' : 'CAFÉ [S]';
   const abilityMaxTimer = isLarissa ? 1800 : 900;
   const coffeeCooldownPercent = coffeeCooldown > 0 ? coffeeCooldown / 1800 : 0;
   const coffeeTimerPercent = coffeeActive ? coffeeTimer / abilityMaxTimer : 0;
+
 
   return (
     <div className="absolute inset-x-0 top-0 flex items-start justify-between p-4 pointer-events-none select-none">
@@ -90,7 +94,8 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
           ) : isAndrey ? (
             <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🦜</span>
           ) : isLarissa ? (
-            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>📱</span>
+            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🏺</span>
+
           ) : (
             <img
               src={coffeeIconUrl}
@@ -124,25 +129,31 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
             {Math.ceil(coffeeCooldown / 60)}s
           </span>
         )}
-        {/* Larissa: Barra Parcela */}
-        {isLarissa && coffeeActive && (
+        {/* Larissa: Fragmentos counter (always visible) */}
+        {isLarissa && (
           <div className="flex flex-col items-center gap-0.5 mt-1" style={{ width: 90 }}>
-            <span className="text-[9px] font-bold tracking-wider" style={{ color: '#22d3ee' }}>
-              BARRA PARCELA {parcelaFills}/4
+            <span className="text-[9px] font-bold tracking-wider" style={{ color: '#d4b896' }}>
+              CACOS {Math.min(larissaShards, 3)}/3
             </span>
-            <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: '#0e3a44', border: '1px solid #22d3ee' }}>
+            <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: '#3a2a1a', border: '1px solid #a37b4f' }}>
               <div
                 className="h-full transition-all"
-                style={{ width: `${(parcela / 5) * 100}%`, background: 'linear-gradient(90deg, #22d3ee, #67e8f9)' }}
+                style={{ width: `${Math.min(1, larissaShards / 3) * 100}%`, background: 'linear-gradient(90deg, #a37b4f, #d4b896)' }}
               />
             </div>
-            <span className="text-[9px] font-bold" style={{ color: '#67e8f9' }}>
-              📱 ×{phoneCount}
-            </span>
+            {larissaShards > 3 && (
+              <span className="text-[9px] font-bold" style={{ color: '#d4b896' }}>+{larissaShards - 3} extra</span>
+            )}
+            {coffeeActive && (
+              <span className="text-[9px] font-bold" style={{ color: '#f5e6d3' }}>
+                🏺 PET {Math.ceil(ceramicPetTimer / 60)}s
+              </span>
+            )}
           </div>
         )}
       </div>
       )}
+
 
       {/* Timer */}
       <div className="flex flex-col gap-0.5 items-center">
