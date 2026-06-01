@@ -296,16 +296,22 @@ export function updateGame(state: GameState, input: InputState): GameState {
     state.coffeeCooldown--;
   }
 
-  // Activate coffee with S key - start ritual
-  // Activate ability with S key - coffee for JP, acting for Hennry
+  // Activate ability with S key - coffee for JP, acting for Hennry, parrot for Andrey, ceramic pet for Larissa (needs 3 shards)
   if (input.coffeePressed && !state.coffeeActive && state.coffeeCooldown <= 0 && !state.coffeeTransforming) {
-    state.coffeeTransforming = true;
-    state.coffeeTransformFrame = 0;
-    state.coffeeTransformPhase = 0;
-    p.vx = 0;
-    p.vy = 0;
-    return state;
+    const isLarissa = state.selectedCharacter === 'larissa';
+    if (isLarissa && state.larissaShards < 3) {
+      addFloatingText(state, 'Precisa 3 cacos!', p.x + p.width / 2, p.y - 12);
+    } else {
+      if (isLarissa) state.larissaShards -= 3;
+      state.coffeeTransforming = true;
+      state.coffeeTransformFrame = 0;
+      state.coffeeTransformPhase = 0;
+      p.vx = 0;
+      p.vy = 0;
+      return state;
+    }
   }
+
 
   // Timer
   state.timeAccumulator++;
@@ -426,8 +432,14 @@ export function updateGame(state: GameState, input: InputState): GameState {
   // Paper parrot (Andrey)
   updatePaperParrot(state);
 
-  // Phone orbit (Larissa)
+  // Phone orbit (legacy, unused with new Larissa)
   updatePhoneOrbit(state);
+
+  // Larissa ceramic system
+  updateCeramicShards(state);
+  updateCeramicPet(state);
+  updateSeeds(state);
+  updateFlowers(state);
 
   // Boss
   updateBoss(state);
@@ -437,6 +449,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
 
   // Spring / spikes tile interaction + boss trigger
   checkTileInteractions(state);
+
 
   // Coins (floating)
   state.coins.forEach(coin => {
@@ -693,7 +706,12 @@ function checkEnemyCollision(state: GameState) {
         state.score += 100;
         state.tempCoins += 1; // Kill enemy gives +1
         addFloatingText(state, '+1🪙', enemy.x + enemy.width / 2, enemy.y);
+        // Larissa: dropped ceramic shards
+        if (state.selectedCharacter === 'larissa' && (enemy.type === 'goomba' || enemy.type === 'alien_cat')) {
+          dropCeramicShard(state, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2);
+        }
       } else {
+
         // Player hit
         if (p.power === 'small') {
           p.isDead = true;
