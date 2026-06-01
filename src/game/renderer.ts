@@ -19,6 +19,12 @@ import springUrl from '../assets/spring.png';
 import spikesUrl from '../assets/spikes.png';
 import cityBgUrl from '../assets/city-background.png';
 import coffeePowerUpUrl from '../assets/coffee-powerup.png';
+import ceramicPetUrl from '../assets/ceramic-pet.png';
+import ceramicShardUrl from '../assets/ceramic-shard.png';
+import flowerBudUrl from '../assets/flower-bud.png';
+import flowerBloomUrl from '../assets/flower-bloom.png';
+import seedUrl from '../assets/seed.png';
+
 
 // Preload sprites
 const playerSprite = new Image();
@@ -57,6 +63,17 @@ const ufoBossImg = new Image();
 ufoBossImg.src = ufoBossUrl;
 const paperParrotImg = new Image();
 paperParrotImg.src = paperParrotUrl;
+const ceramicPetImg = new Image();
+ceramicPetImg.src = ceramicPetUrl;
+const ceramicShardImg = new Image();
+ceramicShardImg.src = ceramicShardUrl;
+const flowerBudImg = new Image();
+flowerBudImg.src = flowerBudUrl;
+const flowerBloomImg = new Image();
+flowerBloomImg.src = flowerBloomUrl;
+const seedImg = new Image();
+seedImg.src = seedUrl;
+
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remotePlayer?: PlayerSyncData | null, remoteCharacter?: string) {
   const camX = state.cameraX;
