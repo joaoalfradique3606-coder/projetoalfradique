@@ -195,6 +195,7 @@ export default function FunKitButton() {
 
   return (
     <button
+      data-funkit-button
       onClick={handleClick}
       disabled={busy}
       title="Baixar todos os sprites do jogo em alta resolução"
