@@ -19,6 +19,12 @@ import springUrl from '../assets/spring.png';
 import spikesUrl from '../assets/spikes.png';
 import cityBgUrl from '../assets/city-background.png';
 import coffeePowerUpUrl from '../assets/coffee-powerup.png';
+import ceramicPetUrl from '../assets/ceramic-pet.png';
+import ceramicShardUrl from '../assets/ceramic-shard.png';
+import flowerBudUrl from '../assets/flower-bud.png';
+import flowerBloomUrl from '../assets/flower-bloom.png';
+import seedUrl from '../assets/seed.png';
+
 
 // Preload sprites
 const playerSprite = new Image();
@@ -57,6 +63,17 @@ const ufoBossImg = new Image();
 ufoBossImg.src = ufoBossUrl;
 const paperParrotImg = new Image();
 paperParrotImg.src = paperParrotUrl;
+const ceramicPetImg = new Image();
+ceramicPetImg.src = ceramicPetUrl;
+const ceramicShardImg = new Image();
+ceramicShardImg.src = ceramicShardUrl;
+const flowerBudImg = new Image();
+flowerBudImg.src = flowerBudUrl;
+const flowerBloomImg = new Image();
+flowerBloomImg.src = flowerBloomUrl;
+const seedImg = new Image();
+seedImg.src = seedUrl;
+
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remotePlayer?: PlayerSyncData | null, remoteCharacter?: string) {
   const camX = state.cameraX;
@@ -160,25 +177,80 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     ctx.fillRect(b.x - 40, b.y - bh / 2 - 14, 80 * (b.hp / 3), 8);
   }
 
-  // Phone orbit (Larissa)
-  if (state.phoneOrbit && state.coffeeActive) {
-    const orbit = state.phoneOrbit;
-    const p = state.player;
-    const cx = p.x + p.width / 2;
-    const cy = p.y + p.height / 2;
-    const radius = 60;
-    for (let i = 0; i < orbit.count; i++) {
-      const a = orbit.angle + (i * Math.PI * 2) / orbit.count;
-      const px = cx + Math.cos(a) * radius;
-      const py = cy + Math.sin(a) * radius;
-      if (phoneWeaponImg.complete && phoneWeaponImg.naturalWidth > 0) {
-        ctx.drawImage(phoneWeaponImg, px - 14, py - 14, 28, 28);
-      } else {
-        ctx.fillStyle = '#22d3ee';
-        ctx.fillRect(px - 6, py - 10, 12, 20);
-      }
+  // Larissa: ceramic shards on the ground
+  state.ceramicShards.forEach(s => {
+    if (ceramicShardImg.complete && ceramicShardImg.naturalWidth > 0) {
+      const sz = 22;
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      if (!s.grounded) ctx.rotate(s.life * 0.15);
+      ctx.drawImage(ceramicShardImg, -sz / 2, -sz / 2, sz, sz);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#a37b4f';
+      ctx.fillRect(s.x - 6, s.y - 6, 12, 12);
     }
+  });
+
+  // Larissa: flowers (bud -> bloom)
+  state.flowers.forEach(f => {
+    const img = f.bloomed ? flowerBloomImg : flowerBudImg;
+    if (img.complete && img.naturalWidth > 0) {
+      const aspect = img.naturalWidth / img.naturalHeight;
+      const h = f.bloomed ? 36 : 28;
+      const w = h * aspect;
+      // small pop scale on bloom
+      const t = Math.min(1, f.phase / 60);
+      const scale = f.bloomed ? 1 + Math.sin(f.phase * 0.15) * 0.04 : t;
+      ctx.drawImage(img, f.x - (w * scale) / 2, f.y - h * scale, w * scale, h * scale);
+    }
+  });
+
+  // Larissa: flying seeds
+  state.seeds.forEach(sd => {
+    if (seedImg.complete && seedImg.naturalWidth > 0) {
+      const sz = 14;
+      ctx.save();
+      ctx.translate(sd.x, sd.y);
+      ctx.rotate(Math.atan2(sd.vy, sd.vx) + Math.PI / 2);
+      ctx.drawImage(seedImg, -sz / 2, -sz / 2, sz, sz);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#5b3a1e';
+      ctx.fillRect(sd.x - 3, sd.y - 5, 6, 10);
+    }
+  });
+
+  // Larissa: ceramic pet
+  if (state.ceramicPet) {
+    const pet = state.ceramicPet;
+    // ceramic-pet sheet is 4 cols x 2 rows; use row 0 for walking, frame cycles
+    const frameW = ceramicPetImg.naturalWidth / 4 || 153;
+    const frameH = ceramicPetImg.naturalHeight / 2 || 204;
+    const moving = Math.abs(pet.vx) > 0.5;
+    const frameIdx = moving ? Math.floor(pet.walkPhase) % 4 : 0;
+    const row = 0;
+    const drawH = 48;
+    const drawW = drawH * (frameW / frameH);
+    if (ceramicPetImg.complete && ceramicPetImg.naturalWidth > 0) {
+      ctx.save();
+      ctx.translate(pet.x, pet.y);
+      if (pet.facing === -1) ctx.scale(-1, 1);
+      ctx.drawImage(ceramicPetImg, frameIdx * frameW, row * frameH, frameW, frameH,
+        -drawW / 2, -drawH, drawW, drawH);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#c9a87a';
+      ctx.fillRect(pet.x - 14, pet.y - 28, 28, 28);
+    }
+    // Timer ring under the pet
+    const t = pet.timer / 1800;
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.fillRect(pet.x - 20, pet.y + 4, 40, 4);
+    ctx.fillStyle = '#a37b4f';
+    ctx.fillRect(pet.x - 20, pet.y + 4, 40 * t, 4);
   }
+
 
   // Paper parrot (Andrey ability)
   if (state.paperParrot && state.paperParrot.active) {

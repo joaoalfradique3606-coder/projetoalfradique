@@ -41,7 +41,9 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     coffeeActive: false, coffeeTimer: 0, coffeeCooldown: 0, coffeeTransforming: false,
     tempCoins: 0, playerPower: 'small' as string,
     phoneCount: 0, parcela: 0, parcelaFills: 0,
+    larissaShards: 0, ceramicPetTimer: 0,
   });
+
 
   // Init game state
   useEffect(() => {
@@ -178,7 +180,10 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         phoneCount: state.phoneOrbit?.count ?? 0,
         parcela: state.phoneOrbit?.parcela ?? 0,
         parcelaFills: state.phoneOrbit?.parcelaFills ?? 0,
+        larissaShards: state.larissaShards,
+        ceramicPetTimer: state.ceramicPet?.timer ?? 0,
       });
+
 
       rafRef.current = requestAnimationFrame(gameLoop);
     };
@@ -284,7 +289,9 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             onCoffeeClick={handleCoffeeClick} showCoffee={true}
             selectedCharacter={selectedCharacter} tempCoins={hudState.tempCoins}
             phoneCount={hudState.phoneCount} parcela={hudState.parcela} parcelaFills={hudState.parcelaFills}
+            larissaShards={hudState.larissaShards} ceramicPetTimer={hudState.ceramicPetTimer}
           />
+
         </div>
 
         {/* Mobile controls overlay */}
