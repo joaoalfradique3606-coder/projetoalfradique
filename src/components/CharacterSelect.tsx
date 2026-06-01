@@ -275,6 +275,8 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
               ✏️ EDITOR
             </motion.button>
           )}
+
+          <FunKitButton />
         </div>
 
         <div className="flex gap-4 text-[10px]" style={{ color: '#555' }}>
