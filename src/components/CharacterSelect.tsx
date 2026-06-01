@@ -1,9 +1,6 @@
-import { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import playerSpriteUrl from '../assets/player-sprite.png';
-import henrySpriteUrl from '../assets/henry-sprite.png';
-import andreySpriteUrl from '../assets/andrey-sprite.png';
-import larissaSpriteUrl from '../assets/larissa-sprite.png';
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import bgAsset from '../assets/character-select-bg.png.asset.json';
 import { CharacterId } from '../game/types';
 import { UserProfile, purchaseHennry, purchaseAndrey, purchaseLarissa } from '../game/accounts';
 import FunKitButton from './FunKitButton';
@@ -17,55 +14,55 @@ interface CharacterSelectProps {
   onOpenEditor?: () => void;
 }
 
-const characters = [
-  { id: 'jp' as CharacterId, name: 'JP', sprite: playerSpriteUrl, description: 'Poder do Café', color: '#E84030', hasCoffee: true, hasActing: false, hasParrot: false, hasPhones: false },
-  { id: 'henry' as CharacterId, name: 'HENNRY', sprite: henrySpriteUrl, description: 'Mestre da Atuação', color: '#6B8BA4', hasCoffee: false, hasActing: true, hasParrot: false, hasPhones: false },
-  { id: 'andrey' as CharacterId, name: 'ANDREY', sprite: andreySpriteUrl, description: 'Papagaio de Tinta', color: '#D4202A', hasCoffee: false, hasActing: false, hasParrot: true, hasPhones: false },
-  { id: 'larissa' as CharacterId, name: 'LARISSA', sprite: larissaSpriteUrl, description: 'Telefones Orbitais', color: '#22d3ee', hasCoffee: false, hasActing: false, hasParrot: false, hasPhones: true },
-];
+// Order matches the artwork (left -> right): JP, HENRRY, ANDREY, LARISSA
+const CARD_ORDER: CharacterId[] = ['jp', 'henry', 'andrey', 'larissa'];
 
-function useIsMobileLandscape() {
-  const [is, setIs] = useState(false);
-  useEffect(() => {
-    const check = () => setIs(window.innerWidth < 900 && window.innerHeight < 500);
-    check();
-    window.addEventListener('resize', check);
-    return () => window.removeEventListener('resize', check);
-  }, []);
-  return is;
-}
+// Hand-tuned overlay rectangles (percent of the 1672x941 artwork)
+const HOTSPOTS = {
+  jp:        { left: 9.0,  top: 18.6, width: 17.3, height: 59.5 },
+  henry:     { left: 27.5, top: 18.6, width: 16.7, height: 59.5 },
+  andrey:    { left: 45.7, top: 18.6, width: 16.5, height: 59.5 },
+  larissa:   { left: 63.7, top: 18.6, width: 17.1, height: 59.5 },
+  sair:      { left: 87.5, top: 1.0,  width: 10.4, height: 12.0 },
+  arrowL:    { left: 2.4,  top: 45.0, width: 4.5,  height: 9.5 },
+  arrowR:    { left: 93.1, top: 45.0, width: 4.5,  height: 9.5 },
+  multi:     { left: 12.3, top: 83.0, width: 17.5, height: 9.5 },
+  jogar:     { left: 39.5, top: 81.0, width: 21.0, height: 13.0 },
+  funkit:    { left: 67.0, top: 83.0, width: 14.7, height: 9.5 },
+  editor:    { left: 83.4, top: 83.0, width: 13.5, height: 9.5 },
+  topInfo:   { left: 1.5,  top: 1.0,  width: 26.0, height: 12.0 },
+};
 
 export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout, onMultiplayer, onOpenEditor }: CharacterSelectProps) {
   const [selected, setSelected] = useState<CharacterId>('jp');
   const [shopMsg, setShopMsg] = useState('');
-  const isMobile = useIsMobileLandscape();
 
   const isGuest = !currentProfile || currentProfile.id === 'guest';
   const hennryLocked = isGuest || (currentProfile ? !currentProfile.hennryUnlocked : true);
   const andreyLocked = isGuest || (currentProfile ? !currentProfile.andreyUnlocked : true);
+  const larissaLocked = isGuest || (currentProfile ? !currentProfile.larissaUnlocked : true);
 
   const isCharLocked = (id: CharacterId) =>
-    id === 'henry' ? hennryLocked : id === 'andrey' ? andreyLocked : false;
+    id === 'henry' ? hennryLocked : id === 'andrey' ? andreyLocked : id === 'larissa' ? larissaLocked : false;
 
-  const handleBuyHennry = () => {
+  const flash = (msg: string) => { setShopMsg(msg); setTimeout(() => setShopMsg(''), 2500); };
+
+  const tryBuy = (id: CharacterId) => {
     if (!currentProfile || isGuest) return;
-    const result = purchaseHennry(currentProfile.id);
-    onProfileChange(result.profile);
-    setShopMsg(result.success ? 'Hennry desbloqueado! 🎉' : 'Moedas insuficientes!');
-    setTimeout(() => setShopMsg(''), 3000);
+    const fn = id === 'andrey' ? purchaseAndrey : id === 'larissa' ? purchaseLarissa : purchaseHennry;
+    const price = id === 'andrey' ? 150 : id === 'larissa' ? 200 : 100;
+    const r = fn(currentProfile.id);
+    onProfileChange(r.profile);
+    flash(r.success ? `✓ Desbloqueado!` : `Moedas insuficientes (${price}🪙)`);
   };
 
-  const handleBuyAndrey = () => {
-    if (!currentProfile || isGuest) return;
-    const result = purchaseAndrey(currentProfile.id);
-    onProfileChange(result.profile);
-    setShopMsg(result.success ? 'Andrey desbloqueado! 🦜' : 'Moedas insuficientes! (150🪙)');
-    setTimeout(() => setShopMsg(''), 3000);
-  };
-
-  const handleSelect = (char: CharacterId) => {
-    if (isCharLocked(char)) return;
-    setSelected(char);
+  const handleCardClick = (id: CharacterId) => {
+    if (isCharLocked(id)) {
+      if (isGuest) flash('Faça login para desbloquear');
+      else tryBuy(id);
+      return;
+    }
+    setSelected(id);
   };
 
   const handleStart = () => {
@@ -73,402 +70,224 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
     onSelect(selected);
   };
 
-  if (isMobile) {
-    return <MobileCharacterSelect
-      selected={selected}
-      onSelect={handleSelect}
-      onStart={handleStart}
-      currentProfile={currentProfile}
-      isGuest={isGuest}
-      hennryLocked={hennryLocked}
-      andreyLocked={andreyLocked}
-      onBuyHennry={handleBuyHennry}
-      onBuyAndrey={handleBuyAndrey}
-      onLogout={onLogout}
-      shopMsg={shopMsg}
-      onMultiplayer={onMultiplayer}
-      onOpenEditor={onOpenEditor}
-    />;
-  }
+  const cycle = (delta: number) => {
+    const idx = CARD_ORDER.indexOf(selected);
+    let next = (idx + delta + CARD_ORDER.length) % CARD_ORDER.length;
+    // Skip locked when cycling
+    for (let i = 0; i < CARD_ORDER.length; i++) {
+      if (!isCharLocked(CARD_ORDER[next])) break;
+      next = (next + delta + CARD_ORDER.length) % CARD_ORDER.length;
+    }
+    setSelected(CARD_ORDER[next]);
+  };
 
-  // ===== DESKTOP VERSION (unchanged) =====
+  const ZoneButton = ({
+    z, onClick, ariaLabel, disabled = false, hidden = false,
+  }: { z: { left: number; top: number; width: number; height: number }; onClick: () => void; ariaLabel: string; disabled?: boolean; hidden?: boolean }) => (
+    <button
+      onClick={onClick}
+      disabled={disabled || hidden}
+      aria-label={ariaLabel}
+      style={{
+        position: 'absolute',
+        left: `${z.left}%`, top: `${z.top}%`, width: `${z.width}%`, height: `${z.height}%`,
+        background: 'transparent', border: 'none', cursor: disabled || hidden ? 'default' : 'pointer',
+        pointerEvents: hidden ? 'none' : 'auto',
+        outline: 'none',
+      }}
+      className="group"
+    >
+      {!disabled && !hidden && (
+        <span
+          aria-hidden
+          className="block w-full h-full rounded-xl transition-all duration-200 group-hover:bg-white/10 group-active:bg-white/20"
+          style={{ boxShadow: 'inset 0 0 0 0 transparent' }}
+        />
+      )}
+    </button>
+  );
+
   return (
     <div
-      className="flex items-center justify-center overflow-auto"
       style={{
         minHeight: '100vh', width: '100%',
-        background: 'linear-gradient(180deg, #0a0e1a 0%, #1a2040 50%, #0a0e1a 100%)',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: 'radial-gradient(ellipse at center, #1a2040 0%, #0a0e1a 80%)',
+        overflow: 'auto', padding: 8,
       }}
     >
-      <div className="flex flex-col items-center gap-4 p-6 w-full" style={{ maxWidth: 700 }}>
-        <div className="w-full flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-bold" style={{ color: '#aab' }}>
-              {currentProfile?.name || 'Visitante'}
-            </span>
-            {currentProfile && currentProfile.id !== 'guest' && (
-              <span className="text-sm font-bold" style={{ color: '#FFD700' }}>
-                🪙 {currentProfile.coinBank}
-              </span>
-            )}
-          </div>
-          <button
-            onClick={onLogout}
-            className="px-3 py-1 rounded text-xs font-bold transition-all"
-            style={{ background: 'rgba(255,255,255,0.08)', color: '#888', border: '1px solid rgba(255,255,255,0.1)' }}
-          >
-            SAIR
-          </button>
-        </div>
-
+      <div
+        style={{
+          position: 'relative',
+          width: '100%', maxWidth: 1280,
+          aspectRatio: '1672 / 941',
+          backgroundImage: `url(${bgAsset.url})`,
+          backgroundSize: '100% 100%',
+          backgroundRepeat: 'no-repeat',
+          borderRadius: 12,
+          boxShadow: '0 0 60px rgba(255, 215, 0, 0.15), 0 0 120px rgba(74,138,238,0.15)',
+          imageRendering: 'pixelated',
+        }}
+      >
+        {/* Animated glow halo behind everything */}
         <motion.div
-          initial={{ y: -20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          className="w-full text-center py-2 px-4 rounded-lg"
+          aria-hidden
+          animate={{ opacity: [0.4, 0.7, 0.4] }}
+          transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
           style={{
-            background: 'linear-gradient(90deg, #1a3a6a, #2a5aaa, #1a3a6a)',
-            border: '2px solid #4a8aee',
-            boxShadow: '0 0 15px rgba(74, 138, 238, 0.2)',
+            position: 'absolute', inset: -20, borderRadius: 16,
+            background: 'radial-gradient(ellipse at center, rgba(255,215,0,0.12), transparent 70%)',
+            pointerEvents: 'none', zIndex: 0,
+          }}
+        />
+
+        {/* Dynamic profile panel (covers static "JOÃO 999..." text) */}
+        <div
+          style={{
+            position: 'absolute',
+            left: `${HOTSPOTS.topInfo.left}%`, top: `${HOTSPOTS.topInfo.top}%`,
+            width: `${HOTSPOTS.topInfo.width}%`, height: `${HOTSPOTS.topInfo.height}%`,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6%',
+            padding: '0 4%',
+            background: 'linear-gradient(180deg, rgba(10,14,26,0.92), rgba(20,30,60,0.92))',
+            border: '2px solid #4a8aee', borderRadius: 12,
+            boxShadow: '0 0 14px rgba(74,138,238,0.45)',
+            pointerEvents: 'none',
           }}
         >
-          <h1
-            className="text-xl font-bold tracking-widest"
-            style={{ color: '#FFD700', textShadow: '0 0 8px rgba(255, 215, 0, 0.4), 1px 1px 0 #8B6914', fontFamily: '"Public Sans", sans-serif' }}
-          >
-            SELEÇÃO DE PERSONAGEM
-          </h1>
-        </motion.div>
-
-        <div className="flex gap-4 justify-center w-full flex-wrap">
-          {characters.map((char, i) => {
-            const isSelected = selected === char.id;
-            const isLocked = isCharLocked(char.id);
-            const price = char.id === 'andrey' ? 150 : 100;
-            const onBuy = char.id === 'andrey' ? handleBuyAndrey : handleBuyHennry;
-            return (
-              <motion.div
-                key={char.id}
-                initial={{ y: 20, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.1 * i, type: 'spring', stiffness: 200 }}
-                onClick={() => handleSelect(char.id)}
-                className="cursor-pointer flex flex-col items-center gap-2 p-4 rounded-xl transition-all duration-200 relative flex-1"
-                style={{
-                  maxWidth: 180, opacity: isLocked ? 0.5 : 1,
-                  background: isSelected ? `linear-gradient(180deg, ${char.color}22, ${char.color}44)` : 'rgba(255,255,255,0.05)',
-                  border: isSelected ? `2px solid ${char.color}` : '2px solid rgba(255,255,255,0.1)',
-                  boxShadow: isSelected ? `0 0 20px ${char.color}44` : 'none',
-                  transform: isSelected ? 'scale(1.03)' : 'scale(1)',
-                }}
-              >
-                {isLocked && (
-                  <div className="absolute inset-0 rounded-xl flex flex-col items-center justify-center z-10" style={{ background: 'rgba(0,0,0,0.65)' }}>
-                    <span className="text-2xl">🔒</span>
-                    {!isGuest && (
-                      <>
-                        <span className="text-[10px] mt-1" style={{ color: '#FFD700' }}>{price} 🪙</span>
-                        {currentProfile && currentProfile.coinBank >= price && (
-                          <button
-                            onClick={(e) => { e.stopPropagation(); onBuy(); }}
-                            className="mt-1 px-2 py-0.5 rounded text-[10px] font-bold"
-                            style={{ background: '#FFD700', color: '#1a1a2e' }}
-                          >
-                            COMPRAR
-                          </button>
-                        )}
-                      </>
-                    )}
-                    {isGuest && <span className="text-[10px] mt-1" style={{ color: '#888' }}>Faça login</span>}
-                  </div>
-                )}
-
-                <div className="flex items-center justify-center" style={{ width: 80, height: 90 }}>
-                  <canvas
-                    ref={(canvas) => {
-                      if (!canvas) return;
-                      const ctx = canvas.getContext('2d');
-                      if (!ctx) return;
-                      const img = new Image();
-                      img.src = char.sprite;
-                      const isAndrey = char.id === 'andrey';
-                      img.onload = () => {
-                        const frameW = img.naturalWidth / 3;
-                        const frameH = img.naturalHeight;
-                        canvas.width = 80; canvas.height = 90;
-                        ctx.clearRect(0, 0, 80, 90);
-                        ctx.imageSmoothingEnabled = false;
-                        // Andrey sprite has lots of empty padding top/bottom; scale up so body fills box
-                        const scale = isAndrey ? 1.42 : 1.0;
-                        const fixedH = 80 * scale;
-                        const dw = fixedH * (frameW / frameH);
-                        const dx = (80 - dw) / 2;
-                        const dy = 90 - fixedH + (isAndrey ? fixedH * 0.13 : 0);
-                        ctx.drawImage(img, 0, 0, frameW, frameH, dx, dy, dw, fixedH);
-                      };
-                    }}
-                    style={{ imageRendering: 'pixelated' }}
-                  />
-                </div>
-
-                <span className="text-base font-bold tracking-wider" style={{ color: isSelected ? char.color : '#888', fontFamily: '"Public Sans", sans-serif' }}>
-                  {char.name}
-                </span>
-                <span className="text-xs" style={{ color: isSelected ? '#ccc' : '#666' }}>{char.description}</span>
-                <div className="flex gap-1 flex-wrap justify-center">
-                  {char.hasCoffee && <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#8B451322', color: '#D2691E', border: '1px solid #8B451344' }}>☕ Café</span>}
-                  {char.hasActing && <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#33333322', color: '#AAA', border: '1px solid #55555544' }}>🎭 Atuação</span>}
-                  {char.hasParrot && <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#4a8aee22', color: '#88bbee', border: '1px solid #4a8aee44' }}>🦜 Papagaio</span>}
-                  <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: '#FFD70022', color: '#FFD700', border: '1px solid #FFD70044' }}>🔥 Fogo</span>
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
-
-        {shopMsg && <span className="text-xs font-bold" style={{ color: '#FFD700' }}>{shopMsg}</span>}
-
-        <div className="flex gap-4 items-center">
-          <motion.button
-            initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: 0.3 }} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-            onClick={handleStart}
-            className="px-12 py-3 rounded-lg text-lg font-bold tracking-wider"
-            style={{
-              background: 'linear-gradient(180deg, #FFD700, #DAA520)', color: '#1a1a2e',
-              border: '2px solid #FFD700',
-              boxShadow: '0 0 15px rgba(255, 215, 0, 0.3)',
-              fontFamily: '"Public Sans", sans-serif',
-            }}
-          >
-            INICIAR JOGO
-          </motion.button>
-
-          {onMultiplayer && (
-            <motion.button
-              initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.4 }} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-              onClick={onMultiplayer}
-              className="px-8 py-3 rounded-lg text-lg font-bold tracking-wider"
-              style={{
-                background: 'linear-gradient(180deg, #4a8aee, #2a5aaa)', color: '#fff',
-                border: '2px solid #4a8aee',
-                boxShadow: '0 0 15px rgba(74, 138, 238, 0.3)',
-                fontFamily: '"Public Sans", sans-serif',
-              }}
-            >
-              MULTIPLAYER
-            </motion.button>
-          )}
-
-          {onOpenEditor && (
-            <motion.button
-              initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: 0.5 }} whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-              onClick={onOpenEditor}
-              className="px-6 py-3 rounded-lg text-sm font-bold tracking-wider"
-              style={{
-                background: 'linear-gradient(180deg, #16a34a, #15803d)', color: '#fff',
-                border: '2px solid #22c55e',
-                fontFamily: '"Public Sans", sans-serif',
-              }}
-            >
-              ✏️ EDITOR
-            </motion.button>
-          )}
-
-          <FunKitButton />
-        </div>
-
-        <div className="flex gap-4 text-[10px]" style={{ color: '#555' }}>
-          <span>← → Mover</span><span>Espaço Pular</span><span>Shift Atirar</span><span>S Habilidade</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ===== MOBILE VERSION =====
-function MobileCharacterSelect({
-  selected, onSelect, onStart, currentProfile, isGuest, hennryLocked, andreyLocked, onBuyHennry, onBuyAndrey, onLogout, shopMsg, onMultiplayer, onOpenEditor,
-}: {
-  selected: CharacterId;
-  onSelect: (c: CharacterId) => void;
-  onStart: () => void;
-  currentProfile: UserProfile | null;
-  isGuest: boolean;
-  hennryLocked: boolean;
-  andreyLocked: boolean;
-  onBuyHennry: () => void;
-  onBuyAndrey: () => void;
-  onLogout: () => void;
-  shopMsg: string;
-  onMultiplayer?: () => void;
-  onOpenEditor?: () => void;
-}) {
-  return (
-    <div
-      style={{
-        width: '100vw', height: '100vh', overflow: 'hidden',
-        background: 'linear-gradient(180deg, #0a0e1a 0%, #1a2040 50%, #0a0e1a 100%)',
-        display: 'flex', flexDirection: 'column',
-      }}
-    >
-      {/* Top bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 10px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ color: '#aab', fontSize: 10, fontWeight: 700 }}>{currentProfile?.name || 'Visitante'}</span>
+          <span style={{ color: '#fff', fontWeight: 800, letterSpacing: 2, fontSize: 'clamp(10px, 1.4vw, 22px)', fontFamily: '"Public Sans", sans-serif' }}>
+            {(currentProfile?.name || 'VISITANTE').toUpperCase()}
+          </span>
           {currentProfile && currentProfile.id !== 'guest' && (
-            <span style={{ color: '#FFD700', fontSize: 10, fontWeight: 700 }}>🪙 {currentProfile.coinBank}</span>
+            <span style={{ color: '#FFD700', fontWeight: 800, fontSize: 'clamp(10px, 1.3vw, 20px)' }}>
+              🪙 {currentProfile.coinBank.toLocaleString()}
+            </span>
           )}
         </div>
-        <button
-          onClick={onLogout}
-          style={{ background: 'rgba(255,255,255,0.08)', color: '#888', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 4, padding: '2px 8px', fontSize: 9, fontWeight: 700 }}
-        >
-          SAIR
-        </button>
-      </div>
 
-      {/* Title */}
-      <div style={{
-        textAlign: 'center', padding: '3px 10px', margin: '0 10px',
-        background: 'linear-gradient(90deg, #1a3a6a, #2a5aaa, #1a3a6a)',
-        border: '1px solid #4a8aee', borderRadius: 6,
-      }}>
-        <span style={{ color: '#FFD700', fontSize: 11, fontWeight: 700, letterSpacing: 2, fontFamily: '"Public Sans", sans-serif', textShadow: '0 0 6px rgba(255,215,0,0.4)' }}>
-          SELEÇÃO DE PERSONAGEM
-        </span>
-      </div>
-
-      {/* Main content: characters + start button in a row */}
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '2px 8px', minHeight: 0 }}>
-        {/* Character cards */}
-        {characters.map((char) => {
-          const isSelected = selected === char.id;
-          const isLocked = (char.id === 'henry' && hennryLocked) || (char.id === 'andrey' && andreyLocked);
-          const price = char.id === 'andrey' ? 150 : 100;
-          const onBuy = char.id === 'andrey' ? onBuyAndrey : onBuyHennry;
+        {/* Character card hotspots */}
+        {CARD_ORDER.map((id) => {
+          const z = HOTSPOTS[id];
+          const isSel = selected === id;
+          const locked = isCharLocked(id);
+          const price = id === 'andrey' ? 150 : id === 'larissa' ? 200 : 100;
           return (
-            <div
-              key={char.id}
-              onClick={() => onSelect(char.id)}
-              style={{
-                position: 'relative',
-                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
-                padding: '4px 6px', borderRadius: 8,
-                width: 92, opacity: isLocked ? 0.5 : 1,
-                background: isSelected ? `linear-gradient(180deg, ${char.color}22, ${char.color}44)` : 'rgba(255,255,255,0.05)',
-                border: isSelected ? `2px solid ${char.color}` : '2px solid rgba(255,255,255,0.1)',
-                boxShadow: isSelected ? `0 0 12px ${char.color}44` : 'none',
-                cursor: 'pointer', transition: 'all 0.2s',
-              }}
-            >
-              {isLocked && (
-                <div style={{
-                  position: 'absolute', inset: 0, borderRadius: 8, display: 'flex', flexDirection: 'column',
-                  alignItems: 'center', justifyContent: 'center', zIndex: 10, background: 'rgba(0,0,0,0.65)',
-                }}>
-                  <span style={{ fontSize: 16 }}>🔒</span>
-                  {!isGuest && (
-                    <>
-                      <span style={{ fontSize: 8, color: '#FFD700', marginTop: 2 }}>{price} 🪙</span>
-                      {currentProfile && currentProfile.coinBank >= price && (
-                        <button
-                          onClick={(e) => { e.stopPropagation(); onBuy(); }}
-                          style={{ marginTop: 2, padding: '1px 6px', borderRadius: 3, fontSize: 8, fontWeight: 700, background: '#FFD700', color: '#1a1a2e', border: 'none' }}
-                        >
-                          COMPRAR
-                        </button>
-                      )}
-                    </>
-                  )}
-                  {isGuest && <span style={{ fontSize: 8, color: '#888', marginTop: 2 }}>Faça login</span>}
+            <div key={id} style={{ position: 'absolute', left: `${z.left}%`, top: `${z.top}%`, width: `${z.width}%`, height: `${z.height}%` }}>
+              <motion.div
+                animate={isSel ? { scale: [1, 1.02, 1] } : { scale: 1 }}
+                transition={isSel ? { duration: 1.6, repeat: Infinity } : { duration: 0.2 }}
+                style={{
+                  position: 'absolute', inset: 0,
+                  borderRadius: 14,
+                  boxShadow: isSel
+                    ? '0 0 0 3px #FFD700, 0 0 24px rgba(255, 215, 0, 0.7), inset 0 0 40px rgba(255,215,0,0.15)'
+                    : 'none',
+                  pointerEvents: 'none',
+                }}
+              />
+              <button
+                onClick={() => handleCardClick(id)}
+                aria-label={`Selecionar ${id}`}
+                style={{
+                  position: 'absolute', inset: 0,
+                  background: 'transparent', border: 'none', cursor: 'pointer',
+                  padding: 0,
+                }}
+                className="group"
+              >
+                <span aria-hidden className="block w-full h-full rounded-2xl transition-all duration-200 group-hover:bg-white/5" />
+              </button>
+              {locked && (
+                <div
+                  style={{
+                    position: 'absolute', inset: 0,
+                    background: 'rgba(0,0,0,0.65)', borderRadius: 14,
+                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6,
+                    pointerEvents: 'none', backdropFilter: 'blur(2px)',
+                  }}
+                >
+                  <span style={{ fontSize: 'clamp(20px, 4vw, 56px)' }}>🔒</span>
+                  <span style={{ color: '#FFD700', fontWeight: 800, fontSize: 'clamp(10px, 1.3vw, 18px)' }}>{price} 🪙</span>
+                  <span style={{ color: '#aaa', fontWeight: 700, fontSize: 'clamp(8px, 1vw, 12px)' }}>
+                    {isGuest ? 'Faça login' : 'Clique para comprar'}
+                  </span>
                 </div>
               )}
-
-              {/* Sprite */}
-              <canvas
-                width={48}
-                height={54}
-                ref={(canvas) => {
-                  if (!canvas) return;
-                  const ctx = canvas.getContext('2d');
-                  if (!ctx) return;
-                  const img = new Image();
-                  img.src = char.sprite;
-                  const isAndrey = char.id === 'andrey';
-                  img.onload = () => {
-                    const frameW = img.naturalWidth / 3;
-                    const frameH = img.naturalHeight;
-                    ctx.clearRect(0, 0, 48, 54);
-                    ctx.imageSmoothingEnabled = false;
-                    const scale = isAndrey ? 1.42 : 1.0;
-                    const fixedH = 48 * scale;
-                    const dw = fixedH * (frameW / frameH);
-                    const dx = (48 - dw) / 2;
-                    const dy = 54 - fixedH + (isAndrey ? fixedH * 0.13 : 0);
-                    ctx.drawImage(img, 0, 0, frameW, frameH, dx, dy, dw, fixedH);
-                  };
-                }}
-                style={{ imageRendering: 'pixelated' }}
-              />
-
-              <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1, color: isSelected ? char.color : '#888', fontFamily: '"Public Sans", sans-serif' }}>
-                {char.name}
-              </span>
-              <span style={{ fontSize: 7, color: isSelected ? '#ccc' : '#666' }}>{char.description}</span>
-              <div style={{ display: 'flex', gap: 2, flexWrap: 'wrap', justifyContent: 'center' }}>
-                {char.hasCoffee && <span style={{ fontSize: 7, padding: '1px 3px', borderRadius: 3, background: '#8B451322', color: '#D2691E', border: '1px solid #8B451344' }}>☕</span>}
-                {char.hasActing && <span style={{ fontSize: 7, padding: '1px 3px', borderRadius: 3, background: '#33333322', color: '#AAA', border: '1px solid #55555544' }}>🎭</span>}
-                {char.hasParrot && <span style={{ fontSize: 7, padding: '1px 3px', borderRadius: 3, background: '#4a8aee22', color: '#88bbee', border: '1px solid #4a8aee44' }}>🦜</span>}
-                <span style={{ fontSize: 7, padding: '1px 3px', borderRadius: 3, background: '#FFD70022', color: '#FFD700', border: '1px solid #FFD70044' }}>🔥</span>
-              </div>
             </div>
           );
         })}
 
-        {/* Buttons column */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-          {shopMsg && <span style={{ fontSize: 8, fontWeight: 700, color: '#FFD700' }}>{shopMsg}</span>}
-          <button
-            onClick={onStart}
+        {/* Arrow buttons cycle selection */}
+        <ZoneButton z={HOTSPOTS.arrowL} onClick={() => cycle(-1)} ariaLabel="Anterior" />
+        <ZoneButton z={HOTSPOTS.arrowR} onClick={() => cycle(1)} ariaLabel="Próximo" />
+
+        {/* Top-right SAIR */}
+        <ZoneButton z={HOTSPOTS.sair} onClick={onLogout} ariaLabel="Sair" />
+
+        {/* Bottom action buttons */}
+        <ZoneButton z={HOTSPOTS.multi} onClick={() => onMultiplayer?.()} ariaLabel="Multijogador" hidden={!onMultiplayer} />
+        <motion.div
+          animate={{ scale: [1, 1.04, 1] }}
+          transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+          style={{
+            position: 'absolute',
+            left: `${HOTSPOTS.jogar.left}%`, top: `${HOTSPOTS.jogar.top}%`,
+            width: `${HOTSPOTS.jogar.width}%`, height: `${HOTSPOTS.jogar.height}%`,
+            pointerEvents: 'none',
+            transformOrigin: 'center',
+          }}
+        >
+          <div
             style={{
-              padding: '6px 16px', borderRadius: 6, fontSize: 11, fontWeight: 700, letterSpacing: 2,
-              background: 'linear-gradient(180deg, #FFD700, #DAA520)', color: '#1a1a2e',
-              border: '2px solid #FFD700', boxShadow: '0 0 10px rgba(255,215,0,0.3)',
-              fontFamily: '"Public Sans", sans-serif', cursor: 'pointer',
+              position: 'absolute', inset: '8%',
+              borderRadius: 12,
+              boxShadow: '0 0 28px rgba(255, 215, 0, 0.55)',
             }}
-          >
-            JOGAR
-          </button>
-          {onMultiplayer && (
-            <button
-              onClick={onMultiplayer}
-              style={{
-                padding: '4px 10px', borderRadius: 6, fontSize: 9, fontWeight: 700, letterSpacing: 1,
-                background: 'linear-gradient(180deg, #4a8aee, #2a5aaa)', color: '#fff',
-                border: '1px solid #4a8aee', cursor: 'pointer',
-                fontFamily: '"Public Sans", sans-serif',
-              }}
-            >
-              MULTI
-            </button>
-          )}
-          <FunKitButton />
-          {onOpenEditor && (
-            <button
-              onClick={onOpenEditor}
-              style={{
-                padding: '4px 10px', borderRadius: 6, fontSize: 9, fontWeight: 700, letterSpacing: 1,
-                background: 'linear-gradient(180deg, #16a34a, #15803d)', color: '#fff',
-                border: '1px solid #22c55e', cursor: 'pointer',
-                fontFamily: '"Public Sans", sans-serif',
-              }}
-            >
-              ✏️ EDITOR
-            </button>
-          )}
+          />
+        </motion.div>
+        <ZoneButton z={HOTSPOTS.jogar} onClick={handleStart} ariaLabel="Jogar" />
+        <div
+          style={{
+            position: 'absolute',
+            left: `${HOTSPOTS.funkit.left}%`, top: `${HOTSPOTS.funkit.top}%`,
+            width: `${HOTSPOTS.funkit.width}%`, height: `${HOTSPOTS.funkit.height}%`,
+            opacity: 0, pointerEvents: 'auto',
+          }}
+        >
+          {/* FunKitButton renders its own UI; we expand it to fill the slot */}
+          <div style={{ width: '100%', height: '100%' }}>
+            <FunKitButton />
+          </div>
         </div>
+        {/* Invisible click overlay on FUN KIT region: forward click to FunKitButton inside the hidden wrapper */}
+        <ZoneButton
+          z={HOTSPOTS.funkit}
+          onClick={() => {
+            // Click the actual FunKitButton inside the hidden wrapper
+            const btn = document.querySelector('[data-funkit-button]') as HTMLButtonElement | null;
+            btn?.click();
+          }}
+          ariaLabel="Fun Kit"
+        />
+        <ZoneButton z={HOTSPOTS.editor} onClick={() => onOpenEditor?.()} ariaLabel="Editor" hidden={!onOpenEditor} />
+
+        {/* Shop / status message floating near the cards */}
+        <AnimatePresence>
+          {shopMsg && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
+              style={{
+                position: 'absolute', left: '50%', top: '76%', transform: 'translateX(-50%)',
+                background: 'rgba(0,0,0,0.85)', color: '#FFD700',
+                padding: '6px 14px', borderRadius: 6, fontWeight: 700,
+                fontSize: 'clamp(10px, 1.2vw, 16px)',
+                border: '1px solid #FFD700', pointerEvents: 'none', zIndex: 10,
+              }}
+            >
+              {shopMsg}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
