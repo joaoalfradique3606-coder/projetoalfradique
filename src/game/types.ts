@@ -131,7 +131,6 @@ export interface CeramicPet {
   shootCooldown: number;  // frames until next seed
   walkPhase: number;
   isGrounded: boolean;
-  missStreak: number;     // consecutive missed seeds; every 3rd shot is guaranteed
 }
 
 export interface Seed {
@@ -141,9 +140,6 @@ export interface Seed {
   vy: number;
   life: number;
   active: boolean;
-  fromPet?: boolean;
-  guaranteed?: boolean;
-  targetIndex?: number;
 }
 
 export interface Flower {

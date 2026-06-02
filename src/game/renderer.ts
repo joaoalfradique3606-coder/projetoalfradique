@@ -230,7 +230,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     const moving = Math.abs(pet.vx) > 0.5;
     const frameIdx = moving ? Math.floor(pet.walkPhase) % 4 : 0;
     const row = 0;
-    const drawH = 64;
+    const drawH = 48;
     const drawW = drawH * (frameW / frameH);
     if (ceramicPetImg.complete && ceramicPetImg.naturalWidth > 0) {
       ctx.save();
