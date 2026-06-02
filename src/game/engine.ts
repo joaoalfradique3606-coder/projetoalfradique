@@ -190,6 +190,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
         shootCooldown: 180,
         walkPhase: 0,
         isGrounded: false,
+        missStreak: 0,
       };
       // Earthy/cream burst
       for (let i = 0; i < 22; i++) {
@@ -1076,19 +1077,64 @@ function updateCeramicPet(state: GameState) {
   pet.x += pet.vx;
   pet.y += pet.vy;
 
-  // Shoot a seed every 3s upward with bad aim
+  // Shoot a seed every 3s upward; every 3rd shot is guaranteed to hit nearest enemy
   pet.shootCooldown--;
   if (pet.shootCooldown <= 0) {
     pet.shootCooldown = 180;
-    const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.9; // ~±25°
-    const speed = 7 + Math.random() * 1.5;
+    const guaranteed = pet.missStreak >= 2;
+    // Find nearest visible enemy
+    let target: { idx: number; ex: number; ey: number } | null = null;
+    let bestD = Infinity;
+    state.enemies.forEach((e, idx) => {
+      if (e.isDead) return;
+      if (e.type !== 'goomba' && e.type !== 'alien_cat') return;
+      const ex = e.x + e.width / 2;
+      const ey = e.y + e.height / 2;
+      const d = Math.hypot(ex - pet.x, ey - pet.y);
+      if (d < bestD) { bestD = d; target = { idx, ex, ey }; }
+    });
+
+    let vx: number, vy: number;
+    if (guaranteed && target) {
+      // Ballistic solution: pick a speed, solve for angle that lands on target accounting for gravity
+      const g = GRAVITY * 0.6;
+      const dx = target.ex - pet.x;
+      const dy = target.ey - (pet.y - 10);
+      const speed = 9;
+      const s2 = speed * speed;
+      const disc = s2 * s2 - g * (g * dx * dx + 2 * dy * s2);
+      if (disc >= 0) {
+        const root = Math.sqrt(disc);
+        // Lower-angle (faster) solution
+        const tan = (s2 - root) / (g * dx);
+        const angle = Math.atan(tan);
+        const sign = dx >= 0 ? 1 : -1;
+        vx = Math.cos(angle) * speed * sign;
+        vy = -Math.abs(Math.sin(angle) * speed);
+      } else {
+        // Out of range: aim directly
+        const ang = Math.atan2(dy, dx);
+        vx = Math.cos(ang) * speed;
+        vy = Math.sin(ang) * speed;
+      }
+      pet.missStreak = 0;
+    } else {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.9; // ~±25°
+      const speed = 7 + Math.random() * 1.5;
+      vx = Math.cos(angle) * speed;
+      vy = Math.sin(angle) * speed;
+      pet.missStreak++;
+    }
+
     state.seeds.push({
       x: pet.x,
       y: pet.y - 10,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
+      vx, vy,
       life: 240,
       active: true,
+      fromPet: true,
+      guaranteed: !!(guaranteed && target),
+      targetIndex: guaranteed && target ? target.idx : undefined,
     });
     addParticles(state, pet.x, pet.y - 10, '#a37b4f', 3);
   }
@@ -1099,7 +1145,24 @@ function updateSeeds(state: GameState) {
     if (!sd.active) return false;
     sd.life--;
     if (sd.life <= 0) return false;
-    sd.vy += GRAVITY * 0.6;
+    // Guaranteed seeds: home in on the target enemy
+    if (sd.guaranteed && sd.targetIndex !== undefined) {
+      const e = state.enemies[sd.targetIndex];
+      if (e && !e.isDead) {
+        const tx = e.x + e.width / 2;
+        const ty = e.y + e.height / 2;
+        const dx = tx - sd.x;
+        const dy = ty - sd.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const sp = 9;
+        sd.vx = (dx / d) * sp;
+        sd.vy = (dy / d) * sp;
+      } else {
+        sd.vy += GRAVITY * 0.6;
+      }
+    } else {
+      sd.vy += GRAVITY * 0.6;
+    }
     sd.x += sd.vx;
     sd.y += sd.vy;
 
