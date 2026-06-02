@@ -1077,19 +1077,51 @@ function updateCeramicPet(state: GameState) {
   pet.x += pet.vx;
   pet.y += pet.vy;
 
-  // Shoot a seed every 3s upward with bad aim
+  // Shoot a seed every 3s. The 3rd shot (every cycle) is a guaranteed hit.
   pet.shootCooldown--;
   if (pet.shootCooldown <= 0) {
     pet.shootCooldown = 180;
-    const angle = -Math.PI / 2 + (Math.random() - 0.5) * 0.9; // ~±25°
-    const speed = 7 + Math.random() * 1.5;
+    pet.shotsFired = (pet.shotsFired || 0) + 1;
+    const isGuaranteed = pet.shotsFired % 3 === 0;
+
+    // Find nearest visible enemy (goomba/alien_cat) in front of pet
+    let targetIdx = -1;
+    let bestDist = Infinity;
+    for (let i = 0; i < state.enemies.length; i++) {
+      const e = state.enemies[i];
+      if (e.isDead) continue;
+      if (e.type !== 'goomba' && e.type !== 'alien_cat') continue;
+      const dx = (e.x + e.width / 2) - pet.x;
+      const dy = (e.y + e.height / 2) - pet.y;
+      const d = Math.hypot(dx, dy);
+      if (d < bestDist && d < 480) { bestDist = d; targetIdx = i; }
+    }
+
+    let vx: number, vy: number;
+    if (isGuaranteed && targetIdx >= 0) {
+      const e = state.enemies[targetIdx];
+      const dx = (e.x + e.width / 2) - pet.x;
+      const dy = (e.y + e.height / 2 - 10) - pet.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const speed = 9;
+      vx = (dx / d) * speed;
+      vy = (dy / d) * speed;
+    } else {
+      // Miss intentionally: aim up with strong drift
+      const angle = -Math.PI / 2 + (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.4);
+      const speed = 6 + Math.random() * 1.5;
+      vx = Math.cos(angle) * speed;
+      vy = Math.sin(angle) * speed;
+    }
+
     state.seeds.push({
       x: pet.x,
       y: pet.y - 10,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
+      vx, vy,
       life: 240,
       active: true,
+      aimed: isGuaranteed,
+      targetIndex: isGuaranteed ? targetIdx : -1,
     });
     addParticles(state, pet.x, pet.y - 10, '#a37b4f', 3);
   }
