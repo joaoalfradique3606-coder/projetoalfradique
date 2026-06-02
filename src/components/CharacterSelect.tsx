@@ -14,10 +14,15 @@ interface CharacterSelectProps {
   onOpenEditor?: () => void;
 }
 
-// Order matches the artwork (left -> right): JP, HENRRY, ANDREY, LARISSA
 const CARD_ORDER: CharacterId[] = ['jp', 'henry', 'andrey', 'larissa'];
 
-// Hand-tuned overlay rectangles (percent of the 1672x941 artwork)
+// "Em breve" — placeholder roster on page 1
+const COMING_SOON = [
+  { name: 'DAVI FIGUEREDO', accent: '#4a8aee' },
+  { name: 'EMILY',          accent: '#e85d8a' },
+  { name: 'ISABELLA',       accent: '#b87dff' },
+];
+
 const HOTSPOTS = {
   jp:        { left: 9.0,  top: 18.6, width: 17.3, height: 59.5 },
   henry:     { left: 27.5, top: 18.6, width: 16.7, height: 59.5 },
@@ -35,6 +40,7 @@ const HOTSPOTS = {
 
 export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout, onMultiplayer, onOpenEditor }: CharacterSelectProps) {
   const [selected, setSelected] = useState<CharacterId>('jp');
+  const [page, setPage] = useState<0 | 1>(0); // 0 = main 4, 1 = "em breve" roster
   const [shopMsg, setShopMsg] = useState('');
 
   const isGuest = !currentProfile || currentProfile.id === 'guest';
@@ -66,14 +72,21 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
   };
 
   const handleStart = () => {
+    if (page !== 0) return;
     if (isCharLocked(selected)) return;
     onSelect(selected);
   };
 
   const cycle = (delta: number) => {
+    // Page 1 only when going right from end, or left from first
+    if (page === 0 && delta > 0 && CARD_ORDER.indexOf(selected) === CARD_ORDER.length - 1) {
+      setPage(1); return;
+    }
+    if (page === 1 && delta < 0) { setPage(0); return; }
+    if (page === 1 && delta > 0) { setPage(0); setSelected(CARD_ORDER[0]); return; }
+
     const idx = CARD_ORDER.indexOf(selected);
     let next = (idx + delta + CARD_ORDER.length) % CARD_ORDER.length;
-    // Skip locked when cycling
     for (let i = 0; i < CARD_ORDER.length; i++) {
       if (!isCharLocked(CARD_ORDER[next])) break;
       next = (next + delta + CARD_ORDER.length) % CARD_ORDER.length;
@@ -100,48 +113,57 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
       {!disabled && !hidden && (
         <span
           aria-hidden
-          className="block w-full h-full rounded-xl transition-all duration-200 group-hover:bg-white/10 group-active:bg-white/20"
-          style={{ boxShadow: 'inset 0 0 0 0 transparent' }}
+          className="block w-full h-full rounded-xl transition-all duration-200 group-hover:bg-white/5 group-active:bg-white/10"
         />
       )}
     </button>
   );
 
+  // Rotating orange dashed border that "runs" around a card (the look from the user's reference)
+  const OrangeRunningBorder = () => (
+    <motion.div
+      aria-hidden
+      animate={{ backgroundPosition: ['0px 0px, 0px 0px, 0px 0px, 0px 0px', '24px 0px, 0px 24px, -24px 0px, 0px -24px'] }}
+      transition={{ duration: 1.2, repeat: Infinity, ease: 'linear' }}
+      style={{
+        position: 'absolute', inset: -6, borderRadius: 16,
+        background: `
+          linear-gradient(90deg, #ff8a1e 50%, transparent 0) repeat-x,
+          linear-gradient(90deg, #ff8a1e 50%, transparent 0) repeat-x,
+          linear-gradient(0deg,  #ff8a1e 50%, transparent 0) repeat-y,
+          linear-gradient(0deg,  #ff8a1e 50%, transparent 0) repeat-y
+        `,
+        backgroundSize: '24px 4px, 24px 4px, 4px 24px, 4px 24px',
+        backgroundPosition: '0 0, 0 100%, 0 0, 100% 0',
+        filter: 'drop-shadow(0 0 6px rgba(255, 138, 30, 0.7))',
+        pointerEvents: 'none',
+      }}
+    />
+  );
+
   return (
     <div
       style={{
-        minHeight: '100vh', width: '100%',
+        minHeight: '100dvh', width: '100%',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         background: 'radial-gradient(ellipse at center, #1a2040 0%, #0a0e1a 80%)',
-        overflow: 'auto', padding: 8,
+        overflow: 'hidden', padding: 0,
       }}
     >
       <div
         style={{
           position: 'relative',
-          width: '100%', maxWidth: 1280,
-          aspectRatio: '1672 / 941',
+          // Fit the whole artwork inside the viewport (letterbox if needed)
+          width: 'min(100vw, calc(100dvh * 1672 / 941))',
+          height: 'min(100dvh, calc(100vw * 941 / 1672))',
           backgroundImage: `url(${bgAsset.url})`,
           backgroundSize: '100% 100%',
           backgroundRepeat: 'no-repeat',
-          borderRadius: 12,
           boxShadow: '0 0 60px rgba(255, 215, 0, 0.15), 0 0 120px rgba(74,138,238,0.15)',
           imageRendering: 'pixelated',
         }}
       >
-        {/* Animated glow halo behind everything */}
-        <motion.div
-          aria-hidden
-          animate={{ opacity: [0.4, 0.7, 0.4] }}
-          transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-          style={{
-            position: 'absolute', inset: -20, borderRadius: 16,
-            background: 'radial-gradient(ellipse at center, rgba(255,215,0,0.12), transparent 70%)',
-            pointerEvents: 'none', zIndex: 0,
-          }}
-        />
-
-        {/* Dynamic profile panel (covers static "JOÃO 999..." text) */}
+        {/* Dynamic profile panel */}
         <div
           style={{
             position: 'absolute',
@@ -165,33 +187,22 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
           )}
         </div>
 
-        {/* Character card hotspots */}
-        {CARD_ORDER.map((id) => {
+        {/* PAGE 0: main roster */}
+        {page === 0 && CARD_ORDER.map((id) => {
           const z = HOTSPOTS[id];
           const isSel = selected === id;
           const locked = isCharLocked(id);
           const price = id === 'andrey' ? 150 : id === 'larissa' ? 200 : 100;
           return (
             <div key={id} style={{ position: 'absolute', left: `${z.left}%`, top: `${z.top}%`, width: `${z.width}%`, height: `${z.height}%` }}>
-              <motion.div
-                animate={isSel ? { scale: [1, 1.02, 1] } : { scale: 1 }}
-                transition={isSel ? { duration: 1.6, repeat: Infinity } : { duration: 0.2 }}
-                style={{
-                  position: 'absolute', inset: 0,
-                  borderRadius: 14,
-                  boxShadow: isSel
-                    ? '0 0 0 3px #FFD700, 0 0 24px rgba(255, 215, 0, 0.7), inset 0 0 40px rgba(255,215,0,0.15)'
-                    : 'none',
-                  pointerEvents: 'none',
-                }}
-              />
+              {isSel && <OrangeRunningBorder />}
               <button
                 onClick={() => handleCardClick(id)}
                 aria-label={`Selecionar ${id}`}
                 style={{
                   position: 'absolute', inset: 0,
                   background: 'transparent', border: 'none', cursor: 'pointer',
-                  padding: 0,
+                  padding: 0, outline: 'none',
                 }}
                 className="group"
               >
@@ -217,35 +228,71 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
           );
         })}
 
-        {/* Arrow buttons cycle selection */}
+        {/* PAGE 1: coming-soon roster — overlays the card area with 3 placeholder cards */}
+        {page === 1 && (
+          <div
+            style={{
+              position: 'absolute',
+              left: '6%', top: '16%', width: '88%', height: '64%',
+              background: 'rgba(8, 12, 24, 0.78)',
+              border: '2px solid #4a8aee', borderRadius: 14,
+              backdropFilter: 'blur(3px)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '3%',
+              padding: '2%',
+            }}
+          >
+            {COMING_SOON.map((c) => (
+              <div
+                key={c.name}
+                style={{
+                  flex: 1, height: '100%',
+                  background: 'linear-gradient(180deg, rgba(20,30,60,0.9), rgba(8,12,24,0.9))',
+                  border: `2px solid ${c.accent}`, borderRadius: 12,
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                  gap: 12, padding: 12,
+                  boxShadow: `0 0 18px ${c.accent}55`,
+                }}
+              >
+                <span style={{ fontSize: 'clamp(28px, 5vw, 64px)' }}>🔒</span>
+                <span style={{
+                  color: c.accent, fontWeight: 900, letterSpacing: 1,
+                  fontSize: 'clamp(11px, 1.6vw, 22px)', textAlign: 'center',
+                  fontFamily: '"Public Sans", sans-serif',
+                }}>
+                  {c.name}
+                </span>
+                <span style={{ color: '#aaa', fontWeight: 700, fontSize: 'clamp(9px, 1.1vw, 14px)' }}>EM BREVE</span>
+              </div>
+            ))}
+          </div>
+        )}
+
         <ZoneButton z={HOTSPOTS.arrowL} onClick={() => cycle(-1)} ariaLabel="Anterior" />
         <ZoneButton z={HOTSPOTS.arrowR} onClick={() => cycle(1)} ariaLabel="Próximo" />
 
-        {/* Top-right SAIR */}
         <ZoneButton z={HOTSPOTS.sair} onClick={onLogout} ariaLabel="Sair" />
 
-        {/* Bottom action buttons */}
         <ZoneButton z={HOTSPOTS.multi} onClick={() => onMultiplayer?.()} ariaLabel="Multijogador" hidden={!onMultiplayer} />
-        <motion.div
-          animate={{ scale: [1, 1.04, 1] }}
-          transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-          style={{
-            position: 'absolute',
-            left: `${HOTSPOTS.jogar.left}%`, top: `${HOTSPOTS.jogar.top}%`,
-            width: `${HOTSPOTS.jogar.width}%`, height: `${HOTSPOTS.jogar.height}%`,
-            pointerEvents: 'none',
-            transformOrigin: 'center',
-          }}
-        >
-          <div
+
+        {/* Subtle pulse on JOGAR */}
+        {page === 0 && (
+          <motion.div
+            animate={{ scale: [1, 1.04, 1] }}
+            transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
             style={{
-              position: 'absolute', inset: '8%',
-              borderRadius: 12,
-              boxShadow: '0 0 28px rgba(255, 215, 0, 0.55)',
+              position: 'absolute',
+              left: `${HOTSPOTS.jogar.left}%`, top: `${HOTSPOTS.jogar.top}%`,
+              width: `${HOTSPOTS.jogar.width}%`, height: `${HOTSPOTS.jogar.height}%`,
+              pointerEvents: 'none',
+              transformOrigin: 'center',
             }}
-          />
-        </motion.div>
-        <ZoneButton z={HOTSPOTS.jogar} onClick={handleStart} ariaLabel="Jogar" />
+          >
+            <div style={{ position: 'absolute', inset: '8%', borderRadius: 12, boxShadow: '0 0 28px rgba(255, 215, 0, 0.55)' }} />
+          </motion.div>
+        )}
+        <ZoneButton z={HOTSPOTS.jogar} onClick={handleStart} ariaLabel="Jogar" disabled={page !== 0} />
+
+        {/* Hidden FunKitButton slot (button itself receives the click via overlay) */}
         <div
           style={{
             position: 'absolute',
@@ -254,16 +301,13 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
             opacity: 0, pointerEvents: 'auto',
           }}
         >
-          {/* FunKitButton renders its own UI; we expand it to fill the slot */}
           <div style={{ width: '100%', height: '100%' }}>
             <FunKitButton />
           </div>
         </div>
-        {/* Invisible click overlay on FUN KIT region: forward click to FunKitButton inside the hidden wrapper */}
         <ZoneButton
           z={HOTSPOTS.funkit}
           onClick={() => {
-            // Click the actual FunKitButton inside the hidden wrapper
             const btn = document.querySelector('[data-funkit-button]') as HTMLButtonElement | null;
             btn?.click();
           }}
@@ -271,7 +315,6 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
         />
         <ZoneButton z={HOTSPOTS.editor} onClick={() => onOpenEditor?.()} ariaLabel="Editor" hidden={!onOpenEditor} />
 
-        {/* Shop / status message floating near the cards */}
         <AnimatePresence>
           {shopMsg && (
             <motion.div
