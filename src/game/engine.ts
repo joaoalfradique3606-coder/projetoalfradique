@@ -1132,7 +1132,22 @@ function updateSeeds(state: GameState) {
     if (!sd.active) return false;
     sd.life--;
     if (sd.life <= 0) return false;
-    sd.vy += GRAVITY * 0.6;
+
+    if (sd.aimed && sd.targetIndex != null && sd.targetIndex >= 0) {
+      const e = state.enemies[sd.targetIndex];
+      if (e && !e.isDead) {
+        const dx = (e.x + e.width / 2) - sd.x;
+        const dy = (e.y + e.height / 2) - sd.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const speed = 9;
+        sd.vx = sd.vx * 0.55 + (dx / d) * speed * 0.45;
+        sd.vy = sd.vy * 0.55 + (dy / d) * speed * 0.45;
+      } else {
+        sd.vy += GRAVITY * 0.6;
+      }
+    } else {
+      sd.vy += GRAVITY * 0.6;
+    }
     sd.x += sd.vx;
     sd.y += sd.vy;
 
@@ -1142,7 +1157,11 @@ function updateSeeds(state: GameState) {
     if (isSolid(getTile(state, col, row))) {
       return false;
     }
-    // Enemy collision -> kill + flower
+    // Only aimed seeds can hit enemies; missed shots fly past harmlessly
+    if (!sd.aimed) {
+      if (sd.y > state.levelHeight * TILE_SIZE + 50) return false;
+      return true;
+    }
     for (const e of state.enemies) {
       if (e.isDead) continue;
       if (e.type !== 'goomba' && e.type !== 'alien_cat') continue;
