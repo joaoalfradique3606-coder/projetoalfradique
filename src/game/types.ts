@@ -131,6 +131,7 @@ export interface CeramicPet {
   shootCooldown: number;  // frames until next seed
   walkPhase: number;
   isGrounded: boolean;
+  missStreak: number;     // consecutive missed seeds; every 3rd shot is guaranteed
 }
 
 export interface Seed {
