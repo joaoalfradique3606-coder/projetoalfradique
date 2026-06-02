@@ -190,6 +190,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
         shootCooldown: 180,
         walkPhase: 0,
         isGrounded: false,
+        missStreak: 0,
       };
       // Earthy/cream burst
       for (let i = 0; i < 22; i++) {
