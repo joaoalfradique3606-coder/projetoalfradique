@@ -1145,7 +1145,24 @@ function updateSeeds(state: GameState) {
     if (!sd.active) return false;
     sd.life--;
     if (sd.life <= 0) return false;
-    sd.vy += GRAVITY * 0.6;
+    // Guaranteed seeds: home in on the target enemy
+    if (sd.guaranteed && sd.targetIndex !== undefined) {
+      const e = state.enemies[sd.targetIndex];
+      if (e && !e.isDead) {
+        const tx = e.x + e.width / 2;
+        const ty = e.y + e.height / 2;
+        const dx = tx - sd.x;
+        const dy = ty - sd.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const sp = 9;
+        sd.vx = (dx / d) * sp;
+        sd.vy = (dy / d) * sp;
+      } else {
+        sd.vy += GRAVITY * 0.6;
+      }
+    } else {
+      sd.vy += GRAVITY * 0.6;
+    }
     sd.x += sd.vx;
     sd.y += sd.vy;
 
