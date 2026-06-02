@@ -127,10 +127,11 @@ export interface CeramicPet {
   vx: number;
   vy: number;
   facing: 1 | -1;
-  timer: number;          // frames remaining
-  shootCooldown: number;  // frames until next seed
+  timer: number;
+  shootCooldown: number;
   walkPhase: number;
   isGrounded: boolean;
+  shotsFired: number;     // every 3rd shot is a guaranteed hit
 }
 
 export interface Seed {
@@ -140,6 +141,8 @@ export interface Seed {
   vy: number;
   life: number;
   active: boolean;
+  aimed?: boolean;
+  targetIndex?: number;
 }
 
 export interface Flower {
