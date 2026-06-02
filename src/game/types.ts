@@ -141,6 +141,9 @@ export interface Seed {
   vy: number;
   life: number;
   active: boolean;
+  fromPet?: boolean;
+  guaranteed?: boolean;
+  targetIndex?: number;
 }
 
 export interface Flower {
