@@ -1,9 +1,16 @@
 import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import bgAsset from '../assets/character-select-bg.png.asset.json';
+import { LogOut, ChevronLeft, ChevronRight, Users, Gift, Pencil, Coffee, Flame, Drama, Bird, Palette, Lock } from 'lucide-react';
 import { CharacterId } from '../game/types';
 import { UserProfile, purchaseHennry, purchaseAndrey, purchaseLarissa } from '../game/accounts';
 import FunKitButton from './FunKitButton';
+
+import jpSprite from '../assets/player-sprite.png';
+import henrySprite from '../assets/henry-sprite.png';
+import andreySprite from '../assets/andrey-sprite.png';
+import larissaSprite from '../assets/larissa-sprite.png';
+import daviSprite from '../assets/davi-sprite.png';
+import emilySprite from '../assets/emily-sprite.png';
+import isabellaSprite from '../assets/isabella-sprite.png';
 
 interface CharacterSelectProps {
   onSelect: (character: CharacterId) => void;
@@ -14,323 +21,293 @@ interface CharacterSelectProps {
   onOpenEditor?: () => void;
 }
 
-const CARD_ORDER: CharacterId[] = ['jp', 'henry', 'andrey', 'larissa'];
-
-// "Em breve" — placeholder roster on page 1
-const COMING_SOON = [
-  { name: 'DAVI FIGUEREDO', accent: '#4a8aee' },
-  { name: 'EMILY',          accent: '#e85d8a' },
-  { name: 'ISABELLA',       accent: '#b87dff' },
-];
-
-const HOTSPOTS = {
-  jp:        { left: 9.0,  top: 18.6, width: 17.3, height: 59.5 },
-  henry:     { left: 27.5, top: 18.6, width: 16.7, height: 59.5 },
-  andrey:    { left: 45.7, top: 18.6, width: 16.5, height: 59.5 },
-  larissa:   { left: 63.7, top: 18.6, width: 17.1, height: 59.5 },
-  sair:      { left: 87.5, top: 1.0,  width: 10.4, height: 12.0 },
-  arrowL:    { left: 2.4,  top: 45.0, width: 4.5,  height: 9.5 },
-  arrowR:    { left: 93.1, top: 45.0, width: 4.5,  height: 9.5 },
-  multi:     { left: 12.3, top: 83.0, width: 17.5, height: 9.5 },
-  jogar:     { left: 39.5, top: 81.0, width: 21.0, height: 13.0 },
-  funkit:    { left: 67.0, top: 83.0, width: 14.7, height: 9.5 },
-  editor:    { left: 83.4, top: 83.0, width: 13.5, height: 9.5 },
-  topInfo:   { left: 1.5,  top: 1.0,  width: 26.0, height: 12.0 },
+type CardDef = {
+  id: CharacterId;
+  name: string;
+  subtitle: string;
+  sprite: string;
+  icons: React.ReactNode[];
 };
 
+const PAGE_1: CardDef[] = [
+  { id: 'jp',      name: 'JP',      subtitle: 'Poder do Café',      sprite: jpSprite,      icons: [<Coffee key="c" className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5" />, <Flame key="f" className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5" />] },
+  { id: 'henry',   name: 'HENRRY',  subtitle: 'Mestre da Atuação',  sprite: henrySprite,   icons: [<Drama key="d" className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5" />] },
+  { id: 'andrey',  name: 'ANDREY',  subtitle: 'Papagaio de Tinta',  sprite: andreySprite,  icons: [<Bird key="b" className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5" />] },
+  { id: 'larissa', name: 'LARISSA', subtitle: 'Mestra em Argila',   sprite: larissaSprite, icons: [<Palette key="p" className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5" />] },
+];
+
+const PAGE_2: CardDef[] = [
+  { id: 'davi',     name: 'DAVI',     subtitle: 'Aventureiro',  sprite: daviSprite,     icons: [] },
+  { id: 'emily',    name: 'EMILY',    subtitle: 'Time Azul',     sprite: emilySprite,    icons: [] },
+  { id: 'isabella', name: 'ISABELLA', subtitle: 'Estudante',     sprite: isabellaSprite, icons: [] },
+];
+
 export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout, onMultiplayer, onOpenEditor }: CharacterSelectProps) {
+  const [page, setPage] = useState<0 | 1>(0);
   const [selected, setSelected] = useState<CharacterId>('jp');
-  const [page, setPage] = useState<0 | 1>(0); // 0 = main 4, 1 = "em breve" roster
-  const [shopMsg, setShopMsg] = useState('');
+  const [msg, setMsg] = useState('');
 
   const isGuest = !currentProfile || currentProfile.id === 'guest';
-  const hennryLocked = isGuest || (currentProfile ? !currentProfile.hennryUnlocked : true);
-  const andreyLocked = isGuest || (currentProfile ? !currentProfile.andreyUnlocked : true);
-  const larissaLocked = isGuest || (currentProfile ? !currentProfile.larissaUnlocked : true);
+  const lockedMap: Partial<Record<CharacterId, boolean>> = {
+    henry:   isGuest || !currentProfile?.hennryUnlocked,
+    andrey:  isGuest || !currentProfile?.andreyUnlocked,
+    larissa: isGuest || !currentProfile?.larissaUnlocked,
+  };
+  const isLocked = (id: CharacterId) => !!lockedMap[id];
 
-  const isCharLocked = (id: CharacterId) =>
-    id === 'henry' ? hennryLocked : id === 'andrey' ? andreyLocked : id === 'larissa' ? larissaLocked : false;
-
-  const flash = (msg: string) => { setShopMsg(msg); setTimeout(() => setShopMsg(''), 2500); };
+  const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(''), 2200); };
 
   const tryBuy = (id: CharacterId) => {
-    if (!currentProfile || isGuest) return;
+    if (!currentProfile || isGuest) { flash('Faça login para desbloquear'); return; }
     const fn = id === 'andrey' ? purchaseAndrey : id === 'larissa' ? purchaseLarissa : purchaseHennry;
     const price = id === 'andrey' ? 150 : id === 'larissa' ? 200 : 100;
     const r = fn(currentProfile.id);
     onProfileChange(r.profile);
-    flash(r.success ? `✓ Desbloqueado!` : `Moedas insuficientes (${price}🪙)`);
+    flash(r.success ? '✓ Desbloqueado!' : `Moedas insuficientes (${price}🪙)`);
   };
 
-  const handleCardClick = (id: CharacterId) => {
-    if (isCharLocked(id)) {
-      if (isGuest) flash('Faça login para desbloquear');
-      else tryBuy(id);
-      return;
-    }
-    setSelected(id);
+  const handleCardClick = (c: CardDef) => {
+    if (isLocked(c.id)) { tryBuy(c.id); return; }
+    setSelected(c.id);
   };
 
-  const handleStart = () => {
-    if (page !== 0) return;
-    if (isCharLocked(selected)) return;
+  const handlePlay = () => {
+    if (isLocked(selected)) return;
     onSelect(selected);
   };
 
-  const cycle = (delta: number) => {
-    // Page 1 only when going right from end, or left from first
-    if (page === 0 && delta > 0 && CARD_ORDER.indexOf(selected) === CARD_ORDER.length - 1) {
-      setPage(1); return;
-    }
-    if (page === 1 && delta < 0) { setPage(0); return; }
-    if (page === 1 && delta > 0) { setPage(0); setSelected(CARD_ORDER[0]); return; }
+  const cards = page === 0 ? PAGE_1 : PAGE_2;
 
-    const idx = CARD_ORDER.indexOf(selected);
-    let next = (idx + delta + CARD_ORDER.length) % CARD_ORDER.length;
-    for (let i = 0; i < CARD_ORDER.length; i++) {
-      if (!isCharLocked(CARD_ORDER[next])) break;
-      next = (next + delta + CARD_ORDER.length) % CARD_ORDER.length;
-    }
-    setSelected(CARD_ORDER[next]);
-  };
-
-  const ZoneButton = ({
-    z, onClick, ariaLabel, disabled = false, hidden = false,
-  }: { z: { left: number; top: number; width: number; height: number }; onClick: () => void; ariaLabel: string; disabled?: boolean; hidden?: boolean }) => (
-    <button
-      onClick={onClick}
-      disabled={disabled || hidden}
-      aria-label={ariaLabel}
+  const SpriteThumb = ({ sprite }: { sprite: string }) => (
+    // Show frame 0 of a horizontal 3-frame sheet
+    <div
+      className="absolute inset-0"
       style={{
-        position: 'absolute',
-        left: `${z.left}%`, top: `${z.top}%`, width: `${z.width}%`, height: `${z.height}%`,
-        background: 'transparent', border: 'none', cursor: disabled || hidden ? 'default' : 'pointer',
-        pointerEvents: hidden ? 'none' : 'auto',
-        outline: 'none',
-      }}
-      className="group"
-    >
-      {!disabled && !hidden && (
-        <span
-          aria-hidden
-          className="block w-full h-full rounded-xl transition-all duration-200 group-hover:bg-white/5 group-active:bg-white/10"
-        />
-      )}
-    </button>
-  );
-
-  // Rotating orange dashed border that "runs" around a card (the look from the user's reference)
-  const OrangeRunningBorder = () => (
-    <motion.div
-      aria-hidden
-      animate={{ backgroundPosition: ['0px 0px, 0px 0px, 0px 0px, 0px 0px', '24px 0px, 0px 24px, -24px 0px, 0px -24px'] }}
-      transition={{ duration: 1.2, repeat: Infinity, ease: 'linear' }}
-      style={{
-        position: 'absolute', inset: -6, borderRadius: 16,
-        background: `
-          linear-gradient(90deg, #ff8a1e 50%, transparent 0) repeat-x,
-          linear-gradient(90deg, #ff8a1e 50%, transparent 0) repeat-x,
-          linear-gradient(0deg,  #ff8a1e 50%, transparent 0) repeat-y,
-          linear-gradient(0deg,  #ff8a1e 50%, transparent 0) repeat-y
-        `,
-        backgroundSize: '24px 4px, 24px 4px, 4px 24px, 4px 24px',
-        backgroundPosition: '0 0, 0 100%, 0 0, 100% 0',
-        filter: 'drop-shadow(0 0 6px rgba(255, 138, 30, 0.7))',
-        pointerEvents: 'none',
+        backgroundImage: `url(${sprite})`,
+        backgroundRepeat: 'no-repeat',
+        backgroundSize: '300% auto',
+        backgroundPosition: 'left top',
+        imageRendering: 'pixelated',
       }}
     />
   );
 
   return (
     <div
-      style={{
-        minHeight: '100dvh', width: '100%',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: 'radial-gradient(ellipse at center, #1a2040 0%, #0a0e1a 80%)',
-        overflow: 'hidden', padding: 0,
-      }}
+      className="min-h-screen w-full overflow-hidden bg-[#040a1f] text-white"
+      style={{ fontFamily: "'Press Start 2P', system-ui, sans-serif" }}
     >
       <div
-        style={{
-          position: 'relative',
-          // Fit the whole artwork inside the viewport (letterbox if needed)
-          width: 'min(100vw, calc(100dvh * 1672 / 941))',
-          height: 'min(100dvh, calc(100vw * 941 / 1672))',
-          backgroundImage: `url(${bgAsset.url})`,
-          backgroundSize: '100% 100%',
-          backgroundRepeat: 'no-repeat',
-          boxShadow: '0 0 60px rgba(255, 215, 0, 0.15), 0 0 120px rgba(74,138,238,0.15)',
-          imageRendering: 'pixelated',
-        }}
+        className="relative min-h-screen w-full px-3 py-4 sm:px-6 sm:py-6"
+        style={{ backgroundImage: 'radial-gradient(ellipse at top, #0a1a4a 0%, #04081f 60%, #02030a 100%)' }}
       >
-        {/* Dynamic profile panel */}
-        <div
-          style={{
-            position: 'absolute',
-            left: `${HOTSPOTS.topInfo.left}%`, top: `${HOTSPOTS.topInfo.top}%`,
-            width: `${HOTSPOTS.topInfo.width}%`, height: `${HOTSPOTS.topInfo.height}%`,
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6%',
-            padding: '0 4%',
-            background: 'linear-gradient(180deg, rgba(10,14,26,0.92), rgba(20,30,60,0.92))',
-            border: '2px solid #4a8aee', borderRadius: 12,
-            boxShadow: '0 0 14px rgba(74,138,238,0.45)',
-            pointerEvents: 'none',
-          }}
-        >
-          <span style={{ color: '#fff', fontWeight: 800, letterSpacing: 2, fontSize: 'clamp(10px, 1.4vw, 22px)', fontFamily: '"Public Sans", sans-serif' }}>
-            {(currentProfile?.name || 'VISITANTE').toUpperCase()}
-          </span>
-          {currentProfile && currentProfile.id !== 'guest' && (
-            <span style={{ color: '#FFD700', fontWeight: 800, fontSize: 'clamp(10px, 1.3vw, 20px)' }}>
-              🪙 {currentProfile.coinBank.toLocaleString()}
-            </span>
-          )}
-        </div>
-
-        {/* PAGE 0: main roster */}
-        {page === 0 && CARD_ORDER.map((id) => {
-          const z = HOTSPOTS[id];
-          const isSel = selected === id;
-          const locked = isCharLocked(id);
-          const price = id === 'andrey' ? 150 : id === 'larissa' ? 200 : 100;
-          return (
-            <div key={id} style={{ position: 'absolute', left: `${z.left}%`, top: `${z.top}%`, width: `${z.width}%`, height: `${z.height}%` }}>
-              {isSel && <OrangeRunningBorder />}
-              <button
-                onClick={() => handleCardClick(id)}
-                aria-label={`Selecionar ${id}`}
-                style={{
-                  position: 'absolute', inset: 0,
-                  background: 'transparent', border: 'none', cursor: 'pointer',
-                  padding: 0, outline: 'none',
-                }}
-                className="group"
-              >
-                <span aria-hidden className="block w-full h-full rounded-2xl transition-all duration-200 group-hover:bg-white/5" />
-              </button>
-              {locked && (
-                <div
-                  style={{
-                    position: 'absolute', inset: 0,
-                    background: 'rgba(0,0,0,0.65)', borderRadius: 14,
-                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6,
-                    pointerEvents: 'none', backdropFilter: 'blur(2px)',
-                  }}
-                >
-                  <span style={{ fontSize: 'clamp(20px, 4vw, 56px)' }}>🔒</span>
-                  <span style={{ color: '#FFD700', fontWeight: 800, fontSize: 'clamp(10px, 1.3vw, 18px)' }}>{price} 🪙</span>
-                  <span style={{ color: '#aaa', fontWeight: 700, fontSize: 'clamp(8px, 1vw, 12px)' }}>
-                    {isGuest ? 'Faça login' : 'Clique para comprar'}
-                  </span>
+        {/* Header */}
+        <div className="flex items-start justify-between gap-2">
+          <div className="relative rounded-full border-2 border-sky-400 bg-[#0a1230]/80 px-3 py-1.5 shadow-[0_0_15px_rgba(56,189,248,0.6)]">
+            <div className="flex items-center gap-2">
+              <div className="text-[10px] tracking-widest text-sky-300 sm:text-xs">
+                {(currentProfile?.name || 'VISITANTE').toUpperCase()}
+              </div>
+              {currentProfile && !isGuest && (
+                <div className="flex items-center gap-1 rounded-full bg-black/40 px-1.5 py-0.5">
+                  <span className="h-3 w-3 rounded-full bg-yellow-400 ring-2 ring-yellow-600" />
+                  <span className="text-[9px] text-yellow-300 sm:text-[10px]">{currentProfile.coinBank.toLocaleString()}</span>
                 </div>
               )}
             </div>
-          );
-        })}
-
-        {/* PAGE 1: coming-soon roster — overlays the card area with 3 placeholder cards */}
-        {page === 1 && (
-          <div
-            style={{
-              position: 'absolute',
-              left: '6%', top: '16%', width: '88%', height: '64%',
-              background: 'rgba(8, 12, 24, 0.78)',
-              border: '2px solid #4a8aee', borderRadius: 14,
-              backdropFilter: 'blur(3px)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '3%',
-              padding: '2%',
-            }}
-          >
-            {COMING_SOON.map((c) => (
-              <div
-                key={c.name}
-                style={{
-                  flex: 1, height: '100%',
-                  background: 'linear-gradient(180deg, rgba(20,30,60,0.9), rgba(8,12,24,0.9))',
-                  border: `2px solid ${c.accent}`, borderRadius: 12,
-                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-                  gap: 12, padding: 12,
-                  boxShadow: `0 0 18px ${c.accent}55`,
-                }}
-              >
-                <span style={{ fontSize: 'clamp(28px, 5vw, 64px)' }}>🔒</span>
-                <span style={{
-                  color: c.accent, fontWeight: 900, letterSpacing: 1,
-                  fontSize: 'clamp(11px, 1.6vw, 22px)', textAlign: 'center',
-                  fontFamily: '"Public Sans", sans-serif',
-                }}>
-                  {c.name}
-                </span>
-                <span style={{ color: '#aaa', fontWeight: 700, fontSize: 'clamp(9px, 1.1vw, 14px)' }}>EM BREVE</span>
-              </div>
-            ))}
           </div>
-        )}
-
-        <ZoneButton z={HOTSPOTS.arrowL} onClick={() => cycle(-1)} ariaLabel="Anterior" />
-        <ZoneButton z={HOTSPOTS.arrowR} onClick={() => cycle(1)} ariaLabel="Próximo" />
-
-        <ZoneButton z={HOTSPOTS.sair} onClick={onLogout} ariaLabel="Sair" />
-
-        <ZoneButton z={HOTSPOTS.multi} onClick={() => onMultiplayer?.()} ariaLabel="Multijogador" hidden={!onMultiplayer} />
-
-        {/* Subtle pulse on JOGAR */}
-        {page === 0 && (
-          <motion.div
-            animate={{ scale: [1, 1.04, 1] }}
-            transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-            style={{
-              position: 'absolute',
-              left: `${HOTSPOTS.jogar.left}%`, top: `${HOTSPOTS.jogar.top}%`,
-              width: `${HOTSPOTS.jogar.width}%`, height: `${HOTSPOTS.jogar.height}%`,
-              pointerEvents: 'none',
-              transformOrigin: 'center',
-            }}
-          >
-            <div style={{ position: 'absolute', inset: '8%', borderRadius: 12, boxShadow: '0 0 28px rgba(255, 215, 0, 0.55)' }} />
-          </motion.div>
-        )}
-        <ZoneButton z={HOTSPOTS.jogar} onClick={handleStart} ariaLabel="Jogar" disabled={page !== 0} />
-
-        {/* Hidden FunKitButton slot (button itself receives the click via overlay) */}
-        <div
-          style={{
-            position: 'absolute',
-            left: `${HOTSPOTS.funkit.left}%`, top: `${HOTSPOTS.funkit.top}%`,
-            width: `${HOTSPOTS.funkit.width}%`, height: `${HOTSPOTS.funkit.height}%`,
-            opacity: 0, pointerEvents: 'auto',
-          }}
-        >
-          <div style={{ width: '100%', height: '100%' }}>
-            <FunKitButton />
-          </div>
-        </div>
-        <ZoneButton
-          z={HOTSPOTS.funkit}
-          onClick={() => {
-            const btn = document.querySelector('[data-funkit-button]') as HTMLButtonElement | null;
-            btn?.click();
-          }}
-          ariaLabel="Fun Kit"
-        />
-        <ZoneButton z={HOTSPOTS.editor} onClick={() => onOpenEditor?.()} ariaLabel="Editor" hidden={!onOpenEditor} />
-
-        <AnimatePresence>
-          {shopMsg && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
-              style={{
-                position: 'absolute', left: '50%', top: '76%', transform: 'translateX(-50%)',
-                background: 'rgba(0,0,0,0.85)', color: '#FFD700',
-                padding: '6px 14px', borderRadius: 6, fontWeight: 700,
-                fontSize: 'clamp(10px, 1.2vw, 16px)',
-                border: '1px solid #FFD700', pointerEvents: 'none', zIndex: 10,
-              }}
+          <div className="flex flex-col items-center leading-none">
+            <span className="text-xs text-sky-300 sm:text-base" style={{ fontFamily: "'Bangers', cursive", letterSpacing: '0.15em' }}>
+              SELEÇÃO DE
+            </span>
+            <span
+              className="-mt-1 bg-gradient-to-b from-yellow-300 to-orange-500 bg-clip-text text-2xl text-transparent drop-shadow-[0_2px_0_rgba(0,0,0,0.8)] sm:text-4xl"
+              style={{ fontFamily: "'Bangers', cursive", letterSpacing: '0.05em', WebkitTextStroke: '1px #000' }}
             >
-              {shopMsg}
-            </motion.div>
+              PERSONAGEM
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="rounded-md border-2 border-sky-400 bg-[#0a1230]/80 px-2.5 py-1 text-[10px] tracking-widest text-sky-200 shadow-[0_0_12px_rgba(56,189,248,0.5)] transition hover:bg-sky-900/60 sm:text-xs"
+          >
+            <span className="hidden items-center gap-1 sm:inline-flex">
+              <LogOut className="h-3 w-3" /> SAIR
+            </span>
+            <span className="sm:hidden">X</span>
+          </button>
+        </div>
+
+        {/* Carousel */}
+        <div className="mt-4 flex items-center justify-center gap-1 sm:mt-8 sm:gap-3">
+          <button
+            type="button"
+            aria-label="Anterior"
+            onClick={() => setPage(p => (p === 0 ? 1 : 0))}
+            className="shrink-0 text-sky-400 drop-shadow-[0_0_8px_rgba(56,189,248,0.8)] transition hover:scale-110 hover:text-sky-300"
+          >
+            <ChevronLeft className="h-8 w-8 sm:h-14 sm:w-14" strokeWidth={3} />
+          </button>
+
+          <div className={`grid flex-1 ${page === 0 ? 'grid-cols-4' : 'grid-cols-3'} gap-1.5 sm:gap-4`}>
+            {cards.map((c) => {
+              const sel = selected === c.id;
+              const locked = isLocked(c.id);
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => handleCardClick(c)}
+                  className={`group relative aspect-[3/4] rounded-md p-[2px] transition ${sel ? 'scale-[1.02]' : ''}`}
+                  style={
+                    sel
+                      ? { background: 'linear-gradient(180deg, #fbbf24, #b45309)', boxShadow: '0 0 18px rgba(251,191,36,0.85), 0 0 4px rgba(251,191,36,0.6) inset' }
+                      : { background: 'linear-gradient(180deg, #a16207, #422006)', boxShadow: '0 0 8px rgba(0,0,0,0.6)' }
+                  }
+                >
+                  {sel && (
+                    <div
+                      className="pointer-events-none absolute -inset-1 rounded-lg"
+                      style={{ border: '2px dashed #fb923c', boxShadow: '0 0 14px rgba(251,146,60,0.6)' }}
+                    />
+                  )}
+                  <div
+                    className="relative flex h-full w-full flex-col overflow-hidden rounded-[5px] bg-[#0b1024]"
+                    style={{
+                      backgroundImage:
+                        'radial-gradient(circle at center, rgba(251,191,36,0.18) 0%, rgba(11,16,36,0.9) 70%), repeating-radial-gradient(circle at center, rgba(251,191,36,0.08) 0px, rgba(251,191,36,0.08) 1px, transparent 2px, transparent 4px)',
+                    }}
+                  >
+                    <div className="relative flex-1 overflow-hidden">
+                      <SpriteThumb sprite={c.sprite} />
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#0b1024] to-transparent" />
+                      {locked && (
+                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/65 backdrop-blur-sm">
+                          <Lock className="h-6 w-6 text-yellow-300 sm:h-8 sm:w-8" />
+                          <span className="text-[8px] text-yellow-300 sm:text-[10px]">
+                            {c.id === 'andrey' ? '150' : c.id === 'larissa' ? '200' : '100'} 🪙
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="border-t border-yellow-700/60 bg-gradient-to-b from-[#0b1024] to-[#070a1c] px-1 py-1 text-center">
+                      <div
+                        className="truncate text-[8px] leading-none text-yellow-300 sm:text-sm"
+                        style={{ fontFamily: "'Bangers', cursive", letterSpacing: '0.1em' }}
+                      >
+                        {c.name}
+                      </div>
+                      <div className="mt-0.5 hidden truncate text-[7px] uppercase tracking-wider text-amber-200/80 sm:block sm:text-[9px]">
+                        {c.subtitle}
+                      </div>
+                      {c.icons.length > 0 && (
+                        <div className="mt-1 flex justify-center gap-1">
+                          {c.icons.map((ic, i) => (
+                            <span key={i} className="flex h-4 w-4 items-center justify-center rounded-sm bg-black/50 text-amber-300 sm:h-6 sm:w-6">
+                              {ic}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            aria-label="Próximo"
+            onClick={() => setPage(p => (p === 0 ? 1 : 0))}
+            className="shrink-0 text-sky-400 drop-shadow-[0_0_8px_rgba(56,189,248,0.8)] transition hover:scale-110 hover:text-sky-300"
+          >
+            <ChevronRight className="h-8 w-8 sm:h-14 sm:w-14" strokeWidth={3} />
+          </button>
+        </div>
+
+        {/* Page dots */}
+        <div className="mt-3 flex justify-center gap-1.5">
+          {[0, 1].map(i => (
+            <button
+              key={i}
+              type="button"
+              aria-label={`Página ${i + 1}`}
+              onClick={() => setPage(i as 0 | 1)}
+              className={`h-2 rounded-full transition-all ${page === i ? 'w-6 bg-yellow-400' : 'w-2 bg-sky-900'}`}
+            />
+          ))}
+        </div>
+
+        {/* Bottom buttons */}
+        <div className="mt-4 flex items-center justify-center gap-2 sm:mt-8 sm:gap-4">
+          {onMultiplayer && (
+            <button
+              type="button"
+              onClick={onMultiplayer}
+              className="flex items-center gap-1.5 rounded-md border-2 border-sky-400 bg-[#0a1230]/80 px-2 py-2 text-[9px] tracking-widest text-sky-200 shadow-[0_0_10px_rgba(56,189,248,0.5)] transition hover:bg-sky-900/60 sm:px-4 sm:text-xs"
+            >
+              <Users className="h-3 w-3 sm:h-4 sm:w-4" />
+              <span className="hidden sm:inline">MULTIJOGADOR</span>
+              <span className="sm:hidden">MULTI</span>
+            </button>
           )}
-        </AnimatePresence>
+
+          <button
+            type="button"
+            onClick={handlePlay}
+            className="relative rounded-md p-[2px]"
+            style={{ background: 'linear-gradient(180deg,#fbbf24,#b45309)', boxShadow: '0 0 20px rgba(251,191,36,0.7)' }}
+          >
+            <div className="rounded-[4px] bg-gradient-to-b from-yellow-500 to-amber-700 px-5 py-2 sm:px-10 sm:py-3">
+              <div
+                className="text-base text-white drop-shadow-[0_2px_0_rgba(0,0,0,0.6)] sm:text-2xl"
+                style={{ fontFamily: "'Bangers', cursive", letterSpacing: '0.15em', WebkitTextStroke: '1px #7c2d12' }}
+              >
+                JOGAR
+              </div>
+              <div className="text-center text-[7px] tracking-widest text-amber-100 sm:text-[9px]">VAMOS NESSA!</div>
+            </div>
+          </button>
+
+          {/* Fun Kit (delegates click into the hidden FunKitButton) */}
+          <button
+            type="button"
+            onClick={() => {
+              const btn = document.querySelector('[data-funkit-button]') as HTMLButtonElement | null;
+              btn?.click();
+            }}
+            className="flex items-center gap-1.5 rounded-md border-2 border-fuchsia-400 bg-gradient-to-b from-fuchsia-700/60 to-purple-900/70 px-2 py-2 text-[9px] tracking-widest text-fuchsia-100 shadow-[0_0_10px_rgba(217,70,239,0.6)] transition hover:brightness-110 sm:px-3 sm:text-xs"
+          >
+            <Gift className="h-3 w-3 sm:h-4 sm:w-4" />
+            <span className="hidden sm:inline">FUN KIT</span>
+            <span className="sm:hidden">KIT</span>
+          </button>
+
+          {onOpenEditor && (
+            <button
+              type="button"
+              onClick={onOpenEditor}
+              className="flex items-center gap-1.5 rounded-md border-2 border-sky-400 bg-[#0a1230]/80 px-2 py-2 text-[9px] tracking-widest text-sky-200 shadow-[0_0_10px_rgba(56,189,248,0.5)] transition hover:bg-sky-900/60 sm:px-3 sm:text-xs"
+            >
+              <Pencil className="h-3 w-3 sm:h-4 sm:w-4" />
+              EDITOR
+            </button>
+          )}
+        </div>
+
+        {/* Hidden FunKitButton (used to delegate click) */}
+        <div className="pointer-events-none fixed -left-[9999px] top-0 opacity-0">
+          <FunKitButton />
+        </div>
+
+        {/* Flash message */}
+        {msg && (
+          <div className="pointer-events-none fixed left-1/2 top-6 -translate-x-1/2 rounded-md border border-yellow-400 bg-black/85 px-3 py-1.5 text-xs font-bold text-yellow-300">
+            {msg}
+          </div>
+        )}
       </div>
     </div>
   );
