@@ -658,14 +658,21 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   const isHenry = state.selectedCharacter === 'henry';
   const isAndrey = state.selectedCharacter === 'andrey';
   const isLarissa = state.selectedCharacter === 'larissa';
+  const isDavi = state.selectedCharacter === 'davi';
+  const isEmily = state.selectedCharacter === 'emily';
+  const isIsabella = state.selectedCharacter === 'isabella';
   const isActing = isHenry && coffeeFormActive;
   const isDrawing = isAndrey && coffeeFormActive;
   const sprite = isHenry
     ? (isActing && henryActingSprite.complete && henryActingSprite.naturalWidth > 0 ? henryActingSprite : henrySprite)
     : isAndrey
       ? (isDrawing && andreyDrawingSprite.complete && andreyDrawingSprite.naturalWidth > 0 ? andreyDrawingSprite : andreySprite)
-      : isLarissa ? larissaSprite : playerSprite;
-  const isCustomSprite = isHenry || isAndrey || isLarissa;
+      : isLarissa ? larissaSprite
+      : isDavi ? daviSprite
+      : isEmily ? emilySprite
+      : isIsabella ? isabellaSprite
+      : playerSprite;
+  const isCustomSprite = isHenry || isAndrey || isLarissa || isDavi || isEmily || isIsabella;
 
   if (p.isDead) {
     if (sprite.complete && sprite.naturalWidth > 0) {
