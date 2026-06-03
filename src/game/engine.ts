@@ -183,7 +183,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
       p.power = 'phones';
       state.ceramicPet = {
         x: p.x + p.width / 2 - p.facing * 40,
-        y: p.y - 8,
+        y: p.y + p.height,
         vx: 0, vy: 0,
         facing: p.facing,
         timer: 1800,
