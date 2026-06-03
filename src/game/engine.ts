@@ -1066,16 +1066,37 @@ function updateCeramicPet(state: GameState) {
 
   pet.walkPhase += 0.2;
 
-  // Follow the player (hover beside)
+  // Horizontal follow: chase the player on the ground
   const homeX = p.x + p.width / 2 - p.facing * 50;
-  const homeY = p.y + p.height - 26;
   const dx = homeX - pet.x;
-  const dy = homeY - pet.y;
-  pet.vx = dx * 0.12;
-  pet.vy = dy * 0.12;
-  pet.facing = (dx >= 0 ? 1 : -1) as 1 | -1;
+  const targetVx = Math.max(-3.5, Math.min(3.5, dx * 0.12));
+  pet.vx = pet.vx * 0.7 + targetVx * 0.3;
+  pet.facing = (pet.vx >= 0 ? 1 : -1) as 1 | -1;
+
+  // Gravity
+  pet.vy += GRAVITY;
+  if (pet.vy > 14) pet.vy = 14;
+
+  // Move
   pet.x += pet.vx;
   pet.y += pet.vy;
+
+  // Vertical ground collision (pet.y is feet)
+  pet.isGrounded = false;
+  const footCol = Math.floor(pet.x / TILE_SIZE);
+  const footRow = Math.floor(pet.y / TILE_SIZE);
+  if (pet.vy >= 0) {
+    if (isSolid(getTile(state, footCol, footRow))) {
+      pet.y = footRow * TILE_SIZE;
+      pet.vy = 0;
+      pet.isGrounded = true;
+    }
+  }
+  // Hop if player is much higher
+  if (pet.isGrounded && (p.y + p.height) < pet.y - 30) {
+    pet.vy = -8;
+    pet.isGrounded = false;
+  }
 
   // Shoot a seed every 3s. The 3rd shot (every cycle) is a guaranteed hit.
   pet.shootCooldown--;
