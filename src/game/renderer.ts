@@ -9,6 +9,9 @@ import henryActingSpriteUrl from '../assets/henry-acting-sprite.png';
 import andreySpriteUrl from '../assets/andrey-sprite.png';
 import andreyDrawingSpriteUrl from '../assets/andrey-drawing-sprite.png';
 import larissaSpriteUrl from '../assets/larissa-sprite.png';
+import daviSpriteUrl from '../assets/davi-sprite.png';
+import emilySpriteUrl from '../assets/emily-sprite.png';
+import isabellaSpriteUrl from '../assets/isabella-sprite.png';
 import phoneWeaponUrl from '../assets/phone-weapon.png';
 import ufoBossUrl from '../assets/ufo-boss.png';
 import paperParrotUrl from '../assets/paper-parrot.png';
@@ -57,6 +60,9 @@ const andreyDrawingSprite = new Image();
 andreyDrawingSprite.src = andreyDrawingSpriteUrl;
 const larissaSprite = new Image();
 larissaSprite.src = larissaSpriteUrl;
+const daviSprite = new Image(); daviSprite.src = daviSpriteUrl;
+const emilySprite = new Image(); emilySprite.src = emilySpriteUrl;
+const isabellaSprite = new Image(); isabellaSprite.src = isabellaSpriteUrl;
 const phoneWeaponImg = new Image();
 phoneWeaponImg.src = phoneWeaponUrl;
 const ufoBossImg = new Image();
@@ -221,23 +227,23 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     }
   });
 
-  // Larissa: ceramic pet
+  // Larissa: ceramic pet (vase) — 3-frame horizontal sheet: idle, walk, jump
   if (state.ceramicPet) {
     const pet = state.ceramicPet;
-    // ceramic-pet sheet is 4 cols x 2 rows; use row 0 for walking, frame cycles
-    const frameW = ceramicPetImg.naturalWidth / 4 || 153;
-    const frameH = ceramicPetImg.naturalHeight / 2 || 204;
-    const moving = Math.abs(pet.vx) > 0.5;
-    const frameIdx = moving ? Math.floor(pet.walkPhase) % 4 : 0;
-    const row = 0;
-    const drawH = 48;
-    const drawW = drawH * (frameW / frameH);
     if (ceramicPetImg.complete && ceramicPetImg.naturalWidth > 0) {
+      const frameW = ceramicPetImg.naturalWidth / 3;
+      const frameH = ceramicPetImg.naturalHeight;
+      let frameIdx = 0;
+      if (!pet.isGrounded) frameIdx = 2;
+      else if (Math.abs(pet.vx) > 0.4) frameIdx = 1;
+      const drawH = 56;
+      const drawW = drawH * (frameW / frameH);
       ctx.save();
-      ctx.translate(pet.x, pet.y);
+      ctx.translate(pet.x, 0);
       if (pet.facing === -1) ctx.scale(-1, 1);
-      ctx.drawImage(ceramicPetImg, frameIdx * frameW, row * frameH, frameW, frameH,
-        -drawW / 2, -drawH, drawW, drawH);
+      // pet.y is the feet anchor; draw upwards from there
+      ctx.drawImage(ceramicPetImg, frameIdx * frameW, 0, frameW, frameH,
+        -drawW / 2, pet.y - drawH, drawW, drawH);
       ctx.restore();
     } else {
       ctx.fillStyle = '#c9a87a';
@@ -652,14 +658,21 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   const isHenry = state.selectedCharacter === 'henry';
   const isAndrey = state.selectedCharacter === 'andrey';
   const isLarissa = state.selectedCharacter === 'larissa';
+  const isDavi = state.selectedCharacter === 'davi';
+  const isEmily = state.selectedCharacter === 'emily';
+  const isIsabella = state.selectedCharacter === 'isabella';
   const isActing = isHenry && coffeeFormActive;
   const isDrawing = isAndrey && coffeeFormActive;
   const sprite = isHenry
     ? (isActing && henryActingSprite.complete && henryActingSprite.naturalWidth > 0 ? henryActingSprite : henrySprite)
     : isAndrey
       ? (isDrawing && andreyDrawingSprite.complete && andreyDrawingSprite.naturalWidth > 0 ? andreyDrawingSprite : andreySprite)
-      : isLarissa ? larissaSprite : playerSprite;
-  const isCustomSprite = isHenry || isAndrey || isLarissa;
+      : isLarissa ? larissaSprite
+      : isDavi ? daviSprite
+      : isEmily ? emilySprite
+      : isIsabella ? isabellaSprite
+      : playerSprite;
+  const isCustomSprite = isHenry || isAndrey || isLarissa || isDavi || isEmily || isIsabella;
 
   if (p.isDead) {
     if (sprite.complete && sprite.naturalWidth > 0) {
