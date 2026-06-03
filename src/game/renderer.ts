@@ -227,23 +227,23 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     }
   });
 
-  // Larissa: ceramic pet
+  // Larissa: ceramic pet (vase) — 3-frame horizontal sheet: idle, walk, jump
   if (state.ceramicPet) {
     const pet = state.ceramicPet;
-    // ceramic-pet sheet is 4 cols x 2 rows; use row 0 for walking, frame cycles
-    const frameW = ceramicPetImg.naturalWidth / 4 || 153;
-    const frameH = ceramicPetImg.naturalHeight / 2 || 204;
-    const moving = Math.abs(pet.vx) > 0.5;
-    const frameIdx = moving ? Math.floor(pet.walkPhase) % 4 : 0;
-    const row = 0;
-    const drawH = 48;
-    const drawW = drawH * (frameW / frameH);
     if (ceramicPetImg.complete && ceramicPetImg.naturalWidth > 0) {
+      const frameW = ceramicPetImg.naturalWidth / 3;
+      const frameH = ceramicPetImg.naturalHeight;
+      let frameIdx = 0;
+      if (!pet.isGrounded) frameIdx = 2;
+      else if (Math.abs(pet.vx) > 0.4) frameIdx = 1;
+      const drawH = 56;
+      const drawW = drawH * (frameW / frameH);
       ctx.save();
-      ctx.translate(pet.x, pet.y);
+      ctx.translate(pet.x, 0);
       if (pet.facing === -1) ctx.scale(-1, 1);
-      ctx.drawImage(ceramicPetImg, frameIdx * frameW, row * frameH, frameW, frameH,
-        -drawW / 2, -drawH, drawW, drawH);
+      // pet.y is the feet anchor; draw upwards from there
+      ctx.drawImage(ceramicPetImg, frameIdx * frameW, 0, frameW, frameH,
+        -drawW / 2, pet.y - drawH, drawW, drawH);
       ctx.restore();
     } else {
       ctx.fillStyle = '#c9a87a';
