@@ -36,10 +36,11 @@ const PAGE_1: CardDef[] = [
   { id: 'larissa', name: 'LARISSA', subtitle: 'Mestra em Argila',   sprite: larissaSprite, icons: [<Palette key="p" className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5" />] },
 ];
 
-const PAGE_2: CardDef[] = [
-  { id: 'davi',     name: 'DAVI',     subtitle: 'Aventureiro',  sprite: daviSprite,     icons: [] },
-  { id: 'emily',    name: 'EMILY',    subtitle: 'Time Azul',     sprite: emilySprite,    icons: [] },
-  { id: 'isabella', name: 'ISABELLA', subtitle: 'Estudante',     sprite: isabellaSprite, icons: [] },
+const PAGE_2: (CardDef | null)[] = [
+  { id: 'davi',     name: 'DAVI',     subtitle: 'Bolhas de Sab\u00e3o',  sprite: isabellaSprite, icons: [] },
+  { id: 'emily',    name: 'EMILY',    subtitle: 'Cantora',               sprite: emilySprite,    icons: [] },
+  { id: 'isabella', name: 'ISABELLA', subtitle: 'Ninja do Gelo',         sprite: daviSprite,     icons: [] },
+  null,
 ];
 
 export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout, onMultiplayer, onOpenEditor }: CharacterSelectProps) {
