@@ -783,7 +783,15 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       frameIdx = 1;
     }
 
-    const drawH = isAndrey ? ANDREY_DRAW_H : (isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H);
+    // Davi (Senac) is the reference size. Larissa and Emily have less padding in their
+    // source art, so they render smaller to visually match Davi.
+    const drawH = isAndrey
+      ? ANDREY_DRAW_H
+      : isLarissa
+        ? 92
+        : isEmily
+          ? 100
+          : (isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H);
     const drawW = drawH * (frameW / sprite.naturalHeight);
     const drawX = p.x + p.width / 2 - drawW / 2;
     const footRatios = isAndrey
