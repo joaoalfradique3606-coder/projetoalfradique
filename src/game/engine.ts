@@ -262,7 +262,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
       state.coffeeActive = false;
       state.coffeeTimer = 0;
       state.coffeeCooldown = 1800; // 30s cooldown
-      if (p.power === 'coffee' || p.power === 'acting' || p.power === 'parrot' || p.power === 'phones') {
+      if (p.power === 'coffee' || p.power === 'acting' || p.power === 'parrot' || p.power === 'phones' || p.power === 'bubble' || p.power === 'ninja' || p.power === 'singer') {
         const wasParrot = p.power === 'parrot';
         const wasPhones = p.power === 'phones';
         p.power = 'small';
