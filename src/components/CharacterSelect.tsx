@@ -151,8 +151,16 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
             <ChevronLeft className="h-8 w-8 sm:h-14 sm:w-14" strokeWidth={3} />
           </button>
 
-          <div className={`grid flex-1 ${page === 0 ? 'grid-cols-4' : 'grid-cols-3'} gap-1.5 sm:gap-4`}>
-            {cards.map((c) => {
+          <div className="grid flex-1 grid-cols-4 gap-1.5 sm:gap-4">
+            {cards.map((c, idx) => {
+              if (!c) {
+                return (
+                  <div
+                    key={`empty-${idx}`}
+                    className="aspect-[3/4] rounded-md border-2 border-dashed border-sky-900/60 bg-[#0a1230]/30"
+                  />
+                );
+              }
               const sel = selected === c.id;
               const locked = isLocked(c.id);
               return (
@@ -217,6 +225,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
               );
             })}
           </div>
+
 
           <button
             type="button"
