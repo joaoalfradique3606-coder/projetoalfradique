@@ -3,6 +3,7 @@ import { LogOut, ChevronLeft, ChevronRight, Users, Gift, Pencil, Coffee, Flame, 
 import { CharacterId } from '../game/types';
 import { UserProfile, purchaseHennry, purchaseAndrey, purchaseLarissa } from '../game/accounts';
 import FunKitButton from './FunKitButton';
+import { useIsMobile } from '../hooks/use-mobile';
 
 import jpSprite from '../assets/player-sprite.png';
 import henrySprite from '../assets/henry-sprite.png';
