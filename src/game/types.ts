@@ -1,4 +1,4 @@
-export type PowerState = 'small' | 'big' | 'fire' | 'coffee' | 'acting' | 'parrot' | 'phones';
+export type PowerState = 'small' | 'big' | 'fire' | 'coffee' | 'acting' | 'parrot' | 'phones' | 'bubble' | 'ninja' | 'singer';
 
 export interface Player {
   x: number;
@@ -44,6 +44,8 @@ export interface Enemy {
   isShell?: boolean;
   shellMoving?: boolean;
   walkDir?: 1 | -1;
+  frozenFrames?: number;   // Isabella: blue, immobile
+  savedVx?: number;
 }
 
 export interface Coin {
@@ -214,6 +216,9 @@ export interface GameState {
   ceramicPet: CeramicPet | null;
   seeds: Seed[];
   flowers: Flower[];
+  // New character abilities
+  iceShots: IceShot[];          // Isabella
+  soapBubbles: SoapBubble[];    // Davi
 }
 
 export interface InputState {
@@ -225,4 +230,15 @@ export interface InputState {
   shootPressed: boolean;
   jumpPressed: boolean;
   coffeePressed: boolean;
+}
+export interface IceShot {
+  x: number; y: number; vx: number; vy: number;
+  active: boolean; life: number;
+}
+
+export interface SoapBubble {
+  x: number; y: number; vx: number; vy: number;
+  active: boolean; life: number;
+  captured: boolean;          // bubble has eaten an enemy and stopped
+  width: number; height: number;
 }

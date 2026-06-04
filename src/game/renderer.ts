@@ -27,6 +27,12 @@ import ceramicShardUrl from '../assets/ceramic-shard.png';
 import flowerBudUrl from '../assets/flower-bud.png';
 import flowerBloomUrl from '../assets/flower-bloom.png';
 import seedUrl from '../assets/seed.png';
+import daviBubbleAsset from '../assets/davi-bubble-sprite.png.asset.json';
+import isabellaNinjaAsset from '../assets/isabella-ninja-sprite.png.asset.json';
+import emilyMicAsset from '../assets/emily-mic-sprite.png.asset.json';
+import bubbleFxAsset from '../assets/bubble-fx.png.asset.json';
+import snowflakeFxAsset from '../assets/snowflake-fx.png.asset.json';
+import musicNoteAsset from '../assets/music-note.png.asset.json';
 
 
 // Preload sprites
@@ -79,6 +85,12 @@ const flowerBloomImg = new Image();
 flowerBloomImg.src = flowerBloomUrl;
 const seedImg = new Image();
 seedImg.src = seedUrl;
+const daviBubbleSprite = new Image(); daviBubbleSprite.src = daviBubbleAsset.url;
+const isabellaNinjaSprite = new Image(); isabellaNinjaSprite.src = isabellaNinjaAsset.url;
+const emilyMicSprite = new Image(); emilyMicSprite.src = emilyMicAsset.url;
+const bubbleFxImg = new Image(); bubbleFxImg.src = bubbleFxAsset.url;
+const snowflakeFxImg = new Image(); snowflakeFxImg.src = snowflakeFxAsset.url;
+const musicNoteImg = new Image(); musicNoteImg.src = musicNoteAsset.url;
 
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remotePlayer?: PlayerSyncData | null, remoteCharacter?: string) {
@@ -155,10 +167,23 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       ctx.globalAlpha = 1;
       return;
     }
+    const frozen = !!(enemy.frozenFrames && enemy.frozenFrames > 0);
+    if (frozen) {
+      ctx.save();
+      ctx.filter = 'hue-rotate(180deg) saturate(2) brightness(1.1)';
+    }
     if (enemy.type === 'goomba' || enemy.type === 'alien_cat') {
       drawGoomba(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1);
     } else if (enemy.type === 'car') {
       drawCar(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.vx >= 0 ? 1 : -1);
+    }
+    if (frozen) {
+      // ice cube overlay
+      ctx.fillStyle = 'rgba(180,220,255,0.35)';
+      ctx.fillRect(enemy.x - 4, enemy.y - 4, enemy.width + 8, enemy.height + 8);
+      ctx.strokeStyle = '#bfe4ff'; ctx.lineWidth = 2;
+      ctx.strokeRect(enemy.x - 4, enemy.y - 4, enemy.width + 8, enemy.height + 8);
+      ctx.restore();
     }
     if (state.paperParrot && state.paperParrot.active && !enemy.isDead) {
       drawTargetReticle(ctx, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2,
@@ -249,13 +274,67 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       ctx.fillStyle = '#c9a87a';
       ctx.fillRect(pet.x - 14, pet.y - 28, 28, 28);
     }
-    // Timer ring under the pet
-    const t = pet.timer / 1800;
-    ctx.fillStyle = 'rgba(0,0,0,0.4)';
-    ctx.fillRect(pet.x - 20, pet.y + 4, 40, 4);
-    ctx.fillStyle = '#a37b4f';
-    ctx.fillRect(pet.x - 20, pet.y + 4, 40 * t, 4);
   }
+
+  // Davi: soap bubbles (and captured coin)
+  state.soapBubbles.forEach(b => {
+    const cx = b.x + b.width / 2;
+    const cy = b.y + b.height / 2;
+    if (bubbleFxImg.complete && bubbleFxImg.naturalWidth > 0) {
+      ctx.globalAlpha = b.captured ? 0.95 : 0.85;
+      ctx.drawImage(bubbleFxImg, b.x, b.y, b.width, b.height);
+      ctx.globalAlpha = 1;
+    } else {
+      ctx.strokeStyle = '#7ec3ff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy, b.width / 2, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (b.captured) {
+      // Coin inside
+      ctx.fillStyle = '#FFD700';
+      ctx.beginPath(); ctx.arc(cx, cy, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#DAA520';
+      ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill();
+    }
+  });
+
+  // Isabella: ice shots
+  state.iceShots.forEach(s => {
+    if (snowflakeFxImg.complete && snowflakeFxImg.naturalWidth > 0) {
+      const sz = 22;
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate((Date.now() / 60 + s.x) * 0.05);
+      ctx.drawImage(snowflakeFxImg, -sz / 2, -sz / 2, sz, sz);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#bfe4ff';
+      ctx.beginPath(); ctx.arc(s.x, s.y, 6, 0, Math.PI * 2); ctx.fill();
+    }
+  });
+
+  // Emily: 3 music notes orbiting when singer power is active
+  if (state.coffeeActive && state.selectedCharacter === 'emily' && state.player.power === 'singer') {
+    const t = Date.now() / 400;
+    const cx = state.player.x + state.player.width / 2;
+    const cy = state.player.y + state.player.height / 2;
+    for (let i = 0; i < 3; i++) {
+      const a = t + (i * Math.PI * 2) / 3;
+      const ox = cx + Math.cos(a) * 42;
+      const oy = cy + Math.sin(a) * 28;
+      if (musicNoteImg.complete && musicNoteImg.naturalWidth > 0) {
+        const sz = 22;
+        ctx.drawImage(musicNoteImg, ox - sz / 2, oy - sz / 2, sz, sz);
+      } else {
+        ctx.fillStyle = '#a855f7';
+        ctx.fillRect(ox - 4, oy - 8, 4, 12);
+        ctx.beginPath(); ctx.arc(ox - 4, oy + 4, 4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
+
+
+
 
 
   // Paper parrot (Andrey ability)
@@ -668,9 +747,12 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     : isAndrey
       ? (isDrawing && andreyDrawingSprite.complete && andreyDrawingSprite.naturalWidth > 0 ? andreyDrawingSprite : andreySprite)
       : isLarissa ? larissaSprite
-      : isDavi ? daviSprite
-      : isEmily ? emilySprite
-      : isIsabella ? isabellaSprite
+      : isDavi
+        ? (coffeeFormActive && daviBubbleSprite.complete && daviBubbleSprite.naturalWidth > 0 ? daviBubbleSprite : daviSprite)
+      : isEmily
+        ? (coffeeFormActive && emilyMicSprite.complete && emilyMicSprite.naturalWidth > 0 ? emilyMicSprite : emilySprite)
+      : isIsabella
+        ? (coffeeFormActive && isabellaNinjaSprite.complete && isabellaNinjaSprite.naturalWidth > 0 ? isabellaNinjaSprite : isabellaSprite)
       : playerSprite;
   const isCustomSprite = isHenry || isAndrey || isLarissa || isDavi || isEmily || isIsabella;
 
@@ -701,7 +783,15 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       frameIdx = 1;
     }
 
-    const drawH = isAndrey ? ANDREY_DRAW_H : (isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H);
+    // Davi (Senac) is the reference size. Larissa and Emily have less padding in their
+    // source art, so they render smaller to visually match Davi.
+    const drawH = isAndrey
+      ? ANDREY_DRAW_H
+      : isLarissa
+        ? 92
+        : isEmily
+          ? 100
+          : (isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H);
     const drawW = drawH * (frameW / sprite.naturalHeight);
     const drawX = p.x + p.width / 2 - drawW / 2;
     const footRatios = isAndrey

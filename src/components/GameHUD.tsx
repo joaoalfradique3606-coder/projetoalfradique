@@ -28,9 +28,18 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
   const isHenry = selectedCharacter === 'henry';
   const isAndrey = selectedCharacter === 'andrey';
   const isLarissa = selectedCharacter === 'larissa';
+  const isDavi = selectedCharacter === 'davi';
+  const isEmily = selectedCharacter === 'emily';
+  const isIsabella = selectedCharacter === 'isabella';
   const larissaReady = isLarissa && larissaShards >= 3 && !coffeeActive && !coffeeTransforming;
   const coffeeReady = isLarissa ? larissaReady : (!coffeeActive && coffeeCooldown <= 0 && !coffeeTransforming);
-  const abilityLabel = isHenry ? 'ATUAÇÃO [S]' : isAndrey ? 'PAPAGAIO [S]' : isLarissa ? 'POTE 🏺 [S]' : 'CAFÉ [S]';
+  const abilityLabel = isHenry ? 'ATUAÇÃO [S]'
+    : isAndrey ? 'PAPAGAIO [S]'
+    : isLarissa ? 'POTE 🏺 [S]'
+    : isDavi ? 'BOLHAS [S]'
+    : isEmily ? 'CANTAR [S]'
+    : isIsabella ? 'NINJA ❄ [S]'
+    : 'CAFÉ [S]';
   const abilityMaxTimer = isLarissa ? 1800 : 900;
   const coffeeCooldownPercent = coffeeCooldown > 0 ? coffeeCooldown / 1800 : 0;
   const coffeeTimerPercent = coffeeActive ? coffeeTimer / abilityMaxTimer : 0;
@@ -95,7 +104,12 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
             <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🦜</span>
           ) : isLarissa ? (
             <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🏺</span>
-
+          ) : isDavi ? (
+            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🫧</span>
+          ) : isEmily ? (
+            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🎤</span>
+          ) : isIsabella ? (
+            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>❄️</span>
           ) : (
             <img
               src={coffeeIconUrl}

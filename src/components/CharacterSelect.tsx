@@ -3,6 +3,7 @@ import { LogOut, ChevronLeft, ChevronRight, Users, Gift, Pencil, Coffee, Flame, 
 import { CharacterId } from '../game/types';
 import { UserProfile, purchaseHennry, purchaseAndrey, purchaseLarissa } from '../game/accounts';
 import FunKitButton from './FunKitButton';
+import { useIsMobile } from '../hooks/use-mobile';
 
 import jpSprite from '../assets/player-sprite.png';
 import henrySprite from '../assets/henry-sprite.png';
@@ -36,10 +37,11 @@ const PAGE_1: CardDef[] = [
   { id: 'larissa', name: 'LARISSA', subtitle: 'Mestra em Argila',   sprite: larissaSprite, icons: [<Palette key="p" className="h-2.5 w-2.5 sm:h-3.5 sm:w-3.5" />] },
 ];
 
-const PAGE_2: CardDef[] = [
-  { id: 'davi',     name: 'DAVI',     subtitle: 'Aventureiro',  sprite: daviSprite,     icons: [] },
-  { id: 'emily',    name: 'EMILY',    subtitle: 'Time Azul',     sprite: emilySprite,    icons: [] },
-  { id: 'isabella', name: 'ISABELLA', subtitle: 'Estudante',     sprite: isabellaSprite, icons: [] },
+const PAGE_2: (CardDef | null)[] = [
+  { id: 'davi',     name: 'DAVI',     subtitle: 'Bolhas de Sab\u00e3o',  sprite: isabellaSprite, icons: [] },
+  { id: 'emily',    name: 'EMILY',    subtitle: 'Cantora',               sprite: emilySprite,    icons: [] },
+  { id: 'isabella', name: 'ISABELLA', subtitle: 'Ninja do Gelo',         sprite: daviSprite,     icons: [] },
+  null,
 ];
 
 export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout, onMultiplayer, onOpenEditor }: CharacterSelectProps) {
@@ -91,6 +93,121 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
       }}
     />
   );
+
+  const isMobile = useIsMobile();
+
+  const ALL_CHARS: { id: CharacterId; name: string }[] = [
+    { id: 'jp', name: 'JP' },
+    { id: 'henry', name: 'Henrry' },
+    { id: 'andrey', name: 'Andrey' },
+    { id: 'larissa', name: 'Larissa' },
+    { id: 'davi', name: 'Davi' },
+    { id: 'emily', name: 'Emily' },
+    { id: 'isabella', name: 'Isabella' },
+  ];
+
+  if (isMobile) {
+    return (
+      <div
+        className="flex min-h-[100dvh] w-full flex-col bg-[#040a1f] px-4 py-3 text-white"
+        style={{ fontFamily: "'Press Start 2P', system-ui, sans-serif" }}
+      >
+        <div className="flex items-center justify-between">
+          <div className="rounded-full border-2 border-sky-400 bg-[#0a1230]/80 px-2 py-1 text-[9px] text-sky-300">
+            {(currentProfile?.name || 'VISITANTE').toUpperCase()}
+          </div>
+          {currentProfile && !isGuest && (
+            <div className="rounded-full bg-black/40 px-2 py-1 text-[9px] text-yellow-300">
+              🪙 {currentProfile.coinBank.toLocaleString()}
+            </div>
+          )}
+          <button
+            onClick={onLogout}
+            className="rounded border-2 border-sky-400 bg-[#0a1230]/80 px-2 py-1 text-[9px] text-sky-200"
+          >
+            SAIR
+          </button>
+        </div>
+
+        <div className="mt-4 text-center text-yellow-300" style={{ fontFamily: "'Bangers', cursive", letterSpacing: '0.1em' }}>
+          <div className="text-[11px] text-sky-300">SELEÇÃO DE</div>
+          <div className="text-2xl">PERSONAGEM</div>
+        </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {ALL_CHARS.map(c => {
+            const locked = isLocked(c.id);
+            const sel = selected === c.id;
+            return (
+              <button
+                key={c.id}
+                onClick={() => {
+                  if (locked) { tryBuy(c.id); return; }
+                  setSelected(c.id);
+                }}
+                className="rounded border-2 px-2 py-3 text-center text-[11px]"
+                style={{
+                  borderColor: sel ? '#fb923c' : '#475569',
+                  background: sel ? 'linear-gradient(180deg,#fbbf24,#b45309)' : '#0a1230',
+                  color: sel ? '#000' : (locked ? '#94a3b8' : '#fde68a'),
+                  fontFamily: "'Bangers', cursive",
+                  letterSpacing: '0.08em',
+                }}
+              >
+                {locked && '🔒 '}{c.name.toUpperCase()}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-auto flex flex-col gap-2 pt-4">
+          <button
+            onClick={handlePlay}
+            className="w-full rounded bg-gradient-to-b from-yellow-500 to-amber-700 py-3 text-lg text-white"
+            style={{ fontFamily: "'Bangers', cursive", letterSpacing: '0.15em' }}
+          >
+            JOGAR
+          </button>
+          <div className="grid grid-cols-3 gap-2">
+            {onMultiplayer && (
+              <button
+                onClick={onMultiplayer}
+                className="rounded border-2 border-sky-400 bg-[#0a1230] py-2 text-[9px] text-sky-200"
+              >
+                MULTI
+              </button>
+            )}
+            <button
+              onClick={() => {
+                const btn = document.querySelector('[data-funkit-button]') as HTMLButtonElement | null;
+                btn?.click();
+              }}
+              className="rounded border-2 border-fuchsia-400 bg-purple-900/60 py-2 text-[9px] text-fuchsia-100"
+            >
+              FUN KIT
+            </button>
+            {onOpenEditor && (
+              <button
+                onClick={onOpenEditor}
+                className="rounded border-2 border-sky-400 bg-[#0a1230] py-2 text-[9px] text-sky-200"
+              >
+                EDITOR
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="pointer-events-none fixed -left-[9999px] top-0 opacity-0">
+          <FunKitButton />
+        </div>
+        {msg && (
+          <div className="pointer-events-none fixed left-1/2 top-3 -translate-x-1/2 rounded border border-yellow-400 bg-black/85 px-3 py-1 text-[10px] text-yellow-300">
+            {msg}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div
@@ -150,8 +267,16 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
             <ChevronLeft className="h-8 w-8 sm:h-14 sm:w-14" strokeWidth={3} />
           </button>
 
-          <div className={`grid flex-1 ${page === 0 ? 'grid-cols-4' : 'grid-cols-3'} gap-1.5 sm:gap-4`}>
-            {cards.map((c) => {
+          <div className="grid flex-1 grid-cols-4 gap-1.5 sm:gap-4">
+            {cards.map((c, idx) => {
+              if (!c) {
+                return (
+                  <div
+                    key={`empty-${idx}`}
+                    className="aspect-[3/4] rounded-md border-2 border-dashed border-sky-900/60 bg-[#0a1230]/30"
+                  />
+                );
+              }
               const sel = selected === c.id;
               const locked = isLocked(c.id);
               return (
@@ -216,6 +341,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
               );
             })}
           </div>
+
 
           <button
             type="button"

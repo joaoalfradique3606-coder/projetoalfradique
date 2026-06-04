@@ -206,6 +206,31 @@ export function updateGame(state: GameState, input: InputState): GameState {
         });
       }
 
+    } else if (state.selectedCharacter === 'davi' || state.selectedCharacter === 'emily' || state.selectedCharacter === 'isabella') {
+      // Davi: bubbles power, Emily: singer (music notes orbit), Isabella: ninja (ice)
+      state.coffeeTransforming = false;
+      state.coffeeTransformFrame = 0;
+      state.coffeeTransformPhase = 0;
+      state.coffeeActive = true;
+      state.coffeeTimer = 900; // 15s
+      p.power = state.selectedCharacter === 'davi' ? 'bubble' : state.selectedCharacter === 'isabella' ? 'ninja' : 'singer';
+      const burstColors = state.selectedCharacter === 'davi'
+        ? ['#bfe4ff', '#7ec3ff', '#ffffff', '#a8d8ff']
+        : state.selectedCharacter === 'isabella'
+          ? ['#e0f2ff', '#b8e0ff', '#ffffff', '#dcdcdc']
+          : ['#c084fc', '#e9d5ff', '#ffffff', '#fbcfe8'];
+      for (let i = 0; i < 20; i++) {
+        state.particles.push({
+          x: p.x + p.width / 2 + (Math.random() - 0.5) * 40,
+          y: p.y + p.height / 2 + (Math.random() - 0.5) * 40,
+          vx: (Math.random() - 0.5) * 5,
+          vy: -Math.random() * 4 - 1,
+          life: 30 + Math.random() * 20,
+          maxLife: 50,
+          color: burstColors[Math.floor(Math.random() * burstColors.length)],
+          size: 6 + Math.random() * 10,
+        });
+      }
     } else {
       // JP: full coffee ritual with 3 phases
       state.coffeeTransformFrame++;
@@ -237,7 +262,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
       state.coffeeActive = false;
       state.coffeeTimer = 0;
       state.coffeeCooldown = 1800; // 30s cooldown
-      if (p.power === 'coffee' || p.power === 'acting' || p.power === 'parrot' || p.power === 'phones') {
+      if (p.power === 'coffee' || p.power === 'acting' || p.power === 'parrot' || p.power === 'phones' || p.power === 'bubble' || p.power === 'ninja' || p.power === 'singer') {
         const wasParrot = p.power === 'parrot';
         const wasPhones = p.power === 'phones';
         p.power = 'small';
@@ -373,16 +398,38 @@ export function updateGame(state: GameState, input: InputState): GameState {
 
   if (p.vy > 12) p.vy = 12;
 
-  // Shoot with Shift (coffee or fire power)
-  if (input.shootPressed && (state.coffeeActive || p.power === 'fire') && p.power !== 'acting' && state.fireballs.length < 2) {
-    state.fireballs.push({
-      x: p.x + (p.facing === 1 ? p.width : 0),
-      y: p.y + p.height / 2,
-      vx: p.facing * FIREBALL_SPEED,
-      vy: 0,
-      bounces: 0,
-      active: true,
-    });
+  // Shoot with Shift
+  if (input.shootPressed && p.power !== 'acting' && p.power !== 'parrot') {
+    if (p.power === 'bubble' && state.soapBubbles.length < 4) {
+      // Davi: large slow soap bubble
+      const bw = p.width * 1.8;
+      state.soapBubbles.push({
+        x: p.x + (p.facing === 1 ? p.width : -bw),
+        y: p.y + p.height / 2 - bw / 2,
+        vx: p.facing * 1.8, vy: 0,
+        active: true, life: 600,
+        captured: false,
+        width: bw, height: bw,
+      });
+    } else if (p.power === 'ninja' && state.iceShots.length < 3) {
+      // Isabella: ice flake
+      state.iceShots.push({
+        x: p.x + (p.facing === 1 ? p.width : 0),
+        y: p.y + p.height / 2,
+        vx: p.facing * (FIREBALL_SPEED - 1),
+        vy: 0, active: true, life: 180,
+      });
+    } else if ((state.coffeeActive || p.power === 'fire' || state.selectedCharacter === 'jp') && p.power !== 'singer' && state.fireballs.length < 2) {
+      // JP can throw fireballs anytime; coffee/fire enabled for others
+      state.fireballs.push({
+        x: p.x + (p.facing === 1 ? p.width : 0),
+        y: p.y + p.height / 2,
+        vx: p.facing * FIREBALL_SPEED,
+        vy: 0,
+        bounces: 0,
+        active: true,
+      });
+    }
   }
 
   // Move X
@@ -441,6 +488,10 @@ export function updateGame(state: GameState, input: InputState): GameState {
   updateCeramicPet(state);
   updateSeeds(state);
   updateFlowers(state);
+
+  // New abilities
+  updateIceShots(state);
+  updateSoapBubbles(state);
 
   // Boss
   updateBoss(state);
@@ -596,8 +647,22 @@ function updateEnemies(state: GameState) {
   state.enemies.forEach(enemy => {
     if (enemy.isDead) {
       enemy.deathTimer--;
-      if (enemy.type === 'goomba') {
-        // Flatten and disappear
+      return;
+    }
+    // Frozen enemies stand still
+    if (enemy.frozenFrames && enemy.frozenFrames > 0) {
+      enemy.frozenFrames--;
+      enemy.vx = 0;
+      enemy.vy += GRAVITY;
+      enemy.y += enemy.vy;
+      const bot = Math.floor((enemy.y + enemy.height) / TILE_SIZE);
+      const lf = Math.floor(enemy.x / TILE_SIZE);
+      const rg = Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE);
+      for (let c = lf; c <= rg; c++) {
+        if (isSolid(getTile(state, c, bot))) { enemy.y = bot * TILE_SIZE - enemy.height; enemy.vy = 0; }
+      }
+      if (enemy.frozenFrames === 0 && enemy.savedVx !== undefined) {
+        enemy.vx = enemy.savedVx;
       }
       return;
     }
@@ -712,7 +777,8 @@ function checkEnemyCollision(state: GameState) {
           dropCeramicShard(state, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2);
         }
       } else {
-
+        // Frozen enemies don't damage on side touch
+        if (enemy.frozenFrames && enemy.frozenFrames > 0) return;
         // Player hit
         if (p.power === 'small') {
           p.isDead = true;
@@ -1226,6 +1292,94 @@ function updateFlowers(state: GameState) {
       }
     }
     if (f.phase > 600) return false; // remove flower after 10s
+    return true;
+  });
+}
+
+// ============= ISABELLA: ICE SHOTS =============
+function updateIceShots(state: GameState) {
+  state.iceShots = state.iceShots.filter(s => {
+    if (!s.active) return false;
+    s.life--;
+    if (s.life <= 0) return false;
+    s.x += s.vx;
+    s.y += s.vy;
+    // Mild gravity for a slow arc
+    s.vy += GRAVITY * 0.4;
+    // Wall/ground collision
+    const col = Math.floor(s.x / TILE_SIZE);
+    const row = Math.floor(s.y / TILE_SIZE);
+    if (isSolid(getTile(state, col, row))) {
+      addParticles(state, s.x, s.y, '#b8e0ff', 5);
+      return false;
+    }
+    // Enemy collision: freeze 3s
+    for (const e of state.enemies) {
+      if (e.isDead) continue;
+      if (e.type === 'car') continue;
+      if (e.frozenFrames && e.frozenFrames > 0) continue;
+      if (s.x > e.x && s.x < e.x + e.width && s.y > e.y && s.y < e.y + e.height) {
+        e.savedVx = e.vx;
+        e.frozenFrames = 180; // 3s @60fps
+        addParticles(state, e.x + e.width / 2, e.y + e.height / 2, '#bfe4ff', 10);
+        addFloatingText(state, '❄', e.x + e.width / 2, e.y);
+        return false;
+      }
+    }
+    if (s.x < state.cameraX - 100 || s.x > state.cameraX + CANVAS_WIDTH + 100) return false;
+    return true;
+  });
+}
+
+// ============= DAVI: SOAP BUBBLES =============
+function updateSoapBubbles(state: GameState) {
+  const p = state.player;
+  state.soapBubbles = state.soapBubbles.filter(b => {
+    if (!b.active) return false;
+    b.life--;
+    if (b.life <= 0) return false;
+    if (!b.captured) {
+      b.x += b.vx;
+      // Try capture an enemy
+      for (const e of state.enemies) {
+        if (e.isDead) continue;
+        if (e.type === 'car') continue;
+        if (b.x + b.width > e.x && b.x < e.x + e.width &&
+            b.y + b.height > e.y && b.y < e.y + e.height) {
+          e.isDead = true; e.deathTimer = 1;
+          b.captured = true;
+          b.vx = 0;
+          addParticles(state, e.x + e.width / 2, e.y + e.height / 2, '#bfe4ff', 8);
+          break;
+        }
+      }
+    }
+    // Player can stand on bubble (acts as platform when falling onto it)
+    if (p.vy >= 0) {
+      const py = p.y + p.height;
+      if (py >= b.y && py <= b.y + 16 &&
+          p.x + p.width > b.x + 4 && p.x < b.x + b.width - 4) {
+        p.y = b.y - p.height;
+        p.vy = 0;
+        p.isGrounded = true;
+        p.isJumping = false;
+      }
+    }
+    // Collect coin if captured bubble touches player from above-side
+    if (b.captured && p.x + p.width > b.x && p.x < b.x + b.width &&
+        p.y + p.height > b.y && p.y < b.y + b.height) {
+      state.coinCount++;
+      state.score += 200;
+      state.tempCoins += 1;
+      addFloatingText(state, '+1🪙', b.x + b.width / 2, b.y);
+      addParticles(state, b.x + b.width / 2, b.y + b.height / 2, '#FFD700', 8);
+      if (state.coinCount >= COINS_FOR_LIFE) {
+        state.coinCount -= COINS_FOR_LIFE;
+        state.lives++;
+      }
+      return false;
+    }
+    if (b.x < state.cameraX - 200 || b.x > state.cameraX + CANVAS_WIDTH + 200) return false;
     return true;
   });
 }
