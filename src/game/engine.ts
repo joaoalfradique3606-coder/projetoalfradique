@@ -206,6 +206,31 @@ export function updateGame(state: GameState, input: InputState): GameState {
         });
       }
 
+    } else if (state.selectedCharacter === 'davi' || state.selectedCharacter === 'emily' || state.selectedCharacter === 'isabella') {
+      // Davi: bubbles power, Emily: singer (music notes orbit), Isabella: ninja (ice)
+      state.coffeeTransforming = false;
+      state.coffeeTransformFrame = 0;
+      state.coffeeTransformPhase = 0;
+      state.coffeeActive = true;
+      state.coffeeTimer = 900; // 15s
+      p.power = state.selectedCharacter === 'davi' ? 'bubble' : state.selectedCharacter === 'isabella' ? 'ninja' : 'singer';
+      const burstColors = state.selectedCharacter === 'davi'
+        ? ['#bfe4ff', '#7ec3ff', '#ffffff', '#a8d8ff']
+        : state.selectedCharacter === 'isabella'
+          ? ['#e0f2ff', '#b8e0ff', '#ffffff', '#dcdcdc']
+          : ['#c084fc', '#e9d5ff', '#ffffff', '#fbcfe8'];
+      for (let i = 0; i < 20; i++) {
+        state.particles.push({
+          x: p.x + p.width / 2 + (Math.random() - 0.5) * 40,
+          y: p.y + p.height / 2 + (Math.random() - 0.5) * 40,
+          vx: (Math.random() - 0.5) * 5,
+          vy: -Math.random() * 4 - 1,
+          life: 30 + Math.random() * 20,
+          maxLife: 50,
+          color: burstColors[Math.floor(Math.random() * burstColors.length)],
+          size: 6 + Math.random() * 10,
+        });
+      }
     } else {
       // JP: full coffee ritual with 3 phases
       state.coffeeTransformFrame++;
