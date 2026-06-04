@@ -27,6 +27,12 @@ import ceramicShardUrl from '../assets/ceramic-shard.png';
 import flowerBudUrl from '../assets/flower-bud.png';
 import flowerBloomUrl from '../assets/flower-bloom.png';
 import seedUrl from '../assets/seed.png';
+import daviBubbleAsset from '../assets/davi-bubble-sprite.png.asset.json';
+import isabellaNinjaAsset from '../assets/isabella-ninja-sprite.png.asset.json';
+import emilyMicAsset from '../assets/emily-mic-sprite.png.asset.json';
+import bubbleFxAsset from '../assets/bubble-fx.png.asset.json';
+import snowflakeFxAsset from '../assets/snowflake-fx.png.asset.json';
+import musicNoteAsset from '../assets/music-note.png.asset.json';
 
 
 // Preload sprites
