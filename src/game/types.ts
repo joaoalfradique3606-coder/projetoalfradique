@@ -228,3 +228,14 @@ export interface InputState {
   jumpPressed: boolean;
   coffeePressed: boolean;
 }
+export interface IceShot {
+  x: number; y: number; vx: number; vy: number;
+  active: boolean; life: number;
+}
+
+export interface SoapBubble {
+  x: number; y: number; vx: number; vy: number;
+  active: boolean; life: number;
+  captured: boolean;          // bubble has eaten an enemy and stopped
+  width: number; height: number;
+}
