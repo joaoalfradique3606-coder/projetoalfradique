@@ -167,10 +167,23 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       ctx.globalAlpha = 1;
       return;
     }
+    const frozen = !!(enemy.frozenFrames && enemy.frozenFrames > 0);
+    if (frozen) {
+      ctx.save();
+      ctx.filter = 'hue-rotate(180deg) saturate(2) brightness(1.1)';
+    }
     if (enemy.type === 'goomba' || enemy.type === 'alien_cat') {
       drawGoomba(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1);
     } else if (enemy.type === 'car') {
       drawCar(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.vx >= 0 ? 1 : -1);
+    }
+    if (frozen) {
+      // ice cube overlay
+      ctx.fillStyle = 'rgba(180,220,255,0.35)';
+      ctx.fillRect(enemy.x - 4, enemy.y - 4, enemy.width + 8, enemy.height + 8);
+      ctx.strokeStyle = '#bfe4ff'; ctx.lineWidth = 2;
+      ctx.strokeRect(enemy.x - 4, enemy.y - 4, enemy.width + 8, enemy.height + 8);
+      ctx.restore();
     }
     if (state.paperParrot && state.paperParrot.active && !enemy.isDead) {
       drawTargetReticle(ctx, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2,
