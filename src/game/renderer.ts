@@ -85,6 +85,12 @@ const flowerBloomImg = new Image();
 flowerBloomImg.src = flowerBloomUrl;
 const seedImg = new Image();
 seedImg.src = seedUrl;
+const daviBubbleSprite = new Image(); daviBubbleSprite.src = daviBubbleAsset.url;
+const isabellaNinjaSprite = new Image(); isabellaNinjaSprite.src = isabellaNinjaAsset.url;
+const emilyMicSprite = new Image(); emilyMicSprite.src = emilyMicAsset.url;
+const bubbleFxImg = new Image(); bubbleFxImg.src = bubbleFxAsset.url;
+const snowflakeFxImg = new Image(); snowflakeFxImg.src = snowflakeFxAsset.url;
+const musicNoteImg = new Image(); musicNoteImg.src = musicNoteAsset.url;
 
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remotePlayer?: PlayerSyncData | null, remoteCharacter?: string) {
