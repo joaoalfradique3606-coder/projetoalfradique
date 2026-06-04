@@ -398,16 +398,38 @@ export function updateGame(state: GameState, input: InputState): GameState {
 
   if (p.vy > 12) p.vy = 12;
 
-  // Shoot with Shift (coffee or fire power)
-  if (input.shootPressed && (state.coffeeActive || p.power === 'fire') && p.power !== 'acting' && state.fireballs.length < 2) {
-    state.fireballs.push({
-      x: p.x + (p.facing === 1 ? p.width : 0),
-      y: p.y + p.height / 2,
-      vx: p.facing * FIREBALL_SPEED,
-      vy: 0,
-      bounces: 0,
-      active: true,
-    });
+  // Shoot with Shift
+  if (input.shootPressed && p.power !== 'acting' && p.power !== 'parrot') {
+    if (p.power === 'bubble' && state.soapBubbles.length < 4) {
+      // Davi: large slow soap bubble
+      const bw = p.width * 1.8;
+      state.soapBubbles.push({
+        x: p.x + (p.facing === 1 ? p.width : -bw),
+        y: p.y + p.height / 2 - bw / 2,
+        vx: p.facing * 1.8, vy: 0,
+        active: true, life: 600,
+        captured: false,
+        width: bw, height: bw,
+      });
+    } else if (p.power === 'ninja' && state.iceShots.length < 3) {
+      // Isabella: ice flake
+      state.iceShots.push({
+        x: p.x + (p.facing === 1 ? p.width : 0),
+        y: p.y + p.height / 2,
+        vx: p.facing * (FIREBALL_SPEED - 1),
+        vy: 0, active: true, life: 180,
+      });
+    } else if ((state.coffeeActive || p.power === 'fire' || state.selectedCharacter === 'jp') && p.power !== 'singer' && state.fireballs.length < 2) {
+      // JP can throw fireballs anytime; coffee/fire enabled for others
+      state.fireballs.push({
+        x: p.x + (p.facing === 1 ? p.width : 0),
+        y: p.y + p.height / 2,
+        vx: p.facing * FIREBALL_SPEED,
+        vy: 0,
+        bounces: 0,
+        active: true,
+      });
+    }
   }
 
   // Move X
