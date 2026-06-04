@@ -489,6 +489,10 @@ export function updateGame(state: GameState, input: InputState): GameState {
   updateSeeds(state);
   updateFlowers(state);
 
+  // New abilities
+  updateIceShots(state);
+  updateSoapBubbles(state);
+
   // Boss
   updateBoss(state);
 
