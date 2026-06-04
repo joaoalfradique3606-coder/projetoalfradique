@@ -777,7 +777,8 @@ function checkEnemyCollision(state: GameState) {
           dropCeramicShard(state, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2);
         }
       } else {
-
+        // Frozen enemies don't damage on side touch
+        if (enemy.frozenFrames && enemy.frozenFrames > 0) return;
         // Player hit
         if (p.power === 'small') {
           p.isDead = true;
