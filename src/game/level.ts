@@ -221,5 +221,7 @@ export function createInitialState(): GameState {
     ceramicPet: null,
     seeds: [],
     flowers: [],
+    iceShots: [],
+    soapBubbles: [],
   };
 }
