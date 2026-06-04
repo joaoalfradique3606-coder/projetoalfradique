@@ -666,11 +666,6 @@ function updateEnemies(state: GameState) {
       }
       return;
     }
-      if (enemy.type === 'goomba') {
-        // Flatten and disappear
-      }
-      return;
-    }
 
     // Gravity
     enemy.vy += GRAVITY;
