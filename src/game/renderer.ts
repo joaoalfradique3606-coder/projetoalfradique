@@ -747,9 +747,12 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     : isAndrey
       ? (isDrawing && andreyDrawingSprite.complete && andreyDrawingSprite.naturalWidth > 0 ? andreyDrawingSprite : andreySprite)
       : isLarissa ? larissaSprite
-      : isDavi ? daviSprite
-      : isEmily ? emilySprite
-      : isIsabella ? isabellaSprite
+      : isDavi
+        ? (coffeeFormActive && daviBubbleSprite.complete && daviBubbleSprite.naturalWidth > 0 ? daviBubbleSprite : daviSprite)
+      : isEmily
+        ? (coffeeFormActive && emilyMicSprite.complete && emilyMicSprite.naturalWidth > 0 ? emilyMicSprite : emilySprite)
+      : isIsabella
+        ? (coffeeFormActive && isabellaNinjaSprite.complete && isabellaNinjaSprite.naturalWidth > 0 ? isabellaNinjaSprite : isabellaSprite)
       : playerSprite;
   const isCustomSprite = isHenry || isAndrey || isLarissa || isDavi || isEmily || isIsabella;
 
