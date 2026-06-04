@@ -44,6 +44,8 @@ export interface Enemy {
   isShell?: boolean;
   shellMoving?: boolean;
   walkDir?: 1 | -1;
+  frozenFrames?: number;   // Isabella: blue, immobile
+  savedVx?: number;
 }
 
 export interface Coin {
