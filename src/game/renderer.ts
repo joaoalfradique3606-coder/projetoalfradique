@@ -260,7 +260,65 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     } else {
       ctx.fillStyle = '#c9a87a';
       ctx.fillRect(pet.x - 14, pet.y - 28, 28, 28);
+    }
   }
+
+  // Davi: soap bubbles (and captured coin)
+  state.soapBubbles.forEach(b => {
+    const cx = b.x + b.width / 2;
+    const cy = b.y + b.height / 2;
+    if (bubbleFxImg.complete && bubbleFxImg.naturalWidth > 0) {
+      ctx.globalAlpha = b.captured ? 0.95 : 0.85;
+      ctx.drawImage(bubbleFxImg, b.x, b.y, b.width, b.height);
+      ctx.globalAlpha = 1;
+    } else {
+      ctx.strokeStyle = '#7ec3ff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy, b.width / 2, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (b.captured) {
+      // Coin inside
+      ctx.fillStyle = '#FFD700';
+      ctx.beginPath(); ctx.arc(cx, cy, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#DAA520';
+      ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill();
+    }
+  });
+
+  // Isabella: ice shots
+  state.iceShots.forEach(s => {
+    if (snowflakeFxImg.complete && snowflakeFxImg.naturalWidth > 0) {
+      const sz = 22;
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate((Date.now() / 60 + s.x) * 0.05);
+      ctx.drawImage(snowflakeFxImg, -sz / 2, -sz / 2, sz, sz);
+      ctx.restore();
+    } else {
+      ctx.fillStyle = '#bfe4ff';
+      ctx.beginPath(); ctx.arc(s.x, s.y, 6, 0, Math.PI * 2); ctx.fill();
+    }
+  });
+
+  // Emily: 3 music notes orbiting when singer power is active
+  if (state.coffeeActive && state.selectedCharacter === 'emily' && state.player.power === 'singer') {
+    const t = Date.now() / 400;
+    const cx = state.player.x + state.player.width / 2;
+    const cy = state.player.y + state.player.height / 2;
+    for (let i = 0; i < 3; i++) {
+      const a = t + (i * Math.PI * 2) / 3;
+      const ox = cx + Math.cos(a) * 42;
+      const oy = cy + Math.sin(a) * 28;
+      if (musicNoteImg.complete && musicNoteImg.naturalWidth > 0) {
+        const sz = 22;
+        ctx.drawImage(musicNoteImg, ox - sz / 2, oy - sz / 2, sz, sz);
+      } else {
+        ctx.fillStyle = '#a855f7';
+        ctx.fillRect(ox - 4, oy - 8, 4, 12);
+        ctx.beginPath(); ctx.arc(ox - 4, oy + 4, 4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
 
 
 
