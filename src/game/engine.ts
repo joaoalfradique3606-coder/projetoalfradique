@@ -647,6 +647,25 @@ function updateEnemies(state: GameState) {
   state.enemies.forEach(enemy => {
     if (enemy.isDead) {
       enemy.deathTimer--;
+      return;
+    }
+    // Frozen enemies stand still
+    if (enemy.frozenFrames && enemy.frozenFrames > 0) {
+      enemy.frozenFrames--;
+      enemy.vx = 0;
+      enemy.vy += GRAVITY;
+      enemy.y += enemy.vy;
+      const bot = Math.floor((enemy.y + enemy.height) / TILE_SIZE);
+      const lf = Math.floor(enemy.x / TILE_SIZE);
+      const rg = Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE);
+      for (let c = lf; c <= rg; c++) {
+        if (isSolid(getTile(state, c, bot))) { enemy.y = bot * TILE_SIZE - enemy.height; enemy.vy = 0; }
+      }
+      if (enemy.frozenFrames === 0 && enemy.savedVx !== undefined) {
+        enemy.vx = enemy.savedVx;
+      }
+      return;
+    }
       if (enemy.type === 'goomba') {
         // Flatten and disappear
       }
