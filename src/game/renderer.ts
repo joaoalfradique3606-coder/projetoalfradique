@@ -260,14 +260,10 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     } else {
       ctx.fillStyle = '#c9a87a';
       ctx.fillRect(pet.x - 14, pet.y - 28, 28, 28);
-    }
-    // Timer ring under the pet
-    const t = pet.timer / 1800;
-    ctx.fillStyle = 'rgba(0,0,0,0.4)';
-    ctx.fillRect(pet.x - 20, pet.y + 4, 40, 4);
-    ctx.fillStyle = '#a37b4f';
-    ctx.fillRect(pet.x - 20, pet.y + 4, 40 * t, 4);
   }
+
+
+
 
 
   // Paper parrot (Andrey ability)
