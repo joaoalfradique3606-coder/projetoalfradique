@@ -216,6 +216,9 @@ export interface GameState {
   ceramicPet: CeramicPet | null;
   seeds: Seed[];
   flowers: Flower[];
+  // New character abilities
+  iceShots: IceShot[];          // Isabella
+  soapBubbles: SoapBubble[];    // Davi
 }
 
 export interface InputState {
