@@ -134,7 +134,7 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
           )}
         </button>
         {coffeeActive && (
-          <span className="text-xs font-bold" style={{ color: '#FFD700' }}>
+          <span className="text-xs font-bold" style={{ color: isIsabella ? '#5BB4FF' : '#FFD700' }}>
             {Math.ceil(coffeeTimer / 60)}s
           </span>
         )}
