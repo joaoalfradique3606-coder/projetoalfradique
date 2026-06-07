@@ -318,17 +318,19 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     }
   });
 
-  // Emily: 3 music notes orbiting when singer power is active
+  // Emily: 3 music notes orbiting in a wide, fast ring AROUND her (not inside)
   if (state.coffeeActive && state.selectedCharacter === 'emily' && state.player.power === 'singer') {
-    const t = Date.now() / 400;
+    const t = Date.now() / 130; // faster
     const cx = state.player.x + state.player.width / 2;
-    const cy = state.player.y + state.player.height / 2;
+    const cy = state.player.y + state.player.height / 2 - 6;
+    const rX = 78; // wide horizontal radius — fully outside the player
+    const rY = 52;
     for (let i = 0; i < 3; i++) {
       const a = t + (i * Math.PI * 2) / 3;
-      const ox = cx + Math.cos(a) * 42;
-      const oy = cy + Math.sin(a) * 28;
+      const ox = cx + Math.cos(a) * rX;
+      const oy = cy + Math.sin(a) * rY;
       if (musicNoteImg.complete && musicNoteImg.naturalWidth > 0) {
-        const sz = 22;
+        const sz = 24;
         ctx.drawImage(musicNoteImg, ox - sz / 2, oy - sz / 2, sz, sz);
       } else {
         ctx.fillStyle = '#a855f7';
