@@ -791,24 +791,23 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       frameIdx = 1;
     }
 
-    // Davi (Senac) is the reference size. Larissa and Emily have less padding in their
-    // source art, so they render smaller to visually match Davi.
-    const drawH = isAndrey
-      ? ANDREY_DRAW_H
-      : isLarissa
-        ? 92
-        : isEmily
-          ? 100
-          : (isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H);
+    // All custom-roster characters (Henry/Larissa/Davi/Emily/Isabella) use the SAME
+    // size as JP so they look consistent. Only Andrey uses his own height.
+    const drawH = isAndrey ? ANDREY_DRAW_H : (isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H);
     const drawW = drawH * (frameW / sprite.naturalHeight);
     const drawX = p.x + p.width / 2 - drawW / 2;
+    // Unified foot ratio for the new roster so their feet sit on the brown ground line.
+    const NEW_ROSTER_FOOT_MARGIN_RATIO = [0.18, 0.18, 0.24] as const;
+    const isNewRoster = isDavi || isEmily || isIsabella;
     const footRatios = isAndrey
       ? ANDREY_FOOT_MARGIN_RATIO
       : isLarissa
         ? LARISSA_FOOT_MARGIN_RATIO
-        : (isActing
-            ? HENRY_ACTING_FOOT_MARGIN_RATIO
-            : (isCustomSprite ? HENRY_FOOT_MARGIN_RATIO : PLAYER_FOOT_MARGIN_RATIO));
+        : isNewRoster
+          ? NEW_ROSTER_FOOT_MARGIN_RATIO
+          : (isActing
+              ? HENRY_ACTING_FOOT_MARGIN_RATIO
+              : (isCustomSprite ? HENRY_FOOT_MARGIN_RATIO : PLAYER_FOOT_MARGIN_RATIO));
     const playerFootOffset = drawH * footRatios[frameIdx] + FOOT_GROUND_OVERHANG;
     const drawY = p.y + p.height - drawH + playerFootOffset;
 
