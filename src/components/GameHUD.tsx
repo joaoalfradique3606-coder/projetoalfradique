@@ -130,7 +130,7 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
           )}
           {/* Active timer ring */}
           {coffeeActive && (
-            <div className="absolute inset-0 rounded-lg border-2 border-yellow-400 animate-pulse" />
+            <div className={`absolute inset-0 rounded-lg border-2 animate-pulse ${isIsabella ? 'border-sky-400' : 'border-yellow-400'}`} />
           )}
         </button>
         {coffeeActive && (
