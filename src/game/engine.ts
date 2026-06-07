@@ -192,19 +192,8 @@ export function updateGame(state: GameState, input: InputState): GameState {
         isGrounded: false,
         shotsFired: 0,
       };
-      // Earthy/cream burst
-      for (let i = 0; i < 22; i++) {
-        state.particles.push({
-          x: p.x + p.width / 2 + (Math.random() - 0.5) * 40,
-          y: p.y + p.height / 2 + (Math.random() - 0.5) * 40,
-          vx: (Math.random() - 0.5) * 5,
-          vy: -Math.random() * 4 - 1,
-          life: 30 + Math.random() * 20,
-          maxLife: 50,
-          color: ['#c9a87a', '#a37b4f', '#d4b896', '#f5e6d3', '#ffffff'][Math.floor(Math.random() * 5)],
-          size: 6 + Math.random() * 10,
-        });
-      }
+      // (no particle burst — keep the pet summon clean per request)
+
 
     } else if (state.selectedCharacter === 'davi' || state.selectedCharacter === 'emily' || state.selectedCharacter === 'isabella') {
       // Davi: bubbles power, Emily: singer (music notes orbit), Isabella: ninja (ice)
