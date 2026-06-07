@@ -1150,6 +1150,16 @@ function updateCeramicPet(state: GameState) {
   pet.x += pet.vx;
   pet.y += pet.vy;
 
+  // Respawn next to Larissa if the pet fell into a pit
+  if (pet.y > state.levelHeight + 200) {
+    pet.x = p.x + p.width / 2 - p.facing * 40;
+    pet.y = p.y + p.height;
+    pet.vx = 0;
+    pet.vy = 0;
+    pet.isGrounded = false;
+    addParticles(state, pet.x, pet.y - 20, '#d4b896', 12);
+  }
+
   // Vertical ground collision (pet.y is feet)
   pet.isGrounded = false;
   const footCol = Math.floor(pet.x / TILE_SIZE);
