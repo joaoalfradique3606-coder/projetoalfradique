@@ -1371,7 +1371,7 @@ function updateSoapBubbles(state: GameState) {
     if (p.x + p.width > b.x + 4 && p.x < b.x + b.width - 4 &&
         p.y + p.height > b.y && p.y < b.y + b.height) {
       // Trampoline impulse
-      p.vy = -JUMP_VELOCITY * 1.15;
+      p.vy = JUMP_IMPULSE * 1.25;
       p.isJumping = true;
       p.isGrounded = false;
       addParticles(state, b.x + b.width / 2, b.y + b.height / 2, '#bfe4ff', 14);
