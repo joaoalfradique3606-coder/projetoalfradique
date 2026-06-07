@@ -66,9 +66,12 @@ const andreyDrawingSprite = new Image();
 andreyDrawingSprite.src = andreyDrawingSpriteUrl;
 const larissaSprite = new Image();
 larissaSprite.src = larissaSpriteUrl;
-const daviSprite = new Image(); daviSprite.src = daviSpriteUrl;
+// NOTE: The original davi-sprite.png binary is actually the girl-with-scarf (Isabella),
+// and isabella-sprite.png is the Senac boy (Davi). Swap the URLs so each character id
+// renders the correct person.
+const daviSprite = new Image(); daviSprite.src = isabellaSpriteUrl;
 const emilySprite = new Image(); emilySprite.src = emilySpriteUrl;
-const isabellaSprite = new Image(); isabellaSprite.src = isabellaSpriteUrl;
+const isabellaSprite = new Image(); isabellaSprite.src = daviSpriteUrl;
 const phoneWeaponImg = new Image();
 phoneWeaponImg.src = phoneWeaponUrl;
 const ufoBossImg = new Image();
@@ -261,14 +264,15 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       let frameIdx = 0;
       if (!pet.isGrounded) frameIdx = 2;
       else if (Math.abs(pet.vx) > 0.4) frameIdx = 1;
-      const drawH = 56;
+      const drawH = 72;
       const drawW = drawH * (frameW / frameH);
       ctx.save();
       ctx.translate(pet.x, 0);
       if (pet.facing === -1) ctx.scale(-1, 1);
-      // pet.y is the feet anchor; draw upwards from there
+      // pet.y is the feet anchor; small overhang so the base sinks onto the brown ground line
+      const petFootOverhang = 6;
       ctx.drawImage(ceramicPetImg, frameIdx * frameW, 0, frameW, frameH,
-        -drawW / 2, pet.y - drawH, drawW, drawH);
+        -drawW / 2, pet.y - drawH + petFootOverhang, drawW, drawH);
       ctx.restore();
     } else {
       ctx.fillStyle = '#c9a87a';
@@ -282,7 +286,9 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     const cy = b.y + b.height / 2;
     if (bubbleFxImg.complete && bubbleFxImg.naturalWidth > 0) {
       ctx.globalAlpha = b.captured ? 0.95 : 0.85;
-      ctx.drawImage(bubbleFxImg, b.x, b.y, b.width, b.height);
+      // Slight padding so the bubble sprite isn't visually clipped at the edges
+      const pad = 6;
+      ctx.drawImage(bubbleFxImg, b.x - pad, b.y - pad, b.width + pad * 2, b.height + pad * 2);
       ctx.globalAlpha = 1;
     } else {
       ctx.strokeStyle = '#7ec3ff'; ctx.lineWidth = 3;
@@ -312,17 +318,19 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     }
   });
 
-  // Emily: 3 music notes orbiting when singer power is active
+  // Emily: 3 music notes orbiting in a wide, fast ring AROUND her (not inside)
   if (state.coffeeActive && state.selectedCharacter === 'emily' && state.player.power === 'singer') {
-    const t = Date.now() / 400;
+    const t = Date.now() / 130; // faster
     const cx = state.player.x + state.player.width / 2;
-    const cy = state.player.y + state.player.height / 2;
+    const cy = state.player.y + state.player.height / 2 - 6;
+    const rX = 78; // wide horizontal radius — fully outside the player
+    const rY = 52;
     for (let i = 0; i < 3; i++) {
       const a = t + (i * Math.PI * 2) / 3;
-      const ox = cx + Math.cos(a) * 42;
-      const oy = cy + Math.sin(a) * 28;
+      const ox = cx + Math.cos(a) * rX;
+      const oy = cy + Math.sin(a) * rY;
       if (musicNoteImg.complete && musicNoteImg.naturalWidth > 0) {
-        const sz = 22;
+        const sz = 24;
         ctx.drawImage(musicNoteImg, ox - sz / 2, oy - sz / 2, sz, sz);
       } else {
         ctx.fillStyle = '#a855f7';
@@ -783,24 +791,23 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       frameIdx = 1;
     }
 
-    // Davi (Senac) is the reference size. Larissa and Emily have less padding in their
-    // source art, so they render smaller to visually match Davi.
-    const drawH = isAndrey
-      ? ANDREY_DRAW_H
-      : isLarissa
-        ? 92
-        : isEmily
-          ? 100
-          : (isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H);
+    // All custom-roster characters (Henry/Larissa/Davi/Emily/Isabella) use the SAME
+    // size as JP so they look consistent. Only Andrey uses his own height.
+    const drawH = isAndrey ? ANDREY_DRAW_H : (isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H);
     const drawW = drawH * (frameW / sprite.naturalHeight);
     const drawX = p.x + p.width / 2 - drawW / 2;
+    // Unified foot ratio for the new roster so their feet sit on the brown ground line.
+    const NEW_ROSTER_FOOT_MARGIN_RATIO = [0.18, 0.18, 0.24] as const;
+    const isNewRoster = isDavi || isEmily || isIsabella;
     const footRatios = isAndrey
       ? ANDREY_FOOT_MARGIN_RATIO
       : isLarissa
         ? LARISSA_FOOT_MARGIN_RATIO
-        : (isActing
-            ? HENRY_ACTING_FOOT_MARGIN_RATIO
-            : (isCustomSprite ? HENRY_FOOT_MARGIN_RATIO : PLAYER_FOOT_MARGIN_RATIO));
+        : isNewRoster
+          ? NEW_ROSTER_FOOT_MARGIN_RATIO
+          : (isActing
+              ? HENRY_ACTING_FOOT_MARGIN_RATIO
+              : (isCustomSprite ? HENRY_FOOT_MARGIN_RATIO : PLAYER_FOOT_MARGIN_RATIO));
     const playerFootOffset = drawH * footRatios[frameIdx] + FOOT_GROUND_OVERHANG;
     const drawY = p.y + p.height - drawH + playerFootOffset;
 

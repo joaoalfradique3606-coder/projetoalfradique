@@ -419,8 +419,11 @@ export function updateGame(state: GameState, input: InputState): GameState {
         vx: p.facing * (FIREBALL_SPEED - 1),
         vy: 0, active: true, life: 180,
       });
-    } else if ((state.coffeeActive || p.power === 'fire' || state.selectedCharacter === 'jp') && p.power !== 'singer' && state.fireballs.length < 2) {
-      // JP can throw fireballs anytime; coffee/fire enabled for others
+    } else if ((state.coffeeActive || p.power === 'fire' || state.selectedCharacter === 'jp') &&
+               p.power !== 'singer' && p.power !== 'phones' &&
+               state.selectedCharacter !== 'larissa' &&
+               state.fireballs.length < 2) {
+      // JP can throw fireballs anytime; coffee/fire enabled for others. Larissa never throws fireballs.
       state.fireballs.push({
         x: p.x + (p.facing === 1 ? p.width : 0),
         y: p.y + p.height / 2,
@@ -1147,6 +1150,16 @@ function updateCeramicPet(state: GameState) {
   pet.x += pet.vx;
   pet.y += pet.vy;
 
+  // Respawn next to Larissa if the pet fell into a pit
+  if (pet.y > state.levelHeight + 200) {
+    pet.x = p.x + p.width / 2 - p.facing * 40;
+    pet.y = p.y + p.height;
+    pet.vx = 0;
+    pet.vy = 0;
+    pet.isGrounded = false;
+    addParticles(state, pet.x, pet.y - 20, '#d4b896', 12);
+  }
+
   // Vertical ground collision (pet.y is feet)
   pet.isGrounded = false;
   const footCol = Math.floor(pet.x / TILE_SIZE);
@@ -1354,16 +1367,26 @@ function updateSoapBubbles(state: GameState) {
         }
       }
     }
-    // Player can stand on bubble (acts as platform when falling onto it)
-    if (p.vy >= 0) {
-      const py = p.y + p.height;
-      if (py >= b.y && py <= b.y + 16 &&
-          p.x + p.width > b.x + 4 && p.x < b.x + b.width - 4) {
-        p.y = b.y - p.height;
-        p.vy = 0;
-        p.isGrounded = true;
-        p.isJumping = false;
+    // Davi can BOUNCE on the bubble: any contact pops it and launches him upward.
+    if (p.x + p.width > b.x + 4 && p.x < b.x + b.width - 4 &&
+        p.y + p.height > b.y && p.y < b.y + b.height) {
+      // Trampoline impulse
+      p.vy = JUMP_IMPULSE * 1.25;
+      p.isJumping = true;
+      p.isGrounded = false;
+      addParticles(state, b.x + b.width / 2, b.y + b.height / 2, '#bfe4ff', 14);
+      if (b.captured) {
+        // Coin pickup on pop
+        state.coinCount++;
+        state.score += 200;
+        state.tempCoins += 1;
+        addFloatingText(state, '+1🪙', b.x + b.width / 2, b.y);
+        if (state.coinCount >= COINS_FOR_LIFE) {
+          state.coinCount -= COINS_FOR_LIFE;
+          state.lives++;
+        }
       }
+      return false; // bubble pops
     }
     // Collect coin if captured bubble touches player from above-side
     if (b.captured && p.x + p.width > b.x && p.x < b.x + b.width &&

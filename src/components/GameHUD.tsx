@@ -80,19 +80,19 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
           className="relative w-14 h-14 rounded-lg border-2 transition-all duration-200 overflow-hidden"
           style={{
             borderColor: coffeeActive
-              ? (isHenry ? '#888' : isAndrey ? '#5BA8FF' : '#FFD700')
+              ? (isHenry ? '#888' : isAndrey ? '#5BA8FF' : isIsabella ? '#5BB4FF' : '#FFD700')
               : coffeeReady
-                ? (isHenry ? '#333' : isAndrey ? '#2a4a8a' : '#8B4513')
+                ? (isHenry ? '#333' : isAndrey ? '#2a4a8a' : isIsabella ? '#2a4a8a' : '#8B4513')
                 : '#555',
             background: coffeeActive
-              ? (isHenry ? 'linear-gradient(135deg, #222, #444)' : isAndrey ? 'linear-gradient(135deg, #1e3a8a, #3b82f6)' : 'linear-gradient(135deg, #8B4513, #D2691E)')
+              ? (isHenry ? 'linear-gradient(135deg, #222, #444)' : isAndrey ? 'linear-gradient(135deg, #1e3a8a, #3b82f6)' : isIsabella ? 'linear-gradient(135deg, #1e3a8a, #5BB4FF)' : 'linear-gradient(135deg, #8B4513, #D2691E)')
               : coffeeReady
-                ? (isHenry ? 'linear-gradient(135deg, #1a1a1a, #333)' : isAndrey ? 'linear-gradient(135deg, #0f1f4a, #1e3a8a)' : 'linear-gradient(135deg, #3a2010, #5a3520)')
+                ? (isHenry ? 'linear-gradient(135deg, #1a1a1a, #333)' : isAndrey ? 'linear-gradient(135deg, #0f1f4a, #1e3a8a)' : isIsabella ? 'linear-gradient(135deg, #0f1f4a, #1e3a8a)' : 'linear-gradient(135deg, #3a2010, #5a3520)')
                 : '#2a2a2a',
             boxShadow: coffeeActive
-              ? (isHenry ? '0 0 15px rgba(200, 200, 200, 0.4)' : isAndrey ? '0 0 15px rgba(91, 168, 255, 0.6), inset 0 0 10px rgba(91, 168, 255, 0.3)' : '0 0 15px rgba(255, 215, 0, 0.6), inset 0 0 10px rgba(255, 215, 0, 0.3)')
+              ? (isHenry ? '0 0 15px rgba(200, 200, 200, 0.4)' : isAndrey ? '0 0 15px rgba(91, 168, 255, 0.6), inset 0 0 10px rgba(91, 168, 255, 0.3)' : isIsabella ? '0 0 15px rgba(91, 180, 255, 0.7), inset 0 0 10px rgba(91, 180, 255, 0.35)' : '0 0 15px rgba(255, 215, 0, 0.6), inset 0 0 10px rgba(255, 215, 0, 0.3)')
               : coffeeReady
-                ? (isHenry ? '0 0 8px rgba(100, 100, 100, 0.4)' : isAndrey ? '0 0 8px rgba(91, 168, 255, 0.4)' : '0 0 8px rgba(139, 69, 19, 0.4)')
+                ? (isHenry ? '0 0 8px rgba(100, 100, 100, 0.4)' : isAndrey ? '0 0 8px rgba(91, 168, 255, 0.4)' : isIsabella ? '0 0 8px rgba(91, 180, 255, 0.4)' : '0 0 8px rgba(139, 69, 19, 0.4)')
                 : 'none',
             cursor: coffeeReady ? 'pointer' : 'not-allowed',
             opacity: coffeeReady || coffeeActive ? 1 : 0.6,
@@ -130,11 +130,11 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
           )}
           {/* Active timer ring */}
           {coffeeActive && (
-            <div className="absolute inset-0 rounded-lg border-2 border-yellow-400 animate-pulse" />
+            <div className={`absolute inset-0 rounded-lg border-2 animate-pulse ${isIsabella ? 'border-sky-400' : 'border-yellow-400'}`} />
           )}
         </button>
         {coffeeActive && (
-          <span className="text-xs font-bold" style={{ color: '#FFD700' }}>
+          <span className="text-xs font-bold" style={{ color: isIsabella ? '#5BB4FF' : '#FFD700' }}>
             {Math.ceil(coffeeTimer / 60)}s
           </span>
         )}
