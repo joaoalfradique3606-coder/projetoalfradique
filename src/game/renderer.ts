@@ -268,7 +268,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       const drawW = drawH * (frameW / frameH);
       ctx.save();
       ctx.translate(pet.x, 0);
-      if (pet.facing === -1) ctx.scale(-1, 1);
+      if (pet.facing === 1) ctx.scale(-1, 1);
       // pet.y is the feet anchor; small overhang so the base sinks onto the brown ground line
       const petFootOverhang = 6;
       ctx.drawImage(ceramicPetImg, frameIdx * frameW, 0, frameW, frameH,

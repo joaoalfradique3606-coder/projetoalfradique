@@ -192,19 +192,8 @@ export function updateGame(state: GameState, input: InputState): GameState {
         isGrounded: false,
         shotsFired: 0,
       };
-      // Earthy/cream burst
-      for (let i = 0; i < 22; i++) {
-        state.particles.push({
-          x: p.x + p.width / 2 + (Math.random() - 0.5) * 40,
-          y: p.y + p.height / 2 + (Math.random() - 0.5) * 40,
-          vx: (Math.random() - 0.5) * 5,
-          vy: -Math.random() * 4 - 1,
-          life: 30 + Math.random() * 20,
-          maxLife: 50,
-          color: ['#c9a87a', '#a37b4f', '#d4b896', '#f5e6d3', '#ffffff'][Math.floor(Math.random() * 5)],
-          size: 6 + Math.random() * 10,
-        });
-      }
+      // (no particle burst — keep the pet summon clean per request)
+
 
     } else if (state.selectedCharacter === 'davi' || state.selectedCharacter === 'emily' || state.selectedCharacter === 'isabella') {
       // Davi: bubbles power, Emily: singer (music notes orbit), Isabella: ninja (ice)
@@ -419,11 +408,8 @@ export function updateGame(state: GameState, input: InputState): GameState {
         vx: p.facing * (FIREBALL_SPEED - 1),
         vy: 0, active: true, life: 180,
       });
-    } else if ((state.coffeeActive || p.power === 'fire' || state.selectedCharacter === 'jp') &&
-               p.power !== 'singer' && p.power !== 'phones' &&
-               state.selectedCharacter !== 'larissa' &&
-               state.fireballs.length < 2) {
-      // JP can throw fireballs anytime; coffee/fire enabled for others. Larissa never throws fireballs.
+    } else if (state.selectedCharacter === 'jp' && state.fireballs.length < 2) {
+      // Only JP can throw fireballs.
       state.fireballs.push({
         x: p.x + (p.facing === 1 ? p.width : 0),
         y: p.y + p.height / 2,
@@ -530,6 +516,31 @@ export function updateGame(state: GameState, input: InputState): GameState {
 
   // Fireballs
   updateFireballs(state);
+
+  // Emily's music notes damage enemies they touch
+  if (state.coffeeActive && state.selectedCharacter === 'emily' && state.player.power === 'singer') {
+    const t = Date.now() / 130;
+    const cx = state.player.x + state.player.width / 2;
+    const cy = state.player.y + state.player.height / 2 - 6;
+    const rX = 78, rY = 52, hit = 18;
+    for (let i = 0; i < 3; i++) {
+      const a = t + (i * Math.PI * 2) / 3;
+      const ox = cx + Math.cos(a) * rX;
+      const oy = cy + Math.sin(a) * rY;
+      for (const enemy of state.enemies) {
+        if (enemy.isDead) continue;
+        if (ox > enemy.x - hit && ox < enemy.x + enemy.width + hit &&
+            oy > enemy.y - hit && oy < enemy.y + enemy.height + hit) {
+          enemy.isDead = true;
+          enemy.deathTimer = 20;
+          state.score += 200;
+          state.tempCoins += 1;
+          addFloatingText(state, '+1🪙', enemy.x + enemy.width / 2, enemy.y);
+          addParticles(state, ox, oy, '#a855f7', 6);
+        }
+      }
+    }
+  }
 
   // Particles
   state.particles = state.particles.filter(pt => {
@@ -1135,12 +1146,15 @@ function updateCeramicPet(state: GameState) {
 
   pet.walkPhase += 0.2;
 
-  // Horizontal follow: chase the player on the ground
+  // Horizontal follow: chase the player, staying behind them
   const homeX = p.x + p.width / 2 - p.facing * 50;
   const dx = homeX - pet.x;
   const targetVx = Math.max(-3.5, Math.min(3.5, dx * 0.12));
   pet.vx = pet.vx * 0.7 + targetVx * 0.3;
-  pet.facing = (pet.vx >= 0 ? 1 : -1) as 1 | -1;
+  // Face the direction we're actually moving (sprite faces RIGHT by default)
+  if (Math.abs(pet.vx) > 0.2) {
+    pet.facing = (pet.vx >= 0 ? 1 : -1) as 1 | -1;
+  }
 
   // Gravity
   pet.vy += GRAVITY;
@@ -1150,14 +1164,19 @@ function updateCeramicPet(state: GameState) {
   pet.x += pet.vx;
   pet.y += pet.vy;
 
-  // Respawn next to Larissa if the pet fell into a pit
-  if (pet.y > state.levelHeight + 200) {
-    pet.x = p.x + p.width / 2 - p.facing * 40;
+  // If the pet would drift off the platform, snap it back to the player's feet
+  // (so it stays on the ground next to Larissa — never flies away)
+  const petCol = Math.floor(pet.x / TILE_SIZE);
+  const groundProbeRow = Math.floor((pet.y + 4) / TILE_SIZE);
+  let supported = false;
+  for (let r = groundProbeRow; r < groundProbeRow + 4; r++) {
+    if (isSolid(getTile(state, petCol, r))) { supported = true; break; }
+  }
+  if (!supported || pet.y > state.levelHeight + 50) {
+    pet.x = p.x + p.width / 2 - p.facing * 30;
     pet.y = p.y + p.height;
     pet.vx = 0;
     pet.vy = 0;
-    pet.isGrounded = false;
-    addParticles(state, pet.x, pet.y - 20, '#d4b896', 12);
   }
 
   // Vertical ground collision (pet.y is feet)
@@ -1171,11 +1190,6 @@ function updateCeramicPet(state: GameState) {
       pet.isGrounded = true;
     }
   }
-  // Hop if player is much higher
-  if (pet.isGrounded && (p.y + p.height) < pet.y - 30) {
-    pet.vy = -8;
-    pet.isGrounded = false;
-  }
 
   // Shoot a seed every 3s. The 3rd shot (every cycle) is a guaranteed hit.
   pet.shootCooldown--;
@@ -1184,7 +1198,6 @@ function updateCeramicPet(state: GameState) {
     pet.shotsFired = (pet.shotsFired || 0) + 1;
     const isGuaranteed = pet.shotsFired % 3 === 0;
 
-    // Find nearest visible enemy (goomba/alien_cat) in front of pet
     let targetIdx = -1;
     let bestDist = Infinity;
     for (let i = 0; i < state.enemies.length; i++) {
@@ -1207,7 +1220,6 @@ function updateCeramicPet(state: GameState) {
       vx = (dx / d) * speed;
       vy = (dy / d) * speed;
     } else {
-      // Miss intentionally: aim up with strong drift
       const angle = -Math.PI / 2 + (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.4);
       const speed = 6 + Math.random() * 1.5;
       vx = Math.cos(angle) * speed;
@@ -1223,8 +1235,9 @@ function updateCeramicPet(state: GameState) {
       aimed: isGuaranteed,
       targetIndex: isGuaranteed ? targetIdx : -1,
     });
-    addParticles(state, pet.x, pet.y - 10, '#a37b4f', 3);
+    // (no shoot particles — keep it clean)
   }
+
 }
 
 function updateSeeds(state: GameState) {
