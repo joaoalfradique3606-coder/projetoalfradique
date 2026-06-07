@@ -286,7 +286,9 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     const cy = b.y + b.height / 2;
     if (bubbleFxImg.complete && bubbleFxImg.naturalWidth > 0) {
       ctx.globalAlpha = b.captured ? 0.95 : 0.85;
-      ctx.drawImage(bubbleFxImg, b.x, b.y, b.width, b.height);
+      // Slight padding so the bubble sprite isn't visually clipped at the edges
+      const pad = 6;
+      ctx.drawImage(bubbleFxImg, b.x - pad, b.y - pad, b.width + pad * 2, b.height + pad * 2);
       ctx.globalAlpha = 1;
     } else {
       ctx.strokeStyle = '#7ec3ff'; ctx.lineWidth = 3;
