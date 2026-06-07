@@ -1367,16 +1367,26 @@ function updateSoapBubbles(state: GameState) {
         }
       }
     }
-    // Player can stand on bubble (acts as platform when falling onto it)
-    if (p.vy >= 0) {
-      const py = p.y + p.height;
-      if (py >= b.y && py <= b.y + 16 &&
-          p.x + p.width > b.x + 4 && p.x < b.x + b.width - 4) {
-        p.y = b.y - p.height;
-        p.vy = 0;
-        p.isGrounded = true;
-        p.isJumping = false;
+    // Davi can BOUNCE on the bubble: any contact pops it and launches him upward.
+    if (p.x + p.width > b.x + 4 && p.x < b.x + b.width - 4 &&
+        p.y + p.height > b.y && p.y < b.y + b.height) {
+      // Trampoline impulse
+      p.vy = -JUMP_VELOCITY * 1.15;
+      p.isJumping = true;
+      p.isGrounded = false;
+      addParticles(state, b.x + b.width / 2, b.y + b.height / 2, '#bfe4ff', 14);
+      if (b.captured) {
+        // Coin pickup on pop
+        state.coinCount++;
+        state.score += 200;
+        state.tempCoins += 1;
+        addFloatingText(state, '+1🪙', b.x + b.width / 2, b.y);
+        if (state.coinCount >= COINS_FOR_LIFE) {
+          state.coinCount -= COINS_FOR_LIFE;
+          state.lives++;
+        }
       }
+      return false; // bubble pops
     }
     // Collect coin if captured bubble touches player from above-side
     if (b.captured && p.x + p.width > b.x && p.x < b.x + b.width &&
