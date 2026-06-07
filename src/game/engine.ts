@@ -419,8 +419,11 @@ export function updateGame(state: GameState, input: InputState): GameState {
         vx: p.facing * (FIREBALL_SPEED - 1),
         vy: 0, active: true, life: 180,
       });
-    } else if ((state.coffeeActive || p.power === 'fire' || state.selectedCharacter === 'jp') && p.power !== 'singer' && state.fireballs.length < 2) {
-      // JP can throw fireballs anytime; coffee/fire enabled for others
+    } else if ((state.coffeeActive || p.power === 'fire' || state.selectedCharacter === 'jp') &&
+               p.power !== 'singer' && p.power !== 'phones' &&
+               state.selectedCharacter !== 'larissa' &&
+               state.fireballs.length < 2) {
+      // JP can throw fireballs anytime; coffee/fire enabled for others. Larissa never throws fireballs.
       state.fireballs.push({
         x: p.x + (p.facing === 1 ? p.width : 0),
         y: p.y + p.height / 2,
