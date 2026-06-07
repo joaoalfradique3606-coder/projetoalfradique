@@ -66,9 +66,12 @@ const andreyDrawingSprite = new Image();
 andreyDrawingSprite.src = andreyDrawingSpriteUrl;
 const larissaSprite = new Image();
 larissaSprite.src = larissaSpriteUrl;
-const daviSprite = new Image(); daviSprite.src = daviSpriteUrl;
+// NOTE: The original davi-sprite.png binary is actually the girl-with-scarf (Isabella),
+// and isabella-sprite.png is the Senac boy (Davi). Swap the URLs so each character id
+// renders the correct person.
+const daviSprite = new Image(); daviSprite.src = isabellaSpriteUrl;
 const emilySprite = new Image(); emilySprite.src = emilySpriteUrl;
-const isabellaSprite = new Image(); isabellaSprite.src = isabellaSpriteUrl;
+const isabellaSprite = new Image(); isabellaSprite.src = daviSpriteUrl;
 const phoneWeaponImg = new Image();
 phoneWeaponImg.src = phoneWeaponUrl;
 const ufoBossImg = new Image();
