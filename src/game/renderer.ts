@@ -264,14 +264,15 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       let frameIdx = 0;
       if (!pet.isGrounded) frameIdx = 2;
       else if (Math.abs(pet.vx) > 0.4) frameIdx = 1;
-      const drawH = 56;
+      const drawH = 72;
       const drawW = drawH * (frameW / frameH);
       ctx.save();
       ctx.translate(pet.x, 0);
       if (pet.facing === -1) ctx.scale(-1, 1);
-      // pet.y is the feet anchor; draw upwards from there
+      // pet.y is the feet anchor; small overhang so the base sinks onto the brown ground line
+      const petFootOverhang = 6;
       ctx.drawImage(ceramicPetImg, frameIdx * frameW, 0, frameW, frameH,
-        -drawW / 2, pet.y - drawH, drawW, drawH);
+        -drawW / 2, pet.y - drawH + petFootOverhang, drawW, drawH);
       ctx.restore();
     } else {
       ctx.fillStyle = '#c9a87a';
