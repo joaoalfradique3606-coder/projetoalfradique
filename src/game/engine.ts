@@ -819,6 +819,13 @@ function checkEnemyCollision(state: GameState) {
       }
       // Check if stomping (player falling and feet above enemy center)
       if (p.vy > 0 && p.y + p.height - enemy.y < TILE_SIZE / 2) {
+        // AI enemy that can't be stomped → hurt player
+        if (enemy.type === 'ai' && enemy.aiSpec && !enemy.aiSpec.killOnStomp) {
+          p.vy = JUMP_IMPULSE * 0.5;
+          if (p.power === 'small') { p.isDead = true; }
+          else { p.power = 'small'; p.invincibleFrames = 120; }
+          return;
+        }
         // Stomp!
         enemy.isDead = true;
         enemy.deathTimer = 30;
@@ -842,6 +849,7 @@ function checkEnemyCollision(state: GameState) {
           p.invincibleFrames = 120;
         }
       }
+
     }
   });
 }
