@@ -1,11 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { LevelData, listLevels, createLevel, updateLevel, deleteLevel } from '../game/levels';
+import AIEnemyCreator from './AIEnemyCreator';
+import { listAIEnemies, AIEnemyDef } from '../game/aiEnemies';
 
-interface Props {
-  onBack: () => void;
-}
+type Tool = string;
 
-type Tool = '.' | 'G' | 'B' | 'c' | 'g' | '*' | 'S' | '?' | 'M' | 'X' | 'V';
 
 const TOOLS: { id: Tool; label: string; emoji: string; color: string }[] = [
   { id: '.', label: 'Apagar', emoji: '⬜', color: '#374151' },
