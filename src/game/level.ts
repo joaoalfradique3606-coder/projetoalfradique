@@ -186,10 +186,13 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
             tiles[r][c] = { type: 'empty' };
           }
         }
-
+      }
+    }
+  }
 
   return { tiles, enemies, coins, playerStart, width: cols, height: rows };
 }
+
 
 export function createInitialState(): GameState {
   const level = buildLevel();
