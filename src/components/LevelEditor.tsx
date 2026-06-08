@@ -57,6 +57,10 @@ export default function LevelEditor({ onBack }: Props) {
   const [paintMode, setPaintMode] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const [cellSize, setCellSize] = useState(20);
+  const [showAI, setShowAI] = useState(false);
+  const [aiEnemies, setAiEnemies] = useState<AIEnemyDef[]>([]);
+  useEffect(() => { setAiEnemies(listAIEnemies()); }, [showAI]);
+
 
   useEffect(() => { refresh(); }, []);
   useEffect(() => {
