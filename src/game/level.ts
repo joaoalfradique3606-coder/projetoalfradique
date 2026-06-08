@@ -157,11 +157,36 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
           tiles[r][c] = { type: 'empty' };
           playerStart = { x: c * TILE_SIZE, y: (r - 1) * TILE_SIZE };
           break;
-        default:
-          tiles[r][c] = { type: 'empty' };
-      }
-    }
-  }
+        default: {
+          // AI enemies registered via the IA Creator (chars '1'..'9')
+          const aiDef = /^[1-9]$/.test(ch) ? getAIEnemyByChar(ch) : undefined;
+          if (aiDef) {
+            tiles[r][c] = { type: 'empty' };
+            const s = aiDef.spec;
+            const isFly = s.behaviors.includes('fly');
+            enemies.push({
+              type: 'ai',
+              x: c * TILE_SIZE,
+              y: r * TILE_SIZE + (TILE_SIZE - s.height),
+              vx: s.behaviors.includes('static') ? 0 : -s.speed,
+              vy: 0,
+              width: s.width,
+              height: s.height,
+              isDead: false,
+              deathTimer: 0,
+              walkDir: 1,
+              aiId: aiDef.id,
+              aiSpec: s,
+              aiSpriteUrl: aiDef.spriteUrl,
+              aiTimer: 0,
+              aiShootTimer: 0,
+              ...(isFly ? { savedVx: 0 } : {}),
+            });
+          } else {
+            tiles[r][c] = { type: 'empty' };
+          }
+        }
+
 
   return { tiles, enemies, coins, playerStart, width: cols, height: rows };
 }
