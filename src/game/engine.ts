@@ -681,24 +681,63 @@ function updateEnemies(state: GameState) {
       return;
     }
 
-    // Gravity
-    enemy.vy += GRAVITY;
-    if (enemy.vy > 8) enemy.vy = 8;
+    // AI enemy behavior driver
+    const ai = enemy.type === 'ai' ? enemy.aiSpec : undefined;
+    const aiFly = ai?.behaviors.includes('fly');
+    const aiStatic = ai?.behaviors.includes('static');
+
+    // Gravity (skip if flying or static-floating)
+    if (!aiFly) {
+      enemy.vy += GRAVITY;
+      if (enemy.vy > 8) enemy.vy = 8;
+    } else {
+      enemy.vy = 0;
+    }
+
+    // AI shoot
+    if (ai?.behaviors.includes('shoot')) {
+      enemy.aiShootTimer = (enemy.aiShootTimer || 0) + 1;
+      const interval = ai.shootIntervalFrames || 120;
+      if (enemy.aiShootTimer >= interval) {
+        enemy.aiShootTimer = 0;
+        const dir = state.player.x < enemy.x ? -1 : 1;
+        state.fireballs.push({
+          x: enemy.x + enemy.width / 2,
+          y: enemy.y + enemy.height / 2,
+          vx: dir * 5,
+          vy: 0,
+          bounces: 0,
+          active: true,
+        });
+      }
+    }
+    // AI jump
+    if (ai?.behaviors.includes('jump') && enemy.vy === 0 && !aiFly) {
+      enemy.aiTimer = (enemy.aiTimer || 0) + 1;
+      const interval = ai.jumpIntervalFrames || 90;
+      if (enemy.aiTimer >= interval) {
+        enemy.aiTimer = 0;
+        enemy.vy = -7;
+      }
+    }
+    // Static: no horizontal move
+    if (aiStatic) enemy.vx = 0;
 
     // Move
     enemy.x += enemy.vx;
     enemy.y += enemy.vy;
 
-    // Ground collision
-    const bottom = Math.floor((enemy.y + enemy.height) / TILE_SIZE);
-    const left = Math.floor(enemy.x / TILE_SIZE);
-    const right = Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE);
-
-    for (let c = left; c <= right; c++) {
-      const tile = getTile(state, c, bottom);
-      if (isSolid(tile)) {
-        enemy.y = bottom * TILE_SIZE - enemy.height;
-        enemy.vy = 0;
+    // Ground collision (skip for flying)
+    if (!aiFly) {
+      const bottom = Math.floor((enemy.y + enemy.height) / TILE_SIZE);
+      const left = Math.floor(enemy.x / TILE_SIZE);
+      const right = Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE);
+      for (let c = left; c <= right; c++) {
+        const tile = getTile(state, c, bottom);
+        if (isSolid(tile)) {
+          enemy.y = bottom * TILE_SIZE - enemy.height;
+          enemy.vy = 0;
+        }
       }
     }
 
@@ -722,8 +761,8 @@ function updateEnemies(state: GameState) {
       }
     }
 
-    // Cliff detection (goombas/cats and cars): if no ground in front of feet, turn around
-    if ((enemy.type === 'goomba' || enemy.type === 'car') && Math.abs(enemy.vy) < 0.01) {
+    // Cliff detection (walking ground enemies)
+    if ((enemy.type === 'goomba' || enemy.type === 'car' || (enemy.type === 'ai' && !aiFly && !aiStatic)) && Math.abs(enemy.vy) < 0.01) {
       const footRow = Math.floor((enemy.y + enemy.height + 2) / TILE_SIZE);
       const probeX = enemy.vx > 0 ? enemy.x + enemy.width + 2 : enemy.x - 2;
       const probeCol = Math.floor(probeX / TILE_SIZE);
@@ -734,8 +773,8 @@ function updateEnemies(state: GameState) {
       }
     }
 
-    // Track walking direction for sprite (mirror when vx is positive — same sprite, flipped)
-    if (enemy.type === 'goomba' || enemy.type === 'alien_cat') {
+    // Track walking direction for sprite
+    if (enemy.type === 'goomba' || enemy.type === 'alien_cat' || enemy.type === 'ai') {
       enemy.walkDir = enemy.vx >= 0 ? 1 : -1;
     }
 
@@ -749,6 +788,7 @@ function updateEnemies(state: GameState) {
   // Clean up dead enemies
   state.enemies = state.enemies.filter(e => !e.isDead || e.deathTimer > 0);
 }
+
 
 function checkEnemyCollision(state: GameState) {
   const p = state.player;
@@ -779,6 +819,13 @@ function checkEnemyCollision(state: GameState) {
       }
       // Check if stomping (player falling and feet above enemy center)
       if (p.vy > 0 && p.y + p.height - enemy.y < TILE_SIZE / 2) {
+        // AI enemy that can't be stomped → hurt player
+        if (enemy.type === 'ai' && enemy.aiSpec && !enemy.aiSpec.killOnStomp) {
+          p.vy = JUMP_IMPULSE * 0.5;
+          if (p.power === 'small') { p.isDead = true; }
+          else { p.power = 'small'; p.invincibleFrames = 120; }
+          return;
+        }
         // Stomp!
         enemy.isDead = true;
         enemy.deathTimer = 30;
@@ -802,6 +849,7 @@ function checkEnemyCollision(state: GameState) {
           p.invincibleFrames = 120;
         }
       }
+
     }
   });
 }

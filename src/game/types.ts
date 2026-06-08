@@ -29,7 +29,20 @@ export interface Tile {
   broken?: boolean;
 }
 
-export type EnemyType = 'goomba' | 'koopa' | 'car' | 'alien_cat';
+export type EnemyType = 'goomba' | 'koopa' | 'car' | 'alien_cat' | 'ai';
+
+export interface AIEnemySpec {
+  name: string;
+  visualDescription: string;
+  behaviors: ('walk' | 'jump' | 'shoot' | 'fly' | 'static')[];
+  speed: number;
+  width: number;
+  height: number;
+  killOnStomp: boolean;
+  jumpIntervalFrames?: number;
+  shootIntervalFrames?: number;
+  projectileColor?: string;
+}
 
 export interface Enemy {
   type: EnemyType;
@@ -44,8 +57,13 @@ export interface Enemy {
   isShell?: boolean;
   shellMoving?: boolean;
   walkDir?: 1 | -1;
-  frozenFrames?: number;   // Isabella: blue, immobile
+  frozenFrames?: number;
   savedVx?: number;
+  aiId?: string;
+  aiSpec?: AIEnemySpec;
+  aiSpriteUrl?: string;
+  aiTimer?: number;
+  aiShootTimer?: number;
 }
 
 export interface Coin {

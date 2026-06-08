@@ -35,6 +35,19 @@ import snowflakeFxAsset from '../assets/snowflake-fx.png.asset.json';
 import musicNoteAsset from '../assets/music-note.png.asset.json';
 
 
+// Cache of generated AI enemy sprites (keyed by data URL)
+const aiSpriteCache = new Map<string, HTMLImageElement>();
+function getAISprite(url: string): HTMLImageElement {
+  let img = aiSpriteCache.get(url);
+  if (!img) {
+    img = new Image();
+    img.src = url;
+    aiSpriteCache.set(url, img);
+  }
+  return img;
+}
+
+
 // Preload sprites
 const playerSprite = new Image();
 playerSprite.src = playerSpriteUrl;
@@ -179,7 +192,21 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       drawGoomba(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1);
     } else if (enemy.type === 'car') {
       drawCar(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.vx >= 0 ? 1 : -1);
+    } else if (enemy.type === 'ai' && enemy.aiSpriteUrl) {
+      const img = getAISprite(enemy.aiSpriteUrl);
+      const flip = enemy.walkDir === -1;
+      if (img.complete && img.naturalWidth > 0) {
+        ctx.save();
+        if (flip) { ctx.translate(enemy.x + enemy.width, enemy.y); ctx.scale(-1, 1); }
+        else { ctx.translate(enemy.x, enemy.y); }
+        ctx.drawImage(img, 0, 0, enemy.width, enemy.height);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#9333ea';
+        ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+      }
     }
+
     if (frozen) {
       // ice cube overlay
       ctx.fillStyle = 'rgba(180,220,255,0.35)';

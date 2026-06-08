@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { LevelData, listLevels, createLevel, updateLevel, deleteLevel } from '../game/levels';
+import AIEnemyCreator from './AIEnemyCreator';
+import { listAIEnemies, AIEnemyDef } from '../game/aiEnemies';
 
-interface Props {
-  onBack: () => void;
-}
+type Tool = string;
 
-type Tool = '.' | 'G' | 'B' | 'c' | 'g' | '*' | 'S' | '?' | 'M' | 'X' | 'V';
+interface Props { onBack: () => void; }
+
+
 
 const TOOLS: { id: Tool; label: string; emoji: string; color: string }[] = [
   { id: '.', label: 'Apagar', emoji: '⬜', color: '#374151' },
@@ -55,6 +57,10 @@ export default function LevelEditor({ onBack }: Props) {
   const [paintMode, setPaintMode] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const [cellSize, setCellSize] = useState(20);
+  const [showAI, setShowAI] = useState(false);
+  const [aiEnemies, setAiEnemies] = useState<AIEnemyDef[]>([]);
+  useEffect(() => { setAiEnemies(listAIEnemies()); }, [showAI]);
+
 
   useEffect(() => { refresh(); }, []);
   useEffect(() => {
@@ -154,6 +160,7 @@ export default function LevelEditor({ onBack }: Props) {
         <input value={name} onChange={(e) => setName(e.target.value)} style={{ padding: '6px 10px', borderRadius: 6, background: '#1f2937', color: '#fff', border: '1px solid #374151' }} />
         <button onClick={save} disabled={saving} style={btn('#16a34a')}>{saving ? '...' : '💾 Salvar'}</button>
         {editingId && <button onClick={remove} style={btn('#dc2626')}>🗑 Apagar</button>}
+        <button onClick={() => setShowAI(true)} style={btn('#9333ea')}>🤖 IA Inimigos</button>
         <button onClick={() => resize(-10, 0)} style={btn('#374151')}>← W</button>
         <button onClick={() => resize(10, 0)} style={btn('#374151')}>W →</button>
         <button onClick={() => resize(0, -2)} style={btn('#374151')}>↑ H</button>
@@ -164,6 +171,7 @@ export default function LevelEditor({ onBack }: Props) {
 
       {/* Palette */}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10, padding: 8, background: 'rgba(0,0,0,0.3)', borderRadius: 8 }}>
+
         {TOOLS.map(t => (
           <button key={t.id} onClick={() => setTool(t.id)} style={{
             padding: '6px 10px', borderRadius: 6, border: tool === t.id ? '2px solid #FFD700' : '2px solid transparent',
@@ -172,7 +180,20 @@ export default function LevelEditor({ onBack }: Props) {
             {t.emoji} {t.label}
           </button>
         ))}
+        {aiEnemies.map(e => (
+          <button key={e.id} onClick={() => setTool(e.char)} title={e.spec.name} style={{
+            padding: '4px 8px', borderRadius: 6, border: tool === e.char ? '2px solid #FFD700' : '2px solid #9333ea',
+            background: '#1f2937', color: '#fff', fontSize: 11, fontWeight: 700, cursor: 'pointer',
+            display: 'flex', alignItems: 'center', gap: 4,
+          }}>
+            <img src={e.spriteUrl} style={{ width: 20, height: 20, imageRendering: 'pixelated' }} alt="" />
+            [{e.char}] {e.spec.name}
+          </button>
+        ))}
       </div>
+
+      {showAI && <AIEnemyCreator onClose={() => setShowAI(false)} />}
+
 
       {/* Grid */}
       <div ref={containerRef} style={{ overflow: 'auto', maxWidth: '100%', background: 'linear-gradient(180deg, #1e293b, #334155)', padding: 6, borderRadius: 8 }}
@@ -185,6 +206,7 @@ export default function LevelEditor({ onBack }: Props) {
             <div key={r} style={{ display: 'flex', height: cellSize }}>
               {row.split('').map((ch, c) => {
                 const t = TOOLS.find(x => x.id === ch);
+                const ai = aiEnemies.find(e => e.char === ch);
                 return (
                   <div key={c}
                     onMouseDown={() => paint(r, c)}
@@ -193,14 +215,16 @@ export default function LevelEditor({ onBack }: Props) {
                     style={{
                       width: cellSize, height: cellSize,
                       border: '1px solid rgba(255,255,255,0.06)',
-                      background: t ? t.color : 'transparent',
+                      background: t ? t.color : (ai ? '#1f2937' : 'transparent'),
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       fontSize: Math.max(8, cellSize - 8), cursor: 'crosshair', userSelect: 'none',
                     }}>
-                    {ch !== '.' && ch !== 'G' ? t?.emoji : ''}
+                    {ai ? <img src={ai.spriteUrl} style={{ width: '90%', height: '90%', imageRendering: 'pixelated', objectFit: 'contain' }} alt="" />
+                      : (ch !== '.' && ch !== 'G' ? t?.emoji : '')}
                   </div>
                 );
               })}
+
             </div>
           ))}
         </div>
