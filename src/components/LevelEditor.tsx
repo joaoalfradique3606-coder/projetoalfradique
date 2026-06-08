@@ -160,6 +160,7 @@ export default function LevelEditor({ onBack }: Props) {
         <input value={name} onChange={(e) => setName(e.target.value)} style={{ padding: '6px 10px', borderRadius: 6, background: '#1f2937', color: '#fff', border: '1px solid #374151' }} />
         <button onClick={save} disabled={saving} style={btn('#16a34a')}>{saving ? '...' : '💾 Salvar'}</button>
         {editingId && <button onClick={remove} style={btn('#dc2626')}>🗑 Apagar</button>}
+        <button onClick={() => setShowAI(true)} style={btn('#9333ea')}>🤖 IA Inimigos</button>
         <button onClick={() => resize(-10, 0)} style={btn('#374151')}>← W</button>
         <button onClick={() => resize(10, 0)} style={btn('#374151')}>W →</button>
         <button onClick={() => resize(0, -2)} style={btn('#374151')}>↑ H</button>
@@ -170,6 +171,7 @@ export default function LevelEditor({ onBack }: Props) {
 
       {/* Palette */}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10, padding: 8, background: 'rgba(0,0,0,0.3)', borderRadius: 8 }}>
+
         {TOOLS.map(t => (
           <button key={t.id} onClick={() => setTool(t.id)} style={{
             padding: '6px 10px', borderRadius: 6, border: tool === t.id ? '2px solid #FFD700' : '2px solid transparent',
