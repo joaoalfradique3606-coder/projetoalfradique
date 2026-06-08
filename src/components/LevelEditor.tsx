@@ -5,6 +5,9 @@ import { listAIEnemies, AIEnemyDef } from '../game/aiEnemies';
 
 type Tool = string;
 
+interface Props { onBack: () => void; }
+
+
 
 const TOOLS: { id: Tool; label: string; emoji: string; color: string }[] = [
   { id: '.', label: 'Apagar', emoji: '⬜', color: '#374151' },
