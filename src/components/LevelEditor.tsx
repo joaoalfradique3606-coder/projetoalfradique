@@ -180,7 +180,20 @@ export default function LevelEditor({ onBack }: Props) {
             {t.emoji} {t.label}
           </button>
         ))}
+        {aiEnemies.map(e => (
+          <button key={e.id} onClick={() => setTool(e.char)} title={e.spec.name} style={{
+            padding: '4px 8px', borderRadius: 6, border: tool === e.char ? '2px solid #FFD700' : '2px solid #9333ea',
+            background: '#1f2937', color: '#fff', fontSize: 11, fontWeight: 700, cursor: 'pointer',
+            display: 'flex', alignItems: 'center', gap: 4,
+          }}>
+            <img src={e.spriteUrl} style={{ width: 20, height: 20, imageRendering: 'pixelated' }} alt="" />
+            [{e.char}] {e.spec.name}
+          </button>
+        ))}
       </div>
+
+      {showAI && <AIEnemyCreator onClose={() => setShowAI(false)} />}
+
 
       {/* Grid */}
       <div ref={containerRef} style={{ overflow: 'auto', maxWidth: '100%', background: 'linear-gradient(180deg, #1e293b, #334155)', padding: 6, borderRadius: 8 }}
