@@ -35,6 +35,19 @@ import snowflakeFxAsset from '../assets/snowflake-fx.png.asset.json';
 import musicNoteAsset from '../assets/music-note.png.asset.json';
 
 
+// Cache of generated AI enemy sprites (keyed by data URL)
+const aiSpriteCache = new Map<string, HTMLImageElement>();
+function getAISprite(url: string): HTMLImageElement {
+  let img = aiSpriteCache.get(url);
+  if (!img) {
+    img = new Image();
+    img.src = url;
+    aiSpriteCache.set(url, img);
+  }
+  return img;
+}
+
+
 // Preload sprites
 const playerSprite = new Image();
 playerSprite.src = playerSpriteUrl;
