@@ -206,6 +206,7 @@ export default function LevelEditor({ onBack }: Props) {
             <div key={r} style={{ display: 'flex', height: cellSize }}>
               {row.split('').map((ch, c) => {
                 const t = TOOLS.find(x => x.id === ch);
+                const ai = aiEnemies.find(e => e.char === ch);
                 return (
                   <div key={c}
                     onMouseDown={() => paint(r, c)}
@@ -214,14 +215,16 @@ export default function LevelEditor({ onBack }: Props) {
                     style={{
                       width: cellSize, height: cellSize,
                       border: '1px solid rgba(255,255,255,0.06)',
-                      background: t ? t.color : 'transparent',
+                      background: t ? t.color : (ai ? '#1f2937' : 'transparent'),
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       fontSize: Math.max(8, cellSize - 8), cursor: 'crosshair', userSelect: 'none',
                     }}>
-                    {ch !== '.' && ch !== 'G' ? t?.emoji : ''}
+                    {ai ? <img src={ai.spriteUrl} style={{ width: '90%', height: '90%', imageRendering: 'pixelated', objectFit: 'contain' }} alt="" />
+                      : (ch !== '.' && ch !== 'G' ? t?.emoji : '')}
                   </div>
                 );
               })}
+
             </div>
           ))}
         </div>
