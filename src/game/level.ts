@@ -1,6 +1,6 @@
 import { Tile, Enemy, Coin, GameState, Player } from './types';
 import { TILE_SIZE, LEVEL_TIME } from './constants';
-import { getAIEnemyByChar, rebuildRegistry } from './aiEnemies';
+import { getAIEnemyByChar } from './aiEnemies';
 
 
 // Legend:
