@@ -329,6 +329,10 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
           ← VOLTAR
         </button>
 
+        <div className="absolute top-2 left-24 z-50 pointer-events-auto">
+          <MusicToggle />
+        </div>
+
         {/* Fullscreen toggle */}
         {showMobileControls && (
           <button
