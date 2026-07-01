@@ -11,6 +11,8 @@ import { useIsMobile } from '../hooks/use-mobile';
 import { supabase } from '@/integrations/supabase/client';
 import { PlayerSyncData, RoomData, updateGameState } from '../game/multiplayer';
 import { markCompleted } from '../game/levels';
+import { playTrack, stop as stopMusic } from '../game/music';
+import MusicToggle from './MusicToggle';
 
 interface GameCanvasProps {
   selectedCharacter: CharacterId;
@@ -51,6 +53,12 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     state.selectedCharacter = selectedCharacter;
     stateRef.current = state;
   }, [selectedCharacter]);
+
+  // Background music
+  useEffect(() => {
+    playTrack('level1');
+    return () => { stopMusic(); };
+  }, []);
 
   // Detect touch device
   useEffect(() => {
@@ -320,6 +328,10 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         >
           ← VOLTAR
         </button>
+
+        <div className="absolute top-2 left-24 z-50 pointer-events-auto">
+          <MusicToggle />
+        </div>
 
         {/* Fullscreen toggle */}
         {showMobileControls && (

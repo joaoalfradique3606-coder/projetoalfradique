@@ -1,17 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LogOut, ChevronLeft, ChevronRight, Users, Gift, Pencil, Coffee, Flame, Drama, Bird, Palette, Lock, Music, Snowflake, Sparkles } from 'lucide-react';
 import { CharacterId } from '../game/types';
 import { UserProfile, purchaseHennry, purchaseAndrey, purchaseLarissa } from '../game/accounts';
 import FunKitButton from './FunKitButton';
+import MusicToggle from './MusicToggle';
+import { playTrack, stop as stopMusic } from '../game/music';
 import { useIsMobile } from '../hooks/use-mobile';
 
-import henrySprite from '../assets/henry-sprite.png';
 import jpPortrait from '../assets/portraits/jp.png.asset.json';
 import larissaPortrait from '../assets/portraits/larissa.png.asset.json';
 import andreyPortrait from '../assets/portraits/andrey.png.asset.json';
 import emilyPortrait from '../assets/portraits/emily.png.asset.json';
 import isabellaPortrait from '../assets/portraits/isabella.png.asset.json';
 import daviPortrait from '../assets/portraits/davi.png.asset.json';
+import henryPortrait from '../assets/portraits/henry.png.asset.json';
 
 interface CharacterSelectProps {
   onSelect: (character: CharacterId) => void;
@@ -27,7 +29,6 @@ type CardDef = {
   name: string;
   subtitle: string;
   portrait: string;
-  isSprite?: boolean;
   icons: React.ReactNode[];
 };
 
@@ -35,7 +36,7 @@ const ICON_CLS = "h-3 w-3 sm:h-3.5 sm:w-3.5";
 
 const PAGE_1: CardDef[] = [
   { id: 'jp',      name: 'JP',      subtitle: 'Poder do Café',     portrait: jpPortrait.url,      icons: [<Coffee key="c" className={ICON_CLS} />, <Flame key="f" className={ICON_CLS} />] },
-  { id: 'henry',   name: 'HENRRY',  subtitle: 'Mestre da Atuação', portrait: henrySprite, isSprite: true, icons: [<Drama key="d" className={ICON_CLS} />] },
+  { id: 'henry',   name: 'HENRRY',  subtitle: 'Mestre da Atuação', portrait: henryPortrait.url,   icons: [<Drama key="d" className={ICON_CLS} />] },
   { id: 'andrey',  name: 'ANDREY',  subtitle: 'Papagaio de Tinta', portrait: andreyPortrait.url,  icons: [<Bird key="b" className={ICON_CLS} />] },
   { id: 'larissa', name: 'LARISSA', subtitle: 'Mestra em Argila',  portrait: larissaPortrait.url, icons: [<Palette key="p" className={ICON_CLS} />] },
 ];
@@ -51,6 +52,12 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
   const [page, setPage] = useState<0 | 1>(0);
   const [selected, setSelected] = useState<CharacterId>('jp');
   const [msg, setMsg] = useState('');
+
+  // Menu soundtrack
+  useEffect(() => {
+    playTrack('menu');
+    return () => { stopMusic(); };
+  }, []);
 
   const isGuest = !currentProfile || currentProfile.id === 'guest';
   const lockedMap: Partial<Record<CharacterId, boolean>> = {
@@ -84,99 +91,85 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
   const cards = page === 0 ? PAGE_1 : PAGE_2;
   const isMobile = useIsMobile();
 
-  const Portrait = ({ card }: { card: CardDef }) => {
-    if (card.isSprite) {
-      // Legacy sprite sheet — show first frame
-      return (
-        <div
-          className="absolute inset-0"
-          style={{
-            backgroundImage: `url(${card.portrait})`,
-            backgroundRepeat: 'no-repeat',
-            backgroundSize: '300% auto',
-            backgroundPosition: 'center 30%',
-            imageRendering: 'pixelated',
-          }}
-        />
-      );
-    }
-    return (
-      <img
-        src={card.portrait}
-        alt={card.name}
-        className="absolute inset-0 h-full w-full object-contain p-2"
-        style={{ imageRendering: 'pixelated' }}
-      />
-    );
-  };
+  const Portrait = ({ card }: { card: CardDef }) => (
+    <img
+      src={card.portrait}
+      alt={card.name}
+      className="absolute inset-0 h-full w-full object-contain p-1"
+      style={{ imageRendering: 'pixelated' }}
+    />
+  );
 
-  // ============== MOBILE ==============
+  // ============== MOBILE / LANDSCAPE-COMPACT ==============
   if (isMobile) {
     return (
       <div
-        className="flex min-h-[100dvh] w-full flex-col bg-[#040a1f] px-3 py-3 text-white"
+        className="fixed inset-0 flex flex-col bg-[#040a1f] text-white overflow-hidden"
         style={{ fontFamily: "'Press Start 2P', system-ui, sans-serif" }}
       >
         {/* Top bar */}
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2 px-2 pt-2">
           <div className="flex items-center gap-1 rounded-full border-2 border-sky-400 bg-[#0a1230]/80 px-2 py-1">
-            <span className="text-[9px] text-sky-300">{(currentProfile?.name || 'VISITANTE').toUpperCase()}</span>
+            <span className="text-[8px] text-sky-300">{(currentProfile?.name || 'VISITANTE').toUpperCase()}</span>
             {currentProfile && !isGuest && (
-              <span className="ml-1 text-[9px] text-yellow-300">🪙{currentProfile.coinBank.toLocaleString()}</span>
+              <span className="ml-1 text-[8px] text-yellow-300">🪙{currentProfile.coinBank.toLocaleString()}</span>
             )}
           </div>
-          <div className="flex-1 text-center" style={{ fontFamily: "'Bangers', cursive", letterSpacing: '0.1em' }}>
-            <div className="text-[9px] text-sky-300">SELEÇÃO DE</div>
-            <div className="-mt-0.5 text-lg text-yellow-300">PERSONAGEM</div>
+          <div className="flex-1 text-center leading-none" style={{ fontFamily: "'Bangers', cursive", letterSpacing: '0.08em' }}>
+            <div className="text-[8px] text-sky-300">SELEÇÃO DE</div>
+            <div className="text-base text-yellow-300">PERSONAGEM</div>
           </div>
-          <button onClick={onLogout} className="rounded border-2 border-sky-400 bg-[#0a1230]/80 px-2 py-1 text-[9px] text-sky-200">
-            SAIR
-          </button>
+          <div className="flex items-center gap-1">
+            <MusicToggle className="!p-1" />
+            <button onClick={onLogout} className="rounded border-2 border-sky-400 bg-[#0a1230]/80 px-2 py-1 text-[8px] text-sky-200">
+              SAIR
+            </button>
+          </div>
         </div>
 
-        {/* Carousel (2 cards per page on mobile) */}
-        <div className="mt-2 flex items-center gap-1">
+        {/* Carousel — 4 per page, uses flex-1 with min-h-0 so it never pushes buttons off-screen */}
+        <div className="mt-1 flex min-h-0 flex-1 items-stretch gap-1 px-1">
           <button
             aria-label="Anterior"
             onClick={() => setPage(p => (p === 0 ? 1 : 0))}
-            className="shrink-0 text-sky-400"
+            className="shrink-0 flex items-center text-sky-400"
           >
-            <ChevronLeft className="h-7 w-7" strokeWidth={3} />
+            <ChevronLeft className="h-8 w-8" strokeWidth={3} />
           </button>
 
-          <div className="grid flex-1 grid-cols-2 gap-2">
+          <div className="grid flex-1 grid-cols-4 gap-1.5 min-h-0">
             {cards.slice(0, 4).map((c, idx) => {
-              if (!c) return <div key={`e-${idx}`} className="hidden" />;
+              if (!c) return <div key={`e-${idx}`} className="rounded border-2 border-dashed border-sky-900/60" />;
               const sel = selected === c.id;
               const locked = isLocked(c.id);
               return (
                 <button
                   key={c.id}
                   onClick={() => handleCardClick(c)}
-                  className="relative aspect-[3/4] rounded-md p-[2px]"
+                  className="relative rounded-md p-[2px] min-h-0"
                   style={
                     sel
-                      ? { background: 'linear-gradient(180deg,#fbbf24,#b45309)', boxShadow: '0 0 12px rgba(251,191,36,0.7)' }
+                      ? { background: 'linear-gradient(180deg,#fbbf24,#b45309)', boxShadow: '0 0 10px rgba(251,191,36,0.7)' }
                       : { background: 'linear-gradient(180deg,#a16207,#422006)' }
                   }
                 >
                   <div className="relative flex h-full w-full flex-col overflow-hidden rounded-[4px] bg-gradient-to-b from-[#1a2555] to-[#0b1024]">
-                    <div className="relative flex-1 overflow-hidden">
+                    <div className="relative flex-1 overflow-hidden min-h-0">
                       <Portrait card={c} />
                       {locked && (
-                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/70">
-                          <Lock className="h-5 w-5 text-yellow-300" />
-                          <span className="text-[8px] text-yellow-300">
+                        <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-black/70">
+                          <Lock className="h-4 w-4 text-yellow-300" />
+                          <span className="text-[7px] text-yellow-300">
                             {c.id === 'andrey' ? '150' : c.id === 'larissa' ? '200' : '100'}🪙
                           </span>
                         </div>
                       )}
                     </div>
-                    <div className="border-t border-yellow-700/60 bg-[#070a1c] px-1 py-1 text-center">
-                      <div className="truncate text-[9px] text-yellow-300" style={{ fontFamily: "'Bangers', cursive", letterSpacing: '0.08em' }}>
+                    <div className="shrink-0 border-t border-yellow-700/60 bg-[#070a1c] px-1 py-0.5 text-center">
+                      <div className="truncate text-[8px] text-yellow-300" style={{ fontFamily: "'Bangers', cursive", letterSpacing: '0.06em' }}>
                         {c.name}
                       </div>
-                      <div className="truncate text-[7px] uppercase text-amber-200/80">{c.subtitle}</div>
+                      <div className="truncate text-[6px] uppercase text-amber-200/80">{c.subtitle}</div>
                     </div>
                   </div>
                 </button>
@@ -187,50 +180,48 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
           <button
             aria-label="Próximo"
             onClick={() => setPage(p => (p === 0 ? 1 : 0))}
-            className="shrink-0 text-sky-400"
+            className="shrink-0 flex items-center text-sky-400"
           >
-            <ChevronRight className="h-7 w-7" strokeWidth={3} />
+            <ChevronRight className="h-8 w-8" strokeWidth={3} />
           </button>
         </div>
 
         {/* Dots */}
-        <div className="mt-2 flex justify-center gap-1.5">
+        <div className="mt-1 flex justify-center gap-1.5">
           {[0, 1].map(i => (
             <button
               key={i}
               onClick={() => setPage(i as 0 | 1)}
-              className={`h-1.5 rounded-full ${page === i ? 'w-5 bg-yellow-400' : 'w-1.5 bg-sky-900'}`}
+              className={`h-1 rounded-full ${page === i ? 'w-4 bg-yellow-400' : 'w-1 bg-sky-900'}`}
             />
           ))}
         </div>
 
         {/* Bottom buttons — always visible */}
-        <div className="mt-3 flex flex-col gap-2">
+        <div className="shrink-0 grid grid-cols-4 gap-1.5 px-2 pb-2 pt-1.5">
+          {onMultiplayer && (
+            <button onClick={onMultiplayer} className="rounded border-2 border-sky-400 bg-[#0a1230] py-1.5 text-[8px] text-sky-200">
+              MULTI
+            </button>
+          )}
           <button
             onClick={handlePlay}
-            className="w-full rounded-md bg-gradient-to-b from-yellow-500 to-amber-700 py-3 text-lg text-white shadow-[0_0_15px_rgba(251,191,36,0.6)]"
+            className="rounded bg-gradient-to-b from-yellow-500 to-amber-700 py-1.5 text-[10px] text-white shadow-[0_0_10px_rgba(251,191,36,0.6)]"
             style={{ fontFamily: "'Bangers', cursive", letterSpacing: '0.15em' }}
           >
             JOGAR
           </button>
-          <div className="grid grid-cols-3 gap-2">
-            {onMultiplayer && (
-              <button onClick={onMultiplayer} className="rounded border-2 border-sky-400 bg-[#0a1230] py-2 text-[9px] text-sky-200">
-                MULTI
-              </button>
-            )}
-            <button
-              onClick={() => (document.querySelector('[data-funkit-button]') as HTMLButtonElement | null)?.click()}
-              className="rounded border-2 border-fuchsia-400 bg-purple-900/60 py-2 text-[9px] text-fuchsia-100"
-            >
-              FUN KIT
+          <button
+            onClick={() => (document.querySelector('[data-funkit-button]') as HTMLButtonElement | null)?.click()}
+            className="rounded border-2 border-fuchsia-400 bg-purple-900/60 py-1.5 text-[8px] text-fuchsia-100"
+          >
+            FUN KIT
+          </button>
+          {onOpenEditor ? (
+            <button onClick={onOpenEditor} className="rounded border-2 border-sky-400 bg-[#0a1230] py-1.5 text-[8px] text-sky-200">
+              EDITOR
             </button>
-            {onOpenEditor && (
-              <button onClick={onOpenEditor} className="rounded border-2 border-sky-400 bg-[#0a1230] py-2 text-[9px] text-sky-200">
-                EDITOR
-              </button>
-            )}
-          </div>
+          ) : <div />}
         </div>
 
         <div className="pointer-events-none fixed -left-[9999px] top-0 opacity-0">
@@ -280,12 +271,15 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
               PERSONAGEM
             </span>
           </div>
-          <button
-            onClick={onLogout}
-            className="inline-flex items-center gap-1 rounded-md border-2 border-sky-400 bg-[#0a1230]/80 px-3 py-1.5 text-xs tracking-widest text-sky-200 shadow-[0_0_12px_rgba(56,189,248,0.5)] hover:bg-sky-900/60"
-          >
-            <LogOut className="h-3 w-3" /> SAIR
-          </button>
+          <div className="flex items-center gap-2">
+            <MusicToggle />
+            <button
+              onClick={onLogout}
+              className="inline-flex items-center gap-1 rounded-md border-2 border-sky-400 bg-[#0a1230]/80 px-3 py-1.5 text-xs tracking-widest text-sky-200 shadow-[0_0_12px_rgba(56,189,248,0.5)] hover:bg-sky-900/60"
+            >
+              <LogOut className="h-3 w-3" /> SAIR
+            </button>
+          </div>
         </div>
 
         <div className="mt-6 flex items-center justify-center gap-3">
