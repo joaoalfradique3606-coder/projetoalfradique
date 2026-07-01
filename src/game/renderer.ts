@@ -820,7 +820,13 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
     // All custom-roster characters (Henry/Larissa/Davi/Emily/Isabella) use the SAME
     // size as JP so they look consistent. Only Andrey uses his own height.
-    const drawH = isAndrey ? ANDREY_DRAW_H : (isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H);
+    // Davi/Emily/Isabella sprite sheets are tightly cropped, so they visually appear
+    // larger than JP at the same drawH — shrink them to normalize on-screen size.
+    const isNewRosterShrink = isDavi || isEmily || isIsabella;
+    const drawH = isAndrey
+      ? ANDREY_DRAW_H
+      : isNewRosterShrink ? 84
+      : (isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H);
     const drawW = drawH * (frameW / sprite.naturalHeight);
     const drawX = p.x + p.width / 2 - drawW / 2;
     // Unified foot ratio for the new roster so their feet sit on the brown ground line.
