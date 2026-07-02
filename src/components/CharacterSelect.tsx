@@ -22,6 +22,10 @@ interface CharacterSelectProps {
   onLogout: () => void;
   onMultiplayer?: () => void;
   onOpenEditor?: () => void;
+  /** When true, hides Jogar/Fun Kit/Editor/Multi bottom bar and instantly reports pick via onPick */
+  pickerMode?: boolean;
+  onPick?: (character: CharacterId) => void;
+  selectedCharacter?: CharacterId;
 }
 
 type CardDef = {
@@ -30,6 +34,8 @@ type CardDef = {
   subtitle: string;
   portrait: string;
   icons: React.ReactNode[];
+  /** extra scale applied to the portrait image to normalize visual size */
+  scale?: number;
 };
 
 const ICON_CLS = "h-3 w-3 sm:h-3.5 sm:w-3.5";
@@ -42,9 +48,9 @@ const PAGE_1: CardDef[] = [
 ];
 
 const PAGE_2: (CardDef | null)[] = [
-  { id: 'davi',     name: 'DAVI',     subtitle: 'Bolhas de Sabão', portrait: daviPortrait.url,     icons: [<Sparkles key="s" className={ICON_CLS} />] },
-  { id: 'emily',    name: 'EMILY',    subtitle: 'Cantora',         portrait: emilyPortrait.url,    icons: [<Music key="m" className={ICON_CLS} />] },
-  { id: 'isabella', name: 'ISABELLA', subtitle: 'Ninja do Gelo',   portrait: isabellaPortrait.url, icons: [<Snowflake key="n" className={ICON_CLS} />] },
+  { id: 'davi',     name: 'DAVI',     subtitle: 'Bolhas de Sabão', portrait: daviPortrait.url,     icons: [<Sparkles key="s" className={ICON_CLS} />],  scale: 1.35 },
+  { id: 'emily',    name: 'EMILY',    subtitle: 'Cantora',         portrait: emilyPortrait.url,    icons: [<Music key="m" className={ICON_CLS} />],    scale: 1.35 },
+  { id: 'isabella', name: 'ISABELLA', subtitle: 'Ninja do Gelo',   portrait: isabellaPortrait.url, icons: [<Snowflake key="n" className={ICON_CLS} />], scale: 1.35 },
   null,
 ];
 
