@@ -17,7 +17,7 @@ import MusicToggle from './MusicToggle';
 interface GameCanvasProps {
   selectedCharacter: CharacterId;
   onBackToSelect: () => void;
-  onGameEnd?: (tempCoins: number) => void;
+  onGameEnd?: (tempCoins: number, gotStar: boolean) => void;
   multiplayerRoom?: any;
   isPlayer1?: boolean;
   currentProfileId?: string;
@@ -125,7 +125,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   const handleBack = useCallback(() => {
     const s = stateRef.current;
     if (s && (s.levelComplete || s.gameOver)) {
-      onGameEnd?.(s.tempCoins);
+      onGameEnd?.(s.tempCoins, !!s.levelComplete);
     }
     if (s?.levelComplete && currentProfileId && activeLevelId) {
       markCompleted(currentProfileId, activeLevelId).catch(() => {});
