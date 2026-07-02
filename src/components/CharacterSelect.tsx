@@ -371,7 +371,9 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
           ))}
         </div>
 
+        {!pickerMode && (
         <div className="mt-6 flex items-center justify-center gap-4">
+
           {onMultiplayer && (
             <button
               onClick={onMultiplayer}
