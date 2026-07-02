@@ -1,121 +1,105 @@
-import { useState, useCallback } from 'react';
-import GameCanvas from '../components/GameCanvas';
-import CharacterSelect from '../components/CharacterSelect';
-import LoginScreen from '../components/LoginScreen';
-import MultiplayerLobby from '../components/MultiplayerLobby';
-import LevelEditor from '../components/LevelEditor';
-import LevelSelect from '../components/LevelSelect';
+import { useEffect, useState, useCallback } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { CloudProfile, loadCurrentProfile, signOut, addCoins, addSpins } from '../game/cloudProfile';
 import { CharacterId } from '../game/types';
-import { UserProfile, addCoinsToBank } from '../game/accounts';
-import { RoomData } from '../game/multiplayer';
 import { LevelData } from '../game/levels';
 import { setActiveLevelMap } from '../game/level';
+import { stop as stopMusic } from '../game/music';
+
+import TitleScreen from '../components/TitleScreen';
+import EmailAuthScreen from '../components/EmailAuthScreen';
+import MainMenu from '../components/MainMenu';
+import CharacterSelect from '../components/CharacterSelect';
+import LevelSelect from '../components/LevelSelect';
+import GameCanvas from '../components/GameCanvas';
+import LevelEditor from '../components/LevelEditor';
+import Roleta from '../components/Roleta';
+import SettingsScreen from '../components/SettingsScreen';
+
+type View = 'title' | 'auth' | 'menu' | 'chars' | 'levels' | 'game' | 'editor' | 'roleta' | 'settings';
 
 const Index = () => {
-  const [selectedCharacter, setSelectedCharacter] = useState<CharacterId | null>(null);
-  const [currentProfile, setCurrentProfile] = useState<UserProfile | null>(null);
-  const [showMultiplayer, setShowMultiplayer] = useState(false);
-  const [multiplayerRoom, setMultiplayerRoom] = useState<RoomData | null>(null);
-  const [isPlayer1, setIsPlayer1] = useState(false);
-  const [showEditor, setShowEditor] = useState(false);
-  const [showLevelSelect, setShowLevelSelect] = useState(false);
+  const [view, setView] = useState<View>('title');
+  const [profile, setProfile] = useState<CloudProfile | null>(null);
+  const [character, setCharacter] = useState<CharacterId>('jp');
   const [activeLevel, setActiveLevel] = useState<LevelData | null>(null);
 
-  const handleSelect = useCallback((char: CharacterId) => {
-    setSelectedCharacter(char);
-    setShowLevelSelect(true);
+  // Auth listener
+  useEffect(() => {
+    supabase.auth.onAuthStateChange((_e, session) => {
+      if (!session) { setProfile(null); return; }
+      loadCurrentProfile().then(p => { if (p) { setProfile(p); setView(v => v === 'auth' ? 'menu' : v); } });
+    });
+    loadCurrentProfile().then(p => { if (p) setProfile(p); });
   }, []);
 
-  const handleBack = useCallback(() => {
-    setSelectedCharacter(null);
-    setMultiplayerRoom(null);
-    setShowMultiplayer(false);
-    setActiveLevel(null);
-    setActiveLevelMap(null);
+  const goAuthOrMenu = useCallback(() => setView(profile ? 'menu' : 'auth'), [profile]);
+
+  const handleLogout = useCallback(async () => {
+    stopMusic(); await signOut(); setProfile(null); setView('title');
   }, []);
 
-  const handleGameEnd = useCallback((tempCoins: number) => {
-    if (currentProfile && currentProfile.id !== 'guest' && tempCoins > 0) {
-      const updated = addCoinsToBank(currentProfile.id, tempCoins);
-      setCurrentProfile(updated);
-    }
-  }, [currentProfile]);
+  const handleGameEnd = useCallback(async (tempCoins: number, gotStar: boolean) => {
+    if (!profile) return;
+    let p = profile;
+    if (tempCoins > 0) p = await addCoins(p, tempCoins);
+    if (gotStar) p = await addSpins(p, 1);
+    setProfile(p);
+  }, [profile]);
 
-  const handleLogout = useCallback(() => {
-    setCurrentProfile(null);
-    setSelectedCharacter(null);
-    setShowMultiplayer(false);
-    setMultiplayerRoom(null);
-    setShowEditor(false);
-    setShowLevelSelect(false);
-    setActiveLevel(null);
-  }, []);
+  if (view === 'title') return <TitleScreen onStart={goAuthOrMenu} />;
+  if (view === 'auth' || !profile) return <EmailAuthScreen onAuthed={() => setView('menu')} />;
 
-  const handleMultiplayerStart = useCallback((char: CharacterId, room: RoomData, p1: boolean) => {
-    setSelectedCharacter(char);
-    setMultiplayerRoom(room);
-    setIsPlayer1(p1);
-    setShowMultiplayer(false);
-  }, []);
-
-  const handleLevelChosen = useCallback((lvl: LevelData) => {
-    setActiveLevel(lvl);
-    setActiveLevelMap(lvl.map_data);
-    setShowLevelSelect(false);
-  }, []);
-
-  if (!currentProfile) {
-    return <LoginScreen onLogin={setCurrentProfile} />;
-  }
-
-  if (showEditor) {
-    return <LevelEditor onBack={() => setShowEditor(false)} />;
-  }
-
-  if (showMultiplayer) {
-    return (
-      <MultiplayerLobby
-        currentProfile={currentProfile}
-        onStartGame={handleMultiplayerStart}
-        onBack={() => setShowMultiplayer(false)}
-      />
-    );
-  }
-
-  if (showLevelSelect && selectedCharacter) {
-    return (
-      <LevelSelect
-        currentProfile={currentProfile}
-        onSelect={handleLevelChosen}
-        onBack={() => { setShowLevelSelect(false); setSelectedCharacter(null); }}
-      />
-    );
-  }
-
-  if (selectedCharacter) {
-    return (
-      <GameCanvas
-        selectedCharacter={selectedCharacter}
-        onBackToSelect={handleBack}
-        onGameEnd={handleGameEnd}
-        multiplayerRoom={multiplayerRoom}
-        isPlayer1={isPlayer1}
-        currentProfileId={currentProfile.id}
-        activeLevelId={activeLevel?.id}
-      />
-    );
-  }
-
-  return (
-    <CharacterSelect
-      onSelect={handleSelect}
-      currentProfile={currentProfile}
-      onProfileChange={setCurrentProfile}
+  if (view === 'menu') return (
+    <MainMenu profile={profile}
+      onSelectCharacter={() => setView('chars')}
+      onLevels={() => setView('levels')}
+      onRoleta={() => setView('roleta')}
+      onSettings={() => setView('settings')}
       onLogout={handleLogout}
-      onMultiplayer={() => setShowMultiplayer(true)}
-      onOpenEditor={currentProfile.id === 'joao' ? () => setShowEditor(true) : undefined}
     />
   );
+
+  if (view === 'chars') return (
+    <CharacterSelect
+      pickerMode
+      selectedCharacter={character}
+      currentProfile={profile as any}
+      onProfileChange={(p) => p && setProfile(p as CloudProfile)}
+      onPick={(c) => { setCharacter(c); setView('menu'); }}
+      onLogout={() => setView('menu')}
+      onSelect={() => {}}
+    />
+  );
+
+  if (view === 'levels') return (
+    <LevelSelect
+      currentProfile={profile as any}
+      onSelect={(lvl) => { setActiveLevel(lvl); setActiveLevelMap(lvl.map_data); setView('game'); }}
+      onBack={() => setView('menu')}
+    />
+  );
+
+  if (view === 'editor') return <LevelEditor onBack={() => setView('settings')} />;
+  if (view === 'roleta') return (
+    <Roleta profile={profile} onProfileChange={setProfile} onBack={() => setView('menu')} />
+  );
+  if (view === 'settings') return (
+    <SettingsScreen profile={profile} onBack={() => setView('menu')}
+      onOpenEditor={profile.isAdmin ? () => setView('editor') : undefined} />
+  );
+
+  if (view === 'game') return (
+    <GameCanvas
+      selectedCharacter={character}
+      onBackToSelect={() => { setActiveLevel(null); setActiveLevelMap(null); setView('menu'); }}
+      onGameEnd={(coins, star) => handleGameEnd(coins, !!star)}
+      currentProfileId={profile.id}
+      activeLevelId={activeLevel?.id}
+    />
+  );
+
+  return null;
 };
 
 export default Index;
