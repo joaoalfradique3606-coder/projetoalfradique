@@ -204,7 +204,8 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
           ))}
         </div>
 
-        {/* Bottom buttons — always visible */}
+        {/* Bottom buttons — hidden in pickerMode */}
+        {!pickerMode && (
         <div className="shrink-0 grid grid-cols-4 gap-1.5 px-2 pb-2 pt-1.5">
           {onMultiplayer && (
             <button onClick={onMultiplayer} className="rounded border-2 border-sky-400 bg-[#0a1230] py-1.5 text-[8px] text-sky-200">
@@ -230,6 +231,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
             </button>
           ) : <div />}
         </div>
+        )}
 
         <div className="pointer-events-none fixed -left-[9999px] top-0 opacity-0">
           <FunKitButton />
