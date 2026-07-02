@@ -22,6 +22,10 @@ interface CharacterSelectProps {
   onLogout: () => void;
   onMultiplayer?: () => void;
   onOpenEditor?: () => void;
+  /** When true, hides Jogar/Fun Kit/Editor/Multi bottom bar and instantly reports pick via onPick */
+  pickerMode?: boolean;
+  onPick?: (character: CharacterId) => void;
+  selectedCharacter?: CharacterId;
 }
 
 type CardDef = {
@@ -30,6 +34,8 @@ type CardDef = {
   subtitle: string;
   portrait: string;
   icons: React.ReactNode[];
+  /** extra scale applied to the portrait image to normalize visual size */
+  scale?: number;
 };
 
 const ICON_CLS = "h-3 w-3 sm:h-3.5 sm:w-3.5";
@@ -42,15 +48,15 @@ const PAGE_1: CardDef[] = [
 ];
 
 const PAGE_2: (CardDef | null)[] = [
-  { id: 'davi',     name: 'DAVI',     subtitle: 'Bolhas de Sabão', portrait: daviPortrait.url,     icons: [<Sparkles key="s" className={ICON_CLS} />] },
-  { id: 'emily',    name: 'EMILY',    subtitle: 'Cantora',         portrait: emilyPortrait.url,    icons: [<Music key="m" className={ICON_CLS} />] },
-  { id: 'isabella', name: 'ISABELLA', subtitle: 'Ninja do Gelo',   portrait: isabellaPortrait.url, icons: [<Snowflake key="n" className={ICON_CLS} />] },
+  { id: 'davi',     name: 'DAVI',     subtitle: 'Bolhas de Sabão', portrait: daviPortrait.url,     icons: [<Sparkles key="s" className={ICON_CLS} />],  scale: 1.35 },
+  { id: 'emily',    name: 'EMILY',    subtitle: 'Cantora',         portrait: emilyPortrait.url,    icons: [<Music key="m" className={ICON_CLS} />],    scale: 1.35 },
+  { id: 'isabella', name: 'ISABELLA', subtitle: 'Ninja do Gelo',   portrait: isabellaPortrait.url, icons: [<Snowflake key="n" className={ICON_CLS} />], scale: 1.35 },
   null,
 ];
 
-export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout, onMultiplayer, onOpenEditor }: CharacterSelectProps) {
+export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout, onMultiplayer, onOpenEditor, pickerMode, onPick, selectedCharacter }: CharacterSelectProps) {
   const [page, setPage] = useState<0 | 1>(0);
-  const [selected, setSelected] = useState<CharacterId>('jp');
+  const [selected, setSelected] = useState<CharacterId>(selectedCharacter || 'jp');
   const [msg, setMsg] = useState('');
 
   // Menu soundtrack
@@ -81,6 +87,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
   const handleCardClick = (c: CardDef) => {
     if (isLocked(c.id)) { tryBuy(c.id); return; }
     setSelected(c.id);
+    if (pickerMode) onPick?.(c.id);
   };
 
   const handlePlay = () => {
@@ -96,7 +103,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
       src={card.portrait}
       alt={card.name}
       className="absolute inset-0 h-full w-full object-contain p-1"
-      style={{ imageRendering: 'pixelated' }}
+      style={{ imageRendering: 'pixelated', transform: card.scale ? `scale(${card.scale})` : undefined, transformOrigin: 'center bottom' }}
     />
   );
 
@@ -197,7 +204,8 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
           ))}
         </div>
 
-        {/* Bottom buttons — always visible */}
+        {/* Bottom buttons — hidden in pickerMode */}
+        {!pickerMode && (
         <div className="shrink-0 grid grid-cols-4 gap-1.5 px-2 pb-2 pt-1.5">
           {onMultiplayer && (
             <button onClick={onMultiplayer} className="rounded border-2 border-sky-400 bg-[#0a1230] py-1.5 text-[8px] text-sky-200">
@@ -223,6 +231,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
             </button>
           ) : <div />}
         </div>
+        )}
 
         <div className="pointer-events-none fixed -left-[9999px] top-0 opacity-0">
           <FunKitButton />
@@ -362,7 +371,9 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
           ))}
         </div>
 
+        {!pickerMode && (
         <div className="mt-6 flex items-center justify-center gap-4">
+
           {onMultiplayer && (
             <button
               onClick={onMultiplayer}
@@ -401,6 +412,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
             </button>
           )}
         </div>
+        )}
 
         <div className="pointer-events-none fixed -left-[9999px] top-0 opacity-0">
           <FunKitButton />
