@@ -1,0 +1,107 @@
+// Cloud-backed profile system built on Supabase Auth + `profiles` table.
+// Keeps a shape close to the legacy UserProfile so existing components keep working.
+import { supabase } from '@/integrations/supabase/client';
+import type { UserProfile } from './accounts';
+
+export const ADMIN_EMAIL = 'admin@jp.local';
+export const ADMIN_PASSWORD = '127';
+
+export interface CloudProfile extends UserProfile {
+  spins: number;
+  isAdmin: boolean;
+  daviUnlocked: boolean;
+  emilyUnlocked: boolean;
+  isabellaUnlocked: boolean;
+}
+
+type UnlockedMap = {
+  henry?: boolean; andrey?: boolean; larissa?: boolean;
+  davi?: boolean; emily?: boolean; isabella?: boolean;
+};
+
+function rowToProfile(row: any, email: string | null): CloudProfile {
+  const u: UnlockedMap = row.characters_unlocked || {};
+  return {
+    id: row.id,
+    name: row.name || (email ? email.split('@')[0] : 'Jogador'),
+    coinBank: row.is_admin ? 999999999 : row.coin_bank || 0,
+    hennryUnlocked: row.is_admin || !!u.henry,
+    andreyUnlocked: row.is_admin || !!u.andrey,
+    larissaUnlocked: row.is_admin || !!u.larissa,
+    daviUnlocked: row.is_admin || !!u.davi,
+    emilyUnlocked: row.is_admin || !!u.emily,
+    isabellaUnlocked: row.is_admin || !!u.isabella,
+    isAdmin: !!row.is_admin,
+    spins: row.spins || 0,
+  };
+}
+
+export async function loadCurrentProfile(): Promise<CloudProfile | null> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+  if (error || !data) return null;
+  return rowToProfile(data, user.email ?? null);
+}
+
+export async function signIn(email: string, password: string) {
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  return { error };
+}
+
+export async function signUp(email: string, password: string, name?: string) {
+  const { error } = await supabase.auth.signUp({
+    email, password,
+    options: {
+      emailRedirectTo: window.location.origin,
+      data: name ? { name } : undefined,
+    },
+  });
+  return { error };
+}
+
+export async function signOut() {
+  await supabase.auth.signOut();
+}
+
+/** Ensures the reserved admin account exists and signs in as it. Called by the coroa 👑 button. */
+export async function adminLogin(password: string) {
+  if (password !== ADMIN_PASSWORD) return { error: new Error('Senha incorreta') };
+  const first = await supabase.auth.signInWithPassword({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD });
+  if (!first.error) return { error: null };
+  const up = await supabase.auth.signUp({
+    email: ADMIN_EMAIL, password: ADMIN_PASSWORD,
+    options: { emailRedirectTo: window.location.origin, data: { name: 'João' } },
+  });
+  if (up.error) return { error: up.error };
+  const again = await supabase.auth.signInWithPassword({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD });
+  return { error: again.error };
+}
+
+export async function addCoins(profile: CloudProfile, amount: number): Promise<CloudProfile> {
+  if (profile.isAdmin || amount === 0) return profile;
+  const next = Math.max(0, profile.coinBank + amount);
+  await supabase.from('profiles').update({ coin_bank: next }).eq('id', profile.id);
+  return { ...profile, coinBank: next };
+}
+
+export async function addSpins(profile: CloudProfile, delta: number): Promise<CloudProfile> {
+  const next = Math.max(0, profile.spins + delta);
+  await supabase.from('profiles').update({ spins: next }).eq('id', profile.id);
+  return { ...profile, spins: next };
+}
+
+export async function buyCharacter(profile: CloudProfile, key: keyof UnlockedMap, price: number) {
+  if (profile.isAdmin) return { success: true, profile };
+  if (profile.coinBank < price) return { success: false, profile };
+  const unlocked = {
+    henry: profile.hennryUnlocked, andrey: profile.andreyUnlocked, larissa: profile.larissaUnlocked,
+    davi: profile.daviUnlocked, emily: profile.emilyUnlocked, isabella: profile.isabellaUnlocked,
+    [key]: true,
+  };
+  const nextCoins = profile.coinBank - price;
+  await supabase.from('profiles').update({ coin_bank: nextCoins, characters_unlocked: unlocked }).eq('id', profile.id);
+  return { success: true, profile: { ...profile, coinBank: nextCoins,
+    hennryUnlocked: unlocked.henry!, andreyUnlocked: unlocked.andrey!, larissaUnlocked: unlocked.larissa!,
+    daviUnlocked: unlocked.davi!, emilyUnlocked: unlocked.emily!, isabellaUnlocked: unlocked.isabella! } };
+}
