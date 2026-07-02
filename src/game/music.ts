@@ -107,12 +107,20 @@ function scheduleVoice(
   return t;
 }
 
+let trackGain: GainNode | null = null;
+
 export function playTrack(track: TrackId) {
   if (currentTrack === track && stopFn) return;
   stop();
   const ac = ensureCtx();
   if (!ac || !masterGain) return;
   currentTrack = track;
+
+  // Per-track subgain so we can silence THIS track instantly on switch
+  const tg = ac.createGain();
+  tg.gain.value = 1;
+  tg.connect(masterGain);
+  trackGain = tg;
 
   const bpm = track === 'menu' ? 118 : 138;
   const secPerBeat = 60 / bpm;
@@ -122,10 +130,10 @@ export function playTrack(track: TrackId) {
 
   let cancelled = false;
   const loopOnce = () => {
-    if (cancelled || !ac || !masterGain) return;
+    if (cancelled || !ac || !tg) return;
     const start = ac.currentTime + 0.05;
-    const endLead = scheduleVoice(ac, masterGain, lead, start, secPerBeat, leadType, 0.25);
-    const endBass = scheduleVoice(ac, masterGain, bass, start, secPerBeat, 'sawtooth', 0.14);
+    const endLead = scheduleVoice(ac, tg, lead, start, secPerBeat, leadType, 0.25);
+    const endBass = scheduleVoice(ac, tg, bass, start, secPerBeat, 'sawtooth', 0.14);
     const loopEnd = Math.max(endLead, endBass);
     const wait = (loopEnd - ac.currentTime) * 1000 - 40;
     const id = window.setTimeout(loopOnce, Math.max(200, wait));
@@ -136,5 +144,14 @@ export function playTrack(track: TrackId) {
 
 export function stop() {
   if (stopFn) { stopFn(); stopFn = null; }
+  if (trackGain && ctx) {
+    try {
+      trackGain.gain.cancelScheduledValues(ctx.currentTime);
+      trackGain.gain.setValueAtTime(0, ctx.currentTime);
+      const tg = trackGain;
+      window.setTimeout(() => { try { tg.disconnect(); } catch {} }, 60);
+    } catch {}
+    trackGain = null;
+  }
   currentTrack = null;
 }
