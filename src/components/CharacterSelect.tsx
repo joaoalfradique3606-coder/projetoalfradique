@@ -412,6 +412,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
             </button>
           )}
         </div>
+        )}
 
         <div className="pointer-events-none fixed -left-[9999px] top-0 opacity-0">
           <FunKitButton />
