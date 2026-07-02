@@ -118,6 +118,39 @@ export type Database = {
         }
         Relationships: []
       }
+      profiles: {
+        Row: {
+          characters_unlocked: Json
+          coin_bank: number
+          created_at: string
+          id: string
+          is_admin: boolean
+          name: string
+          spins: number
+          updated_at: string
+        }
+        Insert: {
+          characters_unlocked?: Json
+          coin_bank?: number
+          created_at?: string
+          id: string
+          is_admin?: boolean
+          name?: string
+          spins?: number
+          updated_at?: string
+        }
+        Update: {
+          characters_unlocked?: Json
+          coin_bank?: number
+          created_at?: string
+          id?: string
+          is_admin?: boolean
+          name?: string
+          spins?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
