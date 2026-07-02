@@ -54,9 +54,9 @@ const PAGE_2: (CardDef | null)[] = [
   null,
 ];
 
-export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout, onMultiplayer, onOpenEditor }: CharacterSelectProps) {
+export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout, onMultiplayer, onOpenEditor, pickerMode, onPick, selectedCharacter }: CharacterSelectProps) {
   const [page, setPage] = useState<0 | 1>(0);
-  const [selected, setSelected] = useState<CharacterId>('jp');
+  const [selected, setSelected] = useState<CharacterId>(selectedCharacter || 'jp');
   const [msg, setMsg] = useState('');
 
   // Menu soundtrack
@@ -87,6 +87,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
   const handleCardClick = (c: CardDef) => {
     if (isLocked(c.id)) { tryBuy(c.id); return; }
     setSelected(c.id);
+    if (pickerMode) onPick?.(c.id);
   };
 
   const handlePlay = () => {
@@ -102,7 +103,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
       src={card.portrait}
       alt={card.name}
       className="absolute inset-0 h-full w-full object-contain p-1"
-      style={{ imageRendering: 'pixelated' }}
+      style={{ imageRendering: 'pixelated', transform: card.scale ? `scale(${card.scale})` : undefined, transformOrigin: 'center bottom' }}
     />
   );
 
