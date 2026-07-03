@@ -4,7 +4,7 @@ import { CloudProfile, loadCurrentProfile, signOut, addCoins, addSpins } from '.
 import { CharacterId } from '../game/types';
 import { LevelData } from '../game/levels';
 import { setActiveLevelMap } from '../game/level';
-import { stop as stopMusic } from '../game/music';
+import { stop as stopMusic, playTrack } from '../game/music';
 
 import TitleScreen from '../components/TitleScreen';
 import EmailAuthScreen from '../components/EmailAuthScreen';
