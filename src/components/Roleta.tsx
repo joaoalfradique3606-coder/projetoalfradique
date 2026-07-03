@@ -97,14 +97,14 @@ export default function Roleta({ profile, onProfileChange, onBack }: Props) {
               </div>
             ))}
           </div>
-          <div className="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-yellow-500 bg-black" />
-        </div>
+          <div className="pointer-events-none absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-yellow-500 bg-black" />
+        </button>
       </div>
 
-      <button onClick={spin} disabled={spinning || profile.spins <= 0}
-        className="my-4 rounded-md border-4 border-black bg-gradient-to-b from-fuchsia-400 to-fuchsia-700 px-8 py-3 text-lg text-white shadow-[0_4px_0_rgba(0,0,0,0.6)] disabled:opacity-40">
-        {spinning ? <Loader2 className="h-5 w-5 animate-spin" /> : profile.spins > 0 ? 'GIRAR' : 'SEM GIROS'}
-      </button>
+      <div className="my-3 text-center text-[10px] text-fuchsia-200">
+        {spinning ? <Loader2 className="mx-auto h-5 w-5 animate-spin" /> : profile.spins > 0 ? 'Toque na roleta para girar' : 'SEM GIROS'}
+      </div>
+
       {profile.spins === 0 && !spinning && (
         <p className="text-[10px] text-sky-300">Termine uma fase (pegue a ⭐) para ganhar um giro.</p>
       )}
