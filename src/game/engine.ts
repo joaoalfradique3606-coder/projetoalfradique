@@ -387,11 +387,13 @@ export function updateGame(state: GameState, input: InputState): GameState {
 
   if (p.vy > 12) p.vy = 12;
 
-  // Shoot with Shift
-  if (input.shootPressed && p.power !== 'acting' && p.power !== 'parrot') {
-    if (p.power === 'bubble' && state.soapBubbles.length < 4) {
-      // Davi: large slow soap bubble
-      const bw = p.width * 1.8;
+  // Davi soap bubble: auto-shoot every 2 seconds (no key press needed)
+  if (p.power === 'bubble') {
+    const s = state as any;
+    s._daviBubbleCd = (s._daviBubbleCd ?? 0) - 1;
+    if (s._daviBubbleCd <= 0 && state.soapBubbles.length < 4) {
+      s._daviBubbleCd = 120; // 2 seconds at 60fps
+      const bw = p.width * 1.1; // smaller and rounder
       state.soapBubbles.push({
         x: p.x + (p.facing === 1 ? p.width : -bw),
         y: p.y + p.height / 2 - bw / 2,
@@ -400,7 +402,12 @@ export function updateGame(state: GameState, input: InputState): GameState {
         captured: false,
         width: bw, height: bw,
       });
-    } else if (p.power === 'ninja' && state.iceShots.length < 3) {
+    }
+  }
+
+  // Shoot with Shift
+  if (input.shootPressed && p.power !== 'acting' && p.power !== 'parrot' && p.power !== 'bubble') {
+    if (p.power === 'ninja' && state.iceShots.length < 3) {
       // Isabella: ice flake
       state.iceShots.push({
         x: p.x + (p.facing === 1 ? p.width : 0),
