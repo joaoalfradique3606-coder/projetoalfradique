@@ -88,6 +88,8 @@ async function ensureAdminFlag() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
   await supabase.from('profiles').update({ is_admin: true, name: 'João' }).eq('id', user.id);
+}
+
 
 export async function addCoins(profile: CloudProfile, amount: number): Promise<CloudProfile> {
   if (profile.isAdmin || amount === 0) return profile;
