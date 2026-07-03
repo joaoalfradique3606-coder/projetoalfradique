@@ -33,6 +33,13 @@ const Index = () => {
     loadCurrentProfile().then(p => { if (p) setProfile(p); });
   }, []);
 
+  // Menu soundtrack for every non-game view
+  useEffect(() => {
+    if (view === 'game') { stopMusic(); return; }
+    if (view === 'title') return; // title waits for first user interaction (autoplay policies)
+    playTrack('menu');
+  }, [view]);
+
   const goAuthOrMenu = useCallback(() => setView(profile ? 'menu' : 'auth'), [profile]);
 
   const handleLogout = useCallback(async () => {
