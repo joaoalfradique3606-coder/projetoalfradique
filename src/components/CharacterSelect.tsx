@@ -147,7 +147,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
         <div className="mt-1 flex min-h-0 flex-1 items-stretch gap-1 px-1">
           <button
             aria-label="Anterior"
-            onClick={() => setPage(p => (p === 0 ? 1 : 0))}
+            onClick={() => setPage(p => (p + 1) % PAGES.length)}
             className="shrink-0 flex items-center text-sky-400"
           >
             <ChevronLeft className="h-8 w-8" strokeWidth={3} />
@@ -195,7 +195,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
           <button
             aria-label="Próximo"
-            onClick={() => setPage(p => (p === 0 ? 1 : 0))}
+            onClick={() => setPage(p => (p + 1) % PAGES.length)}
             className="shrink-0 flex items-center text-sky-400"
           >
             <ChevronRight className="h-8 w-8" strokeWidth={3} />
@@ -204,10 +204,10 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
         {/* Dots */}
         <div className="mt-1 flex justify-center gap-1.5">
-          {[0, 1].map(i => (
+          {PAGES.map((_, i) => i).map(i => (
             <button
               key={i}
-              onClick={() => setPage(i as 0 | 1)}
+              onClick={() => setPage(i)}
               className={`h-1 rounded-full ${page === i ? 'w-4 bg-yellow-400' : 'w-1 bg-sky-900'}`}
             />
           ))}
@@ -303,7 +303,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
         <div className="mt-6 flex items-center justify-center gap-3">
           <button
             aria-label="Anterior"
-            onClick={() => setPage(p => (p === 0 ? 1 : 0))}
+            onClick={() => setPage(p => (p + 1) % PAGES.length)}
             className="shrink-0 text-sky-400 drop-shadow-[0_0_8px_rgba(56,189,248,0.8)] hover:scale-110"
           >
             <ChevronLeft className="h-14 w-14" strokeWidth={3} />
@@ -363,7 +363,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
           <button
             aria-label="Próximo"
-            onClick={() => setPage(p => (p === 0 ? 1 : 0))}
+            onClick={() => setPage(p => (p + 1) % PAGES.length)}
             className="shrink-0 text-sky-400 drop-shadow-[0_0_8px_rgba(56,189,248,0.8)] hover:scale-110"
           >
             <ChevronRight className="h-14 w-14" strokeWidth={3} />
@@ -371,10 +371,10 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
         </div>
 
         <div className="mt-3 flex justify-center gap-1.5">
-          {[0, 1].map(i => (
+          {PAGES.map((_, i) => i).map(i => (
             <button
               key={i}
-              onClick={() => setPage(i as 0 | 1)}
+              onClick={() => setPage(i)}
               className={`h-2 rounded-full transition-all ${page === i ? 'w-6 bg-yellow-400' : 'w-2 bg-sky-900'}`}
             />
           ))}
