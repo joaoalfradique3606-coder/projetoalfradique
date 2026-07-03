@@ -812,6 +812,28 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     return;
   }
 
+  // Sther / Davi Santos: single-frame portrait renders (walking uses same static image)
+  if (state.selectedCharacter === 'sther' || state.selectedCharacter === 'davisantos') {
+    const portrait = state.selectedCharacter === 'sther' ? stherPortraitImg : daviSantosPortraitImg;
+    if (portrait.complete && portrait.naturalWidth > 0) {
+      const drawH = 96;
+      const drawW = drawH * (portrait.naturalWidth / portrait.naturalHeight);
+      const drawX = p.x + p.width / 2 - drawW / 2;
+      const drawY = p.y + p.height - drawH + 6;
+      ctx.save();
+      if (p.facing === -1) {
+        ctx.translate(p.x + p.width / 2, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(portrait, -drawW / 2, drawY, drawW, drawH);
+      } else {
+        ctx.drawImage(portrait, drawX, drawY, drawW, drawH);
+      }
+      ctx.restore();
+    }
+    return;
+  }
+
+
   if (sprite.complete && sprite.naturalWidth > 0) {
     const frameW = sprite.naturalWidth / 3;
     let frameIdx = 0;
