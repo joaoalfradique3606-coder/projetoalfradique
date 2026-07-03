@@ -109,6 +109,8 @@ const emilyMicSprite = new Image(); emilyMicSprite.src = emilyMicAsset.url;
 const bubbleFxImg = new Image(); bubbleFxImg.src = bubbleFxAsset.url;
 const snowflakeFxImg = new Image(); snowflakeFxImg.src = snowflakeFxAsset.url;
 const musicNoteImg = new Image(); musicNoteImg.src = musicNoteAsset.url;
+const stherPortraitImg = new Image(); stherPortraitImg.src = stherPortraitAsset.url;
+const daviSantosPortraitImg = new Image(); daviSantosPortraitImg.src = daviSantosPortraitAsset.url;
 
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remotePlayer?: PlayerSyncData | null, remoteCharacter?: string) {
