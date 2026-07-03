@@ -1253,7 +1253,7 @@ function updateCeramicPet(state: GameState) {
   if (pet.shootCooldown <= 0) {
     pet.shootCooldown = 180;
     pet.shotsFired = (pet.shotsFired || 0) + 1;
-    const isGuaranteed = pet.shotsFired % 3 === 0;
+    const isGuaranteed = true; // Larissa's pet always aims for the nearest enemy
 
     let targetIdx = -1;
     let bestDist = Infinity;
