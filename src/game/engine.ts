@@ -517,16 +517,16 @@ export function updateGame(state: GameState, input: InputState): GameState {
   // Fireballs
   updateFireballs(state);
 
-  // Emily's music notes damage enemies they touch
+  // Emily's music notes damage enemies they touch — perfect circle, slow
   if (state.coffeeActive && state.selectedCharacter === 'emily' && state.player.power === 'singer') {
-    const t = Date.now() / 130;
+    const t = Date.now() / 320; // slower rotation
     const cx = state.player.x + state.player.width / 2;
     const cy = state.player.y + state.player.height / 2 - 6;
-    const rX = 78, rY = 52, hit = 18;
+    const R = 70, hit = 18; // perfect circle
     for (let i = 0; i < 3; i++) {
       const a = t + (i * Math.PI * 2) / 3;
-      const ox = cx + Math.cos(a) * rX;
-      const oy = cy + Math.sin(a) * rY;
+      const ox = cx + Math.cos(a) * R;
+      const oy = cy + Math.sin(a) * R;
       for (const enemy of state.enemies) {
         if (enemy.isDead) continue;
         if (ox > enemy.x - hit && ox < enemy.x + enemy.width + hit &&
@@ -534,13 +534,12 @@ export function updateGame(state: GameState, input: InputState): GameState {
           enemy.isDead = true;
           enemy.deathTimer = 20;
           state.score += 200;
-          state.tempCoins += 1;
-          addFloatingText(state, '+1🪙', enemy.x + enemy.width / 2, enemy.y);
           addParticles(state, ox, oy, '#a855f7', 6);
         }
       }
     }
   }
+
 
   // Particles
   state.particles = state.particles.filter(pt => {
