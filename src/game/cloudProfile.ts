@@ -69,16 +69,25 @@ export async function signOut() {
 /** Ensures the reserved admin account exists and signs in as it. Called by the coroa 👑 button. */
 export async function adminLogin(password: string) {
   if (password !== ADMIN_PASSWORD) return { error: new Error('Senha incorreta') };
-  const first = await supabase.auth.signInWithPassword({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD });
-  if (!first.error) return { error: null };
+  const first = await supabase.auth.signInWithPassword({ email: ADMIN_EMAIL, password: ADMIN_AUTH_PW });
+  if (!first.error) {
+    await ensureAdminFlag();
+    return { error: null };
+  }
   const up = await supabase.auth.signUp({
-    email: ADMIN_EMAIL, password: ADMIN_PASSWORD,
+    email: ADMIN_EMAIL, password: ADMIN_AUTH_PW,
     options: { emailRedirectTo: window.location.origin, data: { name: 'João' } },
   });
   if (up.error) return { error: up.error };
-  const again = await supabase.auth.signInWithPassword({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD });
+  const again = await supabase.auth.signInWithPassword({ email: ADMIN_EMAIL, password: ADMIN_AUTH_PW });
+  if (!again.error) await ensureAdminFlag();
   return { error: again.error };
 }
+
+async function ensureAdminFlag() {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+  await supabase.from('profiles').update({ is_admin: true, name: 'João' }).eq('id', user.id);
 
 export async function addCoins(profile: CloudProfile, amount: number): Promise<CloudProfile> {
   if (profile.isAdmin || amount === 0) return profile;
