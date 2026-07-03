@@ -785,6 +785,16 @@ function updateEnemies(state: GameState) {
     }
   });
 
+  // Grant 1 coin per enemy that just died (once)
+  for (const enemy of state.enemies) {
+    if (enemy.isDead && !(enemy as any)._coinAwarded) {
+      (enemy as any)._coinAwarded = true;
+      state.tempCoins += 1;
+      state.score += 50;
+      addFloatingText(state, '+1🪙', enemy.x + enemy.width / 2, enemy.y);
+      addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, '#fbbf24', 6);
+    }
+  }
   // Clean up dead enemies
   state.enemies = state.enemies.filter(e => !e.isDead || e.deathTimer > 0);
 }
