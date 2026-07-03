@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { LogOut, ChevronLeft, ChevronRight, Users, Gift, Pencil, Coffee, Flame, Drama, Bird, Palette, Lock, Music, Snowflake, Sparkles } from 'lucide-react';
+import { LogOut, ChevronLeft, ChevronRight, Users, Gift, Pencil, Coffee, Flame, Drama, Bird, Palette, Lock, Music, Snowflake, Sparkles, Star } from 'lucide-react';
 import { CharacterId } from '../game/types';
-import { UserProfile, purchaseHennry, purchaseAndrey, purchaseLarissa } from '../game/accounts';
+import { UserProfile } from '../game/accounts';
+import { buyCharacter, CloudProfile } from '../game/cloudProfile';
 import FunKitButton from './FunKitButton';
 import MusicToggle from './MusicToggle';
 import { playTrack, stop as stopMusic } from '../game/music';
@@ -14,6 +15,8 @@ import emilyPortrait from '../assets/portraits/emily.png.asset.json';
 import isabellaPortrait from '../assets/portraits/isabella.png.asset.json';
 import daviPortrait from '../assets/portraits/davi.png.asset.json';
 import henryPortrait from '../assets/portraits/henry.png.asset.json';
+import stherPortrait from '../assets/portraits/sther.png.asset.json';
+import daviSantosPortrait from '../assets/portraits/davi-santos.png.asset.json';
 
 interface CharacterSelectProps {
   onSelect: (character: CharacterId) => void;
@@ -22,7 +25,6 @@ interface CharacterSelectProps {
   onLogout: () => void;
   onMultiplayer?: () => void;
   onOpenEditor?: () => void;
-  /** When true, hides Jogar/Fun Kit/Editor/Multi bottom bar and instantly reports pick via onPick */
   pickerMode?: boolean;
   onPick?: (character: CharacterId) => void;
   selectedCharacter?: CharacterId;
@@ -34,8 +36,7 @@ type CardDef = {
   subtitle: string;
   portrait: string;
   icons: React.ReactNode[];
-  /** extra scale applied to the portrait image to normalize visual size */
-  scale?: number;
+  comingSoon?: boolean;
 };
 
 const ICON_CLS = "h-3 w-3 sm:h-3.5 sm:w-3.5";
@@ -48,21 +49,27 @@ const PAGE_1: CardDef[] = [
 ];
 
 const PAGE_2: (CardDef | null)[] = [
-  { id: 'davi',     name: 'DAVI',     subtitle: 'Bolhas de Sabão', portrait: daviPortrait.url,     icons: [<Sparkles key="s" className={ICON_CLS} />],  scale: 1.35 },
-  { id: 'emily',    name: 'EMILY',    subtitle: 'Cantora',         portrait: emilyPortrait.url,    icons: [<Music key="m" className={ICON_CLS} />],    scale: 1.35 },
-  { id: 'isabella', name: 'ISABELLA', subtitle: 'Ninja do Gelo',   portrait: isabellaPortrait.url, icons: [<Snowflake key="n" className={ICON_CLS} />], scale: 1.35 },
-  null,
+  { id: 'davi',       name: 'DAVI',       subtitle: 'Bolhas de Sabão', portrait: daviPortrait.url,       icons: [<Sparkles key="s" className={ICON_CLS} />] },
+  { id: 'emily',      name: 'EMILY',      subtitle: 'Cantora',         portrait: emilyPortrait.url,      icons: [<Music key="m" className={ICON_CLS} />] },
+  { id: 'isabella',   name: 'ISABELLA',   subtitle: 'Ninja do Gelo',   portrait: isabellaPortrait.url,   icons: [<Snowflake key="n" className={ICON_CLS} />] },
+  { id: 'sther',      name: 'STHER',      subtitle: 'Nova heroína',    portrait: stherPortrait.url,      icons: [<Star key="st" className={ICON_CLS} />] },
 ];
 
+const PAGE_3: (CardDef | null)[] = [
+  { id: 'davisantos', name: 'DAVI SANTOS', subtitle: 'Craque',          portrait: daviSantosPortrait.url, icons: [<Star key="ds" className={ICON_CLS} />] },
+  null, null, null,
+];
+
+const PAGES = [PAGE_1, PAGE_2, PAGE_3];
+
 export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout, onMultiplayer, onOpenEditor, pickerMode, onPick, selectedCharacter }: CharacterSelectProps) {
-  const [page, setPage] = useState<0 | 1>(0);
+  const [page, setPage] = useState<number>(0);
   const [selected, setSelected] = useState<CharacterId>(selectedCharacter || 'jp');
   const [msg, setMsg] = useState('');
 
-  // Menu soundtrack
   useEffect(() => {
     playTrack('menu');
-    return () => { stopMusic(); };
+    // Keep menu music playing across menu views — don't stop on unmount.
   }, []);
 
   const isGuest = !currentProfile || currentProfile.id === 'guest';
@@ -75,16 +82,17 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(''), 2200); };
 
-  const tryBuy = (id: CharacterId) => {
+  const tryBuy = async (id: CharacterId) => {
     if (!currentProfile || isGuest) { flash('Faça login para desbloquear'); return; }
-    const fn = id === 'andrey' ? purchaseAndrey : id === 'larissa' ? purchaseLarissa : purchaseHennry;
+    const key = id === 'andrey' ? 'andrey' : id === 'larissa' ? 'larissa' : 'henry';
     const price = id === 'andrey' ? 150 : id === 'larissa' ? 200 : 100;
-    const r = fn(currentProfile.id);
-    onProfileChange(r.profile);
+    const r = await buyCharacter(currentProfile as CloudProfile, key as any, price);
+    onProfileChange(r.profile as any);
     flash(r.success ? '✓ Desbloqueado!' : `Moedas insuficientes (${price}🪙)`);
   };
 
   const handleCardClick = (c: CardDef) => {
+    if (c.comingSoon) { flash('Em breve!'); return; }
     if (isLocked(c.id)) { tryBuy(c.id); return; }
     setSelected(c.id);
     if (pickerMode) onPick?.(c.id);
@@ -95,7 +103,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
     onSelect(selected);
   };
 
-  const cards = page === 0 ? PAGE_1 : PAGE_2;
+  const cards = PAGES[page];
   const isMobile = useIsMobile();
 
   const Portrait = ({ card }: { card: CardDef }) => (
@@ -103,9 +111,10 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
       src={card.portrait}
       alt={card.name}
       className="absolute inset-0 h-full w-full object-contain p-1"
-      style={{ imageRendering: 'pixelated', transform: card.scale ? `scale(${card.scale})` : undefined, transformOrigin: 'center bottom' }}
+      style={{ imageRendering: 'pixelated' }}
     />
   );
+
 
   // ============== MOBILE / LANDSCAPE-COMPACT ==============
   if (isMobile) {
@@ -138,7 +147,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
         <div className="mt-1 flex min-h-0 flex-1 items-stretch gap-1 px-1">
           <button
             aria-label="Anterior"
-            onClick={() => setPage(p => (p === 0 ? 1 : 0))}
+            onClick={() => setPage(p => (p + 1) % PAGES.length)}
             className="shrink-0 flex items-center text-sky-400"
           >
             <ChevronLeft className="h-8 w-8" strokeWidth={3} />
@@ -186,7 +195,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
           <button
             aria-label="Próximo"
-            onClick={() => setPage(p => (p === 0 ? 1 : 0))}
+            onClick={() => setPage(p => (p + 1) % PAGES.length)}
             className="shrink-0 flex items-center text-sky-400"
           >
             <ChevronRight className="h-8 w-8" strokeWidth={3} />
@@ -195,10 +204,10 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
         {/* Dots */}
         <div className="mt-1 flex justify-center gap-1.5">
-          {[0, 1].map(i => (
+          {PAGES.map((_, i) => i).map(i => (
             <button
               key={i}
-              onClick={() => setPage(i as 0 | 1)}
+              onClick={() => setPage(i)}
               className={`h-1 rounded-full ${page === i ? 'w-4 bg-yellow-400' : 'w-1 bg-sky-900'}`}
             />
           ))}
@@ -294,7 +303,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
         <div className="mt-6 flex items-center justify-center gap-3">
           <button
             aria-label="Anterior"
-            onClick={() => setPage(p => (p === 0 ? 1 : 0))}
+            onClick={() => setPage(p => (p + 1) % PAGES.length)}
             className="shrink-0 text-sky-400 drop-shadow-[0_0_8px_rgba(56,189,248,0.8)] hover:scale-110"
           >
             <ChevronLeft className="h-14 w-14" strokeWidth={3} />
@@ -354,7 +363,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
           <button
             aria-label="Próximo"
-            onClick={() => setPage(p => (p === 0 ? 1 : 0))}
+            onClick={() => setPage(p => (p + 1) % PAGES.length)}
             className="shrink-0 text-sky-400 drop-shadow-[0_0_8px_rgba(56,189,248,0.8)] hover:scale-110"
           >
             <ChevronRight className="h-14 w-14" strokeWidth={3} />
@@ -362,10 +371,10 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
         </div>
 
         <div className="mt-3 flex justify-center gap-1.5">
-          {[0, 1].map(i => (
+          {PAGES.map((_, i) => i).map(i => (
             <button
               key={i}
-              onClick={() => setPage(i as 0 | 1)}
+              onClick={() => setPage(i)}
               className={`h-2 rounded-full transition-all ${page === i ? 'w-6 bg-yellow-400' : 'w-2 bg-sky-900'}`}
             />
           ))}

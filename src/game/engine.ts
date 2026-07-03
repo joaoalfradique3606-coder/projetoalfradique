@@ -387,11 +387,13 @@ export function updateGame(state: GameState, input: InputState): GameState {
 
   if (p.vy > 12) p.vy = 12;
 
-  // Shoot with Shift
-  if (input.shootPressed && p.power !== 'acting' && p.power !== 'parrot') {
-    if (p.power === 'bubble' && state.soapBubbles.length < 4) {
-      // Davi: large slow soap bubble
-      const bw = p.width * 1.8;
+  // Davi soap bubble: auto-shoot every 2 seconds (no key press needed)
+  if (p.power === 'bubble') {
+    const s = state as any;
+    s._daviBubbleCd = (s._daviBubbleCd ?? 0) - 1;
+    if (s._daviBubbleCd <= 0 && state.soapBubbles.length < 4) {
+      s._daviBubbleCd = 120; // 2 seconds at 60fps
+      const bw = p.width * 1.1; // smaller and rounder
       state.soapBubbles.push({
         x: p.x + (p.facing === 1 ? p.width : -bw),
         y: p.y + p.height / 2 - bw / 2,
@@ -400,7 +402,12 @@ export function updateGame(state: GameState, input: InputState): GameState {
         captured: false,
         width: bw, height: bw,
       });
-    } else if (p.power === 'ninja' && state.iceShots.length < 3) {
+    }
+  }
+
+  // Shoot with Shift
+  if (input.shootPressed && p.power !== 'acting' && p.power !== 'parrot' && p.power !== 'bubble') {
+    if (p.power === 'ninja' && state.iceShots.length < 3) {
       // Isabella: ice flake
       state.iceShots.push({
         x: p.x + (p.facing === 1 ? p.width : 0),
@@ -517,16 +524,16 @@ export function updateGame(state: GameState, input: InputState): GameState {
   // Fireballs
   updateFireballs(state);
 
-  // Emily's music notes damage enemies they touch
+  // Emily's music notes damage enemies they touch — perfect circle, slow
   if (state.coffeeActive && state.selectedCharacter === 'emily' && state.player.power === 'singer') {
-    const t = Date.now() / 130;
+    const t = Date.now() / 320; // slower rotation
     const cx = state.player.x + state.player.width / 2;
     const cy = state.player.y + state.player.height / 2 - 6;
-    const rX = 78, rY = 52, hit = 18;
+    const R = 70, hit = 18; // perfect circle
     for (let i = 0; i < 3; i++) {
       const a = t + (i * Math.PI * 2) / 3;
-      const ox = cx + Math.cos(a) * rX;
-      const oy = cy + Math.sin(a) * rY;
+      const ox = cx + Math.cos(a) * R;
+      const oy = cy + Math.sin(a) * R;
       for (const enemy of state.enemies) {
         if (enemy.isDead) continue;
         if (ox > enemy.x - hit && ox < enemy.x + enemy.width + hit &&
@@ -534,13 +541,12 @@ export function updateGame(state: GameState, input: InputState): GameState {
           enemy.isDead = true;
           enemy.deathTimer = 20;
           state.score += 200;
-          state.tempCoins += 1;
-          addFloatingText(state, '+1🪙', enemy.x + enemy.width / 2, enemy.y);
           addParticles(state, ox, oy, '#a855f7', 6);
         }
       }
     }
   }
+
 
   // Particles
   state.particles = state.particles.filter(pt => {
@@ -785,6 +791,16 @@ function updateEnemies(state: GameState) {
     }
   });
 
+  // Grant 1 coin per enemy that just died (once)
+  for (const enemy of state.enemies) {
+    if (enemy.isDead && !(enemy as any)._coinAwarded) {
+      (enemy as any)._coinAwarded = true;
+      state.tempCoins += 1;
+      state.score += 50;
+      addFloatingText(state, '+1🪙', enemy.x + enemy.width / 2, enemy.y);
+      addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, '#fbbf24', 6);
+    }
+  }
   // Clean up dead enemies
   state.enemies = state.enemies.filter(e => !e.isDead || e.deathTimer > 0);
 }
@@ -1244,7 +1260,7 @@ function updateCeramicPet(state: GameState) {
   if (pet.shootCooldown <= 0) {
     pet.shootCooldown = 180;
     pet.shotsFired = (pet.shotsFired || 0) + 1;
-    const isGuaranteed = pet.shotsFired % 3 === 0;
+    const isGuaranteed = true; // Larissa's pet always aims for the nearest enemy
 
     let targetIdx = -1;
     let bestDist = Infinity;

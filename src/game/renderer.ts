@@ -33,6 +33,8 @@ import emilyMicAsset from '../assets/emily-mic-sprite.png.asset.json';
 import bubbleFxAsset from '../assets/bubble-fx.png.asset.json';
 import snowflakeFxAsset from '../assets/snowflake-fx.png.asset.json';
 import musicNoteAsset from '../assets/music-note.png.asset.json';
+import stherPortraitAsset from '../assets/portraits/sther.png.asset.json';
+import daviSantosPortraitAsset from '../assets/portraits/davi-santos.png.asset.json';
 
 
 // Cache of generated AI enemy sprites (keyed by data URL)
@@ -107,6 +109,8 @@ const emilyMicSprite = new Image(); emilyMicSprite.src = emilyMicAsset.url;
 const bubbleFxImg = new Image(); bubbleFxImg.src = bubbleFxAsset.url;
 const snowflakeFxImg = new Image(); snowflakeFxImg.src = snowflakeFxAsset.url;
 const musicNoteImg = new Image(); musicNoteImg.src = musicNoteAsset.url;
+const stherPortraitImg = new Image(); stherPortraitImg.src = stherPortraitAsset.url;
+const daviSantosPortraitImg = new Image(); daviSantosPortraitImg.src = daviSantosPortraitAsset.url;
 
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remotePlayer?: PlayerSyncData | null, remoteCharacter?: string) {
@@ -347,15 +351,14 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
 
   // Emily: 3 music notes orbiting in a wide, fast ring AROUND her (not inside)
   if (state.coffeeActive && state.selectedCharacter === 'emily' && state.player.power === 'singer') {
-    const t = Date.now() / 130; // faster
+    const t = Date.now() / 320; // slower, matches engine
     const cx = state.player.x + state.player.width / 2;
     const cy = state.player.y + state.player.height / 2 - 6;
-    const rX = 78; // wide horizontal radius — fully outside the player
-    const rY = 52;
+    const R = 70; // perfect circle
     for (let i = 0; i < 3; i++) {
       const a = t + (i * Math.PI * 2) / 3;
-      const ox = cx + Math.cos(a) * rX;
-      const oy = cy + Math.sin(a) * rY;
+      const ox = cx + Math.cos(a) * R;
+      const oy = cy + Math.sin(a) * R;
       if (musicNoteImg.complete && musicNoteImg.naturalWidth > 0) {
         const sz = 24;
         ctx.drawImage(musicNoteImg, ox - sz / 2, oy - sz / 2, sz, sz);
@@ -808,6 +811,28 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   if (p.invincibleFrames > 0 && Math.floor(p.invincibleFrames / 4) % 2 === 0) {
     return;
   }
+
+  // Sther / Davi Santos: single-frame portrait renders (walking uses same static image)
+  if (state.selectedCharacter === 'sther' || state.selectedCharacter === 'davisantos') {
+    const portrait = state.selectedCharacter === 'sther' ? stherPortraitImg : daviSantosPortraitImg;
+    if (portrait.complete && portrait.naturalWidth > 0) {
+      const drawH = 96;
+      const drawW = drawH * (portrait.naturalWidth / portrait.naturalHeight);
+      const drawX = p.x + p.width / 2 - drawW / 2;
+      const drawY = p.y + p.height - drawH + 6;
+      ctx.save();
+      if (p.facing === -1) {
+        ctx.translate(p.x + p.width / 2, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(portrait, -drawW / 2, drawY, drawW, drawH);
+      } else {
+        ctx.drawImage(portrait, drawX, drawY, drawW, drawH);
+      }
+      ctx.restore();
+    }
+    return;
+  }
+
 
   if (sprite.complete && sprite.naturalWidth > 0) {
     const frameW = sprite.naturalWidth / 3;

@@ -71,7 +71,12 @@ export default function Roleta({ profile, onProfileChange, onBack }: Props) {
       <div className="relative mt-4 flex-1 flex items-center justify-center">
         {/* pointer */}
         <div className="absolute -top-0 left-1/2 z-10 -translate-x-1/2 border-x-8 border-t-[18px] border-x-transparent border-t-yellow-400" />
-        <div className="relative aspect-square w-[min(70vh,90vw)] max-w-[440px]">
+        <button
+          onClick={spin}
+          disabled={spinning || profile.spins <= 0}
+          className="relative aspect-square w-[min(70vh,90vw)] max-w-[440px] cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
+          aria-label="Girar roleta"
+        >
           <div
             className="absolute inset-0 overflow-hidden rounded-full border-8 border-yellow-500 shadow-[0_0_40px_rgba(250,204,21,0.7)]"
             style={{
@@ -80,6 +85,7 @@ export default function Roleta({ profile, onProfileChange, onBack }: Props) {
               background: `conic-gradient(${REWARDS.map((r, i) => `${r.color} ${i*slice}deg ${(i+1)*slice}deg`).join(',')})`,
             }}
           >
+
             {REWARDS.map((r, i) => (
               <div key={i} className="absolute inset-0" style={{
                 transform: `rotate(${i * slice + slice / 2}deg)`,
@@ -91,14 +97,14 @@ export default function Roleta({ profile, onProfileChange, onBack }: Props) {
               </div>
             ))}
           </div>
-          <div className="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-yellow-500 bg-black" />
-        </div>
+          <div className="pointer-events-none absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-yellow-500 bg-black" />
+        </button>
       </div>
 
-      <button onClick={spin} disabled={spinning || profile.spins <= 0}
-        className="my-4 rounded-md border-4 border-black bg-gradient-to-b from-fuchsia-400 to-fuchsia-700 px-8 py-3 text-lg text-white shadow-[0_4px_0_rgba(0,0,0,0.6)] disabled:opacity-40">
-        {spinning ? <Loader2 className="h-5 w-5 animate-spin" /> : profile.spins > 0 ? 'GIRAR' : 'SEM GIROS'}
-      </button>
+      <div className="my-3 text-center text-[10px] text-fuchsia-200">
+        {spinning ? <Loader2 className="mx-auto h-5 w-5 animate-spin" /> : profile.spins > 0 ? 'Toque na roleta para girar' : 'SEM GIROS'}
+      </div>
+
       {profile.spins === 0 && !spinning && (
         <p className="text-[10px] text-sky-300">Termine uma fase (pegue a ⭐) para ganhar um giro.</p>
       )}
