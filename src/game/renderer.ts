@@ -407,6 +407,74 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     ctx.fill();
   });
 
+  // Sther's pom pet (immortal follower)
+  if (state.pomPet && pompomPetImg.complete && pompomPetImg.naturalWidth > 0) {
+    const pet = state.pomPet;
+    const frameW = pompomPetImg.naturalWidth / 3;
+    const frameH = pompomPetImg.naturalHeight;
+    let idx = 0;
+    if (!pet.isGrounded) idx = 2;
+    else if (Math.abs(pet.vx) > 0.4) idx = 1;
+    const drawH = 52;
+    const drawW = drawH * (frameW / frameH);
+    ctx.save();
+    ctx.translate(pet.x, 0);
+    if (pet.facing === -1) ctx.scale(-1, 1);
+    ctx.drawImage(pompomPetImg, idx * frameW, 0, frameW, frameH,
+      -drawW / 2, pet.y - drawH + 4, drawW, drawH);
+    ctx.restore();
+  }
+
+  // Music note drops (Davi Santos)
+  state.musicDrops.forEach(m => {
+    if (m.collected) return;
+    if (musicNoteImg.complete && musicNoteImg.naturalWidth > 0) {
+      const sz = 24;
+      const bob = m.grounded ? Math.sin(Date.now() / 200 + m.x) * 3 : 0;
+      ctx.drawImage(musicNoteImg, m.x - sz / 2, m.y - sz / 2 + bob, sz, sz);
+    }
+  });
+
+  // Waffle drops (Sther)
+  state.waffleDrops.forEach(w => {
+    if (w.collected) return;
+    if (waffleImg.complete && waffleImg.naturalWidth > 0) {
+      const sz = 26;
+      const bob = w.grounded ? Math.sin(Date.now() / 200 + w.x) * 3 : 0;
+      ctx.drawImage(waffleImg, w.x - sz / 2, w.y - sz / 2 + bob, sz, sz);
+    }
+  });
+
+  // Waffle shots (Sther projectile)
+  state.waffleShots.forEach(s => {
+    if (!s.active) return;
+    if (waffleImg.complete && waffleImg.naturalWidth > 0) {
+      const sz = 26;
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate((Date.now() / 60) * 0.3);
+      ctx.drawImage(waffleImg, -sz / 2, -sz / 2, sz, sz);
+      ctx.restore();
+    }
+  });
+
+  // Sound rings (Davi Santos trombone)
+  state.soundRings.forEach(r => {
+    const alpha = Math.max(0, r.life / r.maxLife);
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 215, 100, ${alpha})`;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.7})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, r.radius * 0.85, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  });
+
   // Player
   drawPlayer(ctx, state);
 
