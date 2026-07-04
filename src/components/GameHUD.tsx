@@ -123,6 +123,12 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
             <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🎤</span>
           ) : isIsabella ? (
             <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>❄️</span>
+          ) : isDaviSantos ? (
+            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady ? 'none' : 'grayscale(100%)' }}>🎺</span>
+          ) : isSther ? (
+            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady ? 'none' : 'grayscale(100%)' }}>🧇</span>
+          ) : isMariane ? (
+            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🃏</span>
           ) : (
             <img
               src={coffeeIconUrl}
