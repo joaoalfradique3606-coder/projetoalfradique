@@ -112,6 +112,7 @@ const snowflakeFxImg = new Image(); snowflakeFxImg.src = snowflakeFxAsset.url;
 const musicNoteImg = new Image(); musicNoteImg.src = musicNoteAsset.url;
 const stherPortraitImg = new Image(); stherPortraitImg.src = stherPortraitAsset.url;
 const daviSantosPortraitImg = new Image(); daviSantosPortraitImg.src = daviSantosPortraitAsset.url;
+const marianeSpriteImg = new Image(); marianeSpriteImg.src = marianeSpriteAsset.url;
 
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remotePlayer?: PlayerSyncData | null, remoteCharacter?: string) {
