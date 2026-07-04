@@ -17,6 +17,7 @@ import daviPortrait from '../assets/portraits/davi.png.asset.json';
 import henryPortrait from '../assets/portraits/henry.png.asset.json';
 import stherPortrait from '../assets/portraits/sther.png.asset.json';
 import daviSantosPortrait from '../assets/portraits/davi-santos.png.asset.json';
+import marianePortrait from '../assets/portraits/mariane.png.asset.json';
 
 interface CharacterSelectProps {
   onSelect: (character: CharacterId) => void;
@@ -56,8 +57,9 @@ const PAGE_2: (CardDef | null)[] = [
 ];
 
 const PAGE_3: (CardDef | null)[] = [
-  { id: 'davisantos', name: 'DAVI SANTOS', subtitle: 'Craque',          portrait: daviSantosPortrait.url, icons: [<Star key="ds" className={ICON_CLS} />] },
-  null, null, null,
+  { id: 'davisantos', name: 'DAVI SANTOS', subtitle: 'Craque',      portrait: daviSantosPortrait.url, icons: [<Star key="ds" className={ICON_CLS} />] },
+  { id: 'mariane',    name: 'MARIANE',     subtitle: 'Nova heroína', portrait: marianePortrait.url,    icons: [<Star key="mr" className={ICON_CLS} />] },
+  null, null,
 ];
 
 const PAGES = [PAGE_1, PAGE_2, PAGE_3];
@@ -111,7 +113,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
       src={card.portrait}
       alt={card.name}
       className="absolute inset-0 h-full w-full object-contain p-1"
-      style={{ imageRendering: 'pixelated' }}
+      style={{ imageRendering: 'pixelated', objectPosition: 'center bottom' }}
     />
   );
 

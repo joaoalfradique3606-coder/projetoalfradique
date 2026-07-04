@@ -35,6 +35,7 @@ import snowflakeFxAsset from '../assets/snowflake-fx.png.asset.json';
 import musicNoteAsset from '../assets/music-note.png.asset.json';
 import stherPortraitAsset from '../assets/portraits/sther.png.asset.json';
 import daviSantosPortraitAsset from '../assets/portraits/davi-santos.png.asset.json';
+import marianeSpriteAsset from '../assets/mariane-sprite.png.asset.json';
 
 
 // Cache of generated AI enemy sprites (keyed by data URL)
@@ -111,6 +112,7 @@ const snowflakeFxImg = new Image(); snowflakeFxImg.src = snowflakeFxAsset.url;
 const musicNoteImg = new Image(); musicNoteImg.src = musicNoteAsset.url;
 const stherPortraitImg = new Image(); stherPortraitImg.src = stherPortraitAsset.url;
 const daviSantosPortraitImg = new Image(); daviSantosPortraitImg.src = daviSantosPortraitAsset.url;
+const marianeSpriteImg = new Image(); marianeSpriteImg.src = marianeSpriteAsset.url;
 
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remotePlayer?: PlayerSyncData | null, remoteCharacter?: string) {
@@ -812,26 +814,57 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     return;
   }
 
-  // Sther / Davi Santos: single-frame portrait renders (walking uses same static image)
+  // Sther / Davi Santos: single portrait, but animated like everyone else
+  // (idle when standing, walk-bob when moving, lift when jumping; flip when facing left)
   if (state.selectedCharacter === 'sther' || state.selectedCharacter === 'davisantos') {
     const portrait = state.selectedCharacter === 'sther' ? stherPortraitImg : daviSantosPortraitImg;
     if (portrait.complete && portrait.naturalWidth > 0) {
-      const drawH = 96;
+      const drawH = 84;
       const drawW = drawH * (portrait.naturalWidth / portrait.naturalHeight);
-      const drawX = p.x + p.width / 2 - drawW / 2;
-      const drawY = p.y + p.height - drawH + 6;
+      let yOff = 0;
+      if (!p.isGrounded) {
+        yOff = -3;
+      } else if (Math.abs(p.vx) > 0.5) {
+        yOff = Math.sin(performance.now() / 90) * 2;
+      }
+      const drawY = p.y + p.height - drawH + 6 + yOff;
       ctx.save();
       if (p.facing === -1) {
         ctx.translate(p.x + p.width / 2, 0);
         ctx.scale(-1, 1);
         ctx.drawImage(portrait, -drawW / 2, drawY, drawW, drawH);
       } else {
-        ctx.drawImage(portrait, drawX, drawY, drawW, drawH);
+        ctx.drawImage(portrait, p.x + p.width / 2 - drawW / 2, drawY, drawW, drawH);
       }
       ctx.restore();
     }
     return;
   }
+
+  // Mariane: 3-frame sprite sheet (idle, walk, jump) — same size convention as new roster
+  if (state.selectedCharacter === 'mariane') {
+    const sheet = marianeSpriteImg;
+    if (sheet.complete && sheet.naturalWidth > 0) {
+      const frameW = sheet.naturalWidth / 3;
+      let frameIdx = 0;
+      if (!p.isGrounded) frameIdx = 2;
+      else if (Math.abs(p.vx) > 0.5) frameIdx = 1;
+      const drawH = 84;
+      const drawW = drawH * (frameW / sheet.naturalHeight);
+      const drawY = p.y + p.height - drawH + 6;
+      ctx.save();
+      if (p.facing === -1) {
+        ctx.translate(p.x + p.width / 2, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(sheet, frameIdx * frameW, 0, frameW, sheet.naturalHeight, -drawW / 2, drawY, drawW, drawH);
+      } else {
+        ctx.drawImage(sheet, frameIdx * frameW, 0, frameW, sheet.naturalHeight, p.x + p.width / 2 - drawW / 2, drawY, drawW, drawH);
+      }
+      ctx.restore();
+    }
+    return;
+  }
+
 
 
   if (sprite.complete && sprite.naturalWidth > 0) {
