@@ -865,6 +865,15 @@ function updateEnemies(state: GameState) {
       state.score += 50;
       addFloatingText(state, '+1🪙', enemy.x + enemy.width / 2, enemy.y);
       addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, '#fbbf24', 6);
+      // Davi Santos: alien cats drop a music note
+      if (state.selectedCharacter === 'davisantos' && (enemy.type === 'goomba' || enemy.type === 'alien_cat')) {
+        spawnMusicDrop(state, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2);
+      }
+      // Sther: pet drops a waffle (unless the kill was from Sther's own waffle shot)
+      if (state.selectedCharacter === 'sther' && (enemy.type === 'goomba' || enemy.type === 'alien_cat')
+          && !(enemy as any)._killedByWaffle && state.pomPet && state.stherWaffles < 3) {
+        spawnWaffleDrop(state, state.pomPet.x, state.pomPet.y - 20);
+      }
     }
   }
   // Clean up dead enemies
