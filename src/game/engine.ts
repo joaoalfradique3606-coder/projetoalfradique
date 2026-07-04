@@ -554,6 +554,12 @@ export function updateGame(state: GameState, input: InputState): GameState {
   // New abilities
   updateIceShots(state);
   updateSoapBubbles(state);
+  updatePomPet(state);
+  updateMusicDrops(state);
+  updateWaffleDrops(state);
+  updateWaffleShots(state);
+  updateSoundRings(state);
+  updateTromboneAnim(state);
 
   // Boss
   updateBoss(state);
