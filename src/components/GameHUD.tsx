@@ -25,7 +25,7 @@ interface GameHUDProps {
   stherWaffles?: number;
 }
 
-export default function GameHUD({ score, coins, time, lives, attempts, coffeeActive, coffeeTimer, coffeeCooldown, coffeeTransforming, onCoffeeClick, showCoffee = true, selectedCharacter = 'jp', tempCoins = 0, phoneCount = 0, parcela = 0, parcelaFills = 0, larissaShards = 0, ceramicPetTimer = 0 }: GameHUDProps) {
+export default function GameHUD({ score, coins, time, lives, attempts, coffeeActive, coffeeTimer, coffeeCooldown, coffeeTransforming, onCoffeeClick, showCoffee = true, selectedCharacter = 'jp', tempCoins = 0, phoneCount = 0, parcela = 0, parcelaFills = 0, larissaShards = 0, ceramicPetTimer = 0, daviBreath = 0, stherWaffles = 0 }: GameHUDProps) {
   const timeWarning = time <= 30;
   const isHenry = selectedCharacter === 'henry';
   const isAndrey = selectedCharacter === 'andrey';
@@ -33,14 +33,25 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
   const isDavi = selectedCharacter === 'davi';
   const isEmily = selectedCharacter === 'emily';
   const isIsabella = selectedCharacter === 'isabella';
+  const isDaviSantos = selectedCharacter === 'davisantos';
+  const isSther = selectedCharacter === 'sther';
+  const isMariane = selectedCharacter === 'mariane';
   const larissaReady = isLarissa && larissaShards >= 3 && !coffeeActive && !coffeeTransforming;
-  const coffeeReady = isLarissa ? larissaReady : (!coffeeActive && coffeeCooldown <= 0 && !coffeeTransforming);
+  const daviSantosReady = isDaviSantos && daviBreath > 0;
+  const stherReady = isSther && stherWaffles > 0;
+  const coffeeReady = isLarissa ? larissaReady
+    : isDaviSantos ? daviSantosReady
+    : isSther ? stherReady
+    : (!coffeeActive && coffeeCooldown <= 0 && !coffeeTransforming);
   const abilityLabel = isHenry ? 'ATUAÇÃO [S]'
     : isAndrey ? 'PAPAGAIO [S]'
     : isLarissa ? 'POTE 🏺 [S]'
     : isDavi ? 'BOLHAS [S]'
     : isEmily ? 'CANTAR [S]'
     : isIsabella ? 'NINJA ❄ [S]'
+    : isDaviSantos ? 'TROMBONE 🎺 [S]'
+    : isSther ? 'WAFFLE 🧇 [S]'
+    : isMariane ? 'BUFÃO 🃏 [S]'
     : 'CAFÉ [S]';
   const abilityMaxTimer = isLarissa ? 1800 : 900;
   const coffeeCooldownPercent = coffeeCooldown > 0 ? coffeeCooldown / 1800 : 0;
