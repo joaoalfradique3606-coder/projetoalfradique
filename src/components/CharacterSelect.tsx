@@ -113,7 +113,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
       src={card.portrait}
       alt={card.name}
       className="absolute inset-0 h-full w-full object-contain p-1"
-      style={{ imageRendering: 'pixelated' }}
+      style={{ imageRendering: 'pixelated', objectPosition: 'center bottom' }}
     />
   );
 
