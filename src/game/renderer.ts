@@ -826,36 +826,49 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     return;
   }
 
-  // Sther / Davi Santos: single portrait, but animated like everyone else
-  // (idle when standing, walk-bob when moving, lift when jumping; flip when facing left)
+  // Sther / Davi Santos: 3-frame sprite sheets (idle, walk, jump), like everyone else.
+  // Davi Santos plays the trombone-sheet while `tromboneAnimFrame > 0`.
   if (state.selectedCharacter === 'sther' || state.selectedCharacter === 'davisantos') {
-    const portrait = state.selectedCharacter === 'sther' ? stherPortraitImg : daviSantosPortraitImg;
-    if (portrait.complete && portrait.naturalWidth > 0) {
-      const drawH = 84;
-      const drawW = drawH * (portrait.naturalWidth / portrait.naturalHeight);
-      let yOff = 0;
-      if (!p.isGrounded) {
-        yOff = -3;
+    const isSther = state.selectedCharacter === 'sther';
+    const tromboneActive = !isSther && state.tromboneAnimFrame > 0;
+    const sheet = tromboneActive
+      ? daviSantosTromboneImg
+      : (isSther ? stherSpriteImg : daviSantosSpriteImg);
+    if (sheet.complete && sheet.naturalWidth > 0) {
+      const frameW = sheet.naturalWidth / 3;
+      let frameIdx = 0;
+      if (tromboneActive) {
+        // 3-phase animation over tromboneAnimFrame (e.g. 30 frames)
+        const total = 30;
+        const t = Math.max(0, Math.min(total - 1, total - state.tromboneAnimFrame));
+        frameIdx = Math.min(2, Math.floor((t / total) * 3));
+      } else if (!p.isGrounded) {
+        frameIdx = 2;
       } else if (Math.abs(p.vx) > 0.5) {
-        yOff = Math.sin(performance.now() / 90) * 2;
+        frameIdx = 1;
       }
-      const drawY = p.y + p.height - drawH + 6 + yOff;
+      const drawH = 84;
+      const drawW = drawH * (frameW / sheet.naturalHeight);
+      const drawY = p.y + p.height - drawH + 6;
       ctx.save();
       if (p.facing === -1) {
         ctx.translate(p.x + p.width / 2, 0);
         ctx.scale(-1, 1);
-        ctx.drawImage(portrait, -drawW / 2, drawY, drawW, drawH);
+        ctx.drawImage(sheet, frameIdx * frameW, 0, frameW, sheet.naturalHeight, -drawW / 2, drawY, drawW, drawH);
       } else {
-        ctx.drawImage(portrait, p.x + p.width / 2 - drawW / 2, drawY, drawW, drawH);
+        ctx.drawImage(sheet, frameIdx * frameW, 0, frameW, sheet.naturalHeight, p.x + p.width / 2 - drawW / 2, drawY, drawW, drawH);
       }
       ctx.restore();
     }
     return;
   }
 
-  // Mariane: 3-frame sprite sheet (idle, walk, jump) — same size convention as new roster
+  // Mariane: 3-frame sprite sheet. During jester super, swap to jester sheet + glow.
   if (state.selectedCharacter === 'mariane') {
-    const sheet = marianeSpriteImg;
+    const jesterActive = state.coffeeActive && p.power === 'jester';
+    const sheet = jesterActive && marianeJesterImg.complete && marianeJesterImg.naturalWidth > 0
+      ? marianeJesterImg
+      : marianeSpriteImg;
     if (sheet.complete && sheet.naturalWidth > 0) {
       const frameW = sheet.naturalWidth / 3;
       let frameIdx = 0;
@@ -865,6 +878,11 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       const drawW = drawH * (frameW / sheet.naturalHeight);
       const drawY = p.y + p.height - drawH + 6;
       ctx.save();
+      if (jesterActive) {
+        const t = Date.now() / 120;
+        ctx.shadowColor = `rgba(255,200,60,${0.6 + 0.3 * Math.sin(t)})`;
+        ctx.shadowBlur = 18 + 6 * Math.sin(t * 1.3);
+      }
       if (p.facing === -1) {
         ctx.translate(p.x + p.width / 2, 0);
         ctx.scale(-1, 1);
