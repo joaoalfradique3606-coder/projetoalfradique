@@ -184,6 +184,22 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
             )}
           </div>
         )}
+        {isDaviSantos && (
+          <div className="flex flex-col items-center gap-0.5 mt-1" style={{ width: 90 }}>
+            <span className="text-[9px] font-bold tracking-wider" style={{ color: '#c4b5fd' }}>FÔLEGO {daviBreath}/5</span>
+            <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: '#1e1b4b', border: '1px solid #7c3aed' }}>
+              <div className="h-full transition-all" style={{ width: `${(daviBreath / 5) * 100}%`, background: 'linear-gradient(90deg, #7c3aed, #c4b5fd)' }} />
+            </div>
+          </div>
+        )}
+        {isSther && (
+          <div className="flex flex-col items-center gap-0.5 mt-1" style={{ width: 90 }}>
+            <span className="text-[9px] font-bold tracking-wider" style={{ color: '#fbbf24' }}>WAFFLES {stherWaffles}/3</span>
+            <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: '#3a2a1a', border: '1px solid #f59e0b' }}>
+              <div className="h-full transition-all" style={{ width: `${(stherWaffles / 3) * 100}%`, background: 'linear-gradient(90deg, #f59e0b, #fbbf24)' }} />
+            </div>
+          </div>
+        )}
       </div>
       )}
 
