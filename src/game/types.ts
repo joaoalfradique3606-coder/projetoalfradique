@@ -1,4 +1,4 @@
-export type PowerState = 'small' | 'big' | 'fire' | 'coffee' | 'acting' | 'parrot' | 'phones' | 'bubble' | 'ninja' | 'singer';
+export type PowerState = 'small' | 'big' | 'fire' | 'coffee' | 'acting' | 'parrot' | 'phones' | 'bubble' | 'ninja' | 'singer' | 'jester';
 
 export interface Player {
   x: number;
@@ -237,6 +237,20 @@ export interface GameState {
   // New character abilities
   iceShots: IceShot[];          // Isabella
   soapBubbles: SoapBubble[];    // Davi
+  // Davi Santos
+  daviBreath: number;           // 0-5, filled by picking up music notes
+  musicDrops: MusicDrop[];
+  soundRings: SoundRing[];
+  tromboneAnimFrame: number;    // 0 = idle, >0 = playing (counts down)
+  tromboneChargedBreath: number; // breath used for the current sound ring
+  // Sther
+  pomPet: PomPet | null;
+  waffleDrops: WaffleDrop[];
+  waffleShots: WaffleShot[];
+  stherWaffles: number;         // 0-3 waffles carried
+  stherLastAirborne: boolean;   // edge detect for jump-to-drop waffle
+  // Mariane
+  marianeAirJumpUsed: boolean;  // true after double-jump used mid-air
 }
 
 export interface InputState {
@@ -259,4 +273,30 @@ export interface SoapBubble {
   active: boolean; life: number;
   captured: boolean;          // bubble has eaten an enemy and stopped
   width: number; height: number;
+}
+
+// Davi Santos: music notes dropped by killed alien cats
+export interface MusicDrop {
+  x: number; y: number; vx: number; vy: number;
+  life: number; grounded: boolean; collected: boolean;
+}
+// Davi Santos: expanding sound-wave from trombone
+export interface SoundRing {
+  x: number; y: number; radius: number; maxRadius: number;
+  life: number; maxLife: number; hitIds: number[];
+}
+// Sther pet drops (waffle plate)
+export interface WaffleDrop {
+  x: number; y: number; vx: number; vy: number;
+  life: number; grounded: boolean; collected: boolean;
+}
+// Sther waffle projectile (thrown)
+export interface WaffleShot {
+  x: number; y: number; vx: number; vy: number;
+  active: boolean; life: number;
+}
+// Sther follower pet (Pompompurin) — immortal
+export interface PomPet {
+  x: number; y: number; vx: number; vy: number;
+  facing: 1 | -1; walkPhase: number; isGrounded: boolean;
 }

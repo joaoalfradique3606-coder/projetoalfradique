@@ -36,6 +36,12 @@ import musicNoteAsset from '../assets/music-note.png.asset.json';
 import stherPortraitAsset from '../assets/portraits/sther.png.asset.json';
 import daviSantosPortraitAsset from '../assets/portraits/davi-santos.png.asset.json';
 import marianeSpriteAsset from '../assets/mariane-sprite.png.asset.json';
+import stherSpriteAsset from '../assets/sther-sprite.png.asset.json';
+import daviSantosSpriteAsset from '../assets/davi-santos-sprite.png.asset.json';
+import daviSantosTromboneAsset from '../assets/davi-santos-trombone.png.asset.json';
+import pompomPetAsset from '../assets/pompom-pet.png.asset.json';
+import waffleAsset from '../assets/waffle.png.asset.json';
+import marianeJesterAsset from '../assets/mariane-jester.png.asset.json';
 
 
 // Cache of generated AI enemy sprites (keyed by data URL)
@@ -113,6 +119,12 @@ const musicNoteImg = new Image(); musicNoteImg.src = musicNoteAsset.url;
 const stherPortraitImg = new Image(); stherPortraitImg.src = stherPortraitAsset.url;
 const daviSantosPortraitImg = new Image(); daviSantosPortraitImg.src = daviSantosPortraitAsset.url;
 const marianeSpriteImg = new Image(); marianeSpriteImg.src = marianeSpriteAsset.url;
+const stherSpriteImg = new Image(); stherSpriteImg.src = stherSpriteAsset.url;
+const daviSantosSpriteImg = new Image(); daviSantosSpriteImg.src = daviSantosSpriteAsset.url;
+const daviSantosTromboneImg = new Image(); daviSantosTromboneImg.src = daviSantosTromboneAsset.url;
+const pompomPetImg = new Image(); pompomPetImg.src = pompomPetAsset.url;
+const waffleImg = new Image(); waffleImg.src = waffleAsset.url;
+const marianeJesterImg = new Image(); marianeJesterImg.src = marianeJesterAsset.url;
 
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remotePlayer?: PlayerSyncData | null, remoteCharacter?: string) {
@@ -393,6 +405,74 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     ctx.beginPath();
     ctx.arc(fb.x, fb.y, 3, 0, Math.PI * 2);
     ctx.fill();
+  });
+
+  // Sther's pom pet (immortal follower)
+  if (state.pomPet && pompomPetImg.complete && pompomPetImg.naturalWidth > 0) {
+    const pet = state.pomPet;
+    const frameW = pompomPetImg.naturalWidth / 3;
+    const frameH = pompomPetImg.naturalHeight;
+    let idx = 0;
+    if (!pet.isGrounded) idx = 2;
+    else if (Math.abs(pet.vx) > 0.4) idx = 1;
+    const drawH = 52;
+    const drawW = drawH * (frameW / frameH);
+    ctx.save();
+    ctx.translate(pet.x, 0);
+    if (pet.facing === -1) ctx.scale(-1, 1);
+    ctx.drawImage(pompomPetImg, idx * frameW, 0, frameW, frameH,
+      -drawW / 2, pet.y - drawH + 4, drawW, drawH);
+    ctx.restore();
+  }
+
+  // Music note drops (Davi Santos)
+  state.musicDrops.forEach(m => {
+    if (m.collected) return;
+    if (musicNoteImg.complete && musicNoteImg.naturalWidth > 0) {
+      const sz = 24;
+      const bob = m.grounded ? Math.sin(Date.now() / 200 + m.x) * 3 : 0;
+      ctx.drawImage(musicNoteImg, m.x - sz / 2, m.y - sz / 2 + bob, sz, sz);
+    }
+  });
+
+  // Waffle drops (Sther)
+  state.waffleDrops.forEach(w => {
+    if (w.collected) return;
+    if (waffleImg.complete && waffleImg.naturalWidth > 0) {
+      const sz = 26;
+      const bob = w.grounded ? Math.sin(Date.now() / 200 + w.x) * 3 : 0;
+      ctx.drawImage(waffleImg, w.x - sz / 2, w.y - sz / 2 + bob, sz, sz);
+    }
+  });
+
+  // Waffle shots (Sther projectile)
+  state.waffleShots.forEach(s => {
+    if (!s.active) return;
+    if (waffleImg.complete && waffleImg.naturalWidth > 0) {
+      const sz = 26;
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate((Date.now() / 60) * 0.3);
+      ctx.drawImage(waffleImg, -sz / 2, -sz / 2, sz, sz);
+      ctx.restore();
+    }
+  });
+
+  // Sound rings (Davi Santos trombone)
+  state.soundRings.forEach(r => {
+    const alpha = Math.max(0, r.life / r.maxLife);
+    ctx.save();
+    ctx.strokeStyle = `rgba(255, 215, 100, ${alpha})`;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.7})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, r.radius * 0.85, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
   });
 
   // Player
@@ -814,36 +894,49 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     return;
   }
 
-  // Sther / Davi Santos: single portrait, but animated like everyone else
-  // (idle when standing, walk-bob when moving, lift when jumping; flip when facing left)
+  // Sther / Davi Santos: 3-frame sprite sheets (idle, walk, jump), like everyone else.
+  // Davi Santos plays the trombone-sheet while `tromboneAnimFrame > 0`.
   if (state.selectedCharacter === 'sther' || state.selectedCharacter === 'davisantos') {
-    const portrait = state.selectedCharacter === 'sther' ? stherPortraitImg : daviSantosPortraitImg;
-    if (portrait.complete && portrait.naturalWidth > 0) {
-      const drawH = 84;
-      const drawW = drawH * (portrait.naturalWidth / portrait.naturalHeight);
-      let yOff = 0;
-      if (!p.isGrounded) {
-        yOff = -3;
+    const isSther = state.selectedCharacter === 'sther';
+    const tromboneActive = !isSther && state.tromboneAnimFrame > 0;
+    const sheet = tromboneActive
+      ? daviSantosTromboneImg
+      : (isSther ? stherSpriteImg : daviSantosSpriteImg);
+    if (sheet.complete && sheet.naturalWidth > 0) {
+      const frameW = sheet.naturalWidth / 3;
+      let frameIdx = 0;
+      if (tromboneActive) {
+        // 3-phase animation over tromboneAnimFrame (e.g. 30 frames)
+        const total = 30;
+        const t = Math.max(0, Math.min(total - 1, total - state.tromboneAnimFrame));
+        frameIdx = Math.min(2, Math.floor((t / total) * 3));
+      } else if (!p.isGrounded) {
+        frameIdx = 2;
       } else if (Math.abs(p.vx) > 0.5) {
-        yOff = Math.sin(performance.now() / 90) * 2;
+        frameIdx = 1;
       }
-      const drawY = p.y + p.height - drawH + 6 + yOff;
+      const drawH = 84;
+      const drawW = drawH * (frameW / sheet.naturalHeight);
+      const drawY = p.y + p.height - drawH + 6;
       ctx.save();
       if (p.facing === -1) {
         ctx.translate(p.x + p.width / 2, 0);
         ctx.scale(-1, 1);
-        ctx.drawImage(portrait, -drawW / 2, drawY, drawW, drawH);
+        ctx.drawImage(sheet, frameIdx * frameW, 0, frameW, sheet.naturalHeight, -drawW / 2, drawY, drawW, drawH);
       } else {
-        ctx.drawImage(portrait, p.x + p.width / 2 - drawW / 2, drawY, drawW, drawH);
+        ctx.drawImage(sheet, frameIdx * frameW, 0, frameW, sheet.naturalHeight, p.x + p.width / 2 - drawW / 2, drawY, drawW, drawH);
       }
       ctx.restore();
     }
     return;
   }
 
-  // Mariane: 3-frame sprite sheet (idle, walk, jump) — same size convention as new roster
+  // Mariane: 3-frame sprite sheet. During jester super, swap to jester sheet + glow.
   if (state.selectedCharacter === 'mariane') {
-    const sheet = marianeSpriteImg;
+    const jesterActive = state.coffeeActive && p.power === 'jester';
+    const sheet = jesterActive && marianeJesterImg.complete && marianeJesterImg.naturalWidth > 0
+      ? marianeJesterImg
+      : marianeSpriteImg;
     if (sheet.complete && sheet.naturalWidth > 0) {
       const frameW = sheet.naturalWidth / 3;
       let frameIdx = 0;
@@ -853,6 +946,11 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       const drawW = drawH * (frameW / sheet.naturalHeight);
       const drawY = p.y + p.height - drawH + 6;
       ctx.save();
+      if (jesterActive) {
+        const t = Date.now() / 120;
+        ctx.shadowColor = `rgba(255,200,60,${0.6 + 0.3 * Math.sin(t)})`;
+        ctx.shadowBlur = 18 + 6 * Math.sin(t * 1.3);
+      }
       if (p.facing === -1) {
         ctx.translate(p.x + p.width / 2, 0);
         ctx.scale(-1, 1);

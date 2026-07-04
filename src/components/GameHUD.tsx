@@ -21,9 +21,11 @@ interface GameHUDProps {
   parcelaFills?: number;
   larissaShards?: number;
   ceramicPetTimer?: number;
+  daviBreath?: number;
+  stherWaffles?: number;
 }
 
-export default function GameHUD({ score, coins, time, lives, attempts, coffeeActive, coffeeTimer, coffeeCooldown, coffeeTransforming, onCoffeeClick, showCoffee = true, selectedCharacter = 'jp', tempCoins = 0, phoneCount = 0, parcela = 0, parcelaFills = 0, larissaShards = 0, ceramicPetTimer = 0 }: GameHUDProps) {
+export default function GameHUD({ score, coins, time, lives, attempts, coffeeActive, coffeeTimer, coffeeCooldown, coffeeTransforming, onCoffeeClick, showCoffee = true, selectedCharacter = 'jp', tempCoins = 0, phoneCount = 0, parcela = 0, parcelaFills = 0, larissaShards = 0, ceramicPetTimer = 0, daviBreath = 0, stherWaffles = 0 }: GameHUDProps) {
   const timeWarning = time <= 30;
   const isHenry = selectedCharacter === 'henry';
   const isAndrey = selectedCharacter === 'andrey';
@@ -31,14 +33,25 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
   const isDavi = selectedCharacter === 'davi';
   const isEmily = selectedCharacter === 'emily';
   const isIsabella = selectedCharacter === 'isabella';
+  const isDaviSantos = selectedCharacter === 'davisantos';
+  const isSther = selectedCharacter === 'sther';
+  const isMariane = selectedCharacter === 'mariane';
   const larissaReady = isLarissa && larissaShards >= 3 && !coffeeActive && !coffeeTransforming;
-  const coffeeReady = isLarissa ? larissaReady : (!coffeeActive && coffeeCooldown <= 0 && !coffeeTransforming);
+  const daviSantosReady = isDaviSantos && daviBreath > 0;
+  const stherReady = isSther && stherWaffles > 0;
+  const coffeeReady = isLarissa ? larissaReady
+    : isDaviSantos ? daviSantosReady
+    : isSther ? stherReady
+    : (!coffeeActive && coffeeCooldown <= 0 && !coffeeTransforming);
   const abilityLabel = isHenry ? 'ATUAÇÃO [S]'
     : isAndrey ? 'PAPAGAIO [S]'
     : isLarissa ? 'POTE 🏺 [S]'
     : isDavi ? 'BOLHAS [S]'
     : isEmily ? 'CANTAR [S]'
     : isIsabella ? 'NINJA ❄ [S]'
+    : isDaviSantos ? 'TROMBONE 🎺 [S]'
+    : isSther ? 'WAFFLE 🧇 [S]'
+    : isMariane ? 'BUFÃO 🃏 [S]'
     : 'CAFÉ [S]';
   const abilityMaxTimer = isLarissa ? 1800 : 900;
   const coffeeCooldownPercent = coffeeCooldown > 0 ? coffeeCooldown / 1800 : 0;
@@ -110,6 +123,12 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
             <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🎤</span>
           ) : isIsabella ? (
             <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>❄️</span>
+          ) : isDaviSantos ? (
+            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady ? 'none' : 'grayscale(100%)' }}>🎺</span>
+          ) : isSther ? (
+            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady ? 'none' : 'grayscale(100%)' }}>🧇</span>
+          ) : isMariane ? (
+            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🃏</span>
           ) : (
             <img
               src={coffeeIconUrl}
@@ -163,6 +182,22 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
                 🏺 PET {Math.ceil(ceramicPetTimer / 60)}s
               </span>
             )}
+          </div>
+        )}
+        {isDaviSantos && (
+          <div className="flex flex-col items-center gap-0.5 mt-1" style={{ width: 90 }}>
+            <span className="text-[9px] font-bold tracking-wider" style={{ color: '#c4b5fd' }}>FÔLEGO {daviBreath}/5</span>
+            <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: '#1e1b4b', border: '1px solid #7c3aed' }}>
+              <div className="h-full transition-all" style={{ width: `${(daviBreath / 5) * 100}%`, background: 'linear-gradient(90deg, #7c3aed, #c4b5fd)' }} />
+            </div>
+          </div>
+        )}
+        {isSther && (
+          <div className="flex flex-col items-center gap-0.5 mt-1" style={{ width: 90 }}>
+            <span className="text-[9px] font-bold tracking-wider" style={{ color: '#fbbf24' }}>WAFFLES {stherWaffles}/3</span>
+            <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: '#3a2a1a', border: '1px solid #f59e0b' }}>
+              <div className="h-full transition-all" style={{ width: `${(stherWaffles / 3) * 100}%`, background: 'linear-gradient(90deg, #f59e0b, #fbbf24)' }} />
+            </div>
           </div>
         )}
       </div>

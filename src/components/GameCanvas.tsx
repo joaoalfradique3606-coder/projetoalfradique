@@ -44,6 +44,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     tempCoins: 0, playerPower: 'small' as string,
     phoneCount: 0, parcela: 0, parcelaFills: 0,
     larissaShards: 0, ceramicPetTimer: 0,
+    daviBreath: 0, stherWaffles: 0,
   });
 
 
@@ -190,6 +191,8 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         parcelaFills: state.phoneOrbit?.parcelaFills ?? 0,
         larissaShards: state.larissaShards,
         ceramicPetTimer: state.ceramicPet?.timer ?? 0,
+        daviBreath: state.daviBreath,
+        stherWaffles: state.stherWaffles,
       });
 
 
@@ -298,6 +301,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             selectedCharacter={selectedCharacter} tempCoins={hudState.tempCoins}
             phoneCount={hudState.phoneCount} parcela={hudState.parcela} parcelaFills={hudState.parcelaFills}
             larissaShards={hudState.larissaShards} ceramicPetTimer={hudState.ceramicPetTimer}
+            daviBreath={hudState.daviBreath} stherWaffles={hudState.stherWaffles}
           />
 
         </div>
