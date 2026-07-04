@@ -426,6 +426,20 @@ export function updateGame(state: GameState, input: InputState): GameState {
     p.isJumping = true;
     p.isGrounded = false;
     p.jumpHoldFrames = 0;
+    if (state.selectedCharacter === 'mariane') state.marianeAirJumpUsed = false;
+    // Sther jump: pet drops a waffle (accumulate up to 3)
+    if (state.selectedCharacter === 'sther' && state.stherWaffles < 3 && state.pomPet) {
+      spawnWaffleDrop(state, state.pomPet.x, state.pomPet.y - 20);
+    }
+  } else if (input.jumpPressed && !p.isGrounded &&
+             state.selectedCharacter === 'mariane' && state.coffeeActive &&
+             p.power === 'jester' && !state.marianeAirJumpUsed) {
+    // Mariane jester: double jump
+    p.vy = JUMP_IMPULSE * 0.95;
+    p.isJumping = true;
+    p.jumpHoldFrames = 0;
+    state.marianeAirJumpUsed = true;
+    addParticles(state, p.x + p.width / 2, p.y + p.height, '#facc15', 8);
   }
 
   // Variable jump height
