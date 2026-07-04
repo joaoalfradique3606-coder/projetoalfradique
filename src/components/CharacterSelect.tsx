@@ -17,6 +17,7 @@ import daviPortrait from '../assets/portraits/davi.png.asset.json';
 import henryPortrait from '../assets/portraits/henry.png.asset.json';
 import stherPortrait from '../assets/portraits/sther.png.asset.json';
 import daviSantosPortrait from '../assets/portraits/davi-santos.png.asset.json';
+import marianePortrait from '../assets/portraits/mariane.png.asset.json';
 
 interface CharacterSelectProps {
   onSelect: (character: CharacterId) => void;
