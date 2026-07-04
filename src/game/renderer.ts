@@ -35,6 +35,7 @@ import snowflakeFxAsset from '../assets/snowflake-fx.png.asset.json';
 import musicNoteAsset from '../assets/music-note.png.asset.json';
 import stherPortraitAsset from '../assets/portraits/sther.png.asset.json';
 import daviSantosPortraitAsset from '../assets/portraits/davi-santos.png.asset.json';
+import marianeSpriteAsset from '../assets/mariane-sprite.png.asset.json';
 
 
 // Cache of generated AI enemy sprites (keyed by data URL)
