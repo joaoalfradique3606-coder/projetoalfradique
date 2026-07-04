@@ -119,6 +119,12 @@ const musicNoteImg = new Image(); musicNoteImg.src = musicNoteAsset.url;
 const stherPortraitImg = new Image(); stherPortraitImg.src = stherPortraitAsset.url;
 const daviSantosPortraitImg = new Image(); daviSantosPortraitImg.src = daviSantosPortraitAsset.url;
 const marianeSpriteImg = new Image(); marianeSpriteImg.src = marianeSpriteAsset.url;
+const stherSpriteImg = new Image(); stherSpriteImg.src = stherSpriteAsset.url;
+const daviSantosSpriteImg = new Image(); daviSantosSpriteImg.src = daviSantosSpriteAsset.url;
+const daviSantosTromboneImg = new Image(); daviSantosTromboneImg.src = daviSantosTromboneAsset.url;
+const pompomPetImg = new Image(); pompomPetImg.src = pompomPetAsset.url;
+const waffleImg = new Image(); waffleImg.src = waffleAsset.url;
+const marianeJesterImg = new Image(); marianeJesterImg.src = marianeJesterAsset.url;
 
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remotePlayer?: PlayerSyncData | null, remoteCharacter?: string) {
