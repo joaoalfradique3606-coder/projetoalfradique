@@ -253,5 +253,16 @@ export function createInitialState(): GameState {
     flowers: [],
     iceShots: [],
     soapBubbles: [],
+    daviBreath: 0,
+    musicDrops: [],
+    soundRings: [],
+    tromboneAnimFrame: 0,
+    tromboneChargedBreath: 0,
+    pomPet: null,
+    waffleDrops: [],
+    waffleShots: [],
+    stherWaffles: 0,
+    stherLastAirborne: false,
+    marianeAirJumpUsed: false,
   };
 }
