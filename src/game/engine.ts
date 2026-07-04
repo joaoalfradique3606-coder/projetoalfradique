@@ -1564,3 +1564,196 @@ function updateSoapBubbles(state: GameState) {
     return true;
   });
 }
+
+// ============= DAVI SANTOS: MUSIC NOTES + TROMBONE =============
+function spawnMusicDrop(state: GameState, x: number, y: number) {
+  state.musicDrops.push({
+    x, y,
+    vx: (Math.random() - 0.5) * 2,
+    vy: -3 - Math.random() * 1.5,
+    life: 600, grounded: false, collected: false,
+  });
+}
+
+function updateMusicDrops(state: GameState) {
+  const p = state.player;
+  state.musicDrops = state.musicDrops.filter(m => {
+    if (m.collected) return false;
+    m.life--;
+    if (m.life <= 0) return false;
+    if (!m.grounded) {
+      m.vy += GRAVITY;
+      if (m.vy > 8) m.vy = 8;
+      m.x += m.vx;
+      m.y += m.vy;
+      const col = Math.floor(m.x / TILE_SIZE);
+      const row = Math.floor((m.y + 12) / TILE_SIZE);
+      if (isSolid(getTile(state, col, row))) {
+        m.y = row * TILE_SIZE - 12;
+        m.vy = 0; m.vx *= 0.5;
+        if (Math.abs(m.vx) < 0.3) { m.vx = 0; m.grounded = true; }
+      }
+    }
+    if (state.selectedCharacter === 'davisantos' && state.daviBreath < 5 &&
+        Math.abs(p.x + p.width / 2 - m.x) < 26 &&
+        Math.abs(p.y + p.height / 2 - m.y) < 30) {
+      state.daviBreath = Math.min(5, state.daviBreath + 1);
+      addFloatingText(state, `🎵 ${state.daviBreath}/5`, m.x, m.y - 8);
+      addParticles(state, m.x, m.y, '#a855f7', 6);
+      return false;
+    }
+    return true;
+  });
+}
+
+function updateTromboneAnim(state: GameState) {
+  if (state.tromboneAnimFrame <= 0) return;
+  state.tromboneAnimFrame--;
+  // On the 3rd frame (roughly frame 10 remaining), emit the sound ring
+  if (state.tromboneAnimFrame === 10) {
+    const p = state.player;
+    const breath = Math.max(1, state.tromboneChargedBreath);
+    // Max radius scales with breath. At 5, covers full screen.
+    const maxR = breath >= 5 ? CANVAS_WIDTH * 1.1 : 60 + breath * 55;
+    state.soundRings.push({
+      x: p.x + p.width / 2, y: p.y + p.height / 2,
+      radius: 20, maxRadius: maxR,
+      life: 45, maxLife: 45, hitIds: [],
+    });
+    addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#fbbf24', 12);
+  }
+}
+
+function updateSoundRings(state: GameState) {
+  state.soundRings = state.soundRings.filter(r => {
+    r.life--;
+    const t = 1 - (r.life / r.maxLife);
+    r.radius = 20 + (r.maxRadius - 20) * t;
+    // Damage enemies inside the ring, once each
+    state.enemies.forEach((e, i) => {
+      if (e.isDead) return;
+      if (r.hitIds.includes(i)) return;
+      const ex = e.x + e.width / 2;
+      const ey = e.y + e.height / 2;
+      const d = Math.hypot(ex - r.x, ey - r.y);
+      if (d <= r.radius) {
+        r.hitIds.push(i);
+        e.isDead = true;
+        e.deathTimer = 20;
+        state.score += 150;
+        addParticles(state, ex, ey, '#fbbf24', 8);
+      }
+    });
+    return r.life > 0;
+  });
+}
+
+// ============= STHER: POM PET + WAFFLES =============
+function spawnWaffleDrop(state: GameState, x: number, y: number) {
+  state.waffleDrops.push({
+    x, y,
+    vx: (Math.random() - 0.5) * 2,
+    vy: -3 - Math.random() * 1.5,
+    life: 600, grounded: false, collected: false,
+  });
+}
+
+function updatePomPet(state: GameState) {
+  const pet = state.pomPet;
+  if (!pet) return;
+  const p = state.player;
+  pet.walkPhase += 0.15;
+
+  // Follow behind Sther
+  const homeX = p.x + p.width / 2 - p.facing * 45;
+  const dx = homeX - pet.x;
+  const targetVx = Math.max(-3.2, Math.min(3.2, dx * 0.11));
+  pet.vx = pet.vx * 0.7 + targetVx * 0.3;
+  if (Math.abs(pet.vx) > 0.2) pet.facing = (pet.vx >= 0 ? 1 : -1) as 1 | -1;
+
+  pet.vy += GRAVITY;
+  if (pet.vy > 14) pet.vy = 14;
+  pet.x += pet.vx;
+  pet.y += pet.vy;
+
+  // Ground collision (pet.y = feet)
+  pet.isGrounded = false;
+  const footCol = Math.floor(pet.x / TILE_SIZE);
+  const footRow = Math.floor(pet.y / TILE_SIZE);
+  if (pet.vy >= 0 && isSolid(getTile(state, footCol, footRow))) {
+    pet.y = footRow * TILE_SIZE;
+    pet.vy = 0;
+    pet.isGrounded = true;
+  }
+
+  // Immortal: if the pet falls off world or lags too far behind, snap it to Sther
+  const distToPlayer = Math.hypot(p.x - pet.x, p.y - pet.y);
+  if (pet.y > state.levelHeight * TILE_SIZE + 20 || distToPlayer > 400) {
+    pet.x = p.x + p.width / 2 - p.facing * 30;
+    pet.y = p.y + p.height;
+    pet.vx = 0; pet.vy = 0;
+  }
+}
+
+function updateWaffleDrops(state: GameState) {
+  const p = state.player;
+  state.waffleDrops = state.waffleDrops.filter(w => {
+    if (w.collected) return false;
+    w.life--;
+    if (w.life <= 0) return false;
+    if (!w.grounded) {
+      w.vy += GRAVITY;
+      if (w.vy > 8) w.vy = 8;
+      w.x += w.vx;
+      w.y += w.vy;
+      const col = Math.floor(w.x / TILE_SIZE);
+      const row = Math.floor((w.y + 13) / TILE_SIZE);
+      if (isSolid(getTile(state, col, row))) {
+        w.y = row * TILE_SIZE - 13;
+        w.vy = 0; w.vx *= 0.5;
+        if (Math.abs(w.vx) < 0.3) { w.vx = 0; w.grounded = true; }
+      }
+    }
+    if (state.selectedCharacter === 'sther' && state.stherWaffles < 3 &&
+        Math.abs(p.x + p.width / 2 - w.x) < 26 &&
+        Math.abs(p.y + p.height / 2 - w.y) < 30) {
+      state.stherWaffles += 1;
+      addFloatingText(state, `🧇 ${state.stherWaffles}/3`, w.x, w.y - 8);
+      addParticles(state, w.x, w.y, '#f59e0b', 6);
+      return false;
+    }
+    return true;
+  });
+}
+
+function updateWaffleShots(state: GameState) {
+  state.waffleShots = state.waffleShots.filter(s => {
+    if (!s.active) return false;
+    s.life--;
+    if (s.life <= 0) return false;
+    s.x += s.vx;
+    // Wall
+    const col = Math.floor(s.x / TILE_SIZE);
+    const row = Math.floor(s.y / TILE_SIZE);
+    if (isSolid(getTile(state, col, row))) {
+      addParticles(state, s.x, s.y, '#f59e0b', 5);
+      return false;
+    }
+    // Enemy hit — kills first cat in path
+    for (const e of state.enemies) {
+      if (e.isDead) continue;
+      if (e.type !== 'goomba' && e.type !== 'alien_cat' && e.type !== 'ai') continue;
+      if (s.x > e.x && s.x < e.x + e.width && s.y > e.y && s.y < e.y + e.height) {
+        (e as any)._killedByWaffle = true;
+        e.isDead = true;
+        e.deathTimer = 20;
+        state.score += 150;
+        addParticles(state, s.x, s.y, '#f59e0b', 8);
+        return false;
+      }
+    }
+    if (s.x < state.cameraX - 100 || s.x > state.cameraX + CANVAS_WIDTH + 100) return false;
+    return true;
+  });
+}
+
