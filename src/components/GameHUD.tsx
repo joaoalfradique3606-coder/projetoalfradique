@@ -21,6 +21,8 @@ interface GameHUDProps {
   parcelaFills?: number;
   larissaShards?: number;
   ceramicPetTimer?: number;
+  daviBreath?: number;
+  stherWaffles?: number;
 }
 
 export default function GameHUD({ score, coins, time, lives, attempts, coffeeActive, coffeeTimer, coffeeCooldown, coffeeTransforming, onCoffeeClick, showCoffee = true, selectedCharacter = 'jp', tempCoins = 0, phoneCount = 0, parcela = 0, parcelaFills = 0, larissaShards = 0, ceramicPetTimer = 0 }: GameHUDProps) {
