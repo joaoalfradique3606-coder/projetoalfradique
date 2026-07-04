@@ -191,6 +191,8 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         parcelaFills: state.phoneOrbit?.parcelaFills ?? 0,
         larissaShards: state.larissaShards,
         ceramicPetTimer: state.ceramicPet?.timer ?? 0,
+        daviBreath: state.daviBreath,
+        stherWaffles: state.stherWaffles,
       });
 
 
