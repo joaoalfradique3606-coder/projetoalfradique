@@ -237,6 +237,20 @@ export interface GameState {
   // New character abilities
   iceShots: IceShot[];          // Isabella
   soapBubbles: SoapBubble[];    // Davi
+  // Davi Santos
+  daviBreath: number;           // 0-5, filled by picking up music notes
+  musicDrops: MusicDrop[];
+  soundRings: SoundRing[];
+  tromboneAnimFrame: number;    // 0 = idle, >0 = playing (counts down)
+  tromboneChargedBreath: number; // breath used for the current sound ring
+  // Sther
+  pomPet: PomPet | null;
+  waffleDrops: WaffleDrop[];
+  waffleShots: WaffleShot[];
+  stherWaffles: number;         // 0-3 waffles carried
+  stherLastAirborne: boolean;   // edge detect for jump-to-drop waffle
+  // Mariane
+  marianeAirJumpUsed: boolean;  // true after double-jump used mid-air
 }
 
 export interface InputState {
