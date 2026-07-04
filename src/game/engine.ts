@@ -311,6 +311,58 @@ export function updateGame(state: GameState, input: InputState): GameState {
     state.coffeeCooldown--;
   }
 
+  // Ensure Sther's pom pet is always spawned (immortal follower)
+  if (state.selectedCharacter === 'sther' && !state.pomPet) {
+    state.pomPet = {
+      x: p.x + p.width / 2 - 40, y: p.y + p.height,
+      vx: 0, vy: 0, facing: 1, walkPhase: 0, isGrounded: false,
+    };
+  } else if (state.selectedCharacter !== 'sther' && state.pomPet) {
+    state.pomPet = null;
+  }
+
+  // Davi Santos: play trombone with S key (needs at least 1 music note)
+  if (input.coffeePressed && state.selectedCharacter === 'davisantos' &&
+      state.tromboneAnimFrame <= 0 && state.daviBreath > 0) {
+    state.tromboneAnimFrame = 30;
+    state.tromboneChargedBreath = state.daviBreath;
+    state.daviBreath = 0;
+    return state;
+  }
+
+  // Sther: throw waffle projectile with S key (needs at least 1 waffle)
+  if (input.coffeePressed && state.selectedCharacter === 'sther' && state.stherWaffles > 0) {
+    state.stherWaffles -= 1;
+    state.waffleShots.push({
+      x: p.x + (p.facing === 1 ? p.width : 0),
+      y: p.y + p.height / 2,
+      vx: p.facing * 8, vy: 0, active: true, life: 180,
+    });
+    addFloatingText(state, '🧇', p.x + p.width / 2, p.y - 10);
+    return state;
+  }
+
+  // Mariane: activate jester super with S key
+  if (input.coffeePressed && state.selectedCharacter === 'mariane' &&
+      !state.coffeeActive && state.coffeeCooldown <= 0 && !state.coffeeTransforming) {
+    state.coffeeActive = true;
+    state.coffeeTimer = 900; // 15s
+    p.power = 'jester';
+    state.marianeAirJumpUsed = false;
+    for (let i = 0; i < 18; i++) {
+      state.particles.push({
+        x: p.x + p.width / 2 + (Math.random() - 0.5) * 40,
+        y: p.y + p.height / 2 + (Math.random() - 0.5) * 40,
+        vx: (Math.random() - 0.5) * 5,
+        vy: -Math.random() * 4 - 1,
+        life: 30 + Math.random() * 20, maxLife: 50,
+        color: ['#ef4444', '#3b82f6', '#facc15', '#ffffff'][Math.floor(Math.random() * 4)],
+        size: 6 + Math.random() * 10,
+      });
+    }
+    return state;
+  }
+
   // Activate ability with S key - coffee for JP, acting for Hennry, parrot for Andrey, ceramic pet for Larissa (needs 3 shards)
   if (input.coffeePressed && !state.coffeeActive && state.coffeeCooldown <= 0 && !state.coffeeTransforming) {
     const isLarissa = state.selectedCharacter === 'larissa';
