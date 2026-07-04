@@ -301,6 +301,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             selectedCharacter={selectedCharacter} tempCoins={hudState.tempCoins}
             phoneCount={hudState.phoneCount} parcela={hudState.parcela} parcelaFills={hudState.parcelaFills}
             larissaShards={hudState.larissaShards} ceramicPetTimer={hudState.ceramicPetTimer}
+            daviBreath={hudState.daviBreath} stherWaffles={hudState.stherWaffles}
           />
 
         </div>
