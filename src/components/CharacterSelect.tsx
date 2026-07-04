@@ -57,8 +57,9 @@ const PAGE_2: (CardDef | null)[] = [
 ];
 
 const PAGE_3: (CardDef | null)[] = [
-  { id: 'davisantos', name: 'DAVI SANTOS', subtitle: 'Craque',          portrait: daviSantosPortrait.url, icons: [<Star key="ds" className={ICON_CLS} />] },
-  null, null, null,
+  { id: 'davisantos', name: 'DAVI SANTOS', subtitle: 'Craque',      portrait: daviSantosPortrait.url, icons: [<Star key="ds" className={ICON_CLS} />] },
+  { id: 'mariane',    name: 'MARIANE',     subtitle: 'Nova heroína', portrait: marianePortrait.url,    icons: [<Star key="mr" className={ICON_CLS} />] },
+  null, null,
 ];
 
 const PAGES = [PAGE_1, PAGE_2, PAGE_3];
