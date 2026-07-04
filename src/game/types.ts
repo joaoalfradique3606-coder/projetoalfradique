@@ -260,3 +260,29 @@ export interface SoapBubble {
   captured: boolean;          // bubble has eaten an enemy and stopped
   width: number; height: number;
 }
+
+// Davi Santos: music notes dropped by killed alien cats
+export interface MusicDrop {
+  x: number; y: number; vx: number; vy: number;
+  life: number; grounded: boolean; collected: boolean;
+}
+// Davi Santos: expanding sound-wave from trombone
+export interface SoundRing {
+  x: number; y: number; radius: number; maxRadius: number;
+  life: number; maxLife: number; hitIds: number[];
+}
+// Sther pet drops (waffle plate)
+export interface WaffleDrop {
+  x: number; y: number; vx: number; vy: number;
+  life: number; grounded: boolean; collected: boolean;
+}
+// Sther waffle projectile (thrown)
+export interface WaffleShot {
+  x: number; y: number; vx: number; vy: number;
+  active: boolean; life: number;
+}
+// Sther follower pet (Pompompurin) — immortal
+export interface PomPet {
+  x: number; y: number; vx: number; vy: number;
+  facing: 1 | -1; walkPhase: number; isGrounded: boolean;
+}
