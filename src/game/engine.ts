@@ -1623,20 +1623,20 @@ function updateMusicDrops(state: GameState) {
 function updateTromboneAnim(state: GameState) {
   if (state.tromboneAnimFrame <= 0) return;
   state.tromboneAnimFrame--;
-  // On the 3rd frame (roughly frame 10 remaining), emit the sound ring
-  if (state.tromboneAnimFrame === 10) {
+  // Emit the sound ring near the start so it has time to travel while he plays
+  if (state.tromboneAnimFrame === 108) {
     const p = state.player;
     const breath = Math.max(1, state.tromboneChargedBreath);
-    // Max radius scales with breath. At 5, covers full screen.
     const maxR = breath >= 5 ? CANVAS_WIDTH * 1.1 : 60 + breath * 55;
     state.soundRings.push({
       x: p.x + p.width / 2, y: p.y + p.height / 2,
       radius: 20, maxRadius: maxR,
-      life: 45, maxLife: 45, hitIds: [],
+      life: 108, maxLife: 108, hitIds: [], // slower expansion, longer life
     });
     addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#fbbf24', 12);
   }
 }
+
 
 function updateSoundRings(state: GameState) {
   state.soundRings = state.soundRings.filter(r => {
