@@ -155,3 +155,32 @@ export function stop() {
   }
   currentTrack = null;
 }
+
+// ------- One-shot SFX -------
+export function playTromboneSfx() {
+  const ac = ensureCtx();
+  if (!ac || !masterGain) return;
+  const now = ac.currentTime;
+  // Trombone-like: sawtooth with slide down then up + vibrato
+  const osc = ac.createOscillator();
+  const g = ac.createGain();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(freq(48), now);       // C3
+  osc.frequency.linearRampToValueAtTime(freq(43), now + 0.25); // slide down to G2
+  osc.frequency.linearRampToValueAtTime(freq(50), now + 0.7);  // slide up to D3
+  osc.frequency.linearRampToValueAtTime(freq(48), now + 0.95);
+  g.gain.setValueAtTime(0, now);
+  g.gain.linearRampToValueAtTime(0.35, now + 0.04);
+  g.gain.setValueAtTime(0.35, now + 0.85);
+  g.gain.linearRampToValueAtTime(0, now + 1.0);
+  // vibrato
+  const lfo = ac.createOscillator();
+  const lfoGain = ac.createGain();
+  lfo.frequency.value = 6;
+  lfoGain.gain.value = 4;
+  lfo.connect(lfoGain).connect(osc.frequency);
+  osc.connect(g).connect(masterGain);
+  osc.start(now); lfo.start(now);
+  osc.stop(now + 1.05); lfo.stop(now + 1.05);
+}
+
