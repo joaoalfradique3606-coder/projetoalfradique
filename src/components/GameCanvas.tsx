@@ -313,11 +313,11 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             onCoffeeClick={handleCoffeeClick}
             coffeeReady={coffeeReady}
             coffeeActive={hudState.coffeeActive}
-            isHenry={isHenry}
-            isAndrey={isAndrey}
+            selectedCharacter={selectedCharacter}
             showShoot={showShootButton}
           />
         )}
+
 
         {/* Back button - always visible */}
         <button
