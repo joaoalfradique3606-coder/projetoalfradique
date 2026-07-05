@@ -321,16 +321,24 @@ export function updateGame(state: GameState, input: InputState): GameState {
     state.pomPet = null;
   }
 
-  // Davi Santos: play trombone with S key (slower animation + sound)
+  // Davi Santos: play trombone with S key (single sprite + long sound + invulnerable + immobile)
   if (input.coffeePressed && state.selectedCharacter === 'davisantos' &&
       state.tromboneAnimFrame <= 0) {
-    // Fire animation always; effect only if he has breath
-    state.tromboneAnimFrame = 72; // slower (was 30)
+    state.tromboneAnimFrame = 120; // ~2s: slower, so the wave has time to travel
     state.tromboneChargedBreath = state.daviBreath;
     state.daviBreath = 0;
+    p.vx = 0;
     try { import('./music').then(m => m.playTromboneSfx()); } catch {}
     return state;
   }
+
+  // While trombone is playing: freeze horizontal movement + brief invulnerability
+  if (state.selectedCharacter === 'davisantos' && state.tromboneAnimFrame > 0) {
+    p.vx = 0;
+    if (p.invincibleFrames < 4) p.invincibleFrames = 4;
+  }
+
+
 
 
   // Sther: throw waffle projectile with S key (needs at least 1 waffle)
