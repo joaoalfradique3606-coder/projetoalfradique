@@ -435,10 +435,8 @@ export function updateGame(state: GameState, input: InputState): GameState {
     p.isGrounded = false;
     p.jumpHoldFrames = 0;
     if (state.selectedCharacter === 'mariane') state.marianeAirJumpUsed = false;
-    // Sther jump: pet drops a waffle (accumulate up to 3)
-    if (state.selectedCharacter === 'sther' && state.stherWaffles < 3 && state.pomPet) {
-      spawnWaffleDrop(state, state.pomPet.x, state.pomPet.y - 20);
-    }
+    // (Sther pet only drops waffles when she kills alien cats — not on jump.)
+
   } else if (input.jumpPressed && !p.isGrounded &&
              state.selectedCharacter === 'mariane' && state.coffeeActive &&
              p.power === 'jester' && !state.marianeAirJumpUsed) {
