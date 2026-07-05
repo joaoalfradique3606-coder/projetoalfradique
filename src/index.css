@@ -67,8 +67,20 @@
     @apply bg-background text-foreground;
     font-family: 'Public Sans', system-ui, sans-serif;
     overflow: hidden;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* Prevent Android long-press "Save/Share/Print" menu on game UI */
+  button, img, canvas {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
 }
+
 
 @layer utilities {
   .font-mono-game {

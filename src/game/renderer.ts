@@ -38,7 +38,7 @@ import daviSantosPortraitAsset from '../assets/portraits/davi-santos.png.asset.j
 import marianeSpriteAsset from '../assets/mariane-sprite.png.asset.json';
 import stherSpriteAsset from '../assets/sther-sprite.png.asset.json';
 import daviSantosSpriteAsset from '../assets/davi-santos-sprite.png.asset.json';
-import daviSantosTromboneAsset from '../assets/davi-santos-trombone.png.asset.json';
+import daviSantosTromboneAsset from '../assets/davi-santos-trombone-solo.png.asset.json';
 import pompomPetAsset from '../assets/pompom-pet.png.asset.json';
 import waffleAsset from '../assets/waffle.png.asset.json';
 import marianeJesterAsset from '../assets/mariane-jester.png.asset.json';
@@ -904,31 +904,43 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   }
 
   // Sther / Davi Santos: 3-frame sprite sheets (idle, walk, jump), like everyone else.
-  // Davi Santos plays the trombone-sheet while `tromboneAnimFrame > 0`.
+  // Davi Santos: while `tromboneAnimFrame > 0`, render a SINGLE static trombone sprite.
   if (state.selectedCharacter === 'sther' || state.selectedCharacter === 'davisantos') {
     const isSther = state.selectedCharacter === 'sther';
     const tromboneActive = !isSther && state.tromboneAnimFrame > 0;
-    const sheet = tromboneActive
-      ? daviSantosTromboneImg
-      : (isSther ? stherSpriteImg : daviSantosSpriteImg);
+
+    if (tromboneActive && daviSantosTromboneImg.complete && daviSantosTromboneImg.naturalWidth > 0) {
+      // Single-frame trombone sprite — no per-frame body swap.
+      const img = daviSantosTromboneImg;
+      const drawH = 104;
+      const drawW = drawH * (img.naturalWidth / img.naturalHeight);
+      const footOffset = drawH * 0.08 + FOOT_GROUND_OVERHANG;
+      const drawY = p.y + p.height - drawH + footOffset;
+      // Gentle idle bob (very subtle so body doesn't feel like it's "jumping")
+      const bob = Math.sin(performance.now() / 140) * 1;
+      ctx.save();
+      if (p.facing === -1) {
+        ctx.translate(p.x + p.width / 2, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(img, -drawW / 2, drawY + bob, drawW, drawH);
+      } else {
+        ctx.drawImage(img, p.x + p.width / 2 - drawW / 2, drawY + bob, drawW, drawH);
+      }
+      ctx.restore();
+      return;
+    }
+
+    const sheet = isSther ? stherSpriteImg : daviSantosSpriteImg;
     if (sheet.complete && sheet.naturalWidth > 0) {
       const frameW = sheet.naturalWidth / 3;
       let frameIdx = 0;
-      if (tromboneActive) {
-        // Slower 3-phase animation (72 frames = ~1.2s)
-        const total = 72;
-        const t = Math.max(0, Math.min(total - 1, total - state.tromboneAnimFrame));
-        frameIdx = Math.min(2, Math.floor((t / total) * 3));
-      } else if (!p.isGrounded) {
+      if (!p.isGrounded) {
         frameIdx = 2;
       } else if (Math.abs(p.vx) > 0.5) {
         frameIdx = 1;
       }
-      // Sther's sheet is very tall/thin (166x500 per frame) — she looks tiny at 84.
-      // Give her a bigger drawH so she matches alien cats / other characters.
       const drawH = isSther ? 110 : 96;
       const drawW = drawH * (frameW / sheet.naturalHeight);
-      // Ground alignment matching the new roster (~20% of drawH pushed below feet)
       const footOffset = drawH * 0.20 + FOOT_GROUND_OVERHANG;
       const drawY = p.y + p.height - drawH + footOffset;
       ctx.save();
@@ -943,6 +955,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     }
     return;
   }
+
 
   // Mariane: 3-frame sprite sheet. During jester super, swap to jester sheet + glow.
   if (state.selectedCharacter === 'mariane') {

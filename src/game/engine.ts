@@ -321,16 +321,24 @@ export function updateGame(state: GameState, input: InputState): GameState {
     state.pomPet = null;
   }
 
-  // Davi Santos: play trombone with S key (slower animation + sound)
+  // Davi Santos: play trombone with S key (single sprite + long sound + invulnerable + immobile)
   if (input.coffeePressed && state.selectedCharacter === 'davisantos' &&
       state.tromboneAnimFrame <= 0) {
-    // Fire animation always; effect only if he has breath
-    state.tromboneAnimFrame = 72; // slower (was 30)
+    state.tromboneAnimFrame = 120; // ~2s: slower, so the wave has time to travel
     state.tromboneChargedBreath = state.daviBreath;
     state.daviBreath = 0;
+    p.vx = 0;
     try { import('./music').then(m => m.playTromboneSfx()); } catch {}
     return state;
   }
+
+  // While trombone is playing: freeze horizontal movement + brief invulnerability
+  if (state.selectedCharacter === 'davisantos' && state.tromboneAnimFrame > 0) {
+    p.vx = 0;
+    if (p.invincibleFrames < 4) p.invincibleFrames = 4;
+  }
+
+
 
 
   // Sther: throw waffle projectile with S key (needs at least 1 waffle)
@@ -1615,20 +1623,20 @@ function updateMusicDrops(state: GameState) {
 function updateTromboneAnim(state: GameState) {
   if (state.tromboneAnimFrame <= 0) return;
   state.tromboneAnimFrame--;
-  // On the 3rd frame (roughly frame 10 remaining), emit the sound ring
-  if (state.tromboneAnimFrame === 10) {
+  // Emit the sound ring near the start so it has time to travel while he plays
+  if (state.tromboneAnimFrame === 108) {
     const p = state.player;
     const breath = Math.max(1, state.tromboneChargedBreath);
-    // Max radius scales with breath. At 5, covers full screen.
     const maxR = breath >= 5 ? CANVAS_WIDTH * 1.1 : 60 + breath * 55;
     state.soundRings.push({
       x: p.x + p.width / 2, y: p.y + p.height / 2,
       radius: 20, maxRadius: maxR,
-      life: 45, maxLife: 45, hitIds: [],
+      life: 108, maxLife: 108, hitIds: [], // slower expansion, longer life
     });
     addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#fbbf24', 12);
   }
 }
+
 
 function updateSoundRings(state: GameState) {
   state.soundRings = state.soundRings.filter(r => {
@@ -1679,10 +1687,29 @@ function updatePomPet(state: GameState) {
 
   pet.vy += GRAVITY;
   if (pet.vy > 14) pet.vy = 14;
-  pet.x += pet.vx;
-  pet.y += pet.vy;
 
-  // Ground collision (pet.y = feet)
+  // Pet body dims (matches renderer footprint roughly)
+  const petW = 28;
+  const petH = 28;
+
+  // --- Horizontal move + wall collision ---
+  pet.x += pet.vx;
+  const dir = pet.vx > 0 ? 1 : -1;
+  const probeX = pet.x + (dir > 0 ? petW / 2 : -petW / 2);
+  const midRow = Math.floor((pet.y - petH / 2) / TILE_SIZE);
+  const topRow = Math.floor((pet.y - petH + 2) / TILE_SIZE);
+  const col = Math.floor(probeX / TILE_SIZE);
+  let hitWall = false;
+  if (Math.abs(pet.vx) > 0.05 && (isSolid(getTile(state, col, midRow)) || isSolid(getTile(state, col, topRow)))) {
+    // Push back out of wall
+    if (dir > 0) pet.x = col * TILE_SIZE - petW / 2 - 0.1;
+    else pet.x = (col + 1) * TILE_SIZE + petW / 2 + 0.1;
+    pet.vx = 0;
+    hitWall = true;
+  }
+
+  // --- Vertical move + ground collision ---
+  pet.y += pet.vy;
   pet.isGrounded = false;
   const footCol = Math.floor(pet.x / TILE_SIZE);
   const footRow = Math.floor(pet.y / TILE_SIZE);
@@ -1692,9 +1719,18 @@ function updatePomPet(state: GameState) {
     pet.isGrounded = true;
   }
 
+  // Jump: when Sther is jumping, or when the pet is grounded and hit a wall / is far behind
+  const playerJumping = !p.isGrounded && p.vy < -1;
+  const shouldJump = pet.isGrounded && (playerJumping || hitWall || Math.abs(dx) > 90);
+  if (shouldJump) {
+    pet.vy = -8;
+    pet.isGrounded = false;
+  }
+
   // Immortal: if the pet falls off world or lags too far behind, snap it to Sther
   const distToPlayer = Math.hypot(p.x - pet.x, p.y - pet.y);
-  if (pet.y > state.levelHeight * TILE_SIZE + 20 || distToPlayer > 400) {
+  if (pet.y > state.levelHeight * TILE_SIZE + 20 || distToPlayer > 380) {
+
     pet.x = p.x + p.width / 2 - p.facing * 30;
     pet.y = p.y + p.height;
     pet.vx = 0; pet.vy = 0;
