@@ -1687,10 +1687,29 @@ function updatePomPet(state: GameState) {
 
   pet.vy += GRAVITY;
   if (pet.vy > 14) pet.vy = 14;
-  pet.x += pet.vx;
-  pet.y += pet.vy;
 
-  // Ground collision (pet.y = feet)
+  // Pet body dims (matches renderer footprint roughly)
+  const petW = 28;
+  const petH = 28;
+
+  // --- Horizontal move + wall collision ---
+  pet.x += pet.vx;
+  const dir = pet.vx > 0 ? 1 : -1;
+  const probeX = pet.x + (dir > 0 ? petW / 2 : -petW / 2);
+  const midRow = Math.floor((pet.y - petH / 2) / TILE_SIZE);
+  const topRow = Math.floor((pet.y - petH + 2) / TILE_SIZE);
+  const col = Math.floor(probeX / TILE_SIZE);
+  let hitWall = false;
+  if (Math.abs(pet.vx) > 0.05 && (isSolid(getTile(state, col, midRow)) || isSolid(getTile(state, col, topRow)))) {
+    // Push back out of wall
+    if (dir > 0) pet.x = col * TILE_SIZE - petW / 2 - 0.1;
+    else pet.x = (col + 1) * TILE_SIZE + petW / 2 + 0.1;
+    pet.vx = 0;
+    hitWall = true;
+  }
+
+  // --- Vertical move + ground collision ---
+  pet.y += pet.vy;
   pet.isGrounded = false;
   const footCol = Math.floor(pet.x / TILE_SIZE);
   const footRow = Math.floor(pet.y / TILE_SIZE);
@@ -1700,9 +1719,18 @@ function updatePomPet(state: GameState) {
     pet.isGrounded = true;
   }
 
+  // Jump: when Sther is jumping, or when the pet is grounded and hit a wall / is far behind
+  const playerJumping = !p.isGrounded && p.vy < -1;
+  const shouldJump = pet.isGrounded && (playerJumping || hitWall || Math.abs(dx) > 90);
+  if (shouldJump) {
+    pet.vy = -8;
+    pet.isGrounded = false;
+  }
+
   // Immortal: if the pet falls off world or lags too far behind, snap it to Sther
   const distToPlayer = Math.hypot(p.x - pet.x, p.y - pet.y);
-  if (pet.y > state.levelHeight * TILE_SIZE + 20 || distToPlayer > 400) {
+  if (pet.y > state.levelHeight * TILE_SIZE + 20 || distToPlayer > 380) {
+
     pet.x = p.x + p.width / 2 - p.facing * 30;
     pet.y = p.y + p.height;
     pet.vx = 0; pet.vy = 0;
