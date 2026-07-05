@@ -367,7 +367,11 @@ export function updateGame(state: GameState, input: InputState): GameState {
   }
 
   // Activate ability with S key - coffee for JP, acting for Hennry, parrot for Andrey, ceramic pet for Larissa (needs 3 shards)
-  if (input.coffeePressed && !state.coffeeActive && state.coffeeCooldown <= 0 && !state.coffeeTransforming) {
+  // NOTE: davisantos, sther and mariane have their OWN S handlers above — never fall back to JP coffee.
+  const noJpCoffeeChar = state.selectedCharacter === 'davisantos'
+    || state.selectedCharacter === 'sther'
+    || state.selectedCharacter === 'mariane';
+  if (input.coffeePressed && !noJpCoffeeChar && !state.coffeeActive && state.coffeeCooldown <= 0 && !state.coffeeTransforming) {
     const isLarissa = state.selectedCharacter === 'larissa';
     if (isLarissa && state.larissaShards < 3) {
       addFloatingText(state, 'Precisa 3 cacos!', p.x + p.width / 2, p.y - 12);
@@ -381,6 +385,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
       return state;
     }
   }
+
 
 
   // Timer
