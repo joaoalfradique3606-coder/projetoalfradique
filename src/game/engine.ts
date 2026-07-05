@@ -321,14 +321,17 @@ export function updateGame(state: GameState, input: InputState): GameState {
     state.pomPet = null;
   }
 
-  // Davi Santos: play trombone with S key (needs at least 1 music note)
+  // Davi Santos: play trombone with S key (slower animation + sound)
   if (input.coffeePressed && state.selectedCharacter === 'davisantos' &&
-      state.tromboneAnimFrame <= 0 && state.daviBreath > 0) {
-    state.tromboneAnimFrame = 30;
+      state.tromboneAnimFrame <= 0) {
+    // Fire animation always; effect only if he has breath
+    state.tromboneAnimFrame = 72; // slower (was 30)
     state.tromboneChargedBreath = state.daviBreath;
     state.daviBreath = 0;
+    try { import('./music').then(m => m.playTromboneSfx()); } catch {}
     return state;
   }
+
 
   // Sther: throw waffle projectile with S key (needs at least 1 waffle)
   if (input.coffeePressed && state.selectedCharacter === 'sther' && state.stherWaffles > 0) {
@@ -364,7 +367,11 @@ export function updateGame(state: GameState, input: InputState): GameState {
   }
 
   // Activate ability with S key - coffee for JP, acting for Hennry, parrot for Andrey, ceramic pet for Larissa (needs 3 shards)
-  if (input.coffeePressed && !state.coffeeActive && state.coffeeCooldown <= 0 && !state.coffeeTransforming) {
+  // NOTE: davisantos, sther and mariane have their OWN S handlers above — never fall back to JP coffee.
+  const noJpCoffeeChar = state.selectedCharacter === 'davisantos'
+    || state.selectedCharacter === 'sther'
+    || state.selectedCharacter === 'mariane';
+  if (input.coffeePressed && !noJpCoffeeChar && !state.coffeeActive && state.coffeeCooldown <= 0 && !state.coffeeTransforming) {
     const isLarissa = state.selectedCharacter === 'larissa';
     if (isLarissa && state.larissaShards < 3) {
       addFloatingText(state, 'Precisa 3 cacos!', p.x + p.width / 2, p.y - 12);
@@ -378,6 +385,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
       return state;
     }
   }
+
 
 
   // Timer
@@ -427,10 +435,8 @@ export function updateGame(state: GameState, input: InputState): GameState {
     p.isGrounded = false;
     p.jumpHoldFrames = 0;
     if (state.selectedCharacter === 'mariane') state.marianeAirJumpUsed = false;
-    // Sther jump: pet drops a waffle (accumulate up to 3)
-    if (state.selectedCharacter === 'sther' && state.stherWaffles < 3 && state.pomPet) {
-      spawnWaffleDrop(state, state.pomPet.x, state.pomPet.y - 20);
-    }
+    // (Sther pet only drops waffles when she kills alien cats — not on jump.)
+
   } else if (input.jumpPressed && !p.isGrounded &&
              state.selectedCharacter === 'mariane' && state.coffeeActive &&
              p.power === 'jester' && !state.marianeAirJumpUsed) {
