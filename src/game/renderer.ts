@@ -881,14 +881,19 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   const isCustomSprite = isHenry || isAndrey || isLarissa || isDavi || isEmily || isIsabella;
 
   if (p.isDead) {
-    if (sprite.complete && sprite.naturalWidth > 0) {
+    // Pick the right sprite for the character so death doesn't turn them into JP
+    let deathSheet: HTMLImageElement = sprite;
+    let deathH = isAndrey ? ANDREY_DRAW_H : (isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H);
+    if (state.selectedCharacter === 'sther') { deathSheet = stherSpriteImg; deathH = 110; }
+    else if (state.selectedCharacter === 'davisantos') { deathSheet = daviSantosSpriteImg; deathH = 96; }
+    else if (state.selectedCharacter === 'mariane') { deathSheet = marianeSpriteImg; deathH = 96; }
+    if (deathSheet.complete && deathSheet.naturalWidth > 0) {
       ctx.save();
       ctx.translate(p.x + p.width / 2, p.y + p.height / 2);
       ctx.rotate(Math.PI);
-      const frameW = sprite.naturalWidth / 3;
-      const drawH = isAndrey ? ANDREY_DRAW_H : (isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H);
-      const drawW = drawH * (frameW / sprite.naturalHeight);
-      ctx.drawImage(sprite, 0, 0, frameW, sprite.naturalHeight, -drawW / 2, -drawH / 2, drawW, drawH);
+      const frameW = deathSheet.naturalWidth / 3;
+      const drawW = deathH * (frameW / deathSheet.naturalHeight);
+      ctx.drawImage(deathSheet, 0, 0, frameW, deathSheet.naturalHeight, -drawW / 2, -deathH / 2, drawW, deathH);
       ctx.restore();
     }
     return;
@@ -910,8 +915,8 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       const frameW = sheet.naturalWidth / 3;
       let frameIdx = 0;
       if (tromboneActive) {
-        // 3-phase animation over tromboneAnimFrame (e.g. 30 frames)
-        const total = 30;
+        // Slower 3-phase animation (72 frames = ~1.2s)
+        const total = 72;
         const t = Math.max(0, Math.min(total - 1, total - state.tromboneAnimFrame));
         frameIdx = Math.min(2, Math.floor((t / total) * 3));
       } else if (!p.isGrounded) {
@@ -919,9 +924,13 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       } else if (Math.abs(p.vx) > 0.5) {
         frameIdx = 1;
       }
-      const drawH = 84;
+      // Sther's sheet is very tall/thin (166x500 per frame) — she looks tiny at 84.
+      // Give her a bigger drawH so she matches alien cats / other characters.
+      const drawH = isSther ? 110 : 96;
       const drawW = drawH * (frameW / sheet.naturalHeight);
-      const drawY = p.y + p.height - drawH + 6;
+      // Ground alignment matching the new roster (~20% of drawH pushed below feet)
+      const footOffset = drawH * 0.20 + FOOT_GROUND_OVERHANG;
+      const drawY = p.y + p.height - drawH + footOffset;
       ctx.save();
       if (p.facing === -1) {
         ctx.translate(p.x + p.width / 2, 0);
@@ -946,9 +955,10 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       let frameIdx = 0;
       if (!p.isGrounded) frameIdx = 2;
       else if (Math.abs(p.vx) > 0.5) frameIdx = 1;
-      const drawH = 84;
+      const drawH = 96;
       const drawW = drawH * (frameW / sheet.naturalHeight);
-      const drawY = p.y + p.height - drawH + 6;
+      const footOffset = drawH * 0.20 + FOOT_GROUND_OVERHANG;
+      const drawY = p.y + p.height - drawH + footOffset;
       ctx.save();
       if (jesterActive) {
         const t = Date.now() / 120;
@@ -966,6 +976,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     }
     return;
   }
+
 
 
 
