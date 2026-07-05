@@ -161,26 +161,68 @@ export function playTromboneSfx() {
   const ac = ensureCtx();
   if (!ac || !masterGain) return;
   const now = ac.currentTime;
-  // Trombone-like: sawtooth with slide down then up + vibrato
-  const osc = ac.createOscillator();
-  const g = ac.createGain();
-  osc.type = 'sawtooth';
-  osc.frequency.setValueAtTime(freq(48), now);       // C3
-  osc.frequency.linearRampToValueAtTime(freq(43), now + 0.25); // slide down to G2
-  osc.frequency.linearRampToValueAtTime(freq(50), now + 0.7);  // slide up to D3
-  osc.frequency.linearRampToValueAtTime(freq(48), now + 0.95);
-  g.gain.setValueAtTime(0, now);
-  g.gain.linearRampToValueAtTime(0.35, now + 0.04);
-  g.gain.setValueAtTime(0.35, now + 0.85);
-  g.gain.linearRampToValueAtTime(0, now + 1.0);
-  // vibrato
+  const dur = 1.9; // matches trombone anim (~2s)
+
+  // Brass blast: two detuned sawtooths + sub square, sharp attack, growl vibrato
+  const out = ac.createGain();
+  out.gain.setValueAtTime(0, now);
+  out.gain.linearRampToValueAtTime(0.55, now + 0.05);
+  out.gain.setValueAtTime(0.55, now + dur - 0.25);
+  out.gain.linearRampToValueAtTime(0, now + dur);
+  out.connect(masterGain);
+
+  // Light distortion for grit
+  const shaper = ac.createWaveShaper();
+  const curve = new Float32Array(1024);
+  for (let i = 0; i < 1024; i++) {
+    const x = (i / 1024) * 2 - 1;
+    curve[i] = Math.tanh(x * 3);
+  }
+  shaper.curve = curve;
+  shaper.connect(out);
+
+  const makeSaw = (baseMidi: number, detune: number, gain: number) => {
+    const o = ac.createOscillator();
+    const g = ac.createGain();
+    o.type = 'sawtooth';
+    o.detune.value = detune;
+    // Punchy fanfare slide: G2 -> C3 -> Bb2 -> C3, then hold
+    o.frequency.setValueAtTime(freq(baseMidi - 5), now);
+    o.frequency.linearRampToValueAtTime(freq(baseMidi), now + 0.18);
+    o.frequency.linearRampToValueAtTime(freq(baseMidi - 2), now + 0.55);
+    o.frequency.linearRampToValueAtTime(freq(baseMidi), now + 0.9);
+    o.frequency.linearRampToValueAtTime(freq(baseMidi + 2), now + dur - 0.2);
+    g.gain.value = gain;
+    o.connect(g).connect(shaper);
+    o.start(now); o.stop(now + dur + 0.05);
+  };
+  makeSaw(48, -8, 0.5);   // C3
+  makeSaw(48, +8, 0.5);
+  makeSaw(36, 0, 0.35);   // sub C2
+
+  // Growl vibrato
   const lfo = ac.createOscillator();
   const lfoGain = ac.createGain();
-  lfo.frequency.value = 6;
-  lfoGain.gain.value = 4;
-  lfo.connect(lfoGain).connect(osc.frequency);
-  osc.connect(g).connect(masterGain);
-  osc.start(now); lfo.start(now);
-  osc.stop(now + 1.05); lfo.stop(now + 1.05);
+  lfo.frequency.value = 7;
+  lfoGain.gain.value = 12;
+  const vibTarget = ac.createGain(); // routes to detune-ish via out gain modulation
+  lfo.connect(lfoGain).connect(vibTarget.gain);
+  vibTarget.connect(out);
+  lfo.start(now); lfo.stop(now + dur + 0.05);
+
+  // Noise burst on attack for "brass air"
+  const bufLen = Math.floor(ac.sampleRate * 0.12);
+  const buf = ac.createBuffer(1, bufLen, ac.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+  const noise = ac.createBufferSource();
+  noise.buffer = buf;
+  const nG = ac.createGain();
+  nG.gain.value = 0.25;
+  const bp = ac.createBiquadFilter();
+  bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.9;
+  noise.connect(bp).connect(nG).connect(out);
+  noise.start(now);
 }
+
 
