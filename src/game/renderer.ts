@@ -38,7 +38,7 @@ import daviSantosPortraitAsset from '../assets/portraits/davi-santos.png.asset.j
 import marianeSpriteAsset from '../assets/mariane-sprite.png.asset.json';
 import stherSpriteAsset from '../assets/sther-sprite.png.asset.json';
 import daviSantosSpriteAsset from '../assets/davi-santos-sprite.png.asset.json';
-import daviSantosTromboneAsset from '../assets/davi-santos-trombone.png.asset.json';
+import daviSantosTromboneAsset from '../assets/davi-santos-trombone-solo.png.asset.json';
 import pompomPetAsset from '../assets/pompom-pet.png.asset.json';
 import waffleAsset from '../assets/waffle.png.asset.json';
 import marianeJesterAsset from '../assets/mariane-jester.png.asset.json';
