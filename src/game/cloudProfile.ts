@@ -117,11 +117,13 @@ export async function buyCharacter(profile: CloudProfile, key: keyof UnlockedMap
   const unlocked = {
     henry: profile.hennryUnlocked, andrey: profile.andreyUnlocked, larissa: profile.larissaUnlocked,
     davi: profile.daviUnlocked, emily: profile.emilyUnlocked, isabella: profile.isabellaUnlocked,
+    sther: profile.stherUnlocked, davisantos: profile.davisantosUnlocked, mariane: profile.marianeUnlocked,
     [key]: true,
   };
   const nextCoins = profile.coinBank - price;
   await supabase.from('profiles').update({ coin_bank: nextCoins, characters_unlocked: unlocked }).eq('id', profile.id);
   return { success: true, profile: { ...profile, coinBank: nextCoins,
     hennryUnlocked: unlocked.henry!, andreyUnlocked: unlocked.andrey!, larissaUnlocked: unlocked.larissa!,
-    daviUnlocked: unlocked.davi!, emilyUnlocked: unlocked.emily!, isabellaUnlocked: unlocked.isabella! } };
+    daviUnlocked: unlocked.davi!, emilyUnlocked: unlocked.emily!, isabellaUnlocked: unlocked.isabella!,
+    stherUnlocked: unlocked.sther!, davisantosUnlocked: unlocked.davisantos!, marianeUnlocked: unlocked.mariane! } };
 }
