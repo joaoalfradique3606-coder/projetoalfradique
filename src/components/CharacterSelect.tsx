@@ -118,7 +118,11 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
   };
 
   const handleCardClick = (c: CardDef) => {
-    if (c.comingSoon) { flash('Em breve!'); return; }
+    if (c.comingSoon) {
+      const when = c.releaseInfo === 'SET' ? 'setembro' : c.releaseInfo === 'AGO' ? 'agosto' : 'em breve';
+      flash(`${c.name} — lançamento em ${when}`);
+      return;
+    }
     if (isLocked(c.id)) { tryBuy(c.id); return; }
     setSelected(c.id);
     if (pickerMode) onPick?.(c.id);
