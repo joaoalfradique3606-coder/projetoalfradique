@@ -14,11 +14,15 @@ export interface CloudProfile extends UserProfile {
   daviUnlocked: boolean;
   emilyUnlocked: boolean;
   isabellaUnlocked: boolean;
+  stherUnlocked: boolean;
+  davisantosUnlocked: boolean;
+  marianeUnlocked: boolean;
 }
 
 type UnlockedMap = {
   henry?: boolean; andrey?: boolean; larissa?: boolean;
   davi?: boolean; emily?: boolean; isabella?: boolean;
+  sther?: boolean; davisantos?: boolean; mariane?: boolean;
 };
 
 function rowToProfile(row: any, email: string | null): CloudProfile {
@@ -33,6 +37,9 @@ function rowToProfile(row: any, email: string | null): CloudProfile {
     daviUnlocked: row.is_admin || !!u.davi,
     emilyUnlocked: row.is_admin || !!u.emily,
     isabellaUnlocked: row.is_admin || !!u.isabella,
+    stherUnlocked: row.is_admin || !!u.sther,
+    davisantosUnlocked: row.is_admin || !!u.davisantos,
+    marianeUnlocked: row.is_admin || !!u.mariane,
     isAdmin: !!row.is_admin,
     spins: row.spins || 0,
   };
