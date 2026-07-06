@@ -948,6 +948,7 @@ function checkEnemyCollision(state: GameState) {
         state.score += 100;
         state.tempCoins += 1; // Kill enemy gives +1
         addFloatingText(state, '+1🪙', enemy.x + enemy.width / 2, enemy.y);
+        playStompSfx();
         // Larissa: dropped ceramic shards
         if (state.selectedCharacter === 'larissa' && (enemy.type === 'goomba' || enemy.type === 'alien_cat')) {
           dropCeramicShard(state, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2);
