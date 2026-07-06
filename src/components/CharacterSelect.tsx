@@ -349,7 +349,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/65 backdrop-blur-sm">
                           <Lock className="h-8 w-8 text-yellow-300" />
                           <span className="text-[10px] text-yellow-300">
-                            {c.id === 'andrey' ? '150' : c.id === 'larissa' ? '200' : '100'} 🪙
+                            {PRICES[c.id] ?? 100} 🪙
                           </span>
                         </div>
                       )}
