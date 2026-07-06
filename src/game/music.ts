@@ -1,38 +1,79 @@
 // Procedural chiptune music using Web Audio API.
-// Two tracks — 'menu' and 'level1' — with a global mute toggle persisted in localStorage.
+// Two tracks — 'menu' and 'level1' — with independent music / SFX volume controls.
 
 type TrackId = 'menu' | 'level1';
 
-const STORAGE_KEY = 'game.music.muted';
+const MUSIC_MUTED_KEY = 'game.music.muted';
+const SFX_MUTED_KEY = 'game.sfx.muted';
+const MUSIC_VOL_KEY = 'game.music.vol';
+const SFX_VOL_KEY = 'game.sfx.vol';
 
 let ctx: AudioContext | null = null;
-let masterGain: GainNode | null = null;
+let musicGain: GainNode | null = null; // for background music
+let sfxGain: GainNode | null = null;   // for one-shot SFX
 let currentTrack: TrackId | null = null;
 let stopFn: (() => void) | null = null;
-let muted = false;
 
-// Read initial mute state
-try { muted = localStorage.getItem(STORAGE_KEY) === '1'; } catch {}
+let musicMuted = false;
+let sfxMuted = false;
+let musicVolume = 0.18;
+let sfxVolume = 0.6;
 
-const listeners = new Set<(m: boolean) => void>();
-export function onMuteChange(cb: (m: boolean) => void) {
-  listeners.add(cb);
-  return () => { listeners.delete(cb); };
+try { musicMuted = localStorage.getItem(MUSIC_MUTED_KEY) === '1'; } catch {}
+try { sfxMuted = localStorage.getItem(SFX_MUTED_KEY) === '1'; } catch {}
+try { const v = parseFloat(localStorage.getItem(MUSIC_VOL_KEY) || ''); if (!isNaN(v)) musicVolume = Math.max(0, Math.min(1, v)); } catch {}
+try { const v = parseFloat(localStorage.getItem(SFX_VOL_KEY) || ''); if (!isNaN(v)) sfxVolume = Math.max(0, Math.min(1, v)); } catch {}
+
+const musicListeners = new Set<(m: boolean) => void>();
+const sfxListeners = new Set<(m: boolean) => void>();
+const musicVolListeners = new Set<(v: number) => void>();
+const sfxVolListeners = new Set<(v: number) => void>();
+
+export function onMuteChange(cb: (m: boolean) => void) { musicListeners.add(cb); return () => { musicListeners.delete(cb); }; }
+export function onSfxMuteChange(cb: (m: boolean) => void) { sfxListeners.add(cb); return () => { sfxListeners.delete(cb); }; }
+export function onMusicVolumeChange(cb: (v: number) => void) { musicVolListeners.add(cb); return () => { musicVolListeners.delete(cb); }; }
+export function onSfxVolumeChange(cb: (v: number) => void) { sfxVolListeners.add(cb); return () => { sfxVolListeners.delete(cb); }; }
+
+export function isMuted() { return musicMuted; }
+export function isSfxMuted() { return sfxMuted; }
+export function getMusicVolume() { return musicVolume; }
+export function getSfxVolume() { return sfxVolume; }
+
+function applyMusicGain() {
+  if (musicGain && ctx) musicGain.gain.setTargetAtTime(musicMuted ? 0 : musicVolume, ctx.currentTime, 0.05);
 }
-function emit() { listeners.forEach(cb => cb(muted)); }
-
-export function isMuted() { return muted; }
+function applySfxGain() {
+  if (sfxGain && ctx) sfxGain.gain.value = sfxMuted ? 0 : sfxVolume;
+}
 
 export function setMuted(m: boolean) {
-  muted = m;
-  try { localStorage.setItem(STORAGE_KEY, m ? '1' : '0'); } catch {}
-  if (masterGain && ctx) {
-    masterGain.gain.setTargetAtTime(m ? 0 : 0.18, ctx.currentTime, 0.05);
-  }
-  emit();
+  musicMuted = m;
+  try { localStorage.setItem(MUSIC_MUTED_KEY, m ? '1' : '0'); } catch {}
+  applyMusicGain();
+  musicListeners.forEach(cb => cb(m));
 }
+export function toggleMuted() { setMuted(!musicMuted); }
 
-export function toggleMuted() { setMuted(!muted); }
+export function setSfxMuted(m: boolean) {
+  sfxMuted = m;
+  try { localStorage.setItem(SFX_MUTED_KEY, m ? '1' : '0'); } catch {}
+  applySfxGain();
+  sfxListeners.forEach(cb => cb(m));
+}
+export function toggleSfxMuted() { setSfxMuted(!sfxMuted); }
+
+export function setMusicVolume(v: number) {
+  musicVolume = Math.max(0, Math.min(1, v));
+  try { localStorage.setItem(MUSIC_VOL_KEY, String(musicVolume)); } catch {}
+  applyMusicGain();
+  musicVolListeners.forEach(cb => cb(musicVolume));
+}
+export function setSfxVolume(v: number) {
+  sfxVolume = Math.max(0, Math.min(1, v));
+  try { localStorage.setItem(SFX_VOL_KEY, String(sfxVolume)); } catch {}
+  applySfxGain();
+  sfxVolListeners.forEach(cb => cb(sfxVolume));
+}
 
 function ensureCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -40,19 +81,21 @@ function ensureCtx(): AudioContext | null {
     try {
       const AC = (window.AudioContext || (window as any).webkitAudioContext);
       ctx = new AC();
-      masterGain = ctx.createGain();
-      masterGain.gain.value = muted ? 0 : 0.18;
-      masterGain.connect(ctx.destination);
+      musicGain = ctx.createGain();
+      musicGain.gain.value = musicMuted ? 0 : musicVolume;
+      musicGain.connect(ctx.destination);
+      sfxGain = ctx.createGain();
+      sfxGain.gain.value = sfxMuted ? 0 : sfxVolume;
+      sfxGain.connect(ctx.destination);
     } catch { return null; }
   }
   if (ctx.state === 'suspended') { ctx.resume().catch(() => {}); }
   return ctx;
 }
 
-// note → frequency (Hz). n is a MIDI-ish number where 69 = A4.
 function freq(n: number) { return 440 * Math.pow(2, (n - 69) / 12); }
 
-type Note = { p: number | null; d: number }; // pitch (midi) or null=rest, duration in beats
+type Note = { p: number | null; d: number };
 
 const MENU_LEAD: Note[] = [
   { p: 76, d: 0.5 }, { p: 79, d: 0.5 }, { p: 81, d: 0.5 }, { p: 84, d: 0.5 },
@@ -113,13 +156,12 @@ export function playTrack(track: TrackId) {
   if (currentTrack === track && stopFn) return;
   stop();
   const ac = ensureCtx();
-  if (!ac || !masterGain) return;
+  if (!ac || !musicGain) return;
   currentTrack = track;
 
-  // Per-track subgain so we can silence THIS track instantly on switch
   const tg = ac.createGain();
   tg.gain.value = 1;
-  tg.connect(masterGain);
+  tg.connect(musicGain);
   trackGain = tg;
 
   const bpm = track === 'menu' ? 118 : 138;
@@ -156,22 +198,72 @@ export function stop() {
   currentTrack = null;
 }
 
-// ------- One-shot SFX -------
+// ------- One-shot SFX (routed through sfxGain) -------
+
+function sfxOsc(type: OscillatorType, startFreq: number, endFreq: number, dur: number, gain: number, delay = 0) {
+  const ac = ensureCtx();
+  if (!ac || !sfxGain) return;
+  const now = ac.currentTime + delay;
+  const o = ac.createOscillator();
+  const g = ac.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(startFreq, now);
+  o.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+  g.gain.setValueAtTime(0, now);
+  g.gain.linearRampToValueAtTime(gain, now + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  o.connect(g).connect(sfxGain);
+  o.start(now); o.stop(now + dur + 0.02);
+}
+
+export function playJumpSfx() {
+  // Ascending blip
+  sfxOsc('square', 380, 900, 0.18, 0.25);
+}
+
+export function playBlockHitSfx() {
+  // Short thump — low square
+  sfxOsc('square', 220, 140, 0.09, 0.3);
+  sfxOsc('triangle', 440, 220, 0.09, 0.15, 0.005);
+}
+
+export function playStompSfx() {
+  // Squishy stomp — noise + descending saw
+  const ac = ensureCtx();
+  if (!ac || !sfxGain) return;
+  const now = ac.currentTime;
+  sfxOsc('sawtooth', 300, 90, 0.22, 0.3);
+  // noise burst
+  const bufLen = Math.floor(ac.sampleRate * 0.15);
+  const buf = ac.createBuffer(1, bufLen, ac.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+  const n = ac.createBufferSource();
+  n.buffer = buf;
+  const ng = ac.createGain();
+  ng.gain.value = 0.18;
+  n.connect(ng).connect(sfxGain);
+  n.start(now);
+}
+
+export function playCoinSfx() {
+  sfxOsc('square', 988, 1319, 0.08, 0.22);
+  sfxOsc('square', 1319, 1319, 0.14, 0.22, 0.06);
+}
+
 export function playTromboneSfx() {
   const ac = ensureCtx();
-  if (!ac || !masterGain) return;
+  if (!ac || !sfxGain) return;
   const now = ac.currentTime;
-  const dur = 1.9; // matches trombone anim (~2s)
+  const dur = 1.9;
 
-  // Brass blast: two detuned sawtooths + sub square, sharp attack, growl vibrato
   const out = ac.createGain();
   out.gain.setValueAtTime(0, now);
   out.gain.linearRampToValueAtTime(0.55, now + 0.05);
   out.gain.setValueAtTime(0.55, now + dur - 0.25);
   out.gain.linearRampToValueAtTime(0, now + dur);
-  out.connect(masterGain);
+  out.connect(sfxGain);
 
-  // Light distortion for grit
   const shaper = ac.createWaveShaper();
   const curve = new Float32Array(1024);
   for (let i = 0; i < 1024; i++) {
@@ -186,7 +278,6 @@ export function playTromboneSfx() {
     const g = ac.createGain();
     o.type = 'sawtooth';
     o.detune.value = detune;
-    // Punchy fanfare slide: G2 -> C3 -> Bb2 -> C3, then hold
     o.frequency.setValueAtTime(freq(baseMidi - 5), now);
     o.frequency.linearRampToValueAtTime(freq(baseMidi), now + 0.18);
     o.frequency.linearRampToValueAtTime(freq(baseMidi - 2), now + 0.55);
@@ -196,21 +287,10 @@ export function playTromboneSfx() {
     o.connect(g).connect(shaper);
     o.start(now); o.stop(now + dur + 0.05);
   };
-  makeSaw(48, -8, 0.5);   // C3
+  makeSaw(48, -8, 0.5);
   makeSaw(48, +8, 0.5);
-  makeSaw(36, 0, 0.35);   // sub C2
+  makeSaw(36, 0, 0.35);
 
-  // Growl vibrato
-  const lfo = ac.createOscillator();
-  const lfoGain = ac.createGain();
-  lfo.frequency.value = 7;
-  lfoGain.gain.value = 12;
-  const vibTarget = ac.createGain(); // routes to detune-ish via out gain modulation
-  lfo.connect(lfoGain).connect(vibTarget.gain);
-  vibTarget.connect(out);
-  lfo.start(now); lfo.stop(now + dur + 0.05);
-
-  // Noise burst on attack for "brass air"
   const bufLen = Math.floor(ac.sampleRate * 0.12);
   const buf = ac.createBuffer(1, bufLen, ac.sampleRate);
   const data = buf.getChannelData(0);
@@ -224,5 +304,3 @@ export function playTromboneSfx() {
   noise.connect(bp).connect(nG).connect(out);
   noise.start(now);
 }
-
-

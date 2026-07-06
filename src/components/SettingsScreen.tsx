@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Volume2, VolumeX, Maximize2, Minimize2, Pencil, Package } from 'lucide-react';
-import { isMuted, toggleMuted, onMuteChange } from '../game/music';
+import { ArrowLeft, Volume2, VolumeX, Maximize2, Minimize2, Pencil, Package, Music, Zap } from 'lucide-react';
+import {
+  isMuted, toggleMuted, onMuteChange,
+  isSfxMuted, toggleSfxMuted, onSfxMuteChange,
+  getMusicVolume, setMusicVolume, onMusicVolumeChange,
+  getSfxVolume, setSfxVolume, onSfxVolumeChange,
+} from '../game/music';
 import FunKitButton from './FunKitButton';
 import { CloudProfile } from '../game/cloudProfile';
 
@@ -12,9 +17,15 @@ interface Props {
 
 export default function SettingsScreen({ profile, onBack, onOpenEditor }: Props) {
   const [m, setM] = useState(isMuted());
+  const [sm, setSm] = useState(isSfxMuted());
+  const [mv, setMv] = useState(getMusicVolume());
+  const [sv, setSv] = useState(getSfxVolume());
   const [fs, setFs] = useState(!!document.fullscreenElement);
 
   useEffect(() => onMuteChange(setM), []);
+  useEffect(() => onSfxMuteChange(setSm), []);
+  useEffect(() => onMusicVolumeChange(setMv), []);
+  useEffect(() => onSfxVolumeChange(setSv), []);
   useEffect(() => {
     const h = () => setFs(!!document.fullscreenElement);
     document.addEventListener('fullscreenchange', h);
@@ -28,14 +39,6 @@ export default function SettingsScreen({ profile, onBack, onOpenEditor }: Props)
     } catch (e) { console.warn(e); }
   };
 
-  const Row = ({ icon, label, value, onClick }: { icon: JSX.Element; label: string; value: string; onClick: () => void }) => (
-    <button onClick={onClick}
-      className="flex items-center justify-between rounded-lg border-2 border-sky-500/50 bg-[#0a1230]/80 px-4 py-3 text-left hover:bg-[#132050]">
-      <span className="flex items-center gap-3 text-xs text-sky-200">{icon}{label}</span>
-      <span className="text-xs text-yellow-300">{value}</span>
-    </button>
-  );
-
   return (
     <div className="fixed inset-0 flex flex-col bg-[#040a1f] text-white"
       style={{ fontFamily: "'Press Start 2P', system-ui, sans-serif" }}>
@@ -48,14 +51,58 @@ export default function SettingsScreen({ profile, onBack, onOpenEditor }: Props)
       </div>
 
       <div className="mx-auto mt-4 flex w-full max-w-md flex-col gap-3 px-4">
-        <Row
-          icon={m ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-          label="MÚSICA" value={m ? 'OFF' : 'ON'} onClick={toggleMuted}
-        />
-        <Row
-          icon={fs ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-          label="TELA CHEIA" value={fs ? 'ATIVA' : 'DESATIVADA'} onClick={toggleFullscreen}
-        />
+        {/* Music */}
+        <div className="rounded-lg border-2 border-sky-500/50 bg-[#0a1230]/80 px-4 py-3">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-2 text-xs text-sky-200">
+              <Music className="h-4 w-4" /> MÚSICA
+            </span>
+            <button onClick={toggleMuted} className="inline-flex items-center gap-1 rounded border border-sky-400 px-2 py-1 text-[9px] text-yellow-300">
+              {m ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />} {m ? 'OFF' : 'ON'}
+            </button>
+          </div>
+          <div className="mt-2 flex items-center gap-2">
+            <span className="text-[8px] text-sky-300 w-6">0</span>
+            <input
+              type="range" min={0} max={100} value={Math.round(mv * 100)}
+              onChange={e => setMusicVolume(parseInt(e.target.value, 10) / 100)}
+              className="flex-1 accent-yellow-400"
+              disabled={m}
+            />
+            <span className="text-[8px] text-yellow-300 w-8 text-right">{Math.round(mv * 100)}</span>
+          </div>
+        </div>
+
+        {/* SFX */}
+        <div className="rounded-lg border-2 border-fuchsia-500/50 bg-[#180a30]/80 px-4 py-3">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-2 text-xs text-fuchsia-200">
+              <Zap className="h-4 w-4" /> EFEITOS
+            </span>
+            <button onClick={toggleSfxMuted} className="inline-flex items-center gap-1 rounded border border-fuchsia-400 px-2 py-1 text-[9px] text-yellow-300">
+              {sm ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />} {sm ? 'OFF' : 'ON'}
+            </button>
+          </div>
+          <div className="mt-2 flex items-center gap-2">
+            <span className="text-[8px] text-fuchsia-300 w-6">0</span>
+            <input
+              type="range" min={0} max={100} value={Math.round(sv * 100)}
+              onChange={e => setSfxVolume(parseInt(e.target.value, 10) / 100)}
+              className="flex-1 accent-fuchsia-400"
+              disabled={sm}
+            />
+            <span className="text-[8px] text-yellow-300 w-8 text-right">{Math.round(sv * 100)}</span>
+          </div>
+        </div>
+
+        <button onClick={toggleFullscreen}
+          className="flex items-center justify-between rounded-lg border-2 border-sky-500/50 bg-[#0a1230]/80 px-4 py-3 text-left hover:bg-[#132050]">
+          <span className="flex items-center gap-3 text-xs text-sky-200">
+            {fs ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />} TELA CHEIA
+          </span>
+          <span className="text-xs text-yellow-300">{fs ? 'ATIVA' : 'DESATIVADA'}</span>
+        </button>
+
         <div className="flex items-center justify-between rounded-lg border-2 border-fuchsia-500/50 bg-[#180a30]/80 px-4 py-3">
           <span className="flex items-center gap-3 text-xs text-fuchsia-200"><Package className="h-4 w-4" />FUN KIT</span>
           <FunKitButton />

@@ -18,6 +18,11 @@ import henryPortrait from '../assets/portraits/henry.png.asset.json';
 import stherPortrait from '../assets/portraits/sther.png.asset.json';
 import daviSantosPortrait from '../assets/portraits/davi-santos.png.asset.json';
 import marianePortrait from '../assets/portraits/mariane.png.asset.json';
+import joaoMiguelPortrait from '../assets/portraits/joao-miguel.png.asset.json';
+import bernardoPortrait from '../assets/portraits/bernardo.png.asset.json';
+import jeanPortrait from '../assets/portraits/jean.png.asset.json';
+import joaoPauloPortrait from '../assets/portraits/joao-paulo.png.asset.json';
+import wallacePortrait from '../assets/portraits/wallace.png.asset.json';
 
 interface CharacterSelectProps {
   onSelect: (character: CharacterId) => void;
@@ -38,6 +43,7 @@ type CardDef = {
   portrait: string;
   icons: React.ReactNode[];
   comingSoon?: boolean;
+  releaseInfo?: string;
 };
 
 const ICON_CLS = "h-3 w-3 sm:h-3.5 sm:w-3.5";
@@ -57,12 +63,20 @@ const PAGE_2: (CardDef | null)[] = [
 ];
 
 const PAGE_3: (CardDef | null)[] = [
-  { id: 'davisantos', name: 'DAVI SANTOS', subtitle: 'Craque',      portrait: daviSantosPortrait.url, icons: [<Star key="ds" className={ICON_CLS} />] },
+  { id: 'davisantos', name: 'DAVI SANTOS', subtitle: 'Craque',       portrait: daviSantosPortrait.url, icons: [<Star key="ds" className={ICON_CLS} />] },
   { id: 'mariane',    name: 'MARIANE',     subtitle: 'Nova heroína', portrait: marianePortrait.url,    icons: [<Star key="mr" className={ICON_CLS} />] },
-  null, null,
+  { id: 'joaomiguel' as CharacterId, name: 'JOÃO MIGUEL', subtitle: 'Agosto', portrait: joaoMiguelPortrait.url, icons: [<Star key="jm" className={ICON_CLS} />], comingSoon: true, releaseInfo: 'AGO' },
+  { id: 'bernardo' as CharacterId,   name: 'BERNARDO',    subtitle: 'Agosto', portrait: bernardoPortrait.url,   icons: [<Star key="bn" className={ICON_CLS} />], comingSoon: true, releaseInfo: 'AGO' },
 ];
 
-const PAGES = [PAGE_1, PAGE_2, PAGE_3];
+const PAGE_4: (CardDef | null)[] = [
+  { id: 'jean' as CharacterId,       name: 'JEAN',        subtitle: 'Agosto',   portrait: jeanPortrait.url,       icons: [<Star key="jn" className={ICON_CLS} />], comingSoon: true, releaseInfo: 'AGO' },
+  { id: 'joaopaulo' as CharacterId,  name: 'JOÃO PAULO',  subtitle: 'Setembro', portrait: joaoPauloPortrait.url,  icons: [<Star key="jp2" className={ICON_CLS} />], comingSoon: true, releaseInfo: 'SET' },
+  { id: 'wallace' as CharacterId,    name: 'WALLACE',     subtitle: 'Setembro', portrait: wallacePortrait.url,    icons: [<Star key="wl" className={ICON_CLS} />], comingSoon: true, releaseInfo: 'SET' },
+  null,
+];
+
+const PAGES = [PAGE_1, PAGE_2, PAGE_3, PAGE_4];
 
 export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout, onMultiplayer, onOpenEditor, pickerMode, onPick, selectedCharacter }: CharacterSelectProps) {
   const [page, setPage] = useState<number>(0);
@@ -104,7 +118,11 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
   };
 
   const handleCardClick = (c: CardDef) => {
-    if (c.comingSoon) { flash('Em breve!'); return; }
+    if (c.comingSoon) {
+      const when = c.releaseInfo === 'SET' ? 'setembro' : c.releaseInfo === 'AGO' ? 'agosto' : 'em breve';
+      flash(`${c.name} — lançamento em ${when}`);
+      return;
+    }
     if (isLocked(c.id)) { tryBuy(c.id); return; }
     setSelected(c.id);
     if (pickerMode) onPick?.(c.id);
@@ -190,7 +208,12 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
                   <div className="relative flex h-full w-full flex-col overflow-hidden rounded-[4px] bg-gradient-to-b from-[#1a2555] to-[#0b1024]">
                     <div className="relative flex-1 overflow-hidden min-h-0">
                       <Portrait card={c} />
-                      {locked && (
+                      {c.comingSoon ? (
+                        <div className="absolute inset-x-0 bottom-0 bg-black/75 px-0.5 py-0.5 text-center">
+                          <div className="text-[6px] text-cyan-300">EM BREVE</div>
+                          <div className="text-[7px] text-yellow-300">{c.releaseInfo}</div>
+                        </div>
+                      ) : locked && (
                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-black/70">
                           <Lock className="h-4 w-4 text-yellow-300" />
                           <span className="text-[7px] text-yellow-300">
@@ -351,7 +374,12 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
                   <div className="relative flex h-full w-full flex-col overflow-hidden rounded-[5px] bg-gradient-to-b from-[#1a2555] to-[#0b1024]">
                     <div className="relative flex-1 overflow-hidden">
                       <Portrait card={c} />
-                      {locked && (
+                      {c.comingSoon ? (
+                        <div className="absolute inset-x-0 bottom-0 bg-black/75 py-1 text-center">
+                          <div className="text-[10px] text-cyan-300">EM BREVE</div>
+                          <div className="text-[11px] text-yellow-300">LANÇAMENTO {c.releaseInfo}</div>
+                        </div>
+                      ) : locked && (
                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/65 backdrop-blur-sm">
                           <Lock className="h-8 w-8 text-yellow-300" />
                           <span className="text-[10px] text-yellow-300">

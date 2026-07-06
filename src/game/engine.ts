@@ -5,6 +5,7 @@ import {
   JUMP_HOLD_GRAVITY_FACTOR, JUMP_HOLD_MAX_FRAMES,
   FIREBALL_SPEED, CANVAS_WIDTH, CANVAS_HEIGHT, COINS_FOR_LIFE,
 } from './constants';
+import { playJumpSfx, playBlockHitSfx, playStompSfx, playCoinSfx } from './music';
 
 function getTile(state: GameState, col: number, row: number): Tile {
   if (row < 0 || row >= state.levelHeight || col < 0 || col >= state.levelWidth) {
@@ -443,7 +444,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
     p.isGrounded = false;
     p.jumpHoldFrames = 0;
     if (state.selectedCharacter === 'mariane') state.marianeAirJumpUsed = false;
-    // (Sther pet only drops waffles when she kills alien cats — not on jump.)
+    playJumpSfx();
 
   } else if (input.jumpPressed && !p.isGrounded &&
              state.selectedCharacter === 'mariane' && state.coffeeActive &&
@@ -454,6 +455,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
     p.jumpHoldFrames = 0;
     state.marianeAirJumpUsed = true;
     addParticles(state, p.x + p.width / 2, p.y + p.height, '#facc15', 8);
+    playJumpSfx();
   }
 
   // Variable jump height
@@ -597,6 +599,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
       state.tempCoins += 1; // Floating coin gives +1
       addFloatingText(state, '+1🪙', coin.x, coin.y);
       addParticles(state, coin.x, coin.y, '#FFD700', 5);
+      playCoinSfx();
       if (state.coinCount >= COINS_FOR_LIFE) {
         state.coinCount -= COINS_FOR_LIFE;
         state.lives++;
@@ -724,6 +727,8 @@ function resolveCollisionY(state: GameState) {
 function handleBlockHit(state: GameState, col: number, row: number) {
   const tile = state.tiles[row]?.[col];
   if (!tile) return;
+  playBlockHitSfx();
+
 
   if (tile.type === 'question' && tile.content) {
     if (state.player.power === 'small' && tile.content === 'mushroom') {
@@ -944,6 +949,7 @@ function checkEnemyCollision(state: GameState) {
         state.score += 100;
         state.tempCoins += 1; // Kill enemy gives +1
         addFloatingText(state, '+1🪙', enemy.x + enemy.width / 2, enemy.y);
+        playStompSfx();
         // Larissa: dropped ceramic shards
         if (state.selectedCharacter === 'larissa' && (enemy.type === 'goomba' || enemy.type === 'alien_cat')) {
           dropCeramicShard(state, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2);

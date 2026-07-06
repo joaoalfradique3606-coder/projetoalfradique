@@ -911,13 +911,13 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     const tromboneActive = !isSther && state.tromboneAnimFrame > 0;
 
     if (tromboneActive && daviSantosTromboneImg.complete && daviSantosTromboneImg.naturalWidth > 0) {
-      // Single-frame trombone sprite — no per-frame body swap.
+      // Single-frame trombone sprite — keep same body size as normal sprite (96 tall)
+      // so switching to trombone doesn't visually enlarge Davi Santos.
       const img = daviSantosTromboneImg;
-      const drawH = 104;
+      const drawH = 96; // same as normal sprite
       const drawW = drawH * (img.naturalWidth / img.naturalHeight);
-      const footOffset = drawH * 0.08 + FOOT_GROUND_OVERHANG;
+      const footOffset = drawH * 0.20 + FOOT_GROUND_OVERHANG; // same anchor as normal
       const drawY = p.y + p.height - drawH + footOffset;
-      // Gentle idle bob (very subtle so body doesn't feel like it's "jumping")
       const bob = Math.sin(performance.now() / 140) * 1;
       ctx.save();
       if (p.facing === -1) {
