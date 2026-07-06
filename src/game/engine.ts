@@ -726,6 +726,8 @@ function resolveCollisionY(state: GameState) {
 function handleBlockHit(state: GameState, col: number, row: number) {
   const tile = state.tiles[row]?.[col];
   if (!tile) return;
+  playBlockHitSfx();
+
 
   if (tile.type === 'question' && tile.content) {
     if (state.player.power === 'small' && tile.content === 'mushroom') {
