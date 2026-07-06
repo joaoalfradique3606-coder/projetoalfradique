@@ -444,7 +444,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
     p.isGrounded = false;
     p.jumpHoldFrames = 0;
     if (state.selectedCharacter === 'mariane') state.marianeAirJumpUsed = false;
-    // (Sther pet only drops waffles when she kills alien cats — not on jump.)
+    playJumpSfx();
 
   } else if (input.jumpPressed && !p.isGrounded &&
              state.selectedCharacter === 'mariane' && state.coffeeActive &&
@@ -455,6 +455,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
     p.jumpHoldFrames = 0;
     state.marianeAirJumpUsed = true;
     addParticles(state, p.x + p.width / 2, p.y + p.height, '#facc15', 8);
+    playJumpSfx();
   }
 
   // Variable jump height
