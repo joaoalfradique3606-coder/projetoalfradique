@@ -417,9 +417,8 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     else if (Math.abs(pet.vx) > 0.4) idx = 1;
     const drawH = 52;
     const drawW = drawH * (frameW / frameH);
-    // Bring pom pet up so its feet visually sit on the ground with Sther
-    // (pet.y = feet row top). Nudge up ~12px so it stops sinking into the ground tile.
-    const petDrawY = pet.y - drawH - 12;
+    // pet.y is the feet anchor — align sprite feet to the ground.
+    const petDrawY = pet.y - drawH + 4;
     ctx.save();
     ctx.translate(pet.x, 0);
     if (pet.facing === -1) ctx.scale(-1, 1);
@@ -899,7 +898,9 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     return;
   }
 
-  if (p.invincibleFrames > 0 && Math.floor(p.invincibleFrames / 4) % 2 === 0) {
+  // Skip invulnerability blink during trombone so Davi Santos stays visible while playing.
+  const tromboneBlinkSkip = state.selectedCharacter === 'davisantos' && state.tromboneAnimFrame > 0;
+  if (!tromboneBlinkSkip && p.invincibleFrames > 0 && Math.floor(p.invincibleFrames / 4) % 2 === 0) {
     return;
   }
 

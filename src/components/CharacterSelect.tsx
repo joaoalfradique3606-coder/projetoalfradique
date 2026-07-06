@@ -75,10 +75,21 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
   }, []);
 
   const isGuest = !currentProfile || currentProfile.id === 'guest';
+  const PRICES: Partial<Record<CharacterId, number>> = {
+    henry: 100, andrey: 150, larissa: 200,
+    davi: 250, emily: 300, isabella: 350,
+    sther: 400, davisantos: 450, mariane: 500,
+  };
   const lockedMap: Partial<Record<CharacterId, boolean>> = {
-    henry:   isGuest || !currentProfile?.hennryUnlocked,
-    andrey:  isGuest || !currentProfile?.andreyUnlocked,
-    larissa: isGuest || !currentProfile?.larissaUnlocked,
+    henry:      isGuest || !currentProfile?.hennryUnlocked,
+    andrey:     isGuest || !currentProfile?.andreyUnlocked,
+    larissa:    isGuest || !currentProfile?.larissaUnlocked,
+    davi:       isGuest || !(currentProfile as any)?.daviUnlocked,
+    emily:      isGuest || !(currentProfile as any)?.emilyUnlocked,
+    isabella:   isGuest || !(currentProfile as any)?.isabellaUnlocked,
+    sther:      isGuest || !(currentProfile as any)?.stherUnlocked,
+    davisantos: isGuest || !(currentProfile as any)?.davisantosUnlocked,
+    mariane:    isGuest || !(currentProfile as any)?.marianeUnlocked,
   };
   const isLocked = (id: CharacterId) => !!lockedMap[id];
 
@@ -86,9 +97,8 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
   const tryBuy = async (id: CharacterId) => {
     if (!currentProfile || isGuest) { flash('Faça login para desbloquear'); return; }
-    const key = id === 'andrey' ? 'andrey' : id === 'larissa' ? 'larissa' : 'henry';
-    const price = id === 'andrey' ? 150 : id === 'larissa' ? 200 : 100;
-    const r = await buyCharacter(currentProfile as CloudProfile, key as any, price);
+    const price = PRICES[id] ?? 100;
+    const r = await buyCharacter(currentProfile as CloudProfile, id as any, price);
     onProfileChange(r.profile as any);
     flash(r.success ? '✓ Desbloqueado!' : `Moedas insuficientes (${price}🪙)`);
   };
@@ -113,7 +123,13 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
       src={card.portrait}
       alt={card.name}
       className="absolute inset-0 h-full w-full object-contain p-1"
-      style={{ imageRendering: 'pixelated', objectPosition: 'center bottom' }}
+      style={{
+        imageRendering: 'pixelated',
+        objectPosition: 'center bottom',
+        // Davi's source portrait has extra padding — scale it up so it matches the others.
+        transform: card.id === 'davi' ? 'scale(1.35)' : undefined,
+        transformOrigin: 'center bottom',
+      }}
     />
   );
 
@@ -178,7 +194,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-black/70">
                           <Lock className="h-4 w-4 text-yellow-300" />
                           <span className="text-[7px] text-yellow-300">
-                            {c.id === 'andrey' ? '150' : c.id === 'larissa' ? '200' : '100'}🪙
+                            {PRICES[c.id] ?? 100}🪙
                           </span>
                         </div>
                       )}
@@ -339,7 +355,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/65 backdrop-blur-sm">
                           <Lock className="h-8 w-8 text-yellow-300" />
                           <span className="text-[10px] text-yellow-300">
-                            {c.id === 'andrey' ? '150' : c.id === 'larissa' ? '200' : '100'} 🪙
+                            {PRICES[c.id] ?? 100} 🪙
                           </span>
                         </div>
                       )}

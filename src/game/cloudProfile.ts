@@ -14,11 +14,15 @@ export interface CloudProfile extends UserProfile {
   daviUnlocked: boolean;
   emilyUnlocked: boolean;
   isabellaUnlocked: boolean;
+  stherUnlocked: boolean;
+  davisantosUnlocked: boolean;
+  marianeUnlocked: boolean;
 }
 
 type UnlockedMap = {
   henry?: boolean; andrey?: boolean; larissa?: boolean;
   davi?: boolean; emily?: boolean; isabella?: boolean;
+  sther?: boolean; davisantos?: boolean; mariane?: boolean;
 };
 
 function rowToProfile(row: any, email: string | null): CloudProfile {
@@ -33,6 +37,9 @@ function rowToProfile(row: any, email: string | null): CloudProfile {
     daviUnlocked: row.is_admin || !!u.davi,
     emilyUnlocked: row.is_admin || !!u.emily,
     isabellaUnlocked: row.is_admin || !!u.isabella,
+    stherUnlocked: row.is_admin || !!u.sther,
+    davisantosUnlocked: row.is_admin || !!u.davisantos,
+    marianeUnlocked: row.is_admin || !!u.mariane,
     isAdmin: !!row.is_admin,
     spins: row.spins || 0,
   };
@@ -110,11 +117,13 @@ export async function buyCharacter(profile: CloudProfile, key: keyof UnlockedMap
   const unlocked = {
     henry: profile.hennryUnlocked, andrey: profile.andreyUnlocked, larissa: profile.larissaUnlocked,
     davi: profile.daviUnlocked, emily: profile.emilyUnlocked, isabella: profile.isabellaUnlocked,
+    sther: profile.stherUnlocked, davisantos: profile.davisantosUnlocked, mariane: profile.marianeUnlocked,
     [key]: true,
   };
   const nextCoins = profile.coinBank - price;
   await supabase.from('profiles').update({ coin_bank: nextCoins, characters_unlocked: unlocked }).eq('id', profile.id);
   return { success: true, profile: { ...profile, coinBank: nextCoins,
     hennryUnlocked: unlocked.henry!, andreyUnlocked: unlocked.andrey!, larissaUnlocked: unlocked.larissa!,
-    daviUnlocked: unlocked.davi!, emilyUnlocked: unlocked.emily!, isabellaUnlocked: unlocked.isabella! } };
+    daviUnlocked: unlocked.davi!, emilyUnlocked: unlocked.emily!, isabellaUnlocked: unlocked.isabella!,
+    stherUnlocked: unlocked.sther!, davisantosUnlocked: unlocked.davisantos!, marianeUnlocked: unlocked.mariane! } };
 }
