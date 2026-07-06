@@ -123,7 +123,13 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
       src={card.portrait}
       alt={card.name}
       className="absolute inset-0 h-full w-full object-contain p-1"
-      style={{ imageRendering: 'pixelated', objectPosition: 'center bottom' }}
+      style={{
+        imageRendering: 'pixelated',
+        objectPosition: 'center bottom',
+        // Davi's source portrait has extra padding — scale it up so it matches the others.
+        transform: card.id === 'davi' ? 'scale(1.35)' : undefined,
+        transformOrigin: 'center bottom',
+      }}
     />
   );
 
