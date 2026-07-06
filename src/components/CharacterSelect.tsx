@@ -208,7 +208,12 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
                   <div className="relative flex h-full w-full flex-col overflow-hidden rounded-[4px] bg-gradient-to-b from-[#1a2555] to-[#0b1024]">
                     <div className="relative flex-1 overflow-hidden min-h-0">
                       <Portrait card={c} />
-                      {locked && (
+                      {c.comingSoon ? (
+                        <div className="absolute inset-x-0 bottom-0 bg-black/75 px-0.5 py-0.5 text-center">
+                          <div className="text-[6px] text-cyan-300">EM BREVE</div>
+                          <div className="text-[7px] text-yellow-300">{c.releaseInfo}</div>
+                        </div>
+                      ) : locked && (
                         <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-black/70">
                           <Lock className="h-4 w-4 text-yellow-300" />
                           <span className="text-[7px] text-yellow-300">
