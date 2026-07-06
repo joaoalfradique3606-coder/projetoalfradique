@@ -75,10 +75,21 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
   }, []);
 
   const isGuest = !currentProfile || currentProfile.id === 'guest';
+  const PRICES: Partial<Record<CharacterId, number>> = {
+    henry: 100, andrey: 150, larissa: 200,
+    davi: 250, emily: 300, isabella: 350,
+    sther: 400, davisantos: 450, mariane: 500,
+  };
   const lockedMap: Partial<Record<CharacterId, boolean>> = {
-    henry:   isGuest || !currentProfile?.hennryUnlocked,
-    andrey:  isGuest || !currentProfile?.andreyUnlocked,
-    larissa: isGuest || !currentProfile?.larissaUnlocked,
+    henry:      isGuest || !currentProfile?.hennryUnlocked,
+    andrey:     isGuest || !currentProfile?.andreyUnlocked,
+    larissa:    isGuest || !currentProfile?.larissaUnlocked,
+    davi:       isGuest || !(currentProfile as any)?.daviUnlocked,
+    emily:      isGuest || !(currentProfile as any)?.emilyUnlocked,
+    isabella:   isGuest || !(currentProfile as any)?.isabellaUnlocked,
+    sther:      isGuest || !(currentProfile as any)?.stherUnlocked,
+    davisantos: isGuest || !(currentProfile as any)?.davisantosUnlocked,
+    mariane:    isGuest || !(currentProfile as any)?.marianeUnlocked,
   };
   const isLocked = (id: CharacterId) => !!lockedMap[id];
 
@@ -86,9 +97,8 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
   const tryBuy = async (id: CharacterId) => {
     if (!currentProfile || isGuest) { flash('Faça login para desbloquear'); return; }
-    const key = id === 'andrey' ? 'andrey' : id === 'larissa' ? 'larissa' : 'henry';
-    const price = id === 'andrey' ? 150 : id === 'larissa' ? 200 : 100;
-    const r = await buyCharacter(currentProfile as CloudProfile, key as any, price);
+    const price = PRICES[id] ?? 100;
+    const r = await buyCharacter(currentProfile as CloudProfile, id as any, price);
     onProfileChange(r.profile as any);
     flash(r.success ? '✓ Desbloqueado!' : `Moedas insuficientes (${price}🪙)`);
   };
