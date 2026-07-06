@@ -5,6 +5,7 @@ import {
   JUMP_HOLD_GRAVITY_FACTOR, JUMP_HOLD_MAX_FRAMES,
   FIREBALL_SPEED, CANVAS_WIDTH, CANVAS_HEIGHT, COINS_FOR_LIFE,
 } from './constants';
+import { playJumpSfx, playBlockHitSfx, playStompSfx, playCoinSfx } from './music';
 
 function getTile(state: GameState, col: number, row: number): Tile {
   if (row < 0 || row >= state.levelHeight || col < 0 || col >= state.levelWidth) {
