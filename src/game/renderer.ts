@@ -898,7 +898,9 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     return;
   }
 
-  if (p.invincibleFrames > 0 && Math.floor(p.invincibleFrames / 4) % 2 === 0) {
+  // Skip invulnerability blink during trombone so Davi Santos stays visible while playing.
+  const tromboneBlinkSkip = state.selectedCharacter === 'davisantos' && state.tromboneAnimFrame > 0;
+  if (!tromboneBlinkSkip && p.invincibleFrames > 0 && Math.floor(p.invincibleFrames / 4) % 2 === 0) {
     return;
   }
 
