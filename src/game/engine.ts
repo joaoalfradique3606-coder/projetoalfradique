@@ -354,6 +354,25 @@ export function updateGame(state: GameState, input: InputState): GameState {
     return state;
   }
 
+  // Pedro: pick up the bazooka with S key (3 rockets)
+  if (input.coffeePressed && state.selectedCharacter === 'pedro' &&
+      state.pedroAmmo <= 0 && state.coffeeCooldown <= 0) {
+    state.pedroAmmo = 3;
+    p.power = 'bazooka';
+    addFloatingText(state, '🚀 x3', p.x + p.width / 2, p.y - 10);
+    for (let i = 0; i < 14; i++) {
+      state.particles.push({
+        x: p.x + p.width / 2 + (Math.random() - 0.5) * 30,
+        y: p.y + p.height / 2 + (Math.random() - 0.5) * 30,
+        vx: (Math.random() - 0.5) * 4, vy: -Math.random() * 3 - 1,
+        life: 25 + Math.random() * 15, maxLife: 40,
+        color: ['#fbbf24', '#f97316', '#ffffff'][Math.floor(Math.random() * 3)],
+        size: 5 + Math.random() * 7,
+      });
+    }
+    return state;
+  }
+
   // Mariane: activate jester super with S key
   if (input.coffeePressed && state.selectedCharacter === 'mariane' &&
       !state.coffeeActive && state.coffeeCooldown <= 0 && !state.coffeeTransforming) {
@@ -379,7 +398,8 @@ export function updateGame(state: GameState, input: InputState): GameState {
   // NOTE: davisantos, sther and mariane have their OWN S handlers above — never fall back to JP coffee.
   const noJpCoffeeChar = state.selectedCharacter === 'davisantos'
     || state.selectedCharacter === 'sther'
-    || state.selectedCharacter === 'mariane';
+    || state.selectedCharacter === 'mariane'
+    || state.selectedCharacter === 'pedro';
   if (input.coffeePressed && !noJpCoffeeChar && !state.coffeeActive && state.coffeeCooldown <= 0 && !state.coffeeTransforming) {
     const isLarissa = state.selectedCharacter === 'larissa';
     if (isLarissa && state.larissaShards < 3) {
@@ -489,7 +509,27 @@ export function updateGame(state: GameState, input: InputState): GameState {
 
   // Shoot with Shift
   if (input.shootPressed && p.power !== 'acting' && p.power !== 'parrot' && p.power !== 'bubble') {
-    if (p.power === 'ninja' && state.iceShots.length < 3) {
+    if (state.selectedCharacter === 'pedro' && state.pedroAmmo > 0) {
+      // Pedro: fast homing star rocket
+      state.pedroAmmo--;
+      let best: number | null = null; let bestD = Infinity;
+      state.enemies.forEach((e, i) => {
+        if (e.isDead) return;
+        const d = Math.abs(e.x - p.x);
+        if (d < bestD && d < 700) { bestD = d; best = i; }
+      });
+      state.starShots.push({
+        x: p.x + (p.facing === 1 ? p.width : 0),
+        y: p.y + p.height / 2,
+        vx: p.facing * 9, vy: 0,
+        active: true, life: 200, spin: 0, targetIndex: best,
+      });
+      if (state.pedroAmmo <= 0) {
+        p.power = 'small';
+        state.coffeeCooldown = 600;
+        addFloatingText(state, 'Bazuca acabou!', p.x + p.width / 2, p.y - 12);
+      }
+    } else if (p.power === 'ninja' && state.iceShots.length < 3) {
       // Isabella: ice flake
       state.iceShots.push({
         x: p.x + (p.facing === 1 ? p.width : 0),
@@ -569,6 +609,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
 
   // New abilities
   updateIceShots(state);
+  updateStarShots(state);
   updateSoapBubbles(state);
   updatePomPet(state);
   updateMusicDrops(state);
@@ -1518,6 +1559,51 @@ function updateIceShots(state: GameState) {
       }
     }
     if (s.x < state.cameraX - 100 || s.x > state.cameraX + CANVAS_WIDTH + 100) return false;
+    return true;
+  });
+}
+
+// ============= PEDRO: HOMING STAR ROCKETS =============
+function updateStarShots(state: GameState) {
+  state.starShots = state.starShots.filter(s => {
+    if (!s.active) return false;
+    s.life--; s.spin += 0.4;
+    if (s.life <= 0) return false;
+    // Re-target if current target died
+    const t = s.targetIndex != null ? state.enemies[s.targetIndex] : null;
+    if (!t || t.isDead) {
+      let best: number | null = null; let bestD = Infinity;
+      state.enemies.forEach((e, i) => {
+        if (e.isDead) return;
+        const d = Math.hypot(e.x - s.x, e.y - s.y);
+        if (d < bestD && d < 600) { bestD = d; best = i; }
+      });
+      s.targetIndex = best;
+    }
+    const tgt = s.targetIndex != null ? state.enemies[s.targetIndex] : null;
+    if (tgt && !tgt.isDead) {
+      const dx = tgt.x + tgt.width / 2 - s.x;
+      const dy = tgt.y + tgt.height / 2 - s.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const SPD = 10;
+      s.vx += (dx / len) * SPD * 0.25;
+      s.vy += (dy / len) * SPD * 0.25;
+      const cur = Math.hypot(s.vx, s.vy) || 1;
+      s.vx = (s.vx / cur) * SPD;
+      s.vy = (s.vy / cur) * SPD;
+    }
+    s.x += s.vx; s.y += s.vy;
+    for (const e of state.enemies) {
+      if (e.isDead) continue;
+      if (s.x > e.x && s.x < e.x + e.width && s.y > e.y && s.y < e.y + e.height) {
+        e.isDead = true; e.deathTimer = 30;
+        state.score += 200;
+        addParticles(state, e.x + e.width / 2, e.y + e.height / 2, '#fbbf24', 14);
+        addFloatingText(state, '200', e.x + e.width / 2, e.y);
+        return false;
+      }
+    }
+    if (s.x < state.cameraX - 120 || s.x > state.cameraX + CANVAS_WIDTH + 120) return false;
     return true;
   });
 }

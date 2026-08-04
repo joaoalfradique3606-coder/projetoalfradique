@@ -264,5 +264,7 @@ export function createInitialState(): GameState {
     stherWaffles: 0,
     stherLastAirborne: false,
     marianeAirJumpUsed: false,
+    pedroAmmo: 0,
+    starShots: [],
   };
 }

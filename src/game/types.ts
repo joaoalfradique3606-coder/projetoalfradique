@@ -1,4 +1,4 @@
-export type PowerState = 'small' | 'big' | 'fire' | 'coffee' | 'acting' | 'parrot' | 'phones' | 'bubble' | 'ninja' | 'singer' | 'jester';
+export type PowerState = 'small' | 'big' | 'fire' | 'coffee' | 'acting' | 'parrot' | 'phones' | 'bubble' | 'ninja' | 'singer' | 'jester' | 'bazooka';
 
 export interface Player {
   x: number;
@@ -111,7 +111,7 @@ export interface FloatingText {
   life: number;
 }
 
-export type CharacterId = 'jp' | 'henry' | 'andrey' | 'larissa' | 'davi' | 'emily' | 'isabella' | 'sther' | 'davisantos' | 'mariane';
+export type CharacterId = 'jp' | 'henry' | 'andrey' | 'larissa' | 'davi' | 'emily' | 'isabella' | 'sther' | 'davisantos' | 'mariane' | 'pedro';
 
 export interface PaperParrot {
   x: number;
@@ -250,7 +250,10 @@ export interface GameState {
   stherWaffles: number;         // 0-3 waffles carried
   stherLastAirborne: boolean;   // edge detect for jump-to-drop waffle
   // Mariane
-  marianeAirJumpUsed: boolean;  // true after double-jump used mid-air
+  marianeAirJumpUsed: boolean;
+  // Pedro
+  pedroAmmo: number;          // bazooka ammo (0-3)
+  starShots: StarShot[];  // true after double-jump used mid-air
 }
 
 export interface InputState {
@@ -299,4 +302,11 @@ export interface WaffleShot {
 export interface PomPet {
   x: number; y: number; vx: number; vy: number;
   facing: 1 | -1; walkPhase: number; isGrounded: boolean;
+}
+
+// Pedro: homing star projectile
+export interface StarShot {
+  x: number; y: number; vx: number; vy: number;
+  active: boolean; life: number; spin: number;
+  targetIndex: number | null;
 }
