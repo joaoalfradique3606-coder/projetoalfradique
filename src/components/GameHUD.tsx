@@ -23,9 +23,10 @@ interface GameHUDProps {
   ceramicPetTimer?: number;
   daviBreath?: number;
   stherWaffles?: number;
+  pedroAmmo?: number;
 }
 
-export default function GameHUD({ score, coins, time, lives, attempts, coffeeActive, coffeeTimer, coffeeCooldown, coffeeTransforming, onCoffeeClick, showCoffee = true, selectedCharacter = 'jp', tempCoins = 0, phoneCount = 0, parcela = 0, parcelaFills = 0, larissaShards = 0, ceramicPetTimer = 0, daviBreath = 0, stherWaffles = 0 }: GameHUDProps) {
+export default function GameHUD({ score, coins, time, lives, attempts, coffeeActive, coffeeTimer, coffeeCooldown, coffeeTransforming, onCoffeeClick, showCoffee = true, selectedCharacter = 'jp', tempCoins = 0, phoneCount = 0, parcela = 0, parcelaFills = 0, larissaShards = 0, ceramicPetTimer = 0, daviBreath = 0, stherWaffles = 0, pedroAmmo = 0 }: GameHUDProps) {
   const timeWarning = time <= 30;
   const isHenry = selectedCharacter === 'henry';
   const isAndrey = selectedCharacter === 'andrey';
@@ -36,10 +37,13 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
   const isDaviSantos = selectedCharacter === 'davisantos';
   const isSther = selectedCharacter === 'sther';
   const isMariane = selectedCharacter === 'mariane';
+  const isPedro = selectedCharacter === 'pedro';
   const larissaReady = isLarissa && larissaShards >= 3 && !coffeeActive && !coffeeTransforming;
   const daviSantosReady = isDaviSantos && daviBreath > 0;
   const stherReady = isSther && stherWaffles > 0;
-  const coffeeReady = isLarissa ? larissaReady
+  const pedroReady = isPedro && pedroAmmo <= 0 && coffeeCooldown <= 0;
+  const coffeeReady = isPedro ? pedroReady
+    : isLarissa ? larissaReady
     : isDaviSantos ? daviSantosReady
     : isSther ? stherReady
     : (!coffeeActive && coffeeCooldown <= 0 && !coffeeTransforming);
@@ -52,6 +56,7 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
     : isDaviSantos ? 'TROMBONE 🎺 [S]'
     : isSther ? 'WAFFLE 🧇 [S]'
     : isMariane ? 'BUFÃO 🃏 [S]'
+    : isPedro ? 'BAZUCA 🚀 [S]'
     : 'CAFÉ [S]';
   const abilityMaxTimer = isLarissa ? 1800 : 900;
   const coffeeCooldownPercent = coffeeCooldown > 0 ? coffeeCooldown / 1800 : 0;
@@ -189,6 +194,14 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
             <span className="text-[9px] font-bold tracking-wider" style={{ color: '#c4b5fd' }}>FÔLEGO {daviBreath}/5</span>
             <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: '#1e1b4b', border: '1px solid #7c3aed' }}>
               <div className="h-full transition-all" style={{ width: `${(daviBreath / 5) * 100}%`, background: 'linear-gradient(90deg, #7c3aed, #c4b5fd)' }} />
+            </div>
+          </div>
+        )}
+        {isPedro && (
+          <div className="flex flex-col items-center gap-0.5 mt-1" style={{ width: 90 }}>
+            <span className="text-[9px] font-bold tracking-wider" style={{ color: '#fca5a5' }}>MUNIÇÃO {pedroAmmo}/3</span>
+            <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: '#3a1a1a', border: '1px solid #ef4444' }}>
+              <div className="h-full transition-all" style={{ width: `${(pedroAmmo / 3) * 100}%`, background: 'linear-gradient(90deg, #dc2626, #fca5a5)' }} />
             </div>
           </div>
         )}

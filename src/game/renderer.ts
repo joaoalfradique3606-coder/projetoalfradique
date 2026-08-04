@@ -38,6 +38,8 @@ import daviSantosPortraitAsset from '../assets/portraits/davi-santos.png.asset.j
 import marianeSpriteAsset from '../assets/mariane-sprite.png.asset.json';
 import stherSpriteAsset from '../assets/sther-sprite.png.asset.json';
 import daviSantosSpriteAsset from '../assets/davi-santos-sprite.png.asset.json';
+import pedroSpriteAsset from '../assets/pedro-sprite.png.asset.json';
+import pedroBazookaAsset from '../assets/pedro-bazooka.png.asset.json';
 import daviSantosTromboneAsset from '../assets/davi-santos-trombone-solo.png.asset.json';
 import pompomPetAsset from '../assets/pompom-pet.png.asset.json';
 import waffleAsset from '../assets/waffle.png.asset.json';
@@ -120,6 +122,8 @@ const stherPortraitImg = new Image(); stherPortraitImg.src = stherPortraitAsset.
 const daviSantosPortraitImg = new Image(); daviSantosPortraitImg.src = daviSantosPortraitAsset.url;
 const marianeSpriteImg = new Image(); marianeSpriteImg.src = marianeSpriteAsset.url;
 const stherSpriteImg = new Image(); stherSpriteImg.src = stherSpriteAsset.url;
+const pedroSpriteImg = new Image(); pedroSpriteImg.src = pedroSpriteAsset.url;
+const pedroBazookaImg = new Image(); pedroBazookaImg.src = pedroBazookaAsset.url;
 const daviSantosSpriteImg = new Image(); daviSantosSpriteImg.src = daviSantosSpriteAsset.url;
 const daviSantosTromboneImg = new Image(); daviSantosTromboneImg.src = daviSantosTromboneAsset.url;
 const pompomPetImg = new Image(); pompomPetImg.src = pompomPetAsset.url;
@@ -361,6 +365,25 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       ctx.fillStyle = '#bfe4ff';
       ctx.beginPath(); ctx.arc(s.x, s.y, 6, 0, Math.PI * 2); ctx.fill();
     }
+  });
+
+  // Pedro: homing star rockets
+  state.starShots.forEach(sh => {
+    ctx.save();
+    ctx.translate(sh.x, sh.y);
+    ctx.rotate(sh.spin);
+    ctx.shadowColor = 'rgba(251,191,36,0.9)';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 === 0 ? 12 : 5;
+      const a = (i * Math.PI) / 5 - Math.PI / 2;
+      const px = Math.cos(a) * r, py = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
   });
 
   // Emily: 3 music notes orbiting in a wide, fast ring AROUND her (not inside)
@@ -884,6 +907,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     let deathSheet: HTMLImageElement = sprite;
     let deathH = isAndrey ? ANDREY_DRAW_H : (isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H);
     if (state.selectedCharacter === 'sther') { deathSheet = stherSpriteImg; deathH = 110; }
+    if (state.selectedCharacter === 'pedro') { deathSheet = pedroSpriteImg; deathH = 96; }
     else if (state.selectedCharacter === 'davisantos') { deathSheet = daviSantosSpriteImg; deathH = 96; }
     else if (state.selectedCharacter === 'mariane') { deathSheet = marianeSpriteImg; deathH = 96; }
     if (deathSheet.complete && deathSheet.naturalWidth > 0) {
@@ -957,6 +981,32 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     return;
   }
 
+
+  // Pedro: 3-frame sheet; swaps to bazooka sheet while he carries rockets.
+  if (state.selectedCharacter === 'pedro') {
+    const hasBazooka = state.pedroAmmo > 0 && pedroBazookaImg.complete && pedroBazookaImg.naturalWidth > 0;
+    const sheet = hasBazooka ? pedroBazookaImg : pedroSpriteImg;
+    if (sheet.complete && sheet.naturalWidth > 0) {
+      const frameW = sheet.naturalWidth / 3;
+      let frameIdx = 0;
+      if (!p.isGrounded) frameIdx = 2;
+      else if (Math.abs(p.vx) > 0.5) frameIdx = 1;
+      const drawH = 96;
+      const drawW = drawH * (frameW / sheet.naturalHeight);
+      const footOffset = drawH * 0.20 + FOOT_GROUND_OVERHANG;
+      const drawY = p.y + p.height - drawH + footOffset;
+      ctx.save();
+      if (p.facing === -1) {
+        ctx.translate(p.x + p.width / 2, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(sheet, frameIdx * frameW, 0, frameW, sheet.naturalHeight, -drawW / 2, drawY, drawW, drawH);
+      } else {
+        ctx.drawImage(sheet, frameIdx * frameW, 0, frameW, sheet.naturalHeight, p.x + p.width / 2 - drawW / 2, drawY, drawW, drawH);
+      }
+      ctx.restore();
+    }
+    return;
+  }
 
   // Mariane: 3-frame sprite sheet. During jester super, swap to jester sheet + glow.
   if (state.selectedCharacter === 'mariane') {
