@@ -152,11 +152,29 @@ function scheduleVoice(
 
 let trackGain: GainNode | null = null;
 
+// Browsers block audio until the first user gesture. If the context is still
+// suspended when we start a track, retry once the user interacts.
+function armGestureResume(retry: () => void) {
+  const handler = () => {
+    document.removeEventListener('pointerdown', handler);
+    document.removeEventListener('keydown', handler);
+    document.removeEventListener('touchstart', handler);
+    retry();
+  };
+  document.addEventListener('pointerdown', handler, { once: true });
+  document.addEventListener('keydown', handler, { once: true });
+  document.addEventListener('touchstart', handler, { once: true });
+}
+
 export function playTrack(track: TrackId) {
   if (currentTrack === track && stopFn) return;
   stop();
   const ac = ensureCtx();
-  if (!ac || !musicGain) return;
+  if (!ac || !musicGain) { armGestureResume(() => playTrack(track)); return; }
+  if (ac.state !== 'running') {
+    ac.resume().catch(() => {});
+    armGestureResume(() => { currentTrack = null; playTrack(track); });
+  }
   currentTrack = track;
 
   const tg = ac.createGain();
@@ -244,6 +262,22 @@ export function playStompSfx() {
   ng.gain.value = 0.18;
   n.connect(ng).connect(sfxGain);
   n.start(now);
+}
+
+export function playAlienKillSfx() {
+  // Alien cat splat: descending zap + sparkle tail
+  sfxOsc('square', 900, 180, 0.16, 0.22);
+  sfxOsc('sawtooth', 520, 120, 0.24, 0.18, 0.02);
+  sfxOsc('triangle', 1400, 700, 0.12, 0.14, 0.1);
+}
+
+export function playDeathSfx() {
+  // Classic "you died" descending fanfare
+  sfxOsc('square', 660, 660, 0.12, 0.28, 0.0);
+  sfxOsc('square', 494, 494, 0.12, 0.28, 0.14);
+  sfxOsc('square', 392, 392, 0.14, 0.28, 0.28);
+  sfxOsc('square', 330, 110, 0.55, 0.3, 0.46);
+  sfxOsc('triangle', 220, 70, 0.7, 0.2, 0.5);
 }
 
 export function playCoinSfx() {
