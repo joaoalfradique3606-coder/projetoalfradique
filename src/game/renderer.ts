@@ -991,10 +991,12 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       let frameIdx = 0;
       if (!p.isGrounded) frameIdx = 2;
       else if (Math.abs(p.vx) > 0.5) frameIdx = 1;
-      const drawH = 96;
+      // Pedro's sheet is tightly cropped: no empty space under his feet,
+      // so anchor his feet directly on the ground (no 20% offset) and keep
+      // him the same height as the rest of the roster.
+      const drawH = 84;
       const drawW = drawH * (frameW / sheet.naturalHeight);
-      const footOffset = drawH * 0.20 + FOOT_GROUND_OVERHANG;
-      const drawY = p.y + p.height - drawH + footOffset;
+      const drawY = p.y + p.height - drawH + FOOT_GROUND_OVERHANG;
       ctx.save();
       if (p.facing === -1) {
         ctx.translate(p.x + p.width / 2, 0);

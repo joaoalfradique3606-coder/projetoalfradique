@@ -5,7 +5,7 @@ import {
   JUMP_HOLD_GRAVITY_FACTOR, JUMP_HOLD_MAX_FRAMES,
   FIREBALL_SPEED, CANVAS_WIDTH, CANVAS_HEIGHT, COINS_FOR_LIFE,
 } from './constants';
-import { playJumpSfx, playBlockHitSfx, playStompSfx, playCoinSfx } from './music';
+import { playJumpSfx, playBlockHitSfx, playStompSfx, playCoinSfx, playAlienKillSfx, playDeathSfx } from './music';
 
 function getTile(state: GameState, col: number, row: number): Tile {
   if (row < 0 || row >= state.levelHeight || col < 0 || col >= state.levelWidth) {
@@ -92,6 +92,12 @@ function spawnPowerUp(state: GameState, col: number, row: number, content: strin
 }
 
 export function updateGame(state: GameState, input: InputState): GameState {
+  // Play the death jingle exactly once when the player dies
+  {
+    const s = state as any;
+    if (state.player.isDead && !s._deathSfxPlayed) { s._deathSfxPlayed = true; playDeathSfx(); }
+    else if (!state.player.isDead && s._deathSfxPlayed) { s._deathSfxPlayed = false; }
+  }
   if (state.levelComplete || state.gameOver || state.paused) return state;
 
   const p = state.player;
@@ -991,6 +997,7 @@ function checkEnemyCollision(state: GameState) {
         state.tempCoins += 1; // Kill enemy gives +1
         addFloatingText(state, '+1🪙', enemy.x + enemy.width / 2, enemy.y);
         playStompSfx();
+        if (enemy.type === 'alien_cat') playAlienKillSfx();
         // Larissa: dropped ceramic shards
         if (state.selectedCharacter === 'larissa' && (enemy.type === 'goomba' || enemy.type === 'alien_cat')) {
           dropCeramicShard(state, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2);
@@ -1597,6 +1604,7 @@ function updateStarShots(state: GameState) {
       if (e.isDead) continue;
       if (s.x > e.x && s.x < e.x + e.width && s.y > e.y && s.y < e.y + e.height) {
         e.isDead = true; e.deathTimer = 30;
+        if (e.type === 'alien_cat') playAlienKillSfx();
         state.score += 200;
         addParticles(state, e.x + e.width / 2, e.y + e.height / 2, '#fbbf24', 14);
         addFloatingText(state, '200', e.x + e.width / 2, e.y);
