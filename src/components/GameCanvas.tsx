@@ -44,7 +44,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     tempCoins: 0, playerPower: 'small' as string,
     phoneCount: 0, parcela: 0, parcelaFills: 0,
     larissaShards: 0, ceramicPetTimer: 0,
-    daviBreath: 0, stherWaffles: 0,
+    daviBreath: 0, stherWaffles: 0, pedroAmmo: 0,
   });
 
 
@@ -193,6 +193,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         ceramicPetTimer: state.ceramicPet?.timer ?? 0,
         daviBreath: state.daviBreath,
         stherWaffles: state.stherWaffles,
+        pedroAmmo: state.pedroAmmo,
       });
 
 
@@ -263,7 +264,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   const isHenry = selectedCharacter === 'henry';
   const isAndrey = selectedCharacter === 'andrey';
   // Show shoot button only when JP has fire/coffee power active
-  const showShootButton = !isHenry && !isAndrey && (hudState.coffeeActive || hudState.playerPower === 'fire');
+  const showShootButton = !isHenry && !isAndrey && (hudState.coffeeActive || hudState.playerPower === 'fire' || hudState.playerPower === 'bazooka');
 
   return (
     <div
@@ -301,7 +302,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             selectedCharacter={selectedCharacter} tempCoins={hudState.tempCoins}
             phoneCount={hudState.phoneCount} parcela={hudState.parcela} parcelaFills={hudState.parcelaFills}
             larissaShards={hudState.larissaShards} ceramicPetTimer={hudState.ceramicPetTimer}
-            daviBreath={hudState.daviBreath} stherWaffles={hudState.stherWaffles}
+            daviBreath={hudState.daviBreath} stherWaffles={hudState.stherWaffles} pedroAmmo={hudState.pedroAmmo}
           />
 
         </div>
