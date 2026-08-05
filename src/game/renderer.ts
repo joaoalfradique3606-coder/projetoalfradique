@@ -129,6 +129,17 @@ const marianeSpriteImg = new Image(); marianeSpriteImg.src = marianeSpriteAsset.
 const stherSpriteImg = new Image(); stherSpriteImg.src = stherSpriteAsset.url;
 const pedroSpriteImg = new Image(); pedroSpriteImg.src = pedroSpriteAsset.url;
 const pedroBazookaImg = new Image(); pedroBazookaImg.src = pedroBazookaAsset.url;
+const NEW_SHEETS: Record<string, HTMLImageElement> = {};
+{
+  const defs: [string, string][] = [
+    ['joaomiguel', joaoMiguelSheetAsset.url],
+    ['bernardo', bernardoSheetAsset.url],
+    ['jean', jeanSheetAsset.url],
+    ['joaopaulo', joaoPauloSheetAsset.url],
+    ['wallace', wallaceSheetAsset.url],
+  ];
+  for (const [k, url] of defs) { const im = new Image(); im.src = url; NEW_SHEETS[k] = im; }
+}
 const daviSantosSpriteImg = new Image(); daviSantosSpriteImg.src = daviSantosSpriteAsset.url;
 const daviSantosTromboneImg = new Image(); daviSantosTromboneImg.src = daviSantosTromboneAsset.url;
 const pompomPetImg = new Image(); pompomPetImg.src = pompomPetAsset.url;
