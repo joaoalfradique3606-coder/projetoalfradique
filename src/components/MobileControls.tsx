@@ -22,6 +22,11 @@ const ABILITY_ICON: Record<string, string> = {
   davisantos: '🎺',
   mariane: '🃏',
   pedro: '🚀',
+  joaomiguel: '😴',
+  bernardo: '📱',
+  jean: '📚',
+  joaopaulo: '🌀',
+  wallace: '💨',
 };
 
 export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeReady, coffeeActive, selectedCharacter = 'jp', showShoot = false }: MobileControlsProps) {
