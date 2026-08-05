@@ -926,6 +926,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     if (state.selectedCharacter === 'pedro') { deathSheet = pedroSpriteImg; deathH = 96; }
     else if (state.selectedCharacter === 'davisantos') { deathSheet = daviSantosSpriteImg; deathH = 96; }
     else if (state.selectedCharacter === 'mariane') { deathSheet = marianeSpriteImg; deathH = 96; }
+    else if (NEW_SHEETS[state.selectedCharacter]) { deathSheet = NEW_SHEETS[state.selectedCharacter]; deathH = 84; }
     if (deathSheet.complete && deathSheet.naturalWidth > 0) {
       ctx.save();
       ctx.translate(p.x + p.width / 2, p.y + p.height / 2);
