@@ -1,5 +1,13 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import coffeeIconUrl from '../assets/coffee-button-icon.png';
+
+const NEW_ICONS: Record<string, string> = {
+  joaomiguel: '😴', bernardo: '📱', jean: '📚', joaopaulo: '🌀', wallace: '💨',
+};
+const NEW_LABELS: Record<string, string> = {
+  joaomiguel: 'PIJAMA 😴 [S]', bernardo: 'TELEFONES 📱 [S]', jean: 'ALFABETO 📚 [S]',
+  joaopaulo: 'TELEPORTE 🌀 [S]', wallace: 'VELOCIDADE 💨 [S]',
+};
 import { CharacterId } from '../game/types';
 
 interface GameHUDProps {
@@ -57,7 +65,8 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
     : isSther ? 'WAFFLE 🧇 [S]'
     : isMariane ? 'BUFÃO 🃏 [S]'
     : isPedro ? 'BAZUCA 🚀 [S]'
-    : 'CAFÉ [S]';
+    : NEW_LABELS[selectedCharacter] ?? 'CAFÉ [S]';
+  const newIcon = NEW_ICONS[selectedCharacter];
   const abilityMaxTimer = isLarissa ? 1800 : 900;
   const coffeeCooldownPercent = coffeeCooldown > 0 ? coffeeCooldown / 1800 : 0;
   const coffeeTimerPercent = coffeeActive ? coffeeTimer / abilityMaxTimer : 0;
@@ -116,7 +125,9 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
             opacity: coffeeReady || coffeeActive ? 1 : 0.6,
           }}
         >
-          {isHenry ? (
+          {newIcon ? (
+            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>{newIcon}</span>
+          ) : isHenry ? (
             <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🎭</span>
           ) : isAndrey ? (
             <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🦜</span>

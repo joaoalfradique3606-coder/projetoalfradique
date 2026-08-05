@@ -517,6 +517,59 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     ctx.restore();
   });
 
+  // Bernardo: homing phones
+  state.phoneDrones.forEach(d => {
+    ctx.save();
+    ctx.translate(d.x, d.y);
+    ctx.rotate(Math.sin(d.spin) * 0.4);
+    ctx.shadowColor = 'rgba(56,189,248,0.9)'; ctx.shadowBlur = 12;
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(-9, -16, 18, 32);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(-7, -13, 14, 22);
+    ctx.fillStyle = '#e5e7eb';
+    ctx.fillRect(-3, 11, 6, 2);
+    ctx.restore();
+  });
+
+  // Jean: alphabet rain
+  state.alphabetLetters.forEach(l => {
+    ctx.save();
+    ctx.translate(l.x, l.y);
+    ctx.rotate(l.rot);
+    ctx.font = 'bold 26px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#1f2937';
+    ctx.strokeText(l.ch, 0, 0);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillText(l.ch, 0, 0);
+    ctx.restore();
+  });
+
+  // João Miguel: sleeping Z's over every enemy
+  if (state.coffeeActive && state.player.power === 'pajama') {
+    const t = Date.now() / 400;
+    state.enemies.forEach((e, i) => {
+      if (e.isDead) return;
+      for (let k = 0; k < 3; k++) {
+        const ph = (t + i * 0.4 + k * 0.33) % 1;
+        ctx.save();
+        ctx.globalAlpha = 1 - ph;
+        ctx.font = `bold ${14 + k * 5}px monospace`;
+        ctx.fillStyle = '#e0e7ff';
+        ctx.strokeStyle = '#3730a3';
+        ctx.lineWidth = 3;
+        const zx = e.x + e.width / 2 + 10 + ph * 16;
+        const zy = e.y - 6 - ph * 34;
+        ctx.strokeText('Z', zx, zy);
+        ctx.fillText('Z', zx, zy);
+        ctx.restore();
+      }
+    });
+  }
+
   // Player
   drawPlayer(ctx, state);
 
@@ -1041,6 +1094,17 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       const footOffset = drawH * 0.14 + FOOT_GROUND_OVERHANG;
       const drawY = p.y + p.height - drawH + footOffset;
       ctx.save();
+      if (state.coffeeActive) {
+        const glow: Record<string, string> = {
+          pajama: 'rgba(165,180,252,0.95)',
+          phonecall: 'rgba(56,189,248,0.95)',
+          writer: 'rgba(251,191,36,0.95)',
+          teleport: 'rgba(103,232,249,0.95)',
+          speedster: 'rgba(74,222,128,0.95)',
+        };
+        const g = glow[p.power];
+        if (g) { ctx.shadowColor = g; ctx.shadowBlur = 18 + 6 * Math.sin(Date.now() / 120); }
+      }
       if (p.facing === -1) {
         ctx.translate(p.x + p.width / 2, 0);
         ctx.scale(-1, 1);
