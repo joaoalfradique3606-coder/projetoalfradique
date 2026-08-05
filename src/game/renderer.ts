@@ -1027,6 +1027,33 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     return;
   }
 
+  // João Miguel / Bernardo / Jean / João Paulo / Wallace: shared 3-frame sheets.
+  const newSheet = NEW_SHEETS[state.selectedCharacter];
+  if (newSheet) {
+    if (newSheet.complete && newSheet.naturalWidth > 0) {
+      const frameW = newSheet.naturalWidth / 3;
+      let frameIdx = 0;
+      if (!p.isGrounded) frameIdx = 2;
+      else if (Math.abs(p.vx) > 0.5) frameIdx = 1;
+      const drawH = 84;
+      const drawW = drawH * (frameW / newSheet.naturalHeight);
+      // Sheets have ~14% empty space below the shoes — compensate so feet touch ground.
+      const footOffset = drawH * 0.14 + FOOT_GROUND_OVERHANG;
+      const drawY = p.y + p.height - drawH + footOffset;
+      ctx.save();
+      if (p.facing === -1) {
+        ctx.translate(p.x + p.width / 2, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(newSheet, frameIdx * frameW, 0, frameW, newSheet.naturalHeight, -drawW / 2, drawY, drawW, drawH);
+      } else {
+        ctx.drawImage(newSheet, frameIdx * frameW, 0, frameW, newSheet.naturalHeight, p.x + p.width / 2 - drawW / 2, drawY, drawW, drawH);
+      }
+      ctx.restore();
+    }
+    return;
+  }
+
+
   // Mariane: 3-frame sprite sheet. During jester super, swap to jester sheet + glow.
   if (state.selectedCharacter === 'mariane') {
     const jesterActive = state.coffeeActive && p.power === 'jester';
