@@ -1,4 +1,4 @@
-export type PowerState = 'small' | 'big' | 'fire' | 'coffee' | 'acting' | 'parrot' | 'phones' | 'bubble' | 'ninja' | 'singer' | 'jester' | 'bazooka';
+export type PowerState = 'small' | 'big' | 'fire' | 'coffee' | 'acting' | 'parrot' | 'phones' | 'bubble' | 'ninja' | 'singer' | 'jester' | 'bazooka' | 'pajama' | 'phonecall' | 'writer' | 'teleport' | 'speedster';
 
 export interface Player {
   x: number;
@@ -253,7 +253,12 @@ export interface GameState {
   marianeAirJumpUsed: boolean;
   // Pedro
   pedroAmmo: number;          // bazooka ammo (0-3)
-  starShots: StarShot[];  // true after double-jump used mid-air
+  starShots: StarShot[];
+  // New roster abilities
+  phoneDrones: PhoneDrone[];        // Bernardo
+  alphabetLetters: AlphabetLetter[];// Jean
+  teleportsLeft: number;            // João Paulo
+  pendingTeleport: { x: number; y: number } | null;  // true after double-jump used mid-air
 }
 
 export interface InputState {
@@ -309,4 +314,18 @@ export interface StarShot {
   x: number; y: number; vx: number; vy: number;
   active: boolean; life: number; spin: number;
   targetIndex: number | null;
+}
+
+
+// Bernardo: homing phone that self-destructs with the enemy
+export interface PhoneDrone {
+  x: number; y: number; vx: number; vy: number;
+  active: boolean; life: number; spin: number;
+  targetIndex: number | null;
+}
+
+// Jean: alphabet rain letter
+export interface AlphabetLetter {
+  x: number; y: number; vy: number; vx: number;
+  ch: string; rot: number; spin: number; active: boolean;
 }

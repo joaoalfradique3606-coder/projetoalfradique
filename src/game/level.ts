@@ -266,5 +266,9 @@ export function createInitialState(): GameState {
     marianeAirJumpUsed: false,
     pedroAmmo: 0,
     starShots: [],
+    phoneDrones: [],
+    alphabetLetters: [],
+    teleportsLeft: 0,
+    pendingTeleport: null,
   };
 }
