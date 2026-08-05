@@ -67,14 +67,14 @@ const PAGE_3: (CardDef | null)[] = [
   { id: 'davisantos', name: 'DAVI SANTOS', subtitle: 'Craque',       portrait: daviSantosPortrait.url, icons: [<Star key="ds" className={ICON_CLS} />] },
   { id: 'mariane',    name: 'MARIANE',     subtitle: 'Nova heroína', portrait: marianePortrait.url,    icons: [<Star key="mr" className={ICON_CLS} />] },
   { id: 'pedro',      name: 'PEDRO',       subtitle: 'Bazuca Teleguiada', portrait: pedroPortrait.url, icons: [<Star key="pd" className={ICON_CLS} />] },
-  { id: 'joaomiguel' as CharacterId, name: 'JOÃO MIGUEL', subtitle: 'Agosto', portrait: joaoMiguelPortrait.url, icons: [<Star key="jm" className={ICON_CLS} />], comingSoon: true, releaseInfo: 'AGO' },
+  { id: 'joaomiguel' as CharacterId, name: 'JOÃO MIGUEL', subtitle: 'Novo herói', portrait: joaoMiguelPortrait.url, icons: [<Star key="jm" className={ICON_CLS} />] },
 ];
 
 const PAGE_4: (CardDef | null)[] = [
-  { id: 'bernardo' as CharacterId,   name: 'BERNARDO',    subtitle: 'Agosto', portrait: bernardoPortrait.url,   icons: [<Star key="bn" className={ICON_CLS} />], comingSoon: true, releaseInfo: 'AGO' },
-  { id: 'jean' as CharacterId,       name: 'JEAN',        subtitle: 'Agosto',   portrait: jeanPortrait.url,       icons: [<Star key="jn" className={ICON_CLS} />], comingSoon: true, releaseInfo: 'AGO' },
-  { id: 'joaopaulo' as CharacterId,  name: 'JOÃO PAULO',  subtitle: 'Setembro', portrait: joaoPauloPortrait.url,  icons: [<Star key="jp2" className={ICON_CLS} />], comingSoon: true, releaseInfo: 'SET' },
-  { id: 'wallace' as CharacterId,    name: 'WALLACE',     subtitle: 'Setembro', portrait: wallacePortrait.url,    icons: [<Star key="wl" className={ICON_CLS} />], comingSoon: true, releaseInfo: 'SET' },
+  { id: 'bernardo' as CharacterId,   name: 'BERNARDO',    subtitle: 'Novo herói', portrait: bernardoPortrait.url,   icons: [<Star key="bn" className={ICON_CLS} />] },
+  { id: 'jean' as CharacterId,       name: 'JEAN',        subtitle: 'Novo herói', portrait: jeanPortrait.url,       icons: [<Star key="jn" className={ICON_CLS} />] },
+  { id: 'joaopaulo' as CharacterId,  name: 'JOÃO PAULO',  subtitle: 'Novo herói', portrait: joaoPauloPortrait.url,  icons: [<Star key="jp2" className={ICON_CLS} />] },
+  { id: 'wallace' as CharacterId,    name: 'WALLACE',     subtitle: 'Novo herói', portrait: wallacePortrait.url,    icons: [<Star key="wl" className={ICON_CLS} />] },
 ];
 
 const PAGES = [PAGE_1, PAGE_2, PAGE_3, PAGE_4];

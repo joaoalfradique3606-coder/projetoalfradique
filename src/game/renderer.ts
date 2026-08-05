@@ -40,6 +40,11 @@ import stherSpriteAsset from '../assets/sther-sprite.png.asset.json';
 import daviSantosSpriteAsset from '../assets/davi-santos-sprite.png.asset.json';
 import pedroSpriteAsset from '../assets/pedro-sprite.png.asset.json';
 import pedroBazookaAsset from '../assets/pedro-bazooka.png.asset.json';
+import joaoMiguelSheetAsset from '../assets/sprites/joao-miguel-sprite.png.asset.json';
+import bernardoSheetAsset from '../assets/sprites/bernardo-sprite.png.asset.json';
+import jeanSheetAsset from '../assets/sprites/jean-sprite.png.asset.json';
+import joaoPauloSheetAsset from '../assets/sprites/joaopaulo-sprite.png.asset.json';
+import wallaceSheetAsset from '../assets/sprites/wallace-sprite.png.asset.json';
 import daviSantosTromboneAsset from '../assets/davi-santos-trombone-solo.png.asset.json';
 import pompomPetAsset from '../assets/pompom-pet.png.asset.json';
 import waffleAsset from '../assets/waffle.png.asset.json';
@@ -124,6 +129,17 @@ const marianeSpriteImg = new Image(); marianeSpriteImg.src = marianeSpriteAsset.
 const stherSpriteImg = new Image(); stherSpriteImg.src = stherSpriteAsset.url;
 const pedroSpriteImg = new Image(); pedroSpriteImg.src = pedroSpriteAsset.url;
 const pedroBazookaImg = new Image(); pedroBazookaImg.src = pedroBazookaAsset.url;
+const NEW_SHEETS: Record<string, HTMLImageElement> = {};
+{
+  const defs: [string, string][] = [
+    ['joaomiguel', joaoMiguelSheetAsset.url],
+    ['bernardo', bernardoSheetAsset.url],
+    ['jean', jeanSheetAsset.url],
+    ['joaopaulo', joaoPauloSheetAsset.url],
+    ['wallace', wallaceSheetAsset.url],
+  ];
+  for (const [k, url] of defs) { const im = new Image(); im.src = url; NEW_SHEETS[k] = im; }
+}
 const daviSantosSpriteImg = new Image(); daviSantosSpriteImg.src = daviSantosSpriteAsset.url;
 const daviSantosTromboneImg = new Image(); daviSantosTromboneImg.src = daviSantosTromboneAsset.url;
 const pompomPetImg = new Image(); pompomPetImg.src = pompomPetAsset.url;
@@ -910,6 +926,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     if (state.selectedCharacter === 'pedro') { deathSheet = pedroSpriteImg; deathH = 96; }
     else if (state.selectedCharacter === 'davisantos') { deathSheet = daviSantosSpriteImg; deathH = 96; }
     else if (state.selectedCharacter === 'mariane') { deathSheet = marianeSpriteImg; deathH = 96; }
+    else if (NEW_SHEETS[state.selectedCharacter]) { deathSheet = NEW_SHEETS[state.selectedCharacter]; deathH = 84; }
     if (deathSheet.complete && deathSheet.naturalWidth > 0) {
       ctx.save();
       ctx.translate(p.x + p.width / 2, p.y + p.height / 2);
@@ -1009,6 +1026,33 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     }
     return;
   }
+
+  // João Miguel / Bernardo / Jean / João Paulo / Wallace: shared 3-frame sheets.
+  const newSheet = NEW_SHEETS[state.selectedCharacter];
+  if (newSheet) {
+    if (newSheet.complete && newSheet.naturalWidth > 0) {
+      const frameW = newSheet.naturalWidth / 3;
+      let frameIdx = 0;
+      if (!p.isGrounded) frameIdx = 2;
+      else if (Math.abs(p.vx) > 0.5) frameIdx = 1;
+      const drawH = 84;
+      const drawW = drawH * (frameW / newSheet.naturalHeight);
+      // Sheets have ~14% empty space below the shoes — compensate so feet touch ground.
+      const footOffset = drawH * 0.14 + FOOT_GROUND_OVERHANG;
+      const drawY = p.y + p.height - drawH + footOffset;
+      ctx.save();
+      if (p.facing === -1) {
+        ctx.translate(p.x + p.width / 2, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(newSheet, frameIdx * frameW, 0, frameW, newSheet.naturalHeight, -drawW / 2, drawY, drawW, drawH);
+      } else {
+        ctx.drawImage(newSheet, frameIdx * frameW, 0, frameW, newSheet.naturalHeight, p.x + p.width / 2 - drawW / 2, drawY, drawW, drawH);
+      }
+      ctx.restore();
+    }
+    return;
+  }
+
 
   // Mariane: 3-frame sprite sheet. During jester super, swap to jester sheet + glow.
   if (state.selectedCharacter === 'mariane') {
