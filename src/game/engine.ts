@@ -258,6 +258,14 @@ export function updateGame(state: GameState, input: InputState): GameState {
       state.coffeeActive = false;
       state.coffeeTimer = 0;
       state.coffeeCooldown = 1800; // 30s cooldown
+      if (p.power === 'pajama' || p.power === 'phonecall' || p.power === 'writer' || p.power === 'teleport' || p.power === 'speedster') {
+        p.power = 'small';
+        state.phoneDrones = [];
+        state.alphabetLetters = [];
+        state.teleportsLeft = 0;
+        state.pendingTeleport = null;
+        state.coffeeCooldown = 1200;
+      }
       if (p.power === 'coffee' || p.power === 'acting' || p.power === 'parrot' || p.power === 'phones' || p.power === 'bubble' || p.power === 'ninja' || p.power === 'singer') {
         const wasParrot = p.power === 'parrot';
         const wasPhones = p.power === 'phones';
@@ -400,12 +408,65 @@ export function updateGame(state: GameState, input: InputState): GameState {
     return state;
   }
 
+  // ---- New roster specials (no JP coffee ritual) ----
+  const NEW_ABILITY_CHARS = ['joaomiguel', 'bernardo', 'jean', 'joaopaulo', 'wallace'];
+  if (input.coffeePressed && NEW_ABILITY_CHARS.includes(state.selectedCharacter) &&
+      !state.coffeeActive && state.coffeeCooldown <= 0) {
+    state.coffeeActive = true;
+    state.coffeeTimer = 900; // 15s
+    const c = state.selectedCharacter;
+    if (c === 'joaomiguel') {
+      p.power = 'pajama';
+      addFloatingText(state, 'Hora de dormir! 😴', p.x + p.width / 2, p.y - 12);
+      addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#a5b4fc', 16);
+    } else if (c === 'bernardo') {
+      p.power = 'phonecall';
+      for (let i = 0; i < 3; i++) {
+        state.phoneDrones.push({
+          x: p.x + p.width / 2, y: p.y + p.height / 2 - 20 - i * 14,
+          vx: 0, vy: 0, active: true, life: 900, spin: 0, targetIndex: null,
+        });
+      }
+      addFloatingText(state, '📱 x3', p.x + p.width / 2, p.y - 12);
+    } else if (c === 'jean') {
+      p.power = 'writer';
+      addFloatingText(state, 'Chuva de letras! 📚', p.x + p.width / 2, p.y - 12);
+    } else if (c === 'joaopaulo') {
+      p.power = 'teleport';
+      state.teleportsLeft = 3;
+      state.pendingTeleport = null;
+      addFloatingText(state, 'Toque p/ teleportar (3)', p.x + p.width / 2, p.y - 12);
+    } else {
+      p.power = 'speedster';
+      addFloatingText(state, 'Velocidade! 💨', p.x + p.width / 2, p.y - 12);
+    }
+    addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#ffffff', 12);
+    return state;
+  }
+
+  // João Paulo: consume a queued screen tap as a teleport
+  if (state.pendingTeleport && state.coffeeActive && p.power === 'teleport' && state.teleportsLeft > 0) {
+    const t = state.pendingTeleport;
+    state.pendingTeleport = null;
+    addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#67e8f9', 14);
+    p.x = Math.max(state.cameraX, Math.min(state.levelWidth * TILE_SIZE - p.width, t.x - p.width / 2));
+    p.y = Math.max(0, Math.min(state.levelHeight * TILE_SIZE - p.height, t.y - p.height / 2));
+    p.vx = 0; p.vy = 0;
+    state.teleportsLeft--;
+    addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#67e8f9', 16);
+    if (state.teleportsLeft <= 0) {
+      state.coffeeTimer = Math.min(state.coffeeTimer, 30);
+    }
+  }
+  if (!state.coffeeActive || p.power !== 'teleport') state.pendingTeleport = null;
+
   // Activate ability with S key - coffee for JP, acting for Hennry, parrot for Andrey, ceramic pet for Larissa (needs 3 shards)
   // NOTE: davisantos, sther and mariane have their OWN S handlers above — never fall back to JP coffee.
   const noJpCoffeeChar = state.selectedCharacter === 'davisantos'
     || state.selectedCharacter === 'sther'
     || state.selectedCharacter === 'mariane'
-    || state.selectedCharacter === 'pedro';
+    || state.selectedCharacter === 'pedro'
+    || NEW_ABILITY_CHARS.includes(state.selectedCharacter);
   if (input.coffeePressed && !noJpCoffeeChar && !state.coffeeActive && state.coffeeCooldown <= 0 && !state.coffeeTransforming) {
     const isLarissa = state.selectedCharacter === 'larissa';
     if (isLarissa && state.larissaShards < 3) {
@@ -448,7 +509,8 @@ export function updateGame(state: GameState, input: InputState): GameState {
   }
 
   // Horizontal movement
-  const maxSpeed = input.run ? RUN_SPEED : WALK_SPEED;
+  const speedBoost = (state.coffeeActive && p.power === 'speedster') ? 1.75 : 1;
+  const maxSpeed = (input.run ? RUN_SPEED : WALK_SPEED) * speedBoost;
   if (input.left) {
     p.vx = Math.max(p.vx - ACCELERATION, -maxSpeed);
     p.facing = -1;
@@ -616,6 +678,8 @@ export function updateGame(state: GameState, input: InputState): GameState {
   // New abilities
   updateIceShots(state);
   updateStarShots(state);
+  updatePhoneDrones(state);
+  updateAlphabetRain(state);
   updateSoapBubbles(state);
   updatePomPet(state);
   updateMusicDrops(state);
@@ -802,10 +866,28 @@ function handleBlockHit(state: GameState, col: number, row: number) {
 }
 
 function updateEnemies(state: GameState) {
+  // João Miguel's pajama power puts every enemy to sleep (they still damage on touch)
+  const sleeping = state.coffeeActive && state.player.power === 'pajama';
   state.enemies.forEach(enemy => {
     if (enemy.isDead) {
       enemy.deathTimer--;
       return;
+    }
+    if (sleeping) {
+      if (enemy.savedVx === undefined) enemy.savedVx = enemy.vx;
+      enemy.vx = 0;
+      enemy.vy += GRAVITY;
+      enemy.y += enemy.vy;
+      const bot = Math.floor((enemy.y + enemy.height) / TILE_SIZE);
+      const lf = Math.floor(enemy.x / TILE_SIZE);
+      const rg = Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE);
+      for (let c = lf; c <= rg; c++) {
+        if (isSolid(getTile(state, c, bot))) { enemy.y = bot * TILE_SIZE - enemy.height; enemy.vy = 0; }
+      }
+      return;
+    } else if (enemy.savedVx !== undefined && (!enemy.frozenFrames || enemy.frozenFrames <= 0)) {
+      enemy.vx = enemy.savedVx;
+      enemy.savedVx = undefined;
     }
     // Frozen enemies stand still
     if (enemy.frozenFrames && enemy.frozenFrames > 0) {
@@ -1899,3 +1981,100 @@ function updateWaffleShots(state: GameState) {
   });
 }
 
+
+
+// ---- Bernardo: homing phones that self-destruct with their target ----
+function updatePhoneDrones(state: GameState) {
+  if (!state.phoneDrones.length) return;
+  const p = state.player;
+  state.phoneDrones = state.phoneDrones.filter(d => {
+    if (!d.active) return false;
+    d.life--;
+    if (d.life <= 0) return false;
+    d.spin += 0.25;
+
+    // (Re)acquire nearest living enemy
+    let target: number | null = null; let bestD = Infinity;
+    state.enemies.forEach((e, i) => {
+      if (e.isDead) return;
+      const dx = e.x - d.x, dy = e.y - d.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < bestD && dist < 900) { bestD = dist; target = i; }
+    });
+    d.targetIndex = target;
+
+    if (target !== null) {
+      const e = state.enemies[target];
+      const dx = (e.x + e.width / 2) - d.x;
+      const dy = (e.y + e.height / 2) - d.y;
+      const len = Math.hypot(dx, dy) || 1;
+      d.vx += (dx / len) * 0.75;
+      d.vy += (dy / len) * 0.75;
+    } else {
+      // Hover near the player
+      const dx = (p.x + p.width / 2) - d.x;
+      const dy = (p.y - 30) - d.y;
+      d.vx += dx * 0.01; d.vy += dy * 0.01;
+    }
+    const sp = Math.hypot(d.vx, d.vy);
+    const max = 6.5;
+    if (sp > max) { d.vx = (d.vx / sp) * max; d.vy = (d.vy / sp) * max; }
+    d.x += d.vx; d.y += d.vy;
+
+    // Impact
+    for (const e of state.enemies) {
+      if (e.isDead) continue;
+      if (d.x > e.x && d.x < e.x + e.width && d.y > e.y && d.y < e.y + e.height) {
+        e.isDead = true; e.deathTimer = 30;
+        state.score += 200;
+        addFloatingText(state, '200', e.x, e.y);
+        addParticles(state, e.x + e.width / 2, e.y + e.height / 2, '#38bdf8', 14);
+        addParticles(state, d.x, d.y, '#ffffff', 10);
+        try { playAlienKillSfx(); } catch {}
+        return false; // phone self-destructs
+      }
+    }
+    return true;
+  });
+}
+
+// ---- Jean: alphabet rain that kills whatever it hits ----
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function updateAlphabetRain(state: GameState) {
+  const p = state.player;
+  if (state.coffeeActive && p.power === 'writer') {
+    const s = state as any;
+    s._jeanRainCd = (s._jeanRainCd ?? 0) - 1;
+    if (s._jeanRainCd <= 0) {
+      s._jeanRainCd = 8;
+      for (let i = 0; i < 2; i++) {
+        state.alphabetLetters.push({
+          x: state.cameraX + Math.random() * CANVAS_WIDTH,
+          y: state.cameraY - 30 - Math.random() * 80,
+          vy: 3.5 + Math.random() * 2,
+          vx: (Math.random() - 0.5) * 0.8,
+          ch: ALPHABET[Math.floor(Math.random() * ALPHABET.length)],
+          rot: Math.random() * Math.PI, spin: (Math.random() - 0.5) * 0.2,
+          active: true,
+        });
+      }
+    }
+  }
+  if (!state.alphabetLetters.length) return;
+  state.alphabetLetters = state.alphabetLetters.filter(l => {
+    l.x += l.vx; l.y += l.vy; l.rot += l.spin;
+    if (l.y > (state.levelHeight + 2) * TILE_SIZE) return false;
+    for (const e of state.enemies) {
+      if (e.isDead) continue;
+      if (l.x > e.x && l.x < e.x + e.width && l.y > e.y && l.y < e.y + e.height) {
+        e.isDead = true; e.deathTimer = 30;
+        state.score += 150;
+        addFloatingText(state, '150', e.x, e.y);
+        addParticles(state, e.x + e.width / 2, e.y + e.height / 2, '#fbbf24', 12);
+        try { playAlienKillSfx(); } catch {}
+        return false;
+      }
+    }
+    return true;
+  });
+}
