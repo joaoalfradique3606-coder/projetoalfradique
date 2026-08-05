@@ -172,8 +172,10 @@ export function playTrack(track: TrackId) {
   const ac = ensureCtx();
   if (!ac || !musicGain) { armGestureResume(() => playTrack(track)); return; }
   if (ac.state !== 'running') {
-    ac.resume().catch(() => {});
+    // Don't schedule into a suspended context (notes would elapse silently).
+    ac.resume().then(() => { currentTrack = null; playTrack(track); }).catch(() => {});
     armGestureResume(() => { currentTrack = null; playTrack(track); });
+    return;
   }
   currentTrack = track;
 
