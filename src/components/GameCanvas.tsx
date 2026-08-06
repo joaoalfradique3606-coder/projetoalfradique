@@ -44,7 +44,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     tempCoins: 0, playerPower: 'small' as string,
     phoneCount: 0, parcela: 0, parcelaFills: 0,
     larissaShards: 0, ceramicPetTimer: 0,
-    daviBreath: 0, stherWaffles: 0, pedroAmmo: 0,
+    daviBreath: 0, stherWaffles: 0, pedroAmmo: 0, teleportFrozen: false,
   });
 
 
@@ -194,6 +194,8 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         daviBreath: state.daviBreath,
         stherWaffles: state.stherWaffles,
         pedroAmmo: state.pedroAmmo,
+        teleportFrozen: state.teleportFrozen,
+
       });
 
 
@@ -324,6 +326,8 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             coffeeActive={hudState.coffeeActive}
             selectedCharacter={selectedCharacter}
             showShoot={showShootButton}
+            hideControls={hudState.teleportFrozen}
+
           />
         )}
 

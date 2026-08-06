@@ -45,6 +45,9 @@ import bernardoSheetAsset from '../assets/sprites/bernardo-sprite.png.asset.json
 import jeanSheetAsset from '../assets/sprites/jean-sprite.png.asset.json';
 import joaoPauloSheetAsset from '../assets/sprites/joaopaulo-sprite.png.asset.json';
 import wallaceSheetAsset from '../assets/sprites/wallace-sprite.png.asset.json';
+import joaoMiguelPajamaAsset from '../assets/sprites/joao-miguel-pajama.png.asset.json';
+import jeanWriterAsset from '../assets/sprites/jean-writer.png.asset.json';
+
 import daviSantosTromboneAsset from '../assets/davi-santos-trombone-solo.png.asset.json';
 import pompomPetAsset from '../assets/pompom-pet.png.asset.json';
 import waffleAsset from '../assets/waffle.png.asset.json';
@@ -145,6 +148,9 @@ const daviSantosTromboneImg = new Image(); daviSantosTromboneImg.src = daviSanto
 const pompomPetImg = new Image(); pompomPetImg.src = pompomPetAsset.url;
 const waffleImg = new Image(); waffleImg.src = waffleAsset.url;
 const marianeJesterImg = new Image(); marianeJesterImg.src = marianeJesterAsset.url;
+const joaoMiguelPajamaImg = new Image(); joaoMiguelPajamaImg.src = joaoMiguelPajamaAsset.url;
+const jeanWriterImg = new Image(); jeanWriterImg.src = jeanWriterAsset.url;
+
 
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remotePlayer?: PlayerSyncData | null, remoteCharacter?: string) {
@@ -598,7 +604,23 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
 
   ctx.restore();
 
+  // João Paulo: frozen-time blue overlay
+  if (state.teleportFrozen) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(56,140,255,0.30)';
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.strokeStyle = 'rgba(103,232,249,0.8)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, ctx.canvas.width - 4, ctx.canvas.height - 4);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.font = 'bold 22px "Public Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`TOQUE PARA TELEPORTAR (${state.teleportsLeft})`, ctx.canvas.width / 2, 60);
+    ctx.restore();
+  }
+
   // Overlays
+
   if (state.levelComplete) {
     drawOverlay(ctx, 'LEVEL 1-1 COMPLETE', `SCORE: ${state.score.toLocaleString()}`);
   }
@@ -1081,9 +1103,13 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   }
 
   // João Miguel / Bernardo / Jean / João Paulo / Wallace: shared 3-frame sheets.
-  const newSheet = NEW_SHEETS[state.selectedCharacter];
+  let newSheet = NEW_SHEETS[state.selectedCharacter];
   if (newSheet) {
+    // Super forms: João Miguel pajama, Jean writer (book + pencil)
+    if (state.coffeeActive && p.power === 'pajama' && joaoMiguelPajamaImg.complete && joaoMiguelPajamaImg.naturalWidth > 0) newSheet = joaoMiguelPajamaImg;
+    if (state.coffeeActive && p.power === 'writer' && jeanWriterImg.complete && jeanWriterImg.naturalWidth > 0) newSheet = jeanWriterImg;
     if (newSheet.complete && newSheet.naturalWidth > 0) {
+
       const frameW = newSheet.naturalWidth / 3;
       let frameIdx = 0;
       if (!p.isGrounded) frameIdx = 2;

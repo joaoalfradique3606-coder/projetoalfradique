@@ -270,5 +270,7 @@ export function createInitialState(): GameState {
     alphabetLetters: [],
     teleportsLeft: 0,
     pendingTeleport: null,
+    teleportFrozen: false,
+
   };
 }

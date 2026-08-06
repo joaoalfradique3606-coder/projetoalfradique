@@ -8,6 +8,7 @@ interface MobileControlsProps {
   coffeeActive: boolean;
   selectedCharacter?: CharacterId;
   showShoot?: boolean;
+  hideControls?: boolean;
 }
 
 const ABILITY_ICON: Record<string, string> = {
@@ -29,7 +30,7 @@ const ABILITY_ICON: Record<string, string> = {
   wallace: '💨',
 };
 
-export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeReady, coffeeActive, selectedCharacter = 'jp', showShoot = false }: MobileControlsProps) {
+export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeReady, coffeeActive, selectedCharacter = 'jp', showShoot = false, hideControls = false }: MobileControlsProps) {
   const handleTouch = useCallback((key: string, pressed: boolean) => (e: React.TouchEvent | React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -46,6 +47,8 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
   };
 
   const abilityIcon = ABILITY_ICON[selectedCharacter] ?? '✨';
+
+  if (hideControls) return null;
 
   return (
     <div

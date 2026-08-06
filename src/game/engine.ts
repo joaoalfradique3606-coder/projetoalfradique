@@ -252,8 +252,9 @@ export function updateGame(state: GameState, input: InputState): GameState {
   }
 
   // Coffee ability timers
-  if (state.coffeeActive) {
+  if (state.coffeeActive && !state.teleportFrozen) {
     state.coffeeTimer--;
+
     if (state.coffeeTimer <= 0) {
       state.coffeeActive = false;
       state.coffeeTimer = 0;
@@ -423,8 +424,8 @@ export function updateGame(state: GameState, input: InputState): GameState {
       p.power = 'phonecall';
       for (let i = 0; i < 3; i++) {
         state.phoneDrones.push({
-          x: p.x + p.width / 2, y: p.y + p.height / 2 - 20 - i * 14,
-          vx: 0, vy: 0, active: true, life: 900, spin: 0, targetIndex: null,
+          x: p.x + p.width / 2, y: p.y + p.height / 2,
+          vx: 0, vy: 0, active: true, life: 900, spin: 0, targetIndex: null, slot: i,
         });
       }
       addFloatingText(state, '📱 x3', p.x + p.width / 2, p.y - 12);
@@ -435,12 +436,24 @@ export function updateGame(state: GameState, input: InputState): GameState {
       p.power = 'teleport';
       state.teleportsLeft = 3;
       state.pendingTeleport = null;
-      addFloatingText(state, 'Toque p/ teleportar (3)', p.x + p.width / 2, p.y - 12);
+      state.teleportFrozen = true;
+      state.coffeeTimer = 99999; // frozen until the player taps
+      p.vx = 0; p.vy = 0;
+      addFloatingText(state, 'Toque para teleportar', p.x + p.width / 2, p.y - 12);
     } else {
       p.power = 'speedster';
       addFloatingText(state, 'Velocidade! 💨', p.x + p.width / 2, p.y - 12);
     }
     addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#ffffff', 12);
+    return state;
+  }
+
+  // João Paulo: re-arm the frozen teleport while charges remain
+  if (input.coffeePressed && state.selectedCharacter === 'joaopaulo' && state.coffeeActive
+      && p.power === 'teleport' && state.teleportsLeft > 0 && !state.teleportFrozen) {
+    state.teleportFrozen = true;
+    state.coffeeTimer = 99999;
+    p.vx = 0; p.vy = 0;
     return state;
   }
 
@@ -453,12 +466,22 @@ export function updateGame(state: GameState, input: InputState): GameState {
     p.y = Math.max(0, Math.min(state.levelHeight * TILE_SIZE - p.height, t.y - p.height / 2));
     p.vx = 0; p.vy = 0;
     state.teleportsLeft--;
+    state.teleportFrozen = false;
     addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#67e8f9', 16);
     if (state.teleportsLeft <= 0) {
-      state.coffeeTimer = Math.min(state.coffeeTimer, 30);
+      state.coffeeTimer = 1;
+    } else {
+      state.coffeeTimer = 99999; // keep the power available for the remaining charges
     }
   }
-  if (!state.coffeeActive || p.power !== 'teleport') state.pendingTeleport = null;
+  if (!state.coffeeActive || p.power !== 'teleport') { state.pendingTeleport = null; state.teleportFrozen = false; }
+
+  // While frozen everything in the level stands still and João Paulo can't move
+  if (state.teleportFrozen) {
+    p.vx = 0; p.vy = 0;
+    return state;
+  }
+
 
   // Activate ability with S key - coffee for JP, acting for Hennry, parrot for Andrey, ceramic pet for Larissa (needs 3 shards)
   // NOTE: davisantos, sther and mariane have their OWN S handlers above — never fall back to JP coffee.
@@ -2011,10 +2034,17 @@ function updatePhoneDrones(state: GameState) {
       d.vx += (dx / len) * 0.75;
       d.vy += (dy / len) * 0.75;
     } else {
-      // Hover near the player
-      const dx = (p.x + p.width / 2) - d.x;
-      const dy = (p.y - 30) - d.y;
-      d.vx += dx * 0.01; d.vy += dy * 0.01;
+      // Hover around the player in a wide triangle (1 above, 2 below/sides)
+      const slot = d.slot ?? 0;
+      const R = 78;
+      const ang = -Math.PI / 2 + (slot * 2 * Math.PI) / 3;
+      const tx = p.x + p.width / 2 + Math.cos(ang) * R;
+      const ty = p.y + p.height / 2 + Math.sin(ang) * R;
+      const dx = tx - d.x;
+      const dy = ty - d.y;
+      d.vx += dx * 0.05; d.vy += dy * 0.05;
+      d.vx *= 0.85; d.vy *= 0.85;
+
     }
     const sp = Math.hypot(d.vx, d.vy);
     const max = 6.5;
