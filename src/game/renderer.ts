@@ -604,7 +604,23 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
 
   ctx.restore();
 
+  // João Paulo: frozen-time blue overlay
+  if (state.teleportFrozen) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(56,140,255,0.30)';
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.strokeStyle = 'rgba(103,232,249,0.8)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, ctx.canvas.width - 4, ctx.canvas.height - 4);
+    ctx.fillStyle = '#e0f2fe';
+    ctx.font = 'bold 22px "Public Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`TOQUE PARA TELEPORTAR (${state.teleportsLeft})`, ctx.canvas.width / 2, 60);
+    ctx.restore();
+  }
+
   // Overlays
+
   if (state.levelComplete) {
     drawOverlay(ctx, 'LEVEL 1-1 COMPLETE', `SCORE: ${state.score.toLocaleString()}`);
   }
