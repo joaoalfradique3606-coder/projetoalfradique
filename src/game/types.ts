@@ -324,6 +324,8 @@ export interface PhoneDrone {
   x: number; y: number; vx: number; vy: number;
   active: boolean; life: number; spin: number;
   targetIndex: number | null;
+  slot?: number;
+
 }
 
 // Jean: alphabet rain letter
