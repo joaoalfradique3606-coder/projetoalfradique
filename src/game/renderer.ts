@@ -45,6 +45,9 @@ import bernardoSheetAsset from '../assets/sprites/bernardo-sprite.png.asset.json
 import jeanSheetAsset from '../assets/sprites/jean-sprite.png.asset.json';
 import joaoPauloSheetAsset from '../assets/sprites/joaopaulo-sprite.png.asset.json';
 import wallaceSheetAsset from '../assets/sprites/wallace-sprite.png.asset.json';
+import joaoMiguelPajamaAsset from '../assets/sprites/joao-miguel-pajama.png.asset.json';
+import jeanWriterAsset from '../assets/sprites/jean-writer.png.asset.json';
+
 import daviSantosTromboneAsset from '../assets/davi-santos-trombone-solo.png.asset.json';
 import pompomPetAsset from '../assets/pompom-pet.png.asset.json';
 import waffleAsset from '../assets/waffle.png.asset.json';
