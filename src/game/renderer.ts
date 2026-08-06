@@ -1087,9 +1087,13 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   }
 
   // João Miguel / Bernardo / Jean / João Paulo / Wallace: shared 3-frame sheets.
-  const newSheet = NEW_SHEETS[state.selectedCharacter];
+  let newSheet = NEW_SHEETS[state.selectedCharacter];
   if (newSheet) {
+    // Super forms: João Miguel pajama, Jean writer (book + pencil)
+    if (state.coffeeActive && p.power === 'pajama' && joaoMiguelPajamaImg.complete && joaoMiguelPajamaImg.naturalWidth > 0) newSheet = joaoMiguelPajamaImg;
+    if (state.coffeeActive && p.power === 'writer' && jeanWriterImg.complete && jeanWriterImg.naturalWidth > 0) newSheet = jeanWriterImg;
     if (newSheet.complete && newSheet.naturalWidth > 0) {
+
       const frameW = newSheet.naturalWidth / 3;
       let frameIdx = 0;
       if (!p.isGrounded) frameIdx = 2;
