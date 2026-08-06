@@ -17,12 +17,19 @@ export interface CloudProfile extends UserProfile {
   stherUnlocked: boolean;
   davisantosUnlocked: boolean;
   marianeUnlocked: boolean;
+  pedroUnlocked: boolean;
+  joaomiguelUnlocked: boolean;
+  bernardoUnlocked: boolean;
+  jeanUnlocked: boolean;
+  joaopauloUnlocked: boolean;
+  wallaceUnlocked: boolean;
 }
 
 type UnlockedMap = {
   henry?: boolean; andrey?: boolean; larissa?: boolean;
   davi?: boolean; emily?: boolean; isabella?: boolean;
   sther?: boolean; davisantos?: boolean; mariane?: boolean;
+  pedro?: boolean; joaomiguel?: boolean; bernardo?: boolean; jean?: boolean; joaopaulo?: boolean; wallace?: boolean;
 };
 
 function rowToProfile(row: any, email: string | null): CloudProfile {
@@ -40,6 +47,12 @@ function rowToProfile(row: any, email: string | null): CloudProfile {
     stherUnlocked: row.is_admin || !!u.sther,
     davisantosUnlocked: row.is_admin || !!u.davisantos,
     marianeUnlocked: row.is_admin || !!u.mariane,
+    pedroUnlocked: row.is_admin || !!u.pedro,
+    joaomiguelUnlocked: row.is_admin || !!u.joaomiguel,
+    bernardoUnlocked: row.is_admin || !!u.bernardo,
+    jeanUnlocked: row.is_admin || !!u.jean,
+    joaopauloUnlocked: row.is_admin || !!u.joaopaulo,
+    wallaceUnlocked: row.is_admin || !!u.wallace,
     isAdmin: !!row.is_admin,
     spins: row.spins || 0,
   };
@@ -118,6 +131,7 @@ export async function buyCharacter(profile: CloudProfile, key: keyof UnlockedMap
     henry: profile.hennryUnlocked, andrey: profile.andreyUnlocked, larissa: profile.larissaUnlocked,
     davi: profile.daviUnlocked, emily: profile.emilyUnlocked, isabella: profile.isabellaUnlocked,
     sther: profile.stherUnlocked, davisantos: profile.davisantosUnlocked, mariane: profile.marianeUnlocked,
+    pedro: profile.pedroUnlocked, joaomiguel: profile.joaomiguelUnlocked, bernardo: profile.bernardoUnlocked, jean: profile.jeanUnlocked, joaopaulo: profile.joaopauloUnlocked, wallace: profile.wallaceUnlocked,
     [key]: true,
   };
   const nextCoins = profile.coinBank - price;
@@ -125,5 +139,6 @@ export async function buyCharacter(profile: CloudProfile, key: keyof UnlockedMap
   return { success: true, profile: { ...profile, coinBank: nextCoins,
     hennryUnlocked: unlocked.henry!, andreyUnlocked: unlocked.andrey!, larissaUnlocked: unlocked.larissa!,
     daviUnlocked: unlocked.davi!, emilyUnlocked: unlocked.emily!, isabellaUnlocked: unlocked.isabella!,
-    stherUnlocked: unlocked.sther!, davisantosUnlocked: unlocked.davisantos!, marianeUnlocked: unlocked.mariane! } };
+    stherUnlocked: unlocked.sther!, davisantosUnlocked: unlocked.davisantos!, marianeUnlocked: unlocked.mariane!,
+    pedroUnlocked: unlocked.pedro!, joaomiguelUnlocked: unlocked.joaomiguel!, bernardoUnlocked: unlocked.bernardo!, jeanUnlocked: unlocked.jean!, joaopauloUnlocked: unlocked.joaopaulo!, wallaceUnlocked: unlocked.wallace! } };
 }
