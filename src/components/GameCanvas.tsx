@@ -194,6 +194,8 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         daviBreath: state.daviBreath,
         stherWaffles: state.stherWaffles,
         pedroAmmo: state.pedroAmmo,
+        teleportFrozen: state.teleportFrozen,
+
       });
 
 
