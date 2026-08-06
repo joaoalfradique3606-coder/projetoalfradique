@@ -252,8 +252,9 @@ export function updateGame(state: GameState, input: InputState): GameState {
   }
 
   // Coffee ability timers
-  if (state.coffeeActive) {
+  if (state.coffeeActive && !state.teleportFrozen) {
     state.coffeeTimer--;
+
     if (state.coffeeTimer <= 0) {
       state.coffeeActive = false;
       state.coffeeTimer = 0;
