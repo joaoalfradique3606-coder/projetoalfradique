@@ -259,6 +259,8 @@ export interface GameState {
   alphabetLetters: AlphabetLetter[];// Jean
   teleportsLeft: number;            // João Paulo
   pendingTeleport: { x: number; y: number } | null;  // true after double-jump used mid-air
+  teleportFrozen: boolean;          // João Paulo: world frozen waiting for a tap
+
 }
 
 export interface InputState {
