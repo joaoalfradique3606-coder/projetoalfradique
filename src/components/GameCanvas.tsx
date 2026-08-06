@@ -326,6 +326,8 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             coffeeActive={hudState.coffeeActive}
             selectedCharacter={selectedCharacter}
             showShoot={showShootButton}
+            hideControls={hudState.teleportFrozen}
+
           />
         )}
 
