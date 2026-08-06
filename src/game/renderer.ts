@@ -145,6 +145,9 @@ const daviSantosTromboneImg = new Image(); daviSantosTromboneImg.src = daviSanto
 const pompomPetImg = new Image(); pompomPetImg.src = pompomPetAsset.url;
 const waffleImg = new Image(); waffleImg.src = waffleAsset.url;
 const marianeJesterImg = new Image(); marianeJesterImg.src = marianeJesterAsset.url;
+const joaoMiguelPajamaImg = new Image(); joaoMiguelPajamaImg.src = joaoMiguelPajamaAsset.url;
+const jeanWriterImg = new Image(); jeanWriterImg.src = jeanWriterAsset.url;
+
 
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remotePlayer?: PlayerSyncData | null, remoteCharacter?: string) {
