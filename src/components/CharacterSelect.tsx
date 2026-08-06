@@ -94,6 +94,8 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
     henry: 100, andrey: 150, larissa: 200,
     davi: 250, emily: 300, isabella: 350,
     sther: 400, davisantos: 450, mariane: 500,
+    pedro: 550, joaomiguel: 600, bernardo: 650,
+    jean: 700, joaopaulo: 750, wallace: 800,
   };
   const lockedMap: Partial<Record<CharacterId, boolean>> = {
     henry:      isGuest || !currentProfile?.hennryUnlocked,
@@ -105,7 +107,14 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
     sther:      isGuest || !(currentProfile as any)?.stherUnlocked,
     davisantos: isGuest || !(currentProfile as any)?.davisantosUnlocked,
     mariane:    isGuest || !(currentProfile as any)?.marianeUnlocked,
+    pedro:      isGuest || !(currentProfile as any)?.pedroUnlocked,
+    joaomiguel: isGuest || !(currentProfile as any)?.joaomiguelUnlocked,
+    bernardo:   isGuest || !(currentProfile as any)?.bernardoUnlocked,
+    jean:       isGuest || !(currentProfile as any)?.jeanUnlocked,
+    joaopaulo:  isGuest || !(currentProfile as any)?.joaopauloUnlocked,
+    wallace:    isGuest || !(currentProfile as any)?.wallaceUnlocked,
   };
+
   const isLocked = (id: CharacterId) => !!lockedMap[id];
 
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(''), 2200); };
