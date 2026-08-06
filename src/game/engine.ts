@@ -2034,10 +2034,17 @@ function updatePhoneDrones(state: GameState) {
       d.vx += (dx / len) * 0.75;
       d.vy += (dy / len) * 0.75;
     } else {
-      // Hover near the player
-      const dx = (p.x + p.width / 2) - d.x;
-      const dy = (p.y - 30) - d.y;
-      d.vx += dx * 0.01; d.vy += dy * 0.01;
+      // Hover around the player in a wide triangle (1 above, 2 below/sides)
+      const slot = d.slot ?? 0;
+      const R = 78;
+      const ang = -Math.PI / 2 + (slot * 2 * Math.PI) / 3;
+      const tx = p.x + p.width / 2 + Math.cos(ang) * R;
+      const ty = p.y + p.height / 2 + Math.sin(ang) * R;
+      const dx = tx - d.x;
+      const dy = ty - d.y;
+      d.vx += dx * 0.05; d.vy += dy * 0.05;
+      d.vx *= 0.85; d.vy *= 0.85;
+
     }
     const sp = Math.hypot(d.vx, d.vy);
     const max = 6.5;
