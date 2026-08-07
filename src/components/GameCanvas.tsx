@@ -297,6 +297,8 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             const sx = (ev.clientX - rect.left) / rect.width * CANVAS_WIDTH;
             const sy = (ev.clientY - rect.top) / rect.height * CANVAS_HEIGHT;
             st.pendingTeleport = { x: st.cameraX + sx, y: st.cameraY + sy };
+            inputRef.current.clearTouchKeys?.();
+
           }}
           className="block"
           style={{
