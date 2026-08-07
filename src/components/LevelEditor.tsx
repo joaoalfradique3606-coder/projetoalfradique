@@ -19,6 +19,9 @@ const TOOLS: { id: Tool; label: string; emoji: string; color: string }[] = [
   { id: 'X', label: 'Espinhos', emoji: '🔺', color: '#6b7280' },
   { id: 'g', label: 'Gato (Inimigo)', emoji: '🐱', color: '#a855f7' },
   { id: 'V', label: 'Carro (Empurra)', emoji: '🚗', color: '#dc2626' },
+  { id: 'R', label: 'Gato Vermelho (Pula)', emoji: '🔴', color: '#b91c1c' },
+  { id: 'Y', label: 'Gato Amarelo (Voa)', emoji: '🟡', color: '#ca8a04' },
+  { id: 'Z', label: 'Gato Robô (Laser)', emoji: '🤖', color: '#4c1d95' },
   { id: '*', label: 'Estrela (Fim)', emoji: '⭐', color: '#fbbf24' },
   { id: 'S', label: 'Início Jogador', emoji: '🚩', color: '#22c55e' },
 ];
@@ -51,6 +54,7 @@ export default function LevelEditor({ onBack }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('Nova Fase');
   const [map, setMap] = useState<string[]>(emptyMap(DEFAULT_W, DEFAULT_H));
+  const [timeOfDay, setTimeOfDay] = useState<'day' | 'sunset' | 'night'>('day');
   const [tool, setTool] = useState<Tool>('G');
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
@@ -86,12 +90,14 @@ export default function LevelEditor({ onBack }: Props) {
     setEditingId(null);
     setName(`Fase ${levels.length + 1}`);
     setMap(emptyMap(DEFAULT_W, DEFAULT_H));
+    setTimeOfDay('day');
   }
 
   function loadLevel(lvl: LevelData) {
     setEditingId(lvl.id);
     setName(lvl.name);
     setMap(lvl.map_data);
+    setTimeOfDay((lvl.time_of_day as any) || 'day');
   }
 
   async function save() {
@@ -100,7 +106,7 @@ export default function LevelEditor({ onBack }: Props) {
     setSaving(true); setMsg('');
     try {
       const payload = {
-        name, width: map[0].length, height: map.length, map_data: map,
+        name, width: map[0].length, height: map.length, map_data: map, time_of_day: timeOfDay,
         order_index: editingId ? (levels.find(l => l.id === editingId)?.order_index ?? levels.length) : levels.length,
       };
       if (editingId) await updateLevel(editingId, payload);
@@ -166,6 +172,16 @@ export default function LevelEditor({ onBack }: Props) {
         <button onClick={() => resize(0, -2)} style={btn('#374151')}>↑ H</button>
         <button onClick={() => resize(0, 2)} style={btn('#374151')}>H ↓</button>
         <span style={{ fontSize: 11, color: '#9ca3af' }}>{map[0].length}×{map.length}</span>
+        <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+          <span style={{ fontSize: 11, color: '#9ca3af' }}>Horário:</span>
+          {([['day', '☀️ Dia'], ['sunset', '🌅 Pôr do sol'], ['night', '🌙 Noite']] as const).map(([id, lbl]) => (
+            <button key={id} onClick={() => setTimeOfDay(id)} style={{
+              padding: '6px 10px', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 700,
+              border: timeOfDay === id ? '2px solid #FFD700' : '2px solid transparent',
+              background: id === 'day' ? '#0ea5e9' : id === 'sunset' ? '#f97316' : '#1e1b4b', color: '#fff',
+            }}>{lbl}</button>
+          ))}
+        </div>
         {msg && <span style={{ fontSize: 12, color: '#FFD700' }}>{msg}</span>}
       </div>
 

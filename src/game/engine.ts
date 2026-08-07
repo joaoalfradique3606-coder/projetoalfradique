@@ -685,6 +685,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
 
   // Enemies
   updateEnemies(state);
+  updateLasers(state);
 
   // Paper parrot (Andrey)
   updatePaperParrot(state);
@@ -888,6 +889,115 @@ function handleBlockHit(state: GameState, col: number, row: number) {
   }
 }
 
+function updateSpecialCat(state: GameState, enemy: Enemy) {
+  const p = state.player;
+  const pcx = p.x + p.width / 2;
+  const ecx = enemy.x + enemy.width / 2;
+
+  if (enemy.type === 'yellow_cat') {
+    // Flying cat: chases the player through the air
+    enemy.flyPhase = (enemy.flyPhase || 0) + 0.08;
+    const dx = pcx - ecx;
+    const dy = (p.y + p.height / 2) - (enemy.y + enemy.height / 2);
+    const dist = Math.hypot(dx, dy) || 1;
+    const speed = 1.6;
+    enemy.vx += (dx / dist) * 0.08;
+    enemy.vy += (dy / dist) * 0.08;
+    enemy.vx = Math.max(-speed, Math.min(speed, enemy.vx));
+    enemy.vy = Math.max(-speed, Math.min(speed, enemy.vy));
+    enemy.x += enemy.vx;
+    enemy.y += enemy.vy + Math.sin(enemy.flyPhase) * 0.5;
+    enemy.walkDir = dx >= 0 ? 1 : -1;
+    return;
+  }
+
+  if (enemy.type === 'robot_cat') {
+    // Sits still and fires eye lasers at the player
+    enemy.vx = 0;
+    enemy.vy += GRAVITY;
+    if (enemy.vy > 8) enemy.vy = 8;
+    enemy.y += enemy.vy;
+    const bot = Math.floor((enemy.y + enemy.height) / TILE_SIZE);
+    for (let c = Math.floor(enemy.x / TILE_SIZE); c <= Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE); c++) {
+      if (isSolid(getTile(state, c, bot))) { enemy.y = bot * TILE_SIZE - enemy.height; enemy.vy = 0; }
+    }
+    enemy.walkDir = pcx >= ecx ? 1 : -1;
+    const onScreen = enemy.x > state.cameraX - 80 && enemy.x < state.cameraX + CANVAS_WIDTH + 80;
+    enemy.laserTimer = (enemy.laserTimer || 0) + 1;
+    if (onScreen && enemy.laserTimer >= 110) {
+      enemy.laserTimer = 0;
+      if (!state.lasers) state.lasers = [];
+      state.lasers.push({
+        x: ecx + enemy.walkDir * (enemy.width / 2),
+        y: enemy.y + enemy.height * 0.32,
+        vx: enemy.walkDir * 6.5, vy: 0, active: true, life: 200,
+      });
+    }
+    return;
+  }
+
+  // Red cat: sits, then hops forward towards the player
+  enemy.vy += GRAVITY;
+  if (enemy.vy > 8) enemy.vy = 8;
+  enemy.y += enemy.vy;
+  let grounded = false;
+  const bot = Math.floor((enemy.y + enemy.height) / TILE_SIZE);
+  for (let c = Math.floor(enemy.x / TILE_SIZE); c <= Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE); c++) {
+    if (isSolid(getTile(state, c, bot))) { enemy.y = bot * TILE_SIZE - enemy.height; enemy.vy = 0; grounded = true; }
+  }
+  if (grounded) {
+    enemy.isHopping = false;
+    enemy.vx *= 0.6;
+    if (Math.abs(enemy.vx) < 0.1) enemy.vx = 0;
+    enemy.hopTimer = (enemy.hopTimer || 0) + 1;
+    if (enemy.hopTimer >= 70) {
+      enemy.hopTimer = 0;
+      const dir = pcx >= ecx ? 1 : -1;
+      enemy.walkDir = dir as 1 | -1;
+      enemy.vx = dir * 3.2;
+      enemy.vy = -6.5;
+      enemy.isHopping = true;
+    }
+  } else {
+    enemy.isHopping = true;
+  }
+  enemy.x += enemy.vx;
+  // Wall collision
+  const top = Math.floor(enemy.y / TILE_SIZE);
+  const btm = Math.floor((enemy.y + enemy.height - 1) / TILE_SIZE);
+  for (let r = top; r <= btm; r++) {
+    if (enemy.vx > 0 && isSolid(getTile(state, Math.floor((enemy.x + enemy.width) / TILE_SIZE), r))) {
+      enemy.x = Math.floor((enemy.x + enemy.width) / TILE_SIZE) * TILE_SIZE - enemy.width - 0.1; enemy.vx = 0;
+    } else if (enemy.vx < 0 && isSolid(getTile(state, Math.floor(enemy.x / TILE_SIZE), r))) {
+      enemy.x = (Math.floor(enemy.x / TILE_SIZE) + 1) * TILE_SIZE + 0.1; enemy.vx = 0;
+    }
+  }
+  if (enemy.vx !== 0) enemy.walkDir = enemy.vx > 0 ? 1 : -1;
+}
+
+function updateLasers(state: GameState) {
+  if (!state.lasers) { state.lasers = []; return; }
+  const p = state.player;
+  state.lasers = state.lasers.filter(l => {
+    if (!l.active) return false;
+    l.x += l.vx; l.y += l.vy; l.life--;
+    if (l.life <= 0) return false;
+    if (isSolid(getTile(state, Math.floor(l.x / TILE_SIZE), Math.floor(l.y / TILE_SIZE)))) {
+      addParticles(state, l.x, l.y, '#22d3ee', 4);
+      return false;
+    }
+    if (l.x < state.cameraX - 120 || l.x > state.cameraX + CANVAS_WIDTH + 120) return false;
+    if (!p.isDead && p.invincibleFrames <= 0 && p.power !== 'acting' && p.power !== 'parrot' &&
+        l.x > p.x && l.x < p.x + p.width && l.y > p.y && l.y < p.y + p.height) {
+      if (p.power === 'small') { p.isDead = true; p.vy = JUMP_IMPULSE; }
+      else { p.power = 'small'; p.invincibleFrames = 120; }
+      addParticles(state, l.x, l.y, '#22d3ee', 8);
+      return false;
+    }
+    return true;
+  });
+}
+
 function updateEnemies(state: GameState) {
   // João Miguel's pajama power puts every enemy to sleep (they still damage on touch)
   const sleeping = state.coffeeActive && state.player.power === 'pajama';
@@ -927,6 +1037,12 @@ function updateEnemies(state: GameState) {
       if (enemy.frozenFrames === 0 && enemy.savedVx !== undefined) {
         enemy.vx = enemy.savedVx;
       }
+      return;
+    }
+
+    // --- New alien cats ---
+    if (enemy.type === 'red_cat' || enemy.type === 'yellow_cat' || enemy.type === 'robot_cat') {
+      updateSpecialCat(state, enemy);
       return;
     }
 
@@ -1083,6 +1199,22 @@ function checkEnemyCollision(state: GameState) {
         p.isGrounded = false;
         p.invincibleFrames = 30;
         addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#FFD700', 6);
+        return;
+      }
+      // ROBOT CAT: indestructible — throws the player far away when stomped
+      if (enemy.type === 'robot_cat') {
+        const dir = p.x + p.width / 2 < enemy.x + enemy.width / 2 ? -1 : 1;
+        if (p.vy > 0 && p.y + p.height - enemy.y < TILE_SIZE / 2) {
+          p.vx = dir * 16;
+          p.vy = -10;
+          p.isJumping = true;
+          p.isGrounded = false;
+          p.invincibleFrames = 40;
+          addParticles(state, p.x + p.width / 2, p.y + p.height, '#22d3ee', 10);
+        } else {
+          if (p.power === 'small') { p.isDead = true; p.vy = JUMP_IMPULSE; }
+          else { p.power = 'small'; p.invincibleFrames = 120; }
+        }
         return;
       }
       // Check if stomping (player falling and feet above enemy center)

@@ -54,6 +54,29 @@ import daviSantosTromboneAsset from '../assets/davi-santos-trombone-solo.png.ass
 import pompomPetAsset from '../assets/pompom-pet.png.asset.json';
 import waffleAsset from '../assets/waffle.png.asset.json';
 import marianeJesterAsset from '../assets/mariane-jester.png.asset.json';
+import redCatSitAsset from '../assets/enemies/red-cat-sit.png.asset.json';
+import redCatJumpAsset from '../assets/enemies/red-cat-jump.png.asset.json';
+import yellowCatAsset from '../assets/enemies/yellow-cat.png.asset.json';
+import robotCatAsset from '../assets/enemies/robot-cat.png.asset.json';
+import { getActiveLevelTime } from './level';
+
+const redCatSitImg = new Image(); redCatSitImg.src = redCatSitAsset.url;
+const redCatJumpImg = new Image(); redCatJumpImg.src = redCatJumpAsset.url;
+const yellowCatImg = new Image(); yellowCatImg.src = yellowCatAsset.url;
+const robotCatImg = new Image(); robotCatImg.src = robotCatAsset.url;
+
+function drawCatSprite(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number, faceRight: boolean) {
+  if (!img.complete || img.naturalWidth === 0) return;
+  const scale = Math.min((w * 1.35) / img.naturalWidth, (h * 1.35) / img.naturalHeight);
+  const dw = img.naturalWidth * scale;
+  const dh = img.naturalHeight * scale;
+  const dx = x + w / 2 - dw / 2;
+  const dy = y + h - dh;
+  ctx.save();
+  if (!faceRight) { ctx.translate(dx + dw, dy); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, dw, dh); }
+  else { ctx.drawImage(img, dx, dy, dw, dh); }
+  ctx.restore();
+}
 
 
 // Cache of generated AI enemy sprites (keyed by data URL)
@@ -187,6 +210,24 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
   }
 
+  // Time of day tint (day / sunset / night)
+  {
+    const tod = getActiveLevelTime();
+    if (tod === 'sunset') {
+      const g = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+      g.addColorStop(0, 'rgba(255,120,40,0.35)');
+      g.addColorStop(1, 'rgba(120,40,90,0.30)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    } else if (tod === 'night') {
+      const g = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+      g.addColorStop(0, 'rgba(6,10,40,0.68)');
+      g.addColorStop(1, 'rgba(10,16,50,0.55)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    }
+  }
+
   ctx.save();
   ctx.translate(-camX, -camY);
 
@@ -240,6 +281,20 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       drawGoomba(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1);
     } else if (enemy.type === 'car') {
       drawCar(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.vx >= 0 ? 1 : -1);
+    } else if (enemy.type === 'red_cat') {
+      drawCatSprite(ctx, enemy.isHopping ? redCatJumpImg : redCatSitImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1);
+    } else if (enemy.type === 'yellow_cat') {
+      drawCatSprite(ctx, yellowCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1);
+    } else if (enemy.type === 'robot_cat') {
+      drawCatSprite(ctx, robotCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1);
+      // glowing eyes charge
+      const t = (enemy.laserTimer || 0) / 110;
+      ctx.globalAlpha = 0.4 + 0.6 * t;
+      ctx.fillStyle = '#22d3ee';
+      ctx.beginPath();
+      ctx.arc(enemy.x + enemy.width / 2 + (enemy.walkDir === 1 ? 8 : -8), enemy.y + enemy.height * 0.3, 3 + 3 * t, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
     } else if (enemy.type === 'ai' && enemy.aiSpriteUrl) {
       const img = getAISprite(enemy.aiSpriteUrl);
       const flip = enemy.walkDir === -1;
@@ -267,6 +322,16 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       drawTargetReticle(ctx, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2,
         state.paperParrot.targetEnemyIndex !== null && state.enemies[state.paperParrot.targetEnemyIndex] === enemy);
     }
+  });
+
+  // Robot cat lasers
+  (state.lasers || []).forEach(l => {
+    ctx.save();
+    ctx.shadowColor = '#22d3ee';
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = '#a5f3fc';
+    ctx.fillRect(l.x - (l.vx > 0 ? 18 : 0), l.y - 2, 18, 4);
+    ctx.restore();
   });
 
   // Boss UFO

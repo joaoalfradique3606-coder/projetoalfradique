@@ -91,6 +91,7 @@ export type Database = {
           map_data: Json
           name: string
           order_index: number
+          time_of_day: string
           updated_at: string
           width: number
         }
@@ -102,6 +103,7 @@ export type Database = {
           map_data: Json
           name: string
           order_index?: number
+          time_of_day?: string
           updated_at?: string
           width: number
         }
@@ -113,6 +115,7 @@ export type Database = {
           map_data?: Json
           name?: string
           order_index?: number
+          time_of_day?: string
           updated_at?: string
           width?: number
         }

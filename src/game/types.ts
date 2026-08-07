@@ -29,7 +29,13 @@ export interface Tile {
   broken?: boolean;
 }
 
-export type EnemyType = 'goomba' | 'koopa' | 'car' | 'alien_cat' | 'ai';
+export type EnemyType = 'goomba' | 'koopa' | 'car' | 'alien_cat' | 'ai' | 'red_cat' | 'yellow_cat' | 'robot_cat';
+
+export interface Laser {
+  x: number; y: number; vx: number; vy: number; active: boolean; life: number;
+}
+
+export type TimeOfDay = 'day' | 'sunset' | 'night';
 
 export interface AIEnemySpec {
   name: string;
@@ -64,6 +70,10 @@ export interface Enemy {
   aiSpriteUrl?: string;
   aiTimer?: number;
   aiShootTimer?: number;
+  hopTimer?: number;      // red cat sit/jump cycle
+  isHopping?: boolean;
+  flyPhase?: number;      // yellow cat bobbing
+  laserTimer?: number;    // robot cat laser cooldown
 }
 
 export interface Coin {
@@ -260,6 +270,7 @@ export interface GameState {
   teleportsLeft: number;            // João Paulo
   pendingTeleport: { x: number; y: number } | null;  // true after double-jump used mid-air
   teleportFrozen: boolean;          // João Paulo: world frozen waiting for a tap
+  lasers: Laser[];                  // robot cat eye lasers
 
 }
 

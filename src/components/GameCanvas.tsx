@@ -12,6 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { PlayerSyncData, RoomData, updateGameState } from '../game/multiplayer';
 import { markCompleted } from '../game/levels';
 import { playTrack, stop as stopMusic } from '../game/music';
+import { getActiveLevelTime } from '../game/level';
 import MusicToggle from './MusicToggle';
 
 interface GameCanvasProps {
@@ -57,8 +58,32 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
 
   // Background music
   useEffect(() => {
-    playTrack('level1');
+    playTrack(getActiveLevelTime());
     return () => { stopMusic(); };
+  }, []);
+
+  // Enter fullscreen automatically when the game starts (needs a gesture on mobile)
+  useEffect(() => {
+    let done = false;
+    const enter = async () => {
+      if (done) return;
+      const el = containerRef.current;
+      if (!el || document.fullscreenElement) { done = true; return; }
+      try {
+        await el.requestFullscreen();
+        try { await (screen.orientation as any)?.lock?.('landscape'); } catch {}
+        done = true;
+        setIsFullscreen(true);
+      } catch {}
+    };
+    enter();
+    const onGesture = () => { enter(); };
+    document.addEventListener('pointerdown', onGesture);
+    document.addEventListener('keydown', onGesture);
+    return () => {
+      document.removeEventListener('pointerdown', onGesture);
+      document.removeEventListener('keydown', onGesture);
+    };
   }, []);
 
   // Detect touch device
@@ -102,7 +127,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     };
     s.tiles = level.tiles; s.enemies = level.enemies;
     s.coins = level.coins; s.fireballs = []; s.particles = [];
-    s.powerUps = []; s.floatingTexts = [];
+    s.powerUps = []; s.floatingTexts = []; s.lasers = [];
     s.cameraX = 0; s.time = 400; s.timeAccumulator = 0;
     s.needsReset = false;
     s.coffeeActive = false; s.coffeeTimer = 0; s.coffeeCooldown = 0;

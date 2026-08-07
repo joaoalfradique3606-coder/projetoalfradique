@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { CloudProfile, loadCurrentProfile, signOut, addCoins, addSpins } from '../game/cloudProfile';
 import { CharacterId } from '../game/types';
 import { LevelData } from '../game/levels';
-import { setActiveLevelMap } from '../game/level';
+import { setActiveLevelMap, setActiveLevelTime } from '../game/level';
 import { stop as stopMusic, playTrack } from '../game/music';
 
 import TitleScreen from '../components/TitleScreen';
@@ -82,7 +82,7 @@ const Index = () => {
   if (view === 'levels') return (
     <LevelSelect
       currentProfile={profile as any}
-      onSelect={(lvl) => { setActiveLevel(lvl); setActiveLevelMap(lvl.map_data); setView('game'); }}
+      onSelect={(lvl) => { setActiveLevel(lvl); setActiveLevelMap(lvl.map_data); setActiveLevelTime((lvl as any).time_of_day); setView('game'); }}
       onBack={() => setView('menu')}
     />
   );
