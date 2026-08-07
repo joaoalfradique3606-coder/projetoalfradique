@@ -142,6 +142,8 @@ const NEW_SHEETS: Record<string, HTMLImageElement> = {};
     ['jean', jeanSheetAsset.url],
     ['joaopaulo', joaoPauloSheetAsset.url],
     ['wallace', wallaceSheetAsset.url],
+    ['larissa', larissaSheetAsset.url],
+
   ];
   for (const [k, url] of defs) { const im = new Image(); im.src = url; NEW_SHEETS[k] = im; }
 }
