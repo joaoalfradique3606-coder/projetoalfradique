@@ -30,6 +30,11 @@ export function createInputHandler() {
     touchKeys[key] = pressed;
   };
 
+  const clearTouchKeys = () => {
+    for (const k of Object.keys(touchKeys)) touchKeys[k] = false;
+  };
+
+
   const getInput = (): InputState => {
     const left = !!(keys['ArrowLeft'] || keys['a'] || keys['A'] || touchKeys['left']);
     const right = !!(keys['ArrowRight'] || keys['d'] || keys['D'] || touchKeys['right']);
@@ -63,5 +68,5 @@ export function createInputHandler() {
     window.removeEventListener('keyup', onKeyUp);
   };
 
-  return { getInput, attach, detach, triggerCoffee, setTouchKey };
+  return { getInput, attach, detach, triggerCoffee, setTouchKey, clearTouchKeys };
 }
