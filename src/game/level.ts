@@ -1,4 +1,4 @@
-import { Tile, Enemy, Coin, GameState, Player } from './types';
+import { Tile, Enemy, Coin, GameState, Player, TimeOfDay } from './types';
 import { TILE_SIZE, LEVEL_TIME } from './constants';
 import { getAIEnemyByChar } from './aiEnemies';
 
@@ -42,6 +42,10 @@ export function setActiveLevelMap(map: string[] | null) {
   activeMap = map && map.length > 0 ? map : LEVEL_1_MAP;
 }
 export function getActiveLevelMap(): string[] { return activeMap; }
+
+let activeTime: TimeOfDay = 'day';
+export function setActiveLevelTime(t: TimeOfDay | null | undefined) { activeTime = t || 'day'; }
+export function getActiveLevelTime(): TimeOfDay { return activeTime; }
 
 export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[], playerStart: { x: number, y: number }, width: number, height: number } {
   const map = activeMap;
@@ -133,6 +137,30 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
             isDead: false,
             deathTimer: 0,
             walkDir: 1,
+          });
+          break;
+        case 'R': // Gato vermelho (pula perseguindo)
+          tiles[r][c] = { type: 'empty' };
+          enemies.push({
+            type: 'red_cat', x: c * TILE_SIZE, y: r * TILE_SIZE,
+            vx: 0, vy: 0, width: TILE_SIZE - 6, height: TILE_SIZE - 6,
+            isDead: false, deathTimer: 0, walkDir: 1, hopTimer: 0, isHopping: false,
+          });
+          break;
+        case 'Y': // Gato amarelo (voa atras do jogador)
+          tiles[r][c] = { type: 'empty' };
+          enemies.push({
+            type: 'yellow_cat', x: c * TILE_SIZE, y: r * TILE_SIZE,
+            vx: 0, vy: 0, width: TILE_SIZE - 4, height: TILE_SIZE - 8,
+            isDead: false, deathTimer: 0, walkDir: 1, flyPhase: Math.random() * 6,
+          });
+          break;
+        case 'Z': // Gato robo (indestrutivel, atira laser)
+          tiles[r][c] = { type: 'empty' };
+          enemies.push({
+            type: 'robot_cat', x: c * TILE_SIZE, y: r * TILE_SIZE,
+            vx: 0, vy: 0, width: TILE_SIZE - 4, height: TILE_SIZE - 4,
+            isDead: false, deathTimer: 0, walkDir: -1, laserTimer: 0,
           });
           break;
         case 'k':
@@ -271,6 +299,7 @@ export function createInitialState(): GameState {
     teleportsLeft: 0,
     pendingTeleport: null,
     teleportFrozen: false,
+    lasers: [],
 
   };
 }
