@@ -1,7 +1,7 @@
 // Procedural chiptune music using Web Audio API.
 // Two tracks — 'menu' and 'level1' — with independent music / SFX volume controls.
 
-type TrackId = 'menu' | 'level1';
+type TrackId = 'menu' | 'level1' | 'day' | 'sunset' | 'night';
 
 const MUSIC_MUTED_KEY = 'game.music.muted';
 const SFX_MUTED_KEY = 'game.sfx.muted';
@@ -124,6 +124,43 @@ const LEVEL_BASS: Note[] = [
   { p: 43, d: 0.5 }, { p: 50, d: 0.5 }, { p: 43, d: 0.5 }, { p: 50, d: 0.5 },
 ];
 
+// --- Time-of-day level themes ---
+// Day: bright and happy
+const DAY_LEAD: Note[] = [
+  { p: 76, d: 0.25 }, { p: 79, d: 0.25 }, { p: 81, d: 0.5 }, { p: 83, d: 0.5 },
+  { p: 81, d: 0.25 }, { p: 79, d: 0.25 }, { p: 76, d: 0.5 }, { p: 74, d: 0.5 },
+  { p: 76, d: 0.25 }, { p: 78, d: 0.25 }, { p: 79, d: 0.5 }, { p: 83, d: 0.5 },
+  { p: 86, d: 0.5 }, { p: 83, d: 0.5 }, { p: 79, d: 1.0 },
+  { p: null, d: 0.5 },
+];
+const DAY_BASS: Note[] = [
+  { p: 52, d: 0.5 }, { p: 59, d: 0.5 }, { p: 52, d: 0.5 }, { p: 59, d: 0.5 },
+  { p: 50, d: 0.5 }, { p: 57, d: 0.5 }, { p: 50, d: 0.5 }, { p: 57, d: 0.5 },
+  { p: 45, d: 0.5 }, { p: 52, d: 0.5 }, { p: 47, d: 0.5 }, { p: 54, d: 0.5 },
+];
+// Sunset: slower, warmer
+const SUNSET_LEAD: Note[] = [
+  { p: 72, d: 1.0 }, { p: 76, d: 1.0 }, { p: 74, d: 1.0 }, { p: 71, d: 1.0 },
+  { p: 69, d: 1.0 }, { p: 72, d: 1.0 }, { p: 71, d: 2.0 },
+  { p: 67, d: 1.0 }, { p: 69, d: 1.0 }, { p: 71, d: 2.0 },
+  { p: null, d: 1.0 },
+];
+const SUNSET_BASS: Note[] = [
+  { p: 48, d: 2 }, { p: 55, d: 2 }, { p: 45, d: 2 }, { p: 52, d: 2 },
+  { p: 43, d: 2 }, { p: 50, d: 2 },
+];
+// Night: sentimental / melancholic (minor)
+const NIGHT_LEAD: Note[] = [
+  { p: 69, d: 1.0 }, { p: 72, d: 1.0 }, { p: 76, d: 1.5 }, { p: 74, d: 0.5 },
+  { p: 72, d: 2.0 }, { p: 71, d: 1.0 }, { p: 69, d: 1.0 },
+  { p: 67, d: 1.5 }, { p: 69, d: 0.5 }, { p: 71, d: 2.0 },
+  { p: null, d: 1.0 },
+];
+const NIGHT_BASS: Note[] = [
+  { p: 45, d: 2 }, { p: 52, d: 2 }, { p: 41, d: 2 }, { p: 48, d: 2 },
+  { p: 40, d: 2 }, { p: 47, d: 2 },
+];
+
 function scheduleVoice(
   ac: AudioContext, out: GainNode, notes: Note[], startAt: number, secPerBeat: number,
   type: OscillatorType, gain: number
@@ -184,11 +221,14 @@ export function playTrack(track: TrackId) {
   tg.connect(musicGain);
   trackGain = tg;
 
-  const bpm = track === 'menu' ? 118 : 138;
+  const BPM: Record<TrackId, number> = { menu: 118, level1: 138, day: 142, sunset: 92, night: 72 };
+  const bpm = BPM[track];
   const secPerBeat = 60 / bpm;
-  const lead = track === 'menu' ? MENU_LEAD : LEVEL_LEAD;
-  const bass = track === 'menu' ? MENU_BASS : LEVEL_BASS;
-  const leadType: OscillatorType = track === 'menu' ? 'square' : 'triangle';
+  const LEADS: Record<TrackId, Note[]> = { menu: MENU_LEAD, level1: LEVEL_LEAD, day: DAY_LEAD, sunset: SUNSET_LEAD, night: NIGHT_LEAD };
+  const BASSES: Record<TrackId, Note[]> = { menu: MENU_BASS, level1: LEVEL_BASS, day: DAY_BASS, sunset: SUNSET_BASS, night: NIGHT_BASS };
+  const lead = LEADS[track];
+  const bass = BASSES[track];
+  const leadType: OscillatorType = track === 'menu' ? 'square' : (track === 'night' || track === 'sunset' ? 'sine' : 'triangle');
 
   let cancelled = false;
   const loopOnce = () => {
