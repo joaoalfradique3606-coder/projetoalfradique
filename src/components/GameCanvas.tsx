@@ -127,7 +127,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     };
     s.tiles = level.tiles; s.enemies = level.enemies;
     s.coins = level.coins; s.fireballs = []; s.particles = [];
-    s.powerUps = []; s.floatingTexts = [];
+    s.powerUps = []; s.floatingTexts = []; s.lasers = [];
     s.cameraX = 0; s.time = 400; s.timeAccumulator = 0;
     s.needsReset = false;
     s.coffeeActive = false; s.coffeeTimer = 0; s.coffeeCooldown = 0;
