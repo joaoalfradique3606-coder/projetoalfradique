@@ -1120,8 +1120,10 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       else if (Math.abs(p.vx) > 0.5) frameIdx = 1;
       const drawH = 84;
       const drawW = drawH * (frameW / newSheet.naturalHeight);
-      // Sheets have ~14% empty space below the shoes — compensate so feet touch ground.
-      const footOffset = drawH * 0.14 + FOOT_GROUND_OVERHANG;
+      // Sheets have empty space below the shoes — compensate so feet touch ground.
+      const footRatio = state.selectedCharacter === 'larissa' ? 0.20 : 0.14;
+      const footOffset = drawH * footRatio + FOOT_GROUND_OVERHANG;
+
       const drawY = p.y + p.height - drawH + footOffset;
       ctx.save();
       if (state.coffeeActive) {
