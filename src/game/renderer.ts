@@ -8,7 +8,9 @@ import henrySpriteUrl from '../assets/henry-sprite.png';
 import henryActingSpriteUrl from '../assets/henry-acting-sprite.png';
 import andreySpriteUrl from '../assets/andrey-sprite.png';
 import andreyDrawingSpriteUrl from '../assets/andrey-drawing-sprite.png';
-import larissaSpriteUrl from '../assets/larissa-sprite.png';
+import larissaSheetAsset from '../assets/sprites/larissa-sprite.png.asset.json';
+const larissaSpriteUrl = larissaSheetAsset.url;
+
 import daviSpriteUrl from '../assets/davi-sprite.png';
 import emilySpriteUrl from '../assets/emily-sprite.png';
 import isabellaSpriteUrl from '../assets/isabella-sprite.png';
