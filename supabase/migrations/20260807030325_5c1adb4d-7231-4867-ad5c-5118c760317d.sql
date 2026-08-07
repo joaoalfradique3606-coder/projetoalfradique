@@ -1,0 +1,1 @@
+ALTER TABLE public.levels ADD COLUMN IF NOT EXISTS time_of_day text NOT NULL DEFAULT 'day';
