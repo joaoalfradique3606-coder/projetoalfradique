@@ -123,6 +123,13 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   const handleCoffeeClick = useCallback(() => { inputRef.current.triggerCoffee(); }, []);
   const handleTouchChange = useCallback((key: string, pressed: boolean) => { inputRef.current.setTouchKey(key, pressed); }, []);
 
+  // João Paulo: when the world freezes (or unfreezes) the D-pad unmounts, so any
+  // held touch key would stay stuck and make him walk by himself. Clear them.
+  useEffect(() => {
+    inputRef.current.clearTouchKeys?.();
+  }, [hudState.teleportFrozen]);
+
+
   const handleBack = useCallback(() => {
     const s = stateRef.current;
     if (s && (s.levelComplete || s.gameOver)) {
@@ -290,6 +297,8 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             const sx = (ev.clientX - rect.left) / rect.width * CANVAS_WIDTH;
             const sy = (ev.clientY - rect.top) / rect.height * CANVAS_HEIGHT;
             st.pendingTeleport = { x: st.cameraX + sx, y: st.cameraY + sy };
+            inputRef.current.clearTouchKeys?.();
+
           }}
           className="block"
           style={{
