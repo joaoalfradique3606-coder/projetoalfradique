@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -8,7 +9,33 @@ import NotFound from "./pages/NotFound.tsx";
 
 const queryClient = new QueryClient();
 
-const App = () => (
+/** Keep the app in fullscreen from the moment the user first interacts with it. */
+function useAppFullscreen() {
+  useEffect(() => {
+    const enter = async () => {
+      if (document.fullscreenElement) return;
+      try {
+        await document.documentElement.requestFullscreen();
+        try { await (screen.orientation as any)?.lock?.('landscape'); } catch {}
+      } catch {}
+    };
+    enter();
+    const onGesture = () => { enter(); };
+    document.addEventListener('pointerdown', onGesture);
+    document.addEventListener('keydown', onGesture);
+    document.addEventListener('touchstart', onGesture);
+    return () => {
+      document.removeEventListener('pointerdown', onGesture);
+      document.removeEventListener('keydown', onGesture);
+      document.removeEventListener('touchstart', onGesture);
+    };
+  }, []);
+}
+
+const App = () => {
+  useAppFullscreen();
+  return (
+
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
