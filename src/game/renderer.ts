@@ -284,11 +284,13 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     } else if (enemy.type === 'car') {
       drawCar(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.vx >= 0 ? 1 : -1);
     } else if (enemy.type === 'red_cat') {
-      drawCatSprite(ctx, enemy.isHopping ? redCatJumpImg : redCatSitImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1);
+      const hopping = !!enemy.isHopping;
+      drawCatSprite(ctx, hopping ? redCatJumpImg : redCatSitImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, hopping);
     } else if (enemy.type === 'yellow_cat') {
-      drawCatSprite(ctx, yellowCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1);
+      drawCatSprite(ctx, yellowCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
     } else if (enemy.type === 'robot_cat') {
-      drawCatSprite(ctx, robotCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1);
+      drawCatSprite(ctx, robotCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
+
       // glowing eyes charge
       const t = (enemy.laserTimer || 0) / 110;
       ctx.globalAlpha = 0.4 + 0.6 * t;
