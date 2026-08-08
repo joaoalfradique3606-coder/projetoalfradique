@@ -65,18 +65,20 @@ const redCatJumpImg = new Image(); redCatJumpImg.src = redCatJumpAsset.url;
 const yellowCatImg = new Image(); yellowCatImg.src = yellowCatAsset.url;
 const robotCatImg = new Image(); robotCatImg.src = robotCatAsset.url;
 
-function drawCatSprite(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number, faceRight: boolean) {
+function drawCatSprite(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number, faceRight: boolean, sourceFacesLeft = false) {
   if (!img.complete || img.naturalWidth === 0) return;
   const scale = Math.min((w * 1.35) / img.naturalWidth, (h * 1.35) / img.naturalHeight);
   const dw = img.naturalWidth * scale;
   const dh = img.naturalHeight * scale;
   const dx = x + w / 2 - dw / 2;
   const dy = y + h - dh;
+  const flip = sourceFacesLeft ? faceRight : !faceRight;
   ctx.save();
-  if (!faceRight) { ctx.translate(dx + dw, dy); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, dw, dh); }
+  if (flip) { ctx.translate(dx + dw, dy); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, dw, dh); }
   else { ctx.drawImage(img, dx, dy, dw, dh); }
   ctx.restore();
 }
+
 
 
 // Cache of generated AI enemy sprites (keyed by data URL)
