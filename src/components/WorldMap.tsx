@@ -1,0 +1,371 @@
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { ArrowLeft, Coins } from 'lucide-react';
+import { CharacterId } from '../game/types';
+import { LevelData, listLevels, listProgress } from '../game/levels';
+import { CloudProfile, buyCharacter } from '../game/cloudProfile';
+import { playTrack, stop as stopMusic, playCoinSfx } from '../game/music';
+import {
+  CITY_MAP_URL, TOPDOWN_SHEET_URL, MAP_W, MAP_H, WORLD_FRAMES, WORLD_CHARACTERS,
+  LEVEL_NODES, SPAWN_SPOTS, SPAWN_ORDER, CHAR_PRICES, CHAR_LABELS,
+  findPath, walkableAt, snapToRoad, Dir,
+} from '../game/worldMap';
+
+interface Props {
+  profile: CloudProfile;
+  character: CharacterId;
+  onEnterLevel: (lvl: LevelData) => void;
+  onProfileChange: (p: CloudProfile) => void;
+  onBack: () => void;
+}
+
+const ZOOM = 1.9;
+const SPEED = 1.9; // map px per frame
+
+const unlockedKey = (p: CloudProfile, id: CharacterId) => {
+  const map: Record<string, boolean | undefined> = {
+    henry: p.hennryUnlocked, andrey: p.andreyUnlocked, larissa: p.larissaUnlocked,
+    davi: (p as any).daviUnlocked, emily: (p as any).emilyUnlocked,
+  };
+  return !!map[id];
+};
+
+export default function WorldMap({ profile, character, onEnterLevel, onProfileChange, onBack }: Props) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [levels, setLevels] = useState<LevelData[]>([]);
+  const [completed, setCompleted] = useState<Set<string>>(new Set());
+  const [msg, setMsg] = useState<string | null>(null);
+  const [shopChar, setShopChar] = useState<CharacterId | null>(null);
+  const [nearLabel, setNearLabel] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  const supported = WORLD_CHARACTERS.includes(character);
+
+  const posRef = useRef({ x: LEVEL_NODES[0].x, y: LEVEL_NODES[0].y + 40 });
+  const pathRef = useRef<{ x: number; y: number }[]>([]);
+  const dirRef = useRef<Dir>('down');
+  const bobRef = useRef(0);
+  const pendingRef = useRef<{ type: 'level'; index: number } | { type: 'char'; id: CharacterId } | null>(null);
+  const mapImg = useRef<HTMLImageElement | null>(null);
+  const sheetImg = useRef<HTMLImageElement | null>(null);
+
+  const flash = (t: string) => { setMsg(t); window.setTimeout(() => setMsg(m => (m === t ? null : m)), 1800); };
+
+  // data
+  useEffect(() => {
+    (async () => {
+      try {
+        const [ls, pr] = await Promise.all([listLevels(), listProgress(profile.id)]);
+        setLevels(ls);
+        setCompleted(pr);
+      } catch { /* ignore */ }
+    })();
+  }, [profile.id]);
+
+  // saved position
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('world.pos');
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (typeof p?.x === 'number') posRef.current = p;
+      }
+    } catch {}
+    const snapped = snapToRoad(posRef.current.x, posRef.current.y, 40);
+    if (snapped) posRef.current = snapped;
+  }, []);
+
+  // assets
+  useEffect(() => {
+    let n = 0;
+    const done = () => { if (++n === 2) setLoaded(true); };
+    const a = new Image(); a.onload = done; a.onerror = done; a.src = CITY_MAP_URL; mapImg.current = a;
+    const b = new Image(); b.onload = done; b.onerror = done; b.src = TOPDOWN_SHEET_URL; sheetImg.current = b;
+  }, []);
+
+  // music
+  useEffect(() => {
+    playTrack('world');
+    return () => { stopMusic(); };
+  }, []);
+
+  const completedCount = levels.filter(l => completed.has(l.id)).length;
+
+  // Characters currently roaming the city (unlocked by progress, not yet bought)
+  const roaming = SPAWN_ORDER.slice(0, completedCount)
+    .filter(id => !unlockedKey(profile, id))
+    .map((id, i) => ({ id, spot: SPAWN_SPOTS[(SPAWN_ORDER.indexOf(id) * 5 + 2) % SPAWN_SPOTS.length] }));
+
+  const nextLevelIndex = (() => {
+    for (let i = 0; i < LEVEL_NODES.length; i++) {
+      const l = levels[i];
+      if (l && !completed.has(l.id)) return i;
+    }
+    return -1;
+  })();
+
+  const roamingRef = useRef(roaming); roamingRef.current = roaming;
+  const levelsRef = useRef(levels); levelsRef.current = levels;
+  const completedRef = useRef(completed); completedRef.current = completed;
+  const nextRef = useRef(nextLevelIndex); nextRef.current = nextLevelIndex;
+
+  const handleTap = useCallback((clientX: number, clientY: number) => {
+    const cv = canvasRef.current; if (!cv) return;
+    const rect = cv.getBoundingClientRect();
+    const sx = (clientX - rect.left) * (cv.width / rect.width);
+    const sy = (clientY - rect.top) * (cv.height / rect.height);
+    const p = posRef.current;
+    const mx = p.x + (sx - cv.width / 2) / ZOOM;
+    const my = p.y + (sy - cv.height / 2) / ZOOM;
+
+    // tapped a level marker?
+    for (let i = 0; i < LEVEL_NODES.length; i++) {
+      const n = LEVEL_NODES[i];
+      if (Math.hypot(n.x - mx, n.y - my) < 26 && levelsRef.current[i]) {
+        const path = findPath(p, n);
+        if (path) { pathRef.current = path; pendingRef.current = { type: 'level', index: i }; return; }
+      }
+    }
+    // tapped a roaming character?
+    for (const r of roamingRef.current) {
+      if (Math.hypot(r.spot.x - mx, r.spot.y - my) < 26) {
+        const target = snapToRoad(r.spot.x, r.spot.y, 20);
+        const path = target ? findPath(p, target) : null;
+        if (path) { pathRef.current = path; pendingRef.current = { type: 'char', id: r.id }; return; }
+      }
+    }
+
+    if (!walkableAt(mx, my)) { flash('Só pode andar na rua!'); return; }
+    const path = findPath(p, { x: mx, y: my });
+    if (!path) { flash('Só pode andar na rua!'); return; }
+    pathRef.current = path;
+    pendingRef.current = null;
+  }, []);
+
+  // render + movement loop
+  useEffect(() => {
+    if (!supported) return;
+    const cv = canvasRef.current; if (!cv) return;
+    const ctx = cv.getContext('2d'); if (!ctx) return;
+    let raf = 0;
+    const resize = () => { cv.width = Math.floor(window.innerWidth); cv.height = Math.floor(window.innerHeight); };
+    resize();
+    window.addEventListener('resize', resize);
+
+    const loop = () => {
+      raf = requestAnimationFrame(loop);
+      const p = posRef.current;
+      const path = pathRef.current;
+      let moving = false;
+      if (path.length) {
+        const t = path[0];
+        const dx = t.x - p.x, dy = t.y - p.y;
+        const d = Math.hypot(dx, dy);
+        if (d < SPEED) { p.x = t.x; p.y = t.y; path.shift(); }
+        else {
+          p.x += (dx / d) * SPEED; p.y += (dy / d) * SPEED;
+          dirRef.current = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+        }
+        moving = true;
+        bobRef.current += 0.25;
+        if (!path.length) {
+          try { localStorage.setItem('world.pos', JSON.stringify(p)); } catch {}
+          const pending = pendingRef.current;
+          pendingRef.current = null;
+          if (pending?.type === 'level') {
+            const lvl = levelsRef.current[pending.index];
+            if (lvl) { cancelAnimationFrame(raf); onEnterLevel(lvl); return; }
+          } else if (pending?.type === 'char') {
+            setShopChar(pending.id);
+          }
+        }
+      }
+
+      // camera
+      const camX = p.x, camY = p.y;
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = '#0a1020';
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.save();
+      ctx.translate(cv.width / 2, cv.height / 2);
+      ctx.scale(ZOOM, ZOOM);
+      ctx.translate(-camX, -camY);
+
+      const mi = mapImg.current;
+      if (mi?.complete && mi.naturalWidth > 0) ctx.drawImage(mi, 0, 0, MAP_W, MAP_H);
+
+      // level markers
+      const time = performance.now() / 1000;
+      for (let i = 0; i < LEVEL_NODES.length; i++) {
+        const lvl = levelsRef.current[i];
+        const n = LEVEL_NODES[i];
+        const done = lvl ? completedRef.current.has(lvl.id) : false;
+        const pulse = 1 + Math.sin(time * 3 + i) * 0.06;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, 16 * pulse, 0, Math.PI * 2);
+        ctx.fillStyle = !lvl ? 'rgba(90,90,110,0.85)' : done ? '#2f7fd0' : '#e0392b';
+        ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 16px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(i + 1), n.x, n.y + 1);
+        if (lvl) {
+          const label = `FASE ${i + 1} - ${lvl.name}`;
+          ctx.font = 'bold 11px system-ui';
+          const w = ctx.measureText(label).width + 12;
+          ctx.fillStyle = 'rgba(4,10,31,0.85)';
+          ctx.fillRect(n.x - w / 2, n.y - 40, w, 16);
+          ctx.strokeStyle = done ? '#2f7fd0' : '#e0392b'; ctx.lineWidth = 1.5;
+          ctx.strokeRect(n.x - w / 2, n.y - 40, w, 16);
+          ctx.fillStyle = '#ffe9a8';
+          ctx.fillText(label, n.x, n.y - 31);
+        }
+      }
+
+      // roaming characters
+      for (const r of roamingRef.current) {
+        const f = WORLD_FRAMES[r.id]?.down;
+        const bob = Math.sin(time * 3) * 2;
+        const si = sheetImg.current;
+        if (f && si?.complete && si.naturalWidth > 0) {
+          const h = 46, w = (f.sw / f.sh) * h;
+          ctx.drawImage(si, f.sx, f.sy, f.sw, f.sh, r.spot.x - w / 2, r.spot.y - h + bob, w, h);
+        }
+        ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffe9a8';
+        ctx.fillText(`${CHAR_LABELS[r.id] ?? r.id} ${CHAR_PRICES[r.id]}🪙`, r.spot.x, r.spot.y + 12);
+      }
+
+      // guiding arrow to next level
+      const ni = nextRef.current;
+      if (ni >= 0) {
+        const n = LEVEL_NODES[ni];
+        const ang = Math.atan2(n.y - p.y, n.x - p.x);
+        const dist = Math.hypot(n.x - p.x, n.y - p.y);
+        if (dist > 60) {
+          ctx.save();
+          ctx.translate(p.x + Math.cos(ang) * 42, p.y - 26 + Math.sin(ang) * 42);
+          ctx.rotate(ang);
+          ctx.beginPath();
+          ctx.moveTo(12, 0); ctx.lineTo(-8, -8); ctx.lineTo(-4, 0); ctx.lineTo(-8, 8);
+          ctx.closePath();
+          ctx.fillStyle = '#ffd24a'; ctx.fill();
+          ctx.strokeStyle = '#5a3b00'; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // player
+      const f = WORLD_FRAMES[character]?.[dirRef.current];
+      const si2 = sheetImg.current;
+      if (f && si2?.complete && si2.naturalWidth > 0) {
+        const h = 52, w = (f.sw / f.sh) * h;
+        const bob = moving ? Math.abs(Math.sin(bobRef.current)) * 3 : 0;
+        ctx.drawImage(si2, f.sx, f.sy, f.sw, f.sh, p.x - w / 2, p.y - h - bob, w, h);
+      }
+      ctx.restore();
+      return;
+    };
+    loop();
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
+  }, [character, supported, onEnterLevel]);
+
+  // nearby label
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const p = posRef.current;
+      let lab: string | null = null;
+      levelsRef.current.forEach((l, i) => {
+        const n = LEVEL_NODES[i];
+        if (n && Math.hypot(n.x - p.x, n.y - p.y) < 40) lab = `FASE ${i + 1} - ${l.name}`;
+      });
+      setNearLabel(lab);
+    }, 400);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const doBuy = async () => {
+    if (!shopChar) return;
+    const price = CHAR_PRICES[shopChar] ?? 100;
+    const r = await buyCharacter(profile, shopChar as any, price);
+    if (r.success) {
+      playCoinSfx();
+      onProfileChange(r.profile);
+      flash(`${CHAR_LABELS[shopChar]} desbloqueado!`);
+    } else {
+      flash(`Moedas insuficientes (${price}🪙)`);
+    }
+    setShopChar(null);
+  };
+
+  if (!supported) {
+    return (
+      <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-[#040a1f] px-6 text-center text-white"
+        style={{ fontFamily: "'Press Start 2P', system-ui, sans-serif" }}>
+        <p className="text-[11px] leading-5 text-sky-200">
+          Este personagem ainda não tem visual para explorar a cidade.
+        </p>
+        <p className="text-[9px] leading-4 text-yellow-300">
+          Escolha JP, Hennry, Andrey, Larissa, Emily ou Davi.
+        </p>
+        <button onClick={onBack} className="rounded border-2 border-sky-400 bg-[#0a1230] px-3 py-2 text-[9px]">VOLTAR</button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 overflow-hidden bg-[#040a1f] text-white select-none"
+      style={{ fontFamily: "'Press Start 2P', system-ui, sans-serif" }}>
+      <canvas
+        ref={canvasRef}
+        className="absolute inset-0 h-full w-full touch-none"
+        onPointerDown={(e) => handleTap(e.clientX, e.clientY)}
+        onContextMenu={(e) => e.preventDefault()}
+      />
+
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-2">
+        <button onClick={onBack}
+          className="pointer-events-auto inline-flex items-center gap-1 rounded border-2 border-sky-400 bg-[#0a1230]/90 px-2 py-1 text-[9px]">
+          <ArrowLeft className="h-3 w-3" /> MENU
+        </button>
+        <span className="rounded border-2 border-yellow-400/70 bg-[#0a1230]/90 px-2 py-1 text-[9px] text-yellow-300">
+          <Coins className="mr-1 inline h-3 w-3" />{profile.coinBank}
+        </span>
+      </div>
+
+      {nearLabel && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
+          <span className="rounded border-2 border-orange-400 bg-[#0a1230]/90 px-3 py-2 text-[9px] text-orange-200">
+            {nearLabel}
+          </span>
+        </div>
+      )}
+
+      {msg && (
+        <div className="pointer-events-none absolute inset-x-0 top-16 flex justify-center">
+          <span className="rounded border-2 border-red-400 bg-[#2a0000]/90 px-3 py-2 text-[9px] text-red-200">{msg}</span>
+        </div>
+      )}
+
+      {!loaded && (
+        <div className="absolute inset-0 flex items-center justify-center bg-[#040a1f] text-[10px] text-sky-300">
+          CARREGANDO CIDADE...
+        </div>
+      )}
+
+      {shopChar && (
+        <div className="absolute inset-0 flex items-center justify-center bg-black/70 p-6">
+          <div className="w-full max-w-xs rounded-lg border-2 border-yellow-400 bg-[#0a1230] p-4 text-center">
+            <p className="text-[11px] text-yellow-300">{CHAR_LABELS[shopChar]}</p>
+            <p className="mt-3 text-[9px] leading-4 text-sky-200">
+              Comprar por {CHAR_PRICES[shopChar]} moedas?
+            </p>
+            <div className="mt-4 flex justify-center gap-2">
+              <button onClick={doBuy} className="rounded border-2 border-green-400 bg-[#03260f] px-3 py-2 text-[9px] text-green-200">COMPRAR</button>
+              <button onClick={() => setShopChar(null)} className="rounded border-2 border-sky-400 bg-[#0a1230] px-3 py-2 text-[9px]">SAIR</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

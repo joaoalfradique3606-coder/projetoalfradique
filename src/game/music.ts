@@ -1,7 +1,7 @@
 // Procedural chiptune music using Web Audio API.
 // Two tracks — 'menu' and 'level1' — with independent music / SFX volume controls.
 
-type TrackId = 'menu' | 'level1' | 'day' | 'sunset' | 'night';
+type TrackId = 'menu' | 'level1' | 'day' | 'sunset' | 'night' | 'world';
 
 const MUSIC_MUTED_KEY = 'game.music.muted';
 const SFX_MUTED_KEY = 'game.sfx.muted';
@@ -161,6 +161,15 @@ const NIGHT_BASS: Note[] = [
   { p: 40, d: 2 }, { p: 47, d: 2 },
 ];
 
+// World map: calm, quiet ambient loop
+const WORLD_LEAD: Note[] = [
+  { p: 72, d: 2.0 }, { p: 76, d: 2.0 }, { p: 79, d: 2.0 }, { p: 76, d: 2.0 },
+  { p: 74, d: 2.0 }, { p: 71, d: 2.0 }, { p: 69, d: 3.0 }, { p: null, d: 1.0 },
+];
+const WORLD_BASS: Note[] = [
+  { p: 48, d: 4 }, { p: 43, d: 4 }, { p: 45, d: 4 }, { p: 47, d: 4 },
+];
+
 function scheduleVoice(
   ac: AudioContext, out: GainNode, notes: Note[], startAt: number, secPerBeat: number,
   type: OscillatorType, gain: number
@@ -221,21 +230,21 @@ export function playTrack(track: TrackId) {
   tg.connect(musicGain);
   trackGain = tg;
 
-  const BPM: Record<TrackId, number> = { menu: 118, level1: 138, day: 142, sunset: 92, night: 72 };
+  const BPM: Record<TrackId, number> = { menu: 118, level1: 138, day: 142, sunset: 92, night: 72, world: 76 };
   const bpm = BPM[track];
   const secPerBeat = 60 / bpm;
-  const LEADS: Record<TrackId, Note[]> = { menu: MENU_LEAD, level1: LEVEL_LEAD, day: DAY_LEAD, sunset: SUNSET_LEAD, night: NIGHT_LEAD };
-  const BASSES: Record<TrackId, Note[]> = { menu: MENU_BASS, level1: LEVEL_BASS, day: DAY_BASS, sunset: SUNSET_BASS, night: NIGHT_BASS };
+  const LEADS: Record<TrackId, Note[]> = { menu: MENU_LEAD, level1: LEVEL_LEAD, day: DAY_LEAD, sunset: SUNSET_LEAD, night: NIGHT_LEAD, world: WORLD_LEAD };
+  const BASSES: Record<TrackId, Note[]> = { menu: MENU_BASS, level1: LEVEL_BASS, day: DAY_BASS, sunset: SUNSET_BASS, night: NIGHT_BASS, world: WORLD_BASS };
   const lead = LEADS[track];
   const bass = BASSES[track];
-  const leadType: OscillatorType = track === 'menu' ? 'square' : (track === 'night' || track === 'sunset' ? 'sine' : 'triangle');
+  const leadType: OscillatorType = track === 'menu' ? 'square' : (track === 'night' || track === 'sunset' || track === 'world' ? 'sine' : 'triangle');
 
   let cancelled = false;
   const loopOnce = () => {
     if (cancelled || !ac || !tg) return;
     const start = ac.currentTime + 0.05;
-    const endLead = scheduleVoice(ac, tg, lead, start, secPerBeat, leadType, 0.25);
-    const endBass = scheduleVoice(ac, tg, bass, start, secPerBeat, 'sawtooth', 0.14);
+    const endLead = scheduleVoice(ac, tg, lead, start, secPerBeat, leadType, track === 'world' ? 0.09 : 0.25);
+    const endBass = scheduleVoice(ac, tg, bass, start, secPerBeat, 'sawtooth', track === 'world' ? 0.05 : 0.14);
     const loopEnd = Math.max(endLead, endBass);
     const wait = (loopEnd - ac.currentTime) * 1000 - 40;
     const id = window.setTimeout(loopOnce, Math.max(200, wait));

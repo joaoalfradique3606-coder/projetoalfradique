@@ -15,8 +15,9 @@ import GameCanvas from '../components/GameCanvas';
 import LevelEditor from '../components/LevelEditor';
 import Roleta from '../components/Roleta';
 import SettingsScreen from '../components/SettingsScreen';
+import WorldMap from '../components/WorldMap';
 
-type View = 'title' | 'auth' | 'menu' | 'chars' | 'levels' | 'game' | 'editor' | 'roleta' | 'settings';
+type View = 'title' | 'auth' | 'menu' | 'chars' | 'levels' | 'world' | 'game' | 'editor' | 'roleta' | 'settings';
 
 const Index = () => {
   const [view, setView] = useState<View>('title');
@@ -35,7 +36,7 @@ const Index = () => {
 
   // Menu soundtrack for every non-game view
   useEffect(() => {
-    if (view === 'game') { stopMusic(); return; }
+    if (view === 'game' || view === 'world') return; // those views own their soundtrack
     if (view === 'title') return; // title waits for first user interaction (autoplay policies)
     playTrack('menu');
   }, [view]);
@@ -60,7 +61,7 @@ const Index = () => {
   if (view === 'menu') return (
     <MainMenu profile={profile}
       onSelectCharacter={() => setView('chars')}
-      onLevels={() => setView('levels')}
+      onLevels={() => setView('world')}
       onRoleta={() => setView('roleta')}
       onSettings={() => setView('settings')}
       onLogout={handleLogout}
@@ -87,19 +88,30 @@ const Index = () => {
     />
   );
 
+  if (view === 'world') return (
+    <WorldMap
+      profile={profile}
+      character={character}
+      onProfileChange={setProfile}
+      onEnterLevel={(lvl) => { setActiveLevel(lvl); setActiveLevelMap(lvl.map_data); setActiveLevelTime((lvl as any).time_of_day); setView('game'); }}
+      onBack={() => setView('menu')}
+    />
+  );
+
   if (view === 'editor') return <LevelEditor onBack={() => setView('settings')} />;
   if (view === 'roleta') return (
     <Roleta profile={profile} onProfileChange={setProfile} onBack={() => setView('menu')} />
   );
   if (view === 'settings') return (
     <SettingsScreen profile={profile} onBack={() => setView('menu')}
-      onOpenEditor={profile.isAdmin ? () => setView('editor') : undefined} />
+      onOpenEditor={profile.isAdmin ? () => setView('editor') : undefined}
+      onOpenClassicLevels={() => setView('levels')} />
   );
 
   if (view === 'game') return (
     <GameCanvas
       selectedCharacter={character}
-      onBackToSelect={() => { setActiveLevel(null); setActiveLevelMap(null); setView('menu'); }}
+      onBackToSelect={() => { setActiveLevel(null); setActiveLevelMap(null); setView('world'); }}
       onGameEnd={(coins, star) => handleGameEnd(coins, !!star)}
       currentProfileId={profile.id}
       activeLevelId={activeLevel?.id}
