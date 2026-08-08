@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Volume2, VolumeX, Maximize2, Minimize2, Pencil, Package, Music, Zap } from 'lucide-react';
+import { ArrowLeft, Volume2, VolumeX, Maximize2, Minimize2, Pencil, Package, Music, Zap, Map } from 'lucide-react';
 import {
   isMuted, toggleMuted, onMuteChange,
   isSfxMuted, toggleSfxMuted, onSfxMuteChange,
@@ -13,9 +13,10 @@ interface Props {
   profile: CloudProfile;
   onBack: () => void;
   onOpenEditor?: () => void;
+  onOpenClassicLevels?: () => void;
 }
 
-export default function SettingsScreen({ profile, onBack, onOpenEditor }: Props) {
+export default function SettingsScreen({ profile, onBack, onOpenEditor, onOpenClassicLevels }: Props) {
   const [m, setM] = useState(isMuted());
   const [sm, setSm] = useState(isSfxMuted());
   const [mv, setMv] = useState(getMusicVolume());
@@ -107,6 +108,13 @@ export default function SettingsScreen({ profile, onBack, onOpenEditor }: Props)
           <span className="flex items-center gap-3 text-xs text-fuchsia-200"><Package className="h-4 w-4" />FUN KIT</span>
           <FunKitButton />
         </div>
+        {onOpenClassicLevels && (
+          <button onClick={onOpenClassicLevels}
+            className="flex items-center justify-between rounded-lg border-2 border-sky-500/50 bg-[#0a1230]/80 px-4 py-3 text-left hover:bg-[#132050]">
+            <span className="flex items-center gap-3 text-xs text-sky-200"><Map className="h-4 w-4" />LISTA DE FASES</span>
+            <span className="text-[9px] text-yellow-300">CLÁSSICO</span>
+          </button>
+        )}
         {profile.isAdmin && onOpenEditor && (
           <button onClick={onOpenEditor}
             className="flex items-center justify-between rounded-lg border-2 border-yellow-500/60 bg-[#301a00]/80 px-4 py-3 text-left hover:bg-[#402000]">
