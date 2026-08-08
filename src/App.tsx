@@ -1,4 +1,3 @@
-import WorldTest from './pages/__WorldTest';
 import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
@@ -59,7 +58,6 @@ const App = () => {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
-          <Route path="/__world" element={<WorldTest />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

@@ -190,7 +190,8 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       ctx.scale(ZOOM, ZOOM);
       ctx.translate(-camX, -camY);
 
-      if (mapImg.current?.complete) ctx.drawImage(mapImg.current, 0, 0, MAP_W, MAP_H);
+      const mi = mapImg.current;
+      if (mi?.complete && mi.naturalWidth > 0) ctx.drawImage(mi, 0, 0, MAP_W, MAP_H);
 
       // level markers
       const time = performance.now() / 1000;
@@ -224,9 +225,10 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       for (const r of roamingRef.current) {
         const f = WORLD_FRAMES[r.id]?.down;
         const bob = Math.sin(time * 3) * 2;
-        if (f && sheetImg.current?.complete) {
+        const si = sheetImg.current;
+        if (f && si?.complete && si.naturalWidth > 0) {
           const h = 46, w = (f.sw / f.sh) * h;
-          ctx.drawImage(sheetImg.current, f.sx, f.sy, f.sw, f.sh, r.spot.x - w / 2, r.spot.y - h + bob, w, h);
+          ctx.drawImage(si, f.sx, f.sy, f.sw, f.sh, r.spot.x - w / 2, r.spot.y - h + bob, w, h);
         }
         ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center';
         ctx.fillStyle = '#ffe9a8';
@@ -254,10 +256,11 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
       // player
       const f = WORLD_FRAMES[character]?.[dirRef.current];
-      if (f && sheetImg.current?.complete) {
+      const si2 = sheetImg.current;
+      if (f && si2?.complete && si2.naturalWidth > 0) {
         const h = 52, w = (f.sw / f.sh) * h;
         const bob = moving ? Math.abs(Math.sin(bobRef.current)) * 3 : 0;
-        ctx.drawImage(sheetImg.current, f.sx, f.sy, f.sw, f.sh, p.x - w / 2, p.y - h - bob, w, h);
+        ctx.drawImage(si2, f.sx, f.sy, f.sw, f.sh, p.x - w / 2, p.y - h - bob, w, h);
       }
       ctx.restore();
       return;
