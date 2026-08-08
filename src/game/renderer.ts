@@ -65,18 +65,20 @@ const redCatJumpImg = new Image(); redCatJumpImg.src = redCatJumpAsset.url;
 const yellowCatImg = new Image(); yellowCatImg.src = yellowCatAsset.url;
 const robotCatImg = new Image(); robotCatImg.src = robotCatAsset.url;
 
-function drawCatSprite(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number, faceRight: boolean) {
+function drawCatSprite(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number, faceRight: boolean, sourceFacesLeft = false) {
   if (!img.complete || img.naturalWidth === 0) return;
   const scale = Math.min((w * 1.35) / img.naturalWidth, (h * 1.35) / img.naturalHeight);
   const dw = img.naturalWidth * scale;
   const dh = img.naturalHeight * scale;
   const dx = x + w / 2 - dw / 2;
   const dy = y + h - dh;
+  const flip = sourceFacesLeft ? faceRight : !faceRight;
   ctx.save();
-  if (!faceRight) { ctx.translate(dx + dw, dy); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, dw, dh); }
+  if (flip) { ctx.translate(dx + dw, dy); ctx.scale(-1, 1); ctx.drawImage(img, 0, 0, dw, dh); }
   else { ctx.drawImage(img, dx, dy, dw, dh); }
   ctx.restore();
 }
+
 
 
 // Cache of generated AI enemy sprites (keyed by data URL)
@@ -282,11 +284,13 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     } else if (enemy.type === 'car') {
       drawCar(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.vx >= 0 ? 1 : -1);
     } else if (enemy.type === 'red_cat') {
-      drawCatSprite(ctx, enemy.isHopping ? redCatJumpImg : redCatSitImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1);
+      const hopping = !!enemy.isHopping;
+      drawCatSprite(ctx, hopping ? redCatJumpImg : redCatSitImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, hopping);
     } else if (enemy.type === 'yellow_cat') {
-      drawCatSprite(ctx, yellowCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1);
+      drawCatSprite(ctx, yellowCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
     } else if (enemy.type === 'robot_cat') {
-      drawCatSprite(ctx, robotCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1);
+      drawCatSprite(ctx, robotCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
+
       // glowing eyes charge
       const t = (enemy.laserTimer || 0) / 110;
       ctx.globalAlpha = 0.4 + 0.6 * t;
