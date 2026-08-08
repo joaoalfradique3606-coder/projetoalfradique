@@ -895,8 +895,14 @@ function updateSpecialCat(state: GameState, enemy: Enemy) {
   const ecx = enemy.x + enemy.width / 2;
 
   if (enemy.type === 'yellow_cat') {
-    // Flying cat: chases the player through the air
+    // Flying cat: only chases while visible on the player's screen
     enemy.flyPhase = (enemy.flyPhase || 0) + 0.08;
+    const visible = enemy.x + enemy.width > state.cameraX && enemy.x < state.cameraX + CANVAS_WIDTH;
+    if (!visible) {
+      enemy.vx *= 0.9; enemy.vy *= 0.9;
+      enemy.y += Math.sin(enemy.flyPhase) * 0.3;
+      return;
+    }
     const dx = pcx - ecx;
     const dy = (p.y + p.height / 2) - (enemy.y + enemy.height / 2);
     const dist = Math.hypot(dx, dy) || 1;
@@ -910,6 +916,7 @@ function updateSpecialCat(state: GameState, enemy: Enemy) {
     enemy.walkDir = dx >= 0 ? 1 : -1;
     return;
   }
+
 
   if (enemy.type === 'robot_cat') {
     // Sits still and fires eye lasers at the player
