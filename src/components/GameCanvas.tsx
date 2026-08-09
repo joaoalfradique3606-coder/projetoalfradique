@@ -11,7 +11,7 @@ import { useIsMobile } from '../hooks/use-mobile';
 import { supabase } from '@/integrations/supabase/client';
 import { PlayerSyncData, RoomData, updateGameState } from '../game/multiplayer';
 import { markCompleted } from '../game/levels';
-import { playTrack, stop as stopMusic } from '../game/music';
+import { playTrack, stop as stopMusic, playVictoryJingle } from '../game/music';
 import { getActiveLevelTime } from '../game/level';
 import MusicToggle from './MusicToggle';
 
@@ -154,6 +154,17 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     inputRef.current.clearTouchKeys?.();
   }, [hudState.teleportFrozen]);
 
+
+  // Victory fanfare when the level is finished
+  const victoryPlayed = useRef(false);
+  useEffect(() => {
+    if (hudState.levelComplete && !victoryPlayed.current) {
+      victoryPlayed.current = true;
+      stopMusic();
+      playVictoryJingle();
+    }
+    if (!hudState.levelComplete) victoryPlayed.current = false;
+  }, [hudState.levelComplete]);
 
   const handleBack = useCallback(() => {
     const s = stateRef.current;

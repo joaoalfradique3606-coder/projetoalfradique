@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { LevelData, listLevels, createLevel, updateLevel, deleteLevel } from '../game/levels';
-import { LEVEL_NODES } from '../game/worldMap';
+import { LEVEL_NODES, CITY_MAP_URL, MAP_W, MAP_H } from '../game/worldMap';
 import AIEnemyCreator from './AIEnemyCreator';
 import { listAIEnemies, AIEnemyDef } from '../game/aiEnemies';
 
@@ -57,6 +57,8 @@ export default function LevelEditor({ onBack }: Props) {
   const [map, setMap] = useState<string[]>(emptyMap(DEFAULT_W, DEFAULT_H));
   const [timeOfDay, setTimeOfDay] = useState<'day' | 'sunset' | 'night'>('day');
   const [worldSlot, setWorldSlot] = useState<number | null>(null);
+  const [worldPos, setWorldPos] = useState<{ x: number; y: number } | null>(null);
+  const [showMapPicker, setShowMapPicker] = useState(false);
   const [tool, setTool] = useState<Tool>('G');
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
@@ -94,6 +96,7 @@ export default function LevelEditor({ onBack }: Props) {
     setMap(emptyMap(DEFAULT_W, DEFAULT_H));
     setTimeOfDay('day');
     setWorldSlot(null);
+    setWorldPos(null);
   }
 
   function loadLevel(lvl: LevelData) {
@@ -102,6 +105,8 @@ export default function LevelEditor({ onBack }: Props) {
     setMap(lvl.map_data);
     setTimeOfDay((lvl.time_of_day as any) || 'day');
     setWorldSlot((lvl as any).world_slot ?? null);
+    const wx = (lvl as any).world_x, wy = (lvl as any).world_y;
+    setWorldPos(wx != null && wy != null ? { x: Number(wx), y: Number(wy) } : null);
   }
 
   async function save() {
@@ -111,6 +116,7 @@ export default function LevelEditor({ onBack }: Props) {
     try {
       const payload = {
         name, width: map[0].length, height: map.length, map_data: map, time_of_day: timeOfDay, world_slot: worldSlot,
+        world_x: worldPos ? Math.round(worldPos.x) : null, world_y: worldPos ? Math.round(worldPos.y) : null,
         order_index: editingId ? (levels.find(l => l.id === editingId)?.order_index ?? levels.length) : levels.length,
       };
       if (editingId) await updateLevel(editingId, payload);
@@ -198,6 +204,13 @@ export default function LevelEditor({ onBack }: Props) {
               border: worldSlot === i + 1 ? '2px solid #FFD700' : '2px solid transparent', background: '#2563eb', color: '#fff',
             }}>{i + 1}</button>
           ))}
+          <button onClick={() => setShowMapPicker(true)} style={btn('#0ea5e9')}>🗺 Escolher no mapa</button>
+          {worldPos && (
+            <span style={{ fontSize: 11, color: '#22c55e' }}>
+              ({Math.round(worldPos.x)}, {Math.round(worldPos.y)})
+              <button onClick={() => setWorldPos(null)} style={{ ...btn('#dc2626'), marginLeft: 6 }}>x</button>
+            </span>
+          )}
         </div>
         {msg && <span style={{ fontSize: 12, color: '#FFD700' }}>{msg}</span>}
       </div>
@@ -227,6 +240,38 @@ export default function LevelEditor({ onBack }: Props) {
 
       {showAI && <AIEnemyCreator onClose={() => setShowAI(false)} />}
 
+
+      {showMapPicker && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', zIndex: 60, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 12, gap: 8 }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
+            <span style={{ fontSize: 12, color: '#ffe9a8' }}>Toque no mapa para colocar a FASE {worldSlot ?? '?'}</span>
+            {LEVEL_NODES.map((_, i) => (
+              <button key={i} onClick={() => setWorldSlot(i + 1)} style={{
+                padding: '6px 10px', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 700,
+                border: worldSlot === i + 1 ? '2px solid #FFD700' : '2px solid transparent', background: '#2563eb', color: '#fff',
+              }}>{i + 1}</button>
+            ))}
+            <button onClick={() => setShowMapPicker(false)} style={btn('#16a34a')}>OK</button>
+          </div>
+          <div style={{ position: 'relative', maxWidth: '95vw', maxHeight: '80vh' }}>
+            <img src={CITY_MAP_URL} alt="Mapa da cidade" onClick={(e) => {
+              const r = (e.target as HTMLImageElement).getBoundingClientRect();
+              const x = ((e.clientX - r.left) / r.width) * MAP_W;
+              const y = ((e.clientY - r.top) / r.height) * MAP_H;
+              setWorldPos({ x, y });
+              if (worldSlot === null) setWorldSlot(1);
+            }} style={{ display: 'block', maxWidth: '95vw', maxHeight: '80vh', cursor: 'crosshair', borderRadius: 8 }} />
+            {worldPos && (
+              <div style={{
+                position: 'absolute', left: `${(worldPos.x / MAP_W) * 100}%`, top: `${(worldPos.y / MAP_H) * 100}%`,
+                transform: 'translate(-50%,-50%)', width: 26, height: 26, borderRadius: '50%',
+                background: '#e0392b', border: '3px solid #fff', color: '#fff', fontSize: 12, fontWeight: 800,
+                display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none',
+              }}>{worldSlot ?? 1}</div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Grid */}
       <div ref={containerRef} style={{ overflow: 'auto', maxWidth: '100%', background: 'linear-gradient(180deg, #1e293b, #334155)', padding: 6, borderRadius: 8 }}

@@ -1,0 +1,1 @@
+ALTER TABLE public.levels ADD COLUMN IF NOT EXISTS world_x numeric, ADD COLUMN IF NOT EXISTS world_y numeric;

@@ -98,15 +98,18 @@ function freq(n: number) { return 440 * Math.pow(2, (n - 69) / 12); }
 type Note = { p: number | null; d: number };
 
 const MENU_LEAD: Note[] = [
-  { p: 76, d: 0.5 }, { p: 79, d: 0.5 }, { p: 81, d: 0.5 }, { p: 84, d: 0.5 },
-  { p: 83, d: 1.0 }, { p: 79, d: 0.5 }, { p: 81, d: 0.5 },
-  { p: 76, d: 0.5 }, { p: 79, d: 0.5 }, { p: 78, d: 1.0 },
-  { p: 74, d: 0.5 }, { p: 76, d: 0.5 }, { p: 79, d: 1.0 },
-  { p: 71, d: 2.0 },
+  // Long, calm, non-repetitive lullaby (A-B-C-D phrases)
+  { p: 76, d: 2.0 }, { p: 79, d: 1.0 }, { p: 81, d: 1.0 }, { p: 79, d: 2.0 }, { p: null, d: 1.0 },
+  { p: 74, d: 1.5 }, { p: 76, d: 0.5 }, { p: 71, d: 3.0 }, { p: null, d: 1.0 },
+  { p: 72, d: 1.0 }, { p: 76, d: 1.0 }, { p: 79, d: 2.0 }, { p: 78, d: 2.0 }, { p: null, d: 1.0 },
+  { p: 69, d: 1.5 }, { p: 71, d: 0.5 }, { p: 72, d: 3.0 }, { p: null, d: 1.0 },
+  { p: 84, d: 1.0 }, { p: 81, d: 1.0 }, { p: 79, d: 1.0 }, { p: 76, d: 1.0 }, { p: 74, d: 3.0 }, { p: null, d: 1.0 },
+  { p: 67, d: 2.0 }, { p: 71, d: 2.0 }, { p: 74, d: 3.0 }, { p: null, d: 2.0 },
 ];
 const MENU_BASS: Note[] = [
-  { p: 45, d: 1 }, { p: 52, d: 1 }, { p: 47, d: 1 }, { p: 54, d: 1 },
-  { p: 45, d: 1 }, { p: 52, d: 1 }, { p: 43, d: 1 }, { p: 50, d: 1 },
+  { p: 45, d: 4 }, { p: 52, d: 3 }, { p: 50, d: 4 }, { p: 43, d: 4 }, { p: 41, d: 3 },
+  { p: 48, d: 4 }, { p: 47, d: 4 }, { p: 40, d: 3 }, { p: 45, d: 4 }, { p: 43, d: 4 },
+  { p: 38, d: 5 }, { p: 45, d: 5 },
 ];
 
 const LEVEL_LEAD: Note[] = [
@@ -230,21 +233,21 @@ export function playTrack(track: TrackId) {
   tg.connect(musicGain);
   trackGain = tg;
 
-  const BPM: Record<TrackId, number> = { menu: 118, level1: 138, day: 142, sunset: 92, night: 72, world: 76 };
+  const BPM: Record<TrackId, number> = { menu: 74, level1: 138, day: 142, sunset: 92, night: 72, world: 76 };
   const bpm = BPM[track];
   const secPerBeat = 60 / bpm;
   const LEADS: Record<TrackId, Note[]> = { menu: MENU_LEAD, level1: LEVEL_LEAD, day: DAY_LEAD, sunset: SUNSET_LEAD, night: NIGHT_LEAD, world: WORLD_LEAD };
   const BASSES: Record<TrackId, Note[]> = { menu: MENU_BASS, level1: LEVEL_BASS, day: DAY_BASS, sunset: SUNSET_BASS, night: NIGHT_BASS, world: WORLD_BASS };
   const lead = LEADS[track];
   const bass = BASSES[track];
-  const leadType: OscillatorType = track === 'menu' ? 'square' : (track === 'night' || track === 'sunset' || track === 'world' ? 'sine' : 'triangle');
+  const leadType: OscillatorType = track === 'menu' ? 'sine' : (track === 'night' || track === 'sunset' || track === 'world' ? 'sine' : 'triangle');
 
   let cancelled = false;
   const loopOnce = () => {
     if (cancelled || !ac || !tg) return;
     const start = ac.currentTime + 0.05;
-    const endLead = scheduleVoice(ac, tg, lead, start, secPerBeat, leadType, track === 'world' ? 0.09 : 0.25);
-    const endBass = scheduleVoice(ac, tg, bass, start, secPerBeat, 'sawtooth', track === 'world' ? 0.05 : 0.14);
+    const endLead = scheduleVoice(ac, tg, lead, start, secPerBeat, leadType, track === 'world' ? 0.09 : track === 'menu' ? 0.11 : 0.25);
+    const endBass = scheduleVoice(ac, tg, bass, start, secPerBeat, 'sawtooth', track === 'world' ? 0.05 : track === 'menu' ? 0.05 : 0.14);
     const loopEnd = Math.max(endLead, endBass);
     const wait = (loopEnd - ac.currentTime) * 1000 - 40;
     const id = window.setTimeout(loopOnce, Math.max(200, wait));
@@ -388,4 +391,33 @@ export function playTromboneSfx() {
   bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.9;
   noise.connect(bp).connect(nG).connect(out);
   noise.start(now);
+}
+
+/** Short triumphant fanfare played when a level is completed. */
+export function playVictoryJingle() {
+  const ac = ensureCtx();
+  if (!ac || !sfxGain) return;
+  const now = ac.currentTime;
+  const seq: [number, number, number][] = [
+    // [midi, startOffset, duration]
+    [72, 0.00, 0.16], [76, 0.16, 0.16], [79, 0.32, 0.16], [84, 0.48, 0.30],
+    [81, 0.80, 0.16], [84, 0.96, 0.16], [88, 1.12, 0.75],
+  ];
+  for (const [m, off, dur] of seq) {
+    for (const [type, gain, oct] of [['square', 0.22, 0], ['triangle', 0.16, -12]] as [OscillatorType, number, number][]) {
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = type;
+      o.frequency.value = freq(m + oct);
+      const t = now + off;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(gain, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(sfxGain);
+      o.start(t); o.stop(t + dur + 0.05);
+    }
+  }
+  // sparkle tail
+  sfxOsc('square', 1319, 1976, 0.25, 0.12, 1.15);
+  sfxOsc('square', 1976, 2637, 0.35, 0.10, 1.35);
 }

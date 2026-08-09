@@ -113,10 +113,19 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     return -1;
   })();
 
+  // Node positions: custom (chosen in the level editor) or the default city spots
+  const nodePos = LEVEL_NODES.map((n, i) => {
+    const lvl = nodeLevels[i];
+    const x = typeof lvl?.world_x === 'number' ? Number(lvl.world_x) : n.x;
+    const y = typeof lvl?.world_y === 'number' ? Number(lvl.world_y) : n.y;
+    return { x, y };
+  });
+
   const roamingRef = useRef(roaming); roamingRef.current = roaming;
   const levelsRef = useRef(nodeLevels); levelsRef.current = nodeLevels;
   const completedRef = useRef(completed); completedRef.current = completed;
   const nextRef = useRef(nextLevelIndex); nextRef.current = nextLevelIndex;
+  const nodesRef = useRef(nodePos); nodesRef.current = nodePos;
 
   const handleTap = useCallback((clientX: number, clientY: number) => {
     const cv = canvasRef.current; if (!cv) return;
@@ -128,10 +137,11 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     const my = p.y + (sy - cv.height / 2) / ZOOM;
 
     // tapped a level marker?
-    for (let i = 0; i < LEVEL_NODES.length; i++) {
-      const n = LEVEL_NODES[i];
+    for (let i = 0; i < nodesRef.current.length; i++) {
+      const n = nodesRef.current[i];
       if (Math.hypot(n.x - mx, n.y - my) < 26 && levelsRef.current[i]) {
-        const path = findPath(p, n);
+        const target = snapToRoad(n.x, n.y, 20) || n;
+        const path = findPath(p, target);
         if (path) { pathRef.current = path; pendingRef.current = null; return; }
       }
     }
@@ -203,9 +213,9 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
       // level markers
       const time = performance.now() / 1000;
-      for (let i = 0; i < LEVEL_NODES.length; i++) {
+      for (let i = 0; i < nodesRef.current.length; i++) {
         const lvl = levelsRef.current[i];
-        const n = LEVEL_NODES[i];
+        const n = nodesRef.current[i];
         const done = lvl ? completedRef.current.has(lvl.id) : false;
         const pulse = 1 + Math.sin(time * 3 + i) * 0.06;
         ctx.beginPath();
@@ -246,7 +256,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       // guiding arrow to next level
       const ni = nextRef.current;
       if (ni >= 0) {
-        const n = LEVEL_NODES[ni];
+        const n = nodesRef.current[ni];
         const ang = Math.atan2(n.y - p.y, n.x - p.x);
         const dist = Math.hypot(n.x - p.x, n.y - p.y);
         if (dist > 60) {
@@ -283,7 +293,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       const p = posRef.current;
       let found: { index: number; level: LevelData } | null = null;
       levelsRef.current.forEach((l, i) => {
-        const n = LEVEL_NODES[i];
+        const n = nodesRef.current[i];
         if (l && n && Math.hypot(n.x - p.x, n.y - p.y) < 46) found = { index: i, level: l };
       });
       setNearLevel(prev => (prev?.level.id === found?.level.id ? prev : found));
@@ -341,18 +351,19 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       </div>
 
       {nearLevel && (
-        <div className="absolute bottom-4 right-3 flex flex-col items-end gap-2">
-          <span className="pointer-events-none rounded border-2 border-orange-400 bg-[#0a1230]/90 px-3 py-2 text-[8px] text-orange-200">
+        <div className="absolute bottom-6 right-5 flex flex-col items-end gap-3">
+          <span className="pointer-events-none rounded-lg border-4 border-orange-400 bg-[#0a1230]/95 px-5 py-3 text-[14px] leading-5 text-orange-200 shadow-xl">
             FASE {nearLevel.index + 1} - {nearLevel.level.name}
           </span>
           <button
             onClick={() => onEnterLevel(nearLevel.level)}
-            className="rounded border-2 border-green-400 bg-[#03260f] px-5 py-3 text-[11px] text-green-200 shadow-lg active:translate-y-[1px]"
+            className="animate-pulse rounded-xl border-4 border-green-400 bg-[#03260f] px-10 py-6 text-[22px] tracking-widest text-green-200 shadow-2xl active:translate-y-[2px]"
           >
             JOGAR
           </button>
         </div>
       )}
+
 
       {msg && (
         <div className="pointer-events-none absolute inset-x-0 top-16 flex justify-center">
