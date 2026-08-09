@@ -95,6 +95,8 @@ export type Database = {
           updated_at: string
           width: number
           world_slot: number | null
+          world_x: number | null
+          world_y: number | null
         }
         Insert: {
           author?: string
@@ -108,6 +110,8 @@ export type Database = {
           updated_at?: string
           width: number
           world_slot?: number | null
+          world_x?: number | null
+          world_y?: number | null
         }
         Update: {
           author?: string
@@ -121,6 +125,8 @@ export type Database = {
           updated_at?: string
           width?: number
           world_slot?: number | null
+          world_x?: number | null
+          world_y?: number | null
         }
         Relationships: []
       }
