@@ -209,23 +209,23 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         const done = lvl ? completedRef.current.has(lvl.id) : false;
         const pulse = 1 + Math.sin(time * 3 + i) * 0.06;
         ctx.beginPath();
-        ctx.arc(n.x, n.y, 16 * pulse, 0, Math.PI * 2);
+        ctx.arc(n.x, n.y, 11 * pulse, 0, Math.PI * 2);
         ctx.fillStyle = !lvl ? 'rgba(90,90,110,0.85)' : done ? '#2f7fd0' : '#e0392b';
         ctx.fill();
-        ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+        ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
         ctx.fillStyle = '#fff';
-        ctx.font = 'bold 16px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(String(i + 1), n.x, n.y + 1);
         if (lvl) {
           const label = `FASE ${i + 1} - ${lvl.name}`;
-          ctx.font = 'bold 11px system-ui';
+          ctx.font = 'bold 8px system-ui';
           const w = ctx.measureText(label).width + 12;
           ctx.fillStyle = 'rgba(4,10,31,0.85)';
-          ctx.fillRect(n.x - w / 2, n.y - 40, w, 16);
+          ctx.fillRect(n.x - w / 2, n.y - 30, w, 12);
           ctx.strokeStyle = done ? '#2f7fd0' : '#e0392b'; ctx.lineWidth = 1.5;
-          ctx.strokeRect(n.x - w / 2, n.y - 40, w, 16);
+          ctx.strokeRect(n.x - w / 2, n.y - 30, w, 12);
           ctx.fillStyle = '#ffe9a8';
-          ctx.fillText(label, n.x, n.y - 31);
+          ctx.fillText(label, n.x, n.y - 24);
         }
       }
 
@@ -238,7 +238,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
           const h = NPC_H, w = (f.sw / f.sh) * h;
           ctx.drawImage(si, f.sx, f.sy, f.sw, f.sh, r.spot.x - w / 2, r.spot.y - h + bob, w, h);
         }
-        ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center';
+        ctx.font = 'bold 8px system-ui'; ctx.textAlign = 'center';
         ctx.fillStyle = '#ffe9a8';
         ctx.fillText(`${CHAR_LABELS[r.id] ?? r.id} ${CHAR_PRICES[r.id]}🪙`, r.spot.x, r.spot.y + 12);
       }
