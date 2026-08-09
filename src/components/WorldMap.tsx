@@ -351,18 +351,19 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       </div>
 
       {nearLevel && (
-        <div className="absolute bottom-4 right-3 flex flex-col items-end gap-2">
-          <span className="pointer-events-none rounded border-2 border-orange-400 bg-[#0a1230]/90 px-3 py-2 text-[8px] text-orange-200">
+        <div className="absolute bottom-6 right-5 flex flex-col items-end gap-3">
+          <span className="pointer-events-none rounded-lg border-4 border-orange-400 bg-[#0a1230]/95 px-5 py-3 text-[14px] leading-5 text-orange-200 shadow-xl">
             FASE {nearLevel.index + 1} - {nearLevel.level.name}
           </span>
           <button
             onClick={() => onEnterLevel(nearLevel.level)}
-            className="rounded border-2 border-green-400 bg-[#03260f] px-5 py-3 text-[11px] text-green-200 shadow-lg active:translate-y-[1px]"
+            className="animate-pulse rounded-xl border-4 border-green-400 bg-[#03260f] px-10 py-6 text-[22px] tracking-widest text-green-200 shadow-2xl active:translate-y-[2px]"
           >
             JOGAR
           </button>
         </div>
       )}
+
 
       {msg && (
         <div className="pointer-events-none absolute inset-x-0 top-16 flex justify-center">
