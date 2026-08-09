@@ -18,8 +18,10 @@ interface Props {
   onBack: () => void;
 }
 
-const ZOOM = 1.9;
-const SPEED = 1.9; // map px per frame
+const ZOOM = 2.6;
+const SPEED = 1.4; // map px per frame
+const PLAYER_H = 30;
+const NPC_H = 26;
 
 const unlockedKey = (p: CloudProfile, id: CharacterId) => {
   const map: Record<string, boolean | undefined> = {
@@ -35,7 +37,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   const [msg, setMsg] = useState<string | null>(null);
   const [shopChar, setShopChar] = useState<CharacterId | null>(null);
-  const [nearLabel, setNearLabel] = useState<string | null>(null);
+  const [nearLevel, setNearLevel] = useState<{ index: number; level: LevelData } | null>(null);
   const [loaded, setLoaded] = useState(false);
 
   const supported = WORLD_CHARACTERS.includes(character);
@@ -88,6 +90,14 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     return () => { stopMusic(); };
   }, []);
 
+  // Map each world node to a level (respects the slot chosen in the level editor)
+  const nodeLevels: (LevelData | undefined)[] = LEVEL_NODES.map((_, i) => {
+    const bySlot = levels.find(l => (l as any).world_slot === i + 1);
+    if (bySlot) return bySlot;
+    const free = levels.filter(l => !(l as any).world_slot);
+    return free[i];
+  });
+
   const completedCount = levels.filter(l => completed.has(l.id)).length;
 
   // Characters currently roaming the city (unlocked by progress, not yet bought)
@@ -97,14 +107,14 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
   const nextLevelIndex = (() => {
     for (let i = 0; i < LEVEL_NODES.length; i++) {
-      const l = levels[i];
+      const l = nodeLevels[i];
       if (l && !completed.has(l.id)) return i;
     }
     return -1;
   })();
 
   const roamingRef = useRef(roaming); roamingRef.current = roaming;
-  const levelsRef = useRef(levels); levelsRef.current = levels;
+  const levelsRef = useRef(nodeLevels); levelsRef.current = nodeLevels;
   const completedRef = useRef(completed); completedRef.current = completed;
   const nextRef = useRef(nextLevelIndex); nextRef.current = nextLevelIndex;
 
@@ -122,7 +132,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       const n = LEVEL_NODES[i];
       if (Math.hypot(n.x - mx, n.y - my) < 26 && levelsRef.current[i]) {
         const path = findPath(p, n);
-        if (path) { pathRef.current = path; pendingRef.current = { type: 'level', index: i }; return; }
+        if (path) { pathRef.current = path; pendingRef.current = null; return; }
       }
     }
     // tapped a roaming character?
@@ -171,10 +181,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
           try { localStorage.setItem('world.pos', JSON.stringify(p)); } catch {}
           const pending = pendingRef.current;
           pendingRef.current = null;
-          if (pending?.type === 'level') {
-            const lvl = levelsRef.current[pending.index];
-            if (lvl) { cancelAnimationFrame(raf); onEnterLevel(lvl); return; }
-          } else if (pending?.type === 'char') {
+          if (pending?.type === 'char') {
             setShopChar(pending.id);
           }
         }
@@ -182,7 +189,8 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
       // camera
       const camX = p.x, camY = p.y;
-      ctx.imageSmoothingEnabled = false;
+      ctx.imageSmoothingEnabled = true;
+      (ctx as any).imageSmoothingQuality = 'high';
       ctx.fillStyle = '#0a1020';
       ctx.fillRect(0, 0, cv.width, cv.height);
       ctx.save();
@@ -227,7 +235,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         const bob = Math.sin(time * 3) * 2;
         const si = sheetImg.current;
         if (f && si?.complete && si.naturalWidth > 0) {
-          const h = 46, w = (f.sw / f.sh) * h;
+          const h = NPC_H, w = (f.sw / f.sh) * h;
           ctx.drawImage(si, f.sx, f.sy, f.sw, f.sh, r.spot.x - w / 2, r.spot.y - h + bob, w, h);
         }
         ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'center';
@@ -258,7 +266,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       const f = WORLD_FRAMES[character]?.[dirRef.current];
       const si2 = sheetImg.current;
       if (f && si2?.complete && si2.naturalWidth > 0) {
-        const h = 52, w = (f.sw / f.sh) * h;
+        const h = PLAYER_H, w = (f.sw / f.sh) * h;
         const bob = moving ? Math.abs(Math.sin(bobRef.current)) * 3 : 0;
         ctx.drawImage(si2, f.sx, f.sy, f.sw, f.sh, p.x - w / 2, p.y - h - bob, w, h);
       }
@@ -273,13 +281,13 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   useEffect(() => {
     const id = window.setInterval(() => {
       const p = posRef.current;
-      let lab: string | null = null;
+      let found: { index: number; level: LevelData } | null = null;
       levelsRef.current.forEach((l, i) => {
         const n = LEVEL_NODES[i];
-        if (n && Math.hypot(n.x - p.x, n.y - p.y) < 40) lab = `FASE ${i + 1} - ${l.name}`;
+        if (l && n && Math.hypot(n.x - p.x, n.y - p.y) < 46) found = { index: i, level: l };
       });
-      setNearLabel(lab);
-    }, 400);
+      setNearLevel(prev => (prev?.level.id === found?.level.id ? prev : found));
+    }, 250);
     return () => window.clearInterval(id);
   }, []);
 
@@ -332,11 +340,17 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         </span>
       </div>
 
-      {nearLabel && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
-          <span className="rounded border-2 border-orange-400 bg-[#0a1230]/90 px-3 py-2 text-[9px] text-orange-200">
-            {nearLabel}
+      {nearLevel && (
+        <div className="absolute bottom-4 right-3 flex flex-col items-end gap-2">
+          <span className="pointer-events-none rounded border-2 border-orange-400 bg-[#0a1230]/90 px-3 py-2 text-[8px] text-orange-200">
+            FASE {nearLevel.index + 1} - {nearLevel.level.name}
           </span>
+          <button
+            onClick={() => onEnterLevel(nearLevel.level)}
+            className="rounded border-2 border-green-400 bg-[#03260f] px-5 py-3 text-[11px] text-green-200 shadow-lg active:translate-y-[1px]"
+          >
+            JOGAR
+          </button>
         </div>
       )}
 
