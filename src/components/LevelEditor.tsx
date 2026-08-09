@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { LevelData, listLevels, createLevel, updateLevel, deleteLevel } from '../game/levels';
+import { LEVEL_NODES } from '../game/worldMap';
 import AIEnemyCreator from './AIEnemyCreator';
 import { listAIEnemies, AIEnemyDef } from '../game/aiEnemies';
 
@@ -55,6 +56,7 @@ export default function LevelEditor({ onBack }: Props) {
   const [name, setName] = useState('Nova Fase');
   const [map, setMap] = useState<string[]>(emptyMap(DEFAULT_W, DEFAULT_H));
   const [timeOfDay, setTimeOfDay] = useState<'day' | 'sunset' | 'night'>('day');
+  const [worldSlot, setWorldSlot] = useState<number | null>(null);
   const [tool, setTool] = useState<Tool>('G');
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
@@ -91,6 +93,7 @@ export default function LevelEditor({ onBack }: Props) {
     setName(`Fase ${levels.length + 1}`);
     setMap(emptyMap(DEFAULT_W, DEFAULT_H));
     setTimeOfDay('day');
+    setWorldSlot(null);
   }
 
   function loadLevel(lvl: LevelData) {
@@ -98,6 +101,7 @@ export default function LevelEditor({ onBack }: Props) {
     setName(lvl.name);
     setMap(lvl.map_data);
     setTimeOfDay((lvl.time_of_day as any) || 'day');
+    setWorldSlot((lvl as any).world_slot ?? null);
   }
 
   async function save() {
@@ -106,7 +110,7 @@ export default function LevelEditor({ onBack }: Props) {
     setSaving(true); setMsg('');
     try {
       const payload = {
-        name, width: map[0].length, height: map.length, map_data: map, time_of_day: timeOfDay,
+        name, width: map[0].length, height: map.length, map_data: map, time_of_day: timeOfDay, world_slot: worldSlot,
         order_index: editingId ? (levels.find(l => l.id === editingId)?.order_index ?? levels.length) : levels.length,
       };
       if (editingId) await updateLevel(editingId, payload);
@@ -180,6 +184,19 @@ export default function LevelEditor({ onBack }: Props) {
               border: timeOfDay === id ? '2px solid #FFD700' : '2px solid transparent',
               background: id === 'day' ? '#0ea5e9' : id === 'sunset' ? '#f97316' : '#1e1b4b', color: '#fff',
             }}>{lbl}</button>
+          ))}
+        </div>
+        <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+          <span style={{ fontSize: 11, color: '#9ca3af' }}>Ponto no mundo:</span>
+          <button onClick={() => setWorldSlot(null)} style={{
+            padding: '6px 10px', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 700,
+            border: worldSlot === null ? '2px solid #FFD700' : '2px solid transparent', background: '#374151', color: '#fff',
+          }}>Auto</button>
+          {LEVEL_NODES.map((_, i) => (
+            <button key={i} onClick={() => setWorldSlot(i + 1)} style={{
+              padding: '6px 10px', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 700,
+              border: worldSlot === i + 1 ? '2px solid #FFD700' : '2px solid transparent', background: '#2563eb', color: '#fff',
+            }}>{i + 1}</button>
           ))}
         </div>
         {msg && <span style={{ fontSize: 12, color: '#FFD700' }}>{msg}</span>}

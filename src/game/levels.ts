@@ -12,6 +12,7 @@ export interface LevelData {
   height: number;
   map_data: string[]; // array of row strings
   time_of_day?: 'day' | 'sunset' | 'night';
+  world_slot?: number | null;
   created_at?: string;
 }
 
@@ -23,6 +24,7 @@ export interface LevelInput {
   map_data: string[];
   author?: string;
   time_of_day?: 'day' | 'sunset' | 'night';
+  world_slot?: number | null;
 }
 
 export async function listLevels(): Promise<LevelData[]> {

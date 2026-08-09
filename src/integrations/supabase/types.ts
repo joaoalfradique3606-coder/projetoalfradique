@@ -94,6 +94,7 @@ export type Database = {
           time_of_day: string
           updated_at: string
           width: number
+          world_slot: number | null
         }
         Insert: {
           author?: string
@@ -106,6 +107,7 @@ export type Database = {
           time_of_day?: string
           updated_at?: string
           width: number
+          world_slot?: number | null
         }
         Update: {
           author?: string
@@ -118,6 +120,7 @@ export type Database = {
           time_of_day?: string
           updated_at?: string
           width?: number
+          world_slot?: number | null
         }
         Relationships: []
       }
