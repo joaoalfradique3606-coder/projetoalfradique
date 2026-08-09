@@ -27,7 +27,10 @@ export interface LevelInput {
   author?: string;
   time_of_day?: 'day' | 'sunset' | 'night';
   world_slot?: number | null;
+  world_x?: number | null;
+  world_y?: number | null;
 }
+
 
 export async function listLevels(): Promise<LevelData[]> {
   const { data, error } = await supabase
