@@ -213,9 +213,9 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
       // level markers
       const time = performance.now() / 1000;
-      for (let i = 0; i < LEVEL_NODES.length; i++) {
+      for (let i = 0; i < nodesRef.current.length; i++) {
         const lvl = levelsRef.current[i];
-        const n = LEVEL_NODES[i];
+        const n = nodesRef.current[i];
         const done = lvl ? completedRef.current.has(lvl.id) : false;
         const pulse = 1 + Math.sin(time * 3 + i) * 0.06;
         ctx.beginPath();
@@ -256,7 +256,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       // guiding arrow to next level
       const ni = nextRef.current;
       if (ni >= 0) {
-        const n = LEVEL_NODES[ni];
+        const n = nodesRef.current[ni];
         const ang = Math.atan2(n.y - p.y, n.x - p.x);
         const dist = Math.hypot(n.x - p.x, n.y - p.y);
         if (dist > 60) {
@@ -293,7 +293,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       const p = posRef.current;
       let found: { index: number; level: LevelData } | null = null;
       levelsRef.current.forEach((l, i) => {
-        const n = LEVEL_NODES[i];
+        const n = nodesRef.current[i];
         if (l && n && Math.hypot(n.x - p.x, n.y - p.y) < 46) found = { index: i, level: l };
       });
       setNearLevel(prev => (prev?.level.id === found?.level.id ? prev : found));
