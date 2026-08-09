@@ -1,5 +1,5 @@
 import { CharacterId } from './types';
-import cityMap from '@/assets/world/city-map-hd.jpg.asset.json';
+import cityMap from '@/assets/world/city-map-v2.jpg.asset.json';
 import topdownSheet from '@/assets/world/topdown-sheet.png.asset.json';
 import { isCellWalkable, MASK_CELL, MASK_W, MASK_H } from './worldMask';
 
