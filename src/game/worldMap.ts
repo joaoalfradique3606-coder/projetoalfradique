@@ -1,5 +1,5 @@
 import { CharacterId } from './types';
-import cityMap from '@/assets/world/city-map.png.asset.json';
+import cityMap from '@/assets/world/city-map-hd.jpg.asset.json';
 import topdownSheet from '@/assets/world/topdown-sheet.png.asset.json';
 import { isCellWalkable, MASK_CELL, MASK_W, MASK_H } from './worldMask';
 
@@ -50,19 +50,16 @@ export const CHAR_LABELS: Partial<Record<CharacterId, string>> = {
 
 /** Level markers (map pixel coordinates), in order 1..6. */
 export const LEVEL_NODES: { x: number; y: number }[] = [
-  { x: 712, y: 60 },
-  { x: 592, y: 966 },
-  { x: 186, y: 518 },
-  { x: 714, y: 160 },
-  { x: 968, y: 552 },
-  { x: 964, y: 736 },
+  { x: 715, y: 109 },
+  { x: 175, y: 438 },
+  { x: 1143, y: 477 },
+  { x: 589, y: 896 },
 ];
 
 /** Red dots on the reference map: possible character spawn spots. */
 export const SPAWN_SPOTS: { x: number; y: number }[] = [
-  { x: 503, y: 168 }, { x: 902, y: 171 }, { x: 902, y: 314 }, { x: 503, y: 319 },
-  { x: 177, y: 336 }, { x: 1142, y: 445 }, { x: 848, y: 506 }, { x: 552, y: 527 },
-  { x: 280, y: 683 }, { x: 595, y: 731 }, { x: 1022, y: 735 }, { x: 591, y: 1044 },
+  { x: 499, y: 169 }, { x: 901, y: 169 }, { x: 500, y: 320 }, { x: 903, y: 319 },
+  { x: 849, y: 504 }, { x: 479, y: 572 }, { x: 276, y: 685 }, { x: 590, y: 735 },
 ];
 
 export function walkableAt(x: number, y: number) {
