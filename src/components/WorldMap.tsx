@@ -113,10 +113,19 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     return -1;
   })();
 
+  // Node positions: custom (chosen in the level editor) or the default city spots
+  const nodePos = LEVEL_NODES.map((n, i) => {
+    const lvl = nodeLevels[i];
+    const x = typeof lvl?.world_x === 'number' ? Number(lvl.world_x) : n.x;
+    const y = typeof lvl?.world_y === 'number' ? Number(lvl.world_y) : n.y;
+    return { x, y };
+  });
+
   const roamingRef = useRef(roaming); roamingRef.current = roaming;
   const levelsRef = useRef(nodeLevels); levelsRef.current = nodeLevels;
   const completedRef = useRef(completed); completedRef.current = completed;
   const nextRef = useRef(nextLevelIndex); nextRef.current = nextLevelIndex;
+  const nodesRef = useRef(nodePos); nodesRef.current = nodePos;
 
   const handleTap = useCallback((clientX: number, clientY: number) => {
     const cv = canvasRef.current; if (!cv) return;
@@ -128,10 +137,11 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     const my = p.y + (sy - cv.height / 2) / ZOOM;
 
     // tapped a level marker?
-    for (let i = 0; i < LEVEL_NODES.length; i++) {
-      const n = LEVEL_NODES[i];
+    for (let i = 0; i < nodesRef.current.length; i++) {
+      const n = nodesRef.current[i];
       if (Math.hypot(n.x - mx, n.y - my) < 26 && levelsRef.current[i]) {
-        const path = findPath(p, n);
+        const target = snapToRoad(n.x, n.y, 20) || n;
+        const path = findPath(p, target);
         if (path) { pathRef.current = path; pendingRef.current = null; return; }
       }
     }
