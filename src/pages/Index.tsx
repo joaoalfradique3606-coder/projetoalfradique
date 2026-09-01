@@ -53,12 +53,14 @@ const Index = () => {
   const rewardPending = useRef(false);
 
   const handleGameEnd = useCallback(async (tempCoins: number, gotStar: boolean) => {
+    if (gotStar) rewardPending.current = true;
     if (!profile) return;
     let p = profile;
     if (tempCoins > 0) p = await addCoins(p, tempCoins);
-    if (gotStar) { p = await addSpins(p, 1); rewardPending.current = true; }
+    if (gotStar) p = await addSpins(p, 1);
     setProfile(p);
   }, [profile]);
+
 
   if (view === 'title') return <TitleScreen onStart={goAuthOrMenu} />;
   if (view === 'auth' || !profile) return <EmailAuthScreen onAuthed={() => setView('menu')} />;
