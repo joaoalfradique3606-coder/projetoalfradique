@@ -50,11 +50,13 @@ const Index = () => {
     stopMusic(); await signOut(); setProfile(null); setView('title');
   }, []);
 
+  const rewardPending = useRef(false);
+
   const handleGameEnd = useCallback(async (tempCoins: number, gotStar: boolean) => {
     if (!profile) return;
     let p = profile;
     if (tempCoins > 0) p = await addCoins(p, tempCoins);
-    if (gotStar) p = await addSpins(p, 1);
+    if (gotStar) { p = await addSpins(p, 1); rewardPending.current = true; }
     setProfile(p);
   }, [profile]);
 
@@ -64,12 +66,20 @@ const Index = () => {
   if (view === 'menu') return (
     <MainMenu profile={profile}
       onSelectCharacter={() => setView('chars')}
-      onLevels={() => setView('world')}
-      onRoleta={() => setView('roleta')}
+      onStory={() => setView('story')}
       onSettings={() => setView('settings')}
       onLogout={handleLogout}
     />
   );
+
+  if (view === 'story') return (
+    <StoryMode onBack={() => setView('menu')} onSelectChapter={() => setView('world')} />
+  );
+
+  if (view === 'reward') return (
+    <RewardScreen onClaim={() => setView('roleta')} />
+  );
+
 
   if (view === 'chars') return (
     <CharacterSelect
