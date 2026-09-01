@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { CloudProfile, loadCurrentProfile, signOut, addCoins, addSpins } from '../game/cloudProfile';
 import { CharacterId } from '../game/types';
