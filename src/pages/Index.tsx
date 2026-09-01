@@ -16,8 +16,11 @@ import LevelEditor from '../components/LevelEditor';
 import Roleta from '../components/Roleta';
 import SettingsScreen from '../components/SettingsScreen';
 import WorldMap from '../components/WorldMap';
+import StoryMode from '../components/StoryMode';
+import RewardScreen from '../components/RewardScreen';
 
-type View = 'title' | 'auth' | 'menu' | 'chars' | 'levels' | 'world' | 'game' | 'editor' | 'roleta' | 'settings';
+type View = 'title' | 'auth' | 'menu' | 'chars' | 'levels' | 'world' | 'game' | 'editor' | 'roleta' | 'settings' | 'story' | 'reward';
+
 
 const Index = () => {
   const [view, setView] = useState<View>('title');
