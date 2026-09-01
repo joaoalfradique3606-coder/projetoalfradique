@@ -37,7 +37,7 @@ export default function MainMenu({ profile, onSelectCharacter, onStory, onSettin
       </div>
 
       {/* Grid — 4 giant tiles */}
-      <div className="grid flex-1 grid-cols-2 gap-2 p-2 md:grid-cols-4">
+      <div className="grid flex-1 grid-cols-1 gap-2 p-2 sm:grid-cols-3">
         {tiles.map(t => (
           <button
             key={t.id}
