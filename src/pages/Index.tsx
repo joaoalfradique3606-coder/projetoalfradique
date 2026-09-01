@@ -113,7 +113,8 @@ const Index = () => {
 
   if (view === 'editor') return <LevelEditor onBack={() => setView('settings')} />;
   if (view === 'roleta') return (
-    <Roleta profile={profile} onProfileChange={setProfile} onBack={() => setView('menu')} />
+    <Roleta profile={profile} onProfileChange={setProfile}
+      onBack={() => { const back = rewardPending.current; rewardPending.current = false; setView(back ? 'world' : 'menu'); }} />
   );
   if (view === 'settings') return (
     <SettingsScreen profile={profile} onBack={() => setView('menu')}
@@ -124,12 +125,16 @@ const Index = () => {
   if (view === 'game') return (
     <GameCanvas
       selectedCharacter={character}
-      onBackToSelect={() => { setActiveLevel(null); setActiveLevelMap(null); setView('world'); }}
+      onBackToSelect={() => {
+        setActiveLevel(null); setActiveLevelMap(null);
+        setView(rewardPending.current ? 'reward' : 'world');
+      }}
       onGameEnd={(coins, star) => handleGameEnd(coins, !!star)}
       currentProfileId={profile.id}
       activeLevelId={activeLevel?.id}
     />
   );
+
 
   return null;
 };
