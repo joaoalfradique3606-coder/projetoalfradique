@@ -1,24 +1,23 @@
-import { Users, Map, Dice5, Settings as SettingsIcon, LogOut, Crown } from 'lucide-react';
+import { Users, BookOpen, Settings as SettingsIcon, LogOut, Crown } from 'lucide-react';
 import { CloudProfile } from '../game/cloudProfile';
 
 interface Props {
   profile: CloudProfile;
   onSelectCharacter: () => void;
-  onLevels: () => void;
-  onRoleta: () => void;
+  onStory: () => void;
   onSettings: () => void;
   onLogout: () => void;
 }
 
 type Tile = { id: string; label: string; color: string; icon: JSX.Element; onClick: () => void };
 
-export default function MainMenu({ profile, onSelectCharacter, onLevels, onRoleta, onSettings, onLogout }: Props) {
+export default function MainMenu({ profile, onSelectCharacter, onStory, onSettings, onLogout }: Props) {
   const tiles: Tile[] = [
-    { id: 'chars', label: 'SELEÇÃO DE\nPERSONAGENS', color: '#3b82f6', icon: <Users className="h-16 w-16" />, onClick: onSelectCharacter },
-    { id: 'levels', label: 'FASES', color: '#22c55e', icon: <Map className="h-16 w-16" />, onClick: onLevels },
-    { id: 'roleta', label: 'ROLETA', color: '#a855f7', icon: <Dice5 className="h-16 w-16" />, onClick: onRoleta },
-    { id: 'settings', label: 'CONFIGURAÇÕES', color: '#f97316', icon: <SettingsIcon className="h-16 w-16" />, onClick: onSettings },
+    { id: 'chars', label: 'SELEÇÃO DE\nPERSONAGENS', color: '#1d4ed8', icon: <Users className="h-16 w-16" />, onClick: onSelectCharacter },
+    { id: 'story', label: 'MODO\nHISTÓRIA', color: '#15803d', icon: <BookOpen className="h-16 w-16" />, onClick: onStory },
+    { id: 'settings', label: 'CONFIGURAÇÕES', color: '#b91c1c', icon: <SettingsIcon className="h-16 w-16" />, onClick: onSettings },
   ];
+
 
   return (
     <div className="fixed inset-0 flex flex-col bg-[#040a1f] text-white"
@@ -38,7 +37,7 @@ export default function MainMenu({ profile, onSelectCharacter, onLevels, onRolet
       </div>
 
       {/* Grid — 4 giant tiles */}
-      <div className="grid flex-1 grid-cols-2 gap-2 p-2 md:grid-cols-4">
+      <div className="grid flex-1 grid-cols-1 gap-2 p-2 sm:grid-cols-3">
         {tiles.map(t => (
           <button
             key={t.id}

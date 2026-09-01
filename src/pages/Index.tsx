@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { CloudProfile, loadCurrentProfile, signOut, addCoins, addSpins } from '../game/cloudProfile';
 import { CharacterId } from '../game/types';
@@ -16,8 +16,11 @@ import LevelEditor from '../components/LevelEditor';
 import Roleta from '../components/Roleta';
 import SettingsScreen from '../components/SettingsScreen';
 import WorldMap from '../components/WorldMap';
+import StoryMode from '../components/StoryMode';
+import RewardScreen from '../components/RewardScreen';
 
-type View = 'title' | 'auth' | 'menu' | 'chars' | 'levels' | 'world' | 'game' | 'editor' | 'roleta' | 'settings';
+type View = 'title' | 'auth' | 'menu' | 'chars' | 'levels' | 'world' | 'game' | 'editor' | 'roleta' | 'settings' | 'story' | 'reward';
+
 
 const Index = () => {
   const [view, setView] = useState<View>('title');
@@ -47,7 +50,10 @@ const Index = () => {
     stopMusic(); await signOut(); setProfile(null); setView('title');
   }, []);
 
+  const rewardPending = useRef(false);
+
   const handleGameEnd = useCallback(async (tempCoins: number, gotStar: boolean) => {
+    if (gotStar) rewardPending.current = true;
     if (!profile) return;
     let p = profile;
     if (tempCoins > 0) p = await addCoins(p, tempCoins);
@@ -55,18 +61,27 @@ const Index = () => {
     setProfile(p);
   }, [profile]);
 
+
   if (view === 'title') return <TitleScreen onStart={goAuthOrMenu} />;
   if (view === 'auth' || !profile) return <EmailAuthScreen onAuthed={() => setView('menu')} />;
 
   if (view === 'menu') return (
     <MainMenu profile={profile}
       onSelectCharacter={() => setView('chars')}
-      onLevels={() => setView('world')}
-      onRoleta={() => setView('roleta')}
+      onStory={() => setView('story')}
       onSettings={() => setView('settings')}
       onLogout={handleLogout}
     />
   );
+
+  if (view === 'story') return (
+    <StoryMode onBack={() => setView('menu')} onSelectChapter={() => setView('world')} />
+  );
+
+  if (view === 'reward') return (
+    <RewardScreen onClaim={() => setView('roleta')} />
+  );
+
 
   if (view === 'chars') return (
     <CharacterSelect
@@ -100,7 +115,8 @@ const Index = () => {
 
   if (view === 'editor') return <LevelEditor onBack={() => setView('settings')} />;
   if (view === 'roleta') return (
-    <Roleta profile={profile} onProfileChange={setProfile} onBack={() => setView('menu')} />
+    <Roleta profile={profile} onProfileChange={setProfile}
+      onBack={() => { const back = rewardPending.current; rewardPending.current = false; setView(back ? 'world' : 'menu'); }} />
   );
   if (view === 'settings') return (
     <SettingsScreen profile={profile} onBack={() => setView('menu')}
@@ -111,12 +127,16 @@ const Index = () => {
   if (view === 'game') return (
     <GameCanvas
       selectedCharacter={character}
-      onBackToSelect={() => { setActiveLevel(null); setActiveLevelMap(null); setView('world'); }}
+      onBackToSelect={() => {
+        setActiveLevel(null); setActiveLevelMap(null);
+        setView(rewardPending.current ? 'reward' : 'world');
+      }}
       onGameEnd={(coins, star) => handleGameEnd(coins, !!star)}
       currentProfileId={profile.id}
       activeLevelId={activeLevel?.id}
     />
   );
+
 
   return null;
 };
