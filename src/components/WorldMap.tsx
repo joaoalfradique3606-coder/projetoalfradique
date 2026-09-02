@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { ArrowLeft, Coins } from 'lucide-react';
 import { CharacterId } from '../game/types';
+import { useIsMobile } from '../hooks/use-mobile';
 import { LevelData, listLevels, listProgress } from '../game/levels';
 import { CloudProfile, buyCharacter } from '../game/cloudProfile';
 import { playTrack, stop as stopMusic, playCoinSfx } from '../game/music';
@@ -46,6 +47,11 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const pathRef = useRef<{ x: number; y: number }[]>([]);
   const dirRef = useRef<Dir>('down');
   const bobRef = useRef(0);
+  // Free movement: arrow keys (PC) + virtual analog stick (mobile)
+  const keysRef = useRef<Record<string, boolean>>({});
+  const joyRef = useRef({ x: 0, y: 0 });
+  const [joyKnob, setJoyKnob] = useState<{ x: number; y: number } | null>(null);
+  const isMobile = useIsMobile();
   const pendingRef = useRef<{ type: 'level'; index: number } | { type: 'char'; id: CharacterId } | null>(null);
   const mapImg = useRef<HTMLImageElement | null>(null);
   const sheetImg = useRef<HTMLImageElement | null>(null);
@@ -127,6 +133,18 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const nextRef = useRef(nextLevelIndex); nextRef.current = nextLevelIndex;
   const nodesRef = useRef(nodePos); nodesRef.current = nodePos;
 
+  // Arrow / WASD keys on desktop
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
+      keysRef.current[e.key.toLowerCase()] = true;
+    };
+    const up = (e: KeyboardEvent) => { keysRef.current[e.key.toLowerCase()] = false; };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
+  }, []);
+
   const handleTap = useCallback((clientX: number, clientY: number) => {
     const cv = canvasRef.current; if (!cv) return;
     const rect = cv.getBoundingClientRect();
@@ -176,7 +194,28 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       const p = posRef.current;
       const path = pathRef.current;
       let moving = false;
-      if (path.length) {
+
+      // --- direct control (keys / analog stick) wins over tap-to-walk ---
+      const k = keysRef.current;
+      let ix = (k['arrowright'] || k['d'] ? 1 : 0) - (k['arrowleft'] || k['a'] ? 1 : 0);
+      let iy = (k['arrowdown'] || k['s'] ? 1 : 0) - (k['arrowup'] || k['w'] ? 1 : 0);
+      ix += joyRef.current.x; iy += joyRef.current.y;
+      const mag = Math.hypot(ix, iy);
+      if (mag > 0.15) {
+        pathRef.current.length = 0;
+        pendingRef.current = null;
+        const nx = ix / mag, ny = iy / mag;
+        const step = SPEED * Math.min(1, mag);
+        // Move axis by axis so walls slide instead of blocking completely.
+        const tryX = p.x + nx * step;
+        if (walkableAt(tryX, p.y)) p.x = tryX;
+        const tryY = p.y + ny * step;
+        if (walkableAt(p.x, tryY)) p.y = tryY;
+        dirRef.current = Math.abs(nx) > Math.abs(ny) ? (nx > 0 ? 'right' : 'left') : (ny > 0 ? 'down' : 'up');
+        moving = true;
+        bobRef.current += 0.25;
+        try { localStorage.setItem('world.pos', JSON.stringify(p)); } catch {}
+      } else if (path.length) {
         const t = path[0];
         const dx = t.x - p.x, dy = t.y - p.y;
         const d = Math.hypot(dx, dy);
@@ -364,6 +403,39 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         </div>
       )}
 
+
+      {isMobile && (
+        <div
+          className="absolute bottom-6 left-6 h-32 w-32 touch-none rounded-full border-4 border-sky-400/70 bg-[#0a1230]/60"
+          onPointerDown={(e) => {
+            (e.target as Element).setPointerCapture(e.pointerId);
+            const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+            const dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+            const dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+            joyRef.current = { x: Math.max(-1, Math.min(1, dx)), y: Math.max(-1, Math.min(1, dy)) };
+            setJoyKnob({ ...joyRef.current });
+          }}
+          onPointerMove={(e) => {
+            if (e.buttons === 0 && e.pointerType === 'mouse') return;
+            const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+            const dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+            const dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+            joyRef.current = { x: Math.max(-1, Math.min(1, dx)), y: Math.max(-1, Math.min(1, dy)) };
+            setJoyKnob({ ...joyRef.current });
+          }}
+          onPointerUp={() => { joyRef.current = { x: 0, y: 0 }; setJoyKnob(null); }}
+          onPointerCancel={() => { joyRef.current = { x: 0, y: 0 }; setJoyKnob(null); }}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          <div
+            className="pointer-events-none absolute h-14 w-14 rounded-full border-4 border-sky-200 bg-sky-500/80"
+            style={{
+              left: `calc(50% - 28px + ${(joyKnob?.x ?? 0) * 34}px)`,
+              top: `calc(50% - 28px + ${(joyKnob?.y ?? 0) * 34}px)`,
+            }}
+          />
+        </div>
+      )}
 
       {msg && (
         <div className="pointer-events-none absolute inset-x-0 top-16 flex justify-center">
