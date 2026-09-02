@@ -1,4 +1,4 @@
-export type PowerState = 'small' | 'big' | 'fire' | 'coffee' | 'acting' | 'parrot' | 'phones' | 'bubble' | 'ninja' | 'singer' | 'jester' | 'bazooka' | 'pajama' | 'phonecall' | 'writer' | 'teleport' | 'speedster';
+export type PowerState = 'small' | 'guitar' | 'big' | 'fire' | 'coffee' | 'acting' | 'parrot' | 'phones' | 'bubble' | 'ninja' | 'singer' | 'jester' | 'bazooka' | 'pajama' | 'phonecall' | 'writer' | 'teleport' | 'speedster';
 
 export interface Player {
   x: number;

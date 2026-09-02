@@ -225,11 +225,11 @@ function armGestureResume(retry: () => void) {
 }
 
 export function playTrack(track: TrackId) {
-  if (track === 'menu' && currentTrack === 'menu' && menuAudio && !menuAudio.paused) return;
+  if ((track as TrackId) === 'menu' && currentTrack === 'menu' && menuAudio && !menuAudio.paused) return;
   if (currentTrack === track && stopFn) return;
   stop();
 
-  if (track === 'menu') {
+  if ((track as TrackId) === 'menu') {
     currentTrack = 'menu';
     if (!menuAudio) {
       menuAudio = new Audio(menuThemeAsset.url);
@@ -265,14 +265,14 @@ export function playTrack(track: TrackId) {
   const BASSES: Record<TrackId, Note[]> = { menu: MENU_BASS, level1: LEVEL_BASS, day: DAY_BASS, sunset: SUNSET_BASS, night: NIGHT_BASS, world: WORLD_BASS };
   const lead = LEADS[track];
   const bass = BASSES[track];
-  const leadType: OscillatorType = track === 'menu' ? 'sine' : (track === 'night' || track === 'sunset' || track === 'world' ? 'sine' : 'triangle');
+  const leadType: OscillatorType = (track as TrackId) === 'menu' ? 'sine' : (track === 'night' || track === 'sunset' || track === 'world' ? 'sine' : 'triangle');
 
   let cancelled = false;
   const loopOnce = () => {
     if (cancelled || !ac || !tg) return;
     const start = ac.currentTime + 0.05;
-    const endLead = scheduleVoice(ac, tg, lead, start, secPerBeat, leadType, track === 'world' ? 0.09 : track === 'menu' ? 0.11 : 0.25);
-    const endBass = scheduleVoice(ac, tg, bass, start, secPerBeat, 'sawtooth', track === 'world' ? 0.05 : track === 'menu' ? 0.05 : 0.14);
+    const endLead = scheduleVoice(ac, tg, lead, start, secPerBeat, leadType, track === 'world' ? 0.09 : (track as TrackId) === 'menu' ? 0.11 : 0.25);
+    const endBass = scheduleVoice(ac, tg, bass, start, secPerBeat, 'sawtooth', track === 'world' ? 0.05 : (track as TrackId) === 'menu' ? 0.05 : 0.14);
     const loopEnd = Math.max(endLead, endBass);
     const wait = (loopEnd - ac.currentTime) * 1000 - 40;
     const id = window.setTimeout(loopOnce, Math.max(200, wait));
