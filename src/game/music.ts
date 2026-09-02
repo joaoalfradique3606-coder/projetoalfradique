@@ -1,6 +1,8 @@
 // Procedural chiptune music using Web Audio API.
 // Two tracks — 'menu' and 'level1' — with independent music / SFX volume controls.
 
+import menuThemeAsset from '../assets/audio/menu-theme.mp3.asset.json';
+
 type TrackId = 'menu' | 'level1' | 'day' | 'sunset' | 'night' | 'world';
 
 const MUSIC_MUTED_KEY = 'game.music.muted';
@@ -39,8 +41,15 @@ export function isSfxMuted() { return sfxMuted; }
 export function getMusicVolume() { return musicVolume; }
 export function getSfxVolume() { return sfxVolume; }
 
+// Real recorded menu theme (mp3) — plays through an <audio> element.
+let menuAudio: HTMLAudioElement | null = null;
+function applyMenuAudioVolume() {
+  if (menuAudio) menuAudio.volume = musicMuted ? 0 : Math.max(0, Math.min(1, musicVolume * 2.4));
+}
+
 function applyMusicGain() {
   if (musicGain && ctx) musicGain.gain.setTargetAtTime(musicMuted ? 0 : musicVolume, ctx.currentTime, 0.05);
+  applyMenuAudioVolume();
 }
 function applySfxGain() {
   if (sfxGain && ctx) sfxGain.gain.value = sfxMuted ? 0 : sfxVolume;
@@ -216,8 +225,24 @@ function armGestureResume(retry: () => void) {
 }
 
 export function playTrack(track: TrackId) {
+  if (track === 'menu' && currentTrack === 'menu' && menuAudio && !menuAudio.paused) return;
   if (currentTrack === track && stopFn) return;
   stop();
+
+  if (track === 'menu') {
+    currentTrack = 'menu';
+    if (!menuAudio) {
+      menuAudio = new Audio(menuThemeAsset.url);
+      menuAudio.loop = true;
+      menuAudio.preload = 'auto';
+    }
+    applyMenuAudioVolume();
+    const pr = menuAudio.play();
+    if (pr && typeof pr.catch === 'function') {
+      pr.catch(() => armGestureResume(() => { currentTrack = null; playTrack('menu'); }));
+    }
+    return;
+  }
   const ac = ensureCtx();
   if (!ac || !musicGain) { armGestureResume(() => playTrack(track)); return; }
   if (ac.state !== 'running') {
@@ -257,6 +282,7 @@ export function playTrack(track: TrackId) {
 }
 
 export function stop() {
+  if (menuAudio) { try { menuAudio.pause(); menuAudio.currentTime = 0; } catch {} }
   if (stopFn) { stopFn(); stopFn = null; }
   if (trackGain && ctx) {
     try {
