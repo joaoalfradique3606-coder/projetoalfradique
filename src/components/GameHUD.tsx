@@ -2,11 +2,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import coffeeIconUrl from '../assets/coffee-button-icon.png';
 
 const NEW_ICONS: Record<string, string> = {
-  joaomiguel: '😴', bernardo: '📱', jean: '📚', joaopaulo: '🌀', wallace: '💨',
+  joaomiguel: '😴', bernardo: '📱', jean: '📚', joaopaulo: '🌀', wallace: '💨', violonista: '🎸',
 };
 const NEW_LABELS: Record<string, string> = {
   joaomiguel: 'PIJAMA 😴 [S]', bernardo: 'TELEFONES 📱 [S]', jean: 'ALFABETO 📚 [S]',
-  joaopaulo: 'TELEPORTE 🌀 [S]', wallace: 'VELOCIDADE 💨 [S]',
+  joaopaulo: 'TELEPORTE 🌀 [S]', wallace: 'VELOCIDADE 💨 [S]', violonista: 'VIOLÃO 🎸 [S]',
 };
 import { CharacterId } from '../game/types';
 

@@ -1,4 +1,4 @@
-export type PowerState = 'small' | 'big' | 'fire' | 'coffee' | 'acting' | 'parrot' | 'phones' | 'bubble' | 'ninja' | 'singer' | 'jester' | 'bazooka' | 'pajama' | 'phonecall' | 'writer' | 'teleport' | 'speedster';
+export type PowerState = 'small' | 'guitar' | 'big' | 'fire' | 'coffee' | 'acting' | 'parrot' | 'phones' | 'bubble' | 'ninja' | 'singer' | 'jester' | 'bazooka' | 'pajama' | 'phonecall' | 'writer' | 'teleport' | 'speedster';
 
 export interface Player {
   x: number;
@@ -121,7 +121,7 @@ export interface FloatingText {
   life: number;
 }
 
-export type CharacterId = 'jp' | 'henry' | 'andrey' | 'larissa' | 'davi' | 'emily' | 'isabella' | 'sther' | 'davisantos' | 'mariane' | 'pedro' | 'joaomiguel' | 'bernardo' | 'jean' | 'joaopaulo' | 'wallace';
+export type CharacterId = 'jp' | 'henry' | 'andrey' | 'larissa' | 'davi' | 'emily' | 'isabella' | 'sther' | 'davisantos' | 'mariane' | 'pedro' | 'joaomiguel' | 'bernardo' | 'jean' | 'joaopaulo' | 'wallace' | 'violonista';
 
 export interface PaperParrot {
   x: number;

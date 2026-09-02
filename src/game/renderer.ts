@@ -49,6 +49,8 @@ import joaoPauloSheetAsset from '../assets/sprites/joaopaulo-sprite.png.asset.js
 import wallaceSheetAsset from '../assets/sprites/wallace-sprite.png.asset.json';
 import joaoMiguelPajamaAsset from '../assets/sprites/joao-miguel-pajama.png.asset.json';
 import jeanWriterAsset from '../assets/sprites/jean-writer.png.asset.json';
+import violonistaSheetAsset from '../assets/sprites/newguy-sprite.png.asset.json';
+import violonistaGuitarAsset from '../assets/sprites/newguy-guitar.png.asset.json';
 
 import daviSantosTromboneAsset from '../assets/davi-santos-trombone-solo.png.asset.json';
 import pompomPetAsset from '../assets/pompom-pet.png.asset.json';
@@ -168,6 +170,7 @@ const NEW_SHEETS: Record<string, HTMLImageElement> = {};
     ['joaopaulo', joaoPauloSheetAsset.url],
     ['wallace', wallaceSheetAsset.url],
     ['larissa', larissaSheetAsset.url],
+    ['violonista', violonistaSheetAsset.url],
 
   ];
   for (const [k, url] of defs) { const im = new Image(); im.src = url; NEW_SHEETS[k] = im; }
@@ -179,6 +182,7 @@ const waffleImg = new Image(); waffleImg.src = waffleAsset.url;
 const marianeJesterImg = new Image(); marianeJesterImg.src = marianeJesterAsset.url;
 const joaoMiguelPajamaImg = new Image(); joaoMiguelPajamaImg.src = joaoMiguelPajamaAsset.url;
 const jeanWriterImg = new Image(); jeanWriterImg.src = jeanWriterAsset.url;
+const violonistaGuitarImg = new Image(); violonistaGuitarImg.src = violonistaGuitarAsset.url;
 
 
 
@@ -1181,6 +1185,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     // Super forms: João Miguel pajama, Jean writer (book + pencil)
     if (state.coffeeActive && p.power === 'pajama' && joaoMiguelPajamaImg.complete && joaoMiguelPajamaImg.naturalWidth > 0) newSheet = joaoMiguelPajamaImg;
     if (state.coffeeActive && p.power === 'writer' && jeanWriterImg.complete && jeanWriterImg.naturalWidth > 0) newSheet = jeanWriterImg;
+    if (state.coffeeActive && p.power === 'guitar' && violonistaGuitarImg.complete && violonistaGuitarImg.naturalWidth > 0) newSheet = violonistaGuitarImg;
     if (newSheet.complete && newSheet.naturalWidth > 0) {
 
       const frameW = newSheet.naturalWidth / 3;
@@ -1202,6 +1207,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
           writer: 'rgba(251,191,36,0.95)',
           teleport: 'rgba(103,232,249,0.95)',
           speedster: 'rgba(74,222,128,0.95)',
+          guitar: 'rgba(251,146,60,0.95)',
         };
         const g = glow[p.power];
         if (g) { ctx.shadowColor = g; ctx.shadowBlur = 18 + 6 * Math.sin(Date.now() / 120); }

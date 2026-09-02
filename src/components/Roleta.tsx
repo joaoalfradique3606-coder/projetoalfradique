@@ -34,9 +34,12 @@ export default function Roleta({ profile, onProfileChange, onBack }: Props) {
   const [rot, setRot] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [msg, setMsg] = useState('');
+  // Only one spin is allowed per visit to the roulette.
+  const [used, setUsed] = useState(false);
 
   const spin = async () => {
-    if (spinning || profile.spins <= 0) return;
+    if (spinning || used || profile.spins <= 0) return;
+    setUsed(true);
     setSpinning(true); setMsg('');
     const idx = pickReward();
     const slice = 360 / REWARDS.length;
@@ -73,7 +76,7 @@ export default function Roleta({ profile, onProfileChange, onBack }: Props) {
         <div className="absolute -top-0 left-1/2 z-10 -translate-x-1/2 border-x-8 border-t-[18px] border-x-transparent border-t-yellow-400" />
         <button
           onClick={spin}
-          disabled={spinning || profile.spins <= 0}
+          disabled={spinning || used || profile.spins <= 0}
           className="relative aspect-square w-[min(70vh,90vw)] max-w-[440px] cursor-pointer disabled:cursor-not-allowed disabled:opacity-70"
           aria-label="Girar roleta"
         >
@@ -102,10 +105,10 @@ export default function Roleta({ profile, onProfileChange, onBack }: Props) {
       </div>
 
       <div className="my-3 text-center text-[10px] text-fuchsia-200">
-        {spinning ? <Loader2 className="mx-auto h-5 w-5 animate-spin" /> : profile.spins > 0 ? 'Toque na roleta para girar' : 'SEM GIROS'}
+        {spinning ? <Loader2 className="mx-auto h-5 w-5 animate-spin" /> : used ? 'VOCÊ JÁ GIROU — 1 GIRO POR FASE' : profile.spins > 0 ? 'Toque na roleta para girar' : 'SEM GIROS'}
       </div>
 
-      {profile.spins === 0 && !spinning && (
+      {profile.spins === 0 && !spinning && !used && (
         <p className="text-[10px] text-sky-300">Termine uma fase (pegue a ⭐) para ganhar um giro.</p>
       )}
       {msg && <div className="text-lg text-yellow-300">{msg}</div>}
