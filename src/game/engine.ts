@@ -259,7 +259,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
       state.coffeeActive = false;
       state.coffeeTimer = 0;
       state.coffeeCooldown = 1800; // 30s cooldown
-      if (p.power === 'pajama' || p.power === 'phonecall' || p.power === 'writer' || p.power === 'teleport' || p.power === 'speedster') {
+      if (p.power === 'pajama' || p.power === 'phonecall' || p.power === 'writer' || p.power === 'teleport' || p.power === 'speedster' || p.power === 'guitar') {
         p.power = 'small';
         state.phoneDrones = [];
         state.alphabetLetters = [];
@@ -410,7 +410,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
   }
 
   // ---- New roster specials (no JP coffee ritual) ----
-  const NEW_ABILITY_CHARS = ['joaomiguel', 'bernardo', 'jean', 'joaopaulo', 'wallace'];
+  const NEW_ABILITY_CHARS = ['joaomiguel', 'bernardo', 'jean', 'joaopaulo', 'wallace', 'violonista'];
   if (input.coffeePressed && NEW_ABILITY_CHARS.includes(state.selectedCharacter) &&
       !state.coffeeActive && state.coffeeCooldown <= 0) {
     state.coffeeActive = true;
@@ -440,6 +440,10 @@ export function updateGame(state: GameState, input: InputState): GameState {
       state.coffeeTimer = 99999; // frozen until the player taps
       p.vx = 0; p.vy = 0;
       addFloatingText(state, 'Toque para teleportar', p.x + p.width / 2, p.y - 12);
+    } else if (c === 'violonista') {
+      // Guitar form: visual only for now (no gameplay effect yet).
+      p.power = 'guitar';
+      addFloatingText(state, '🎸', p.x + p.width / 2, p.y - 12);
     } else {
       p.power = 'speedster';
       addFloatingText(state, 'Velocidade! 💨', p.x + p.width / 2, p.y - 12);

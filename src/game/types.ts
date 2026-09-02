@@ -121,7 +121,7 @@ export interface FloatingText {
   life: number;
 }
 
-export type CharacterId = 'jp' | 'henry' | 'andrey' | 'larissa' | 'davi' | 'emily' | 'isabella' | 'sther' | 'davisantos' | 'mariane' | 'pedro' | 'joaomiguel' | 'bernardo' | 'jean' | 'joaopaulo' | 'wallace';
+export type CharacterId = 'jp' | 'henry' | 'andrey' | 'larissa' | 'davi' | 'emily' | 'isabella' | 'sther' | 'davisantos' | 'mariane' | 'pedro' | 'joaomiguel' | 'bernardo' | 'jean' | 'joaopaulo' | 'wallace' | 'violonista';
 
 export interface PaperParrot {
   x: number;

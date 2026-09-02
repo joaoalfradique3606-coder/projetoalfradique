@@ -24,6 +24,7 @@ import bernardoPortrait from '../assets/portraits/bernardo.png.asset.json';
 import jeanPortrait from '../assets/portraits/jean.png.asset.json';
 import joaoPauloPortrait from '../assets/portraits/joao-paulo.png.asset.json';
 import wallacePortrait from '../assets/portraits/wallace.png.asset.json';
+import violonistaPortrait from '../assets/portraits/miguel-guitar.png.asset.json';
 
 interface CharacterSelectProps {
   onSelect: (character: CharacterId) => void;
@@ -77,7 +78,12 @@ const PAGE_4: (CardDef | null)[] = [
   { id: 'wallace' as CharacterId,    name: 'WALLACE',     subtitle: 'Novo herói', portrait: wallacePortrait.url,    icons: [<Star key="wl" className={ICON_CLS} />] },
 ];
 
-const PAGES = [PAGE_1, PAGE_2, PAGE_3, PAGE_4];
+const PAGE_5: (CardDef | null)[] = [
+  { id: 'violonista' as CharacterId, name: 'VIOLONISTA', subtitle: 'Herói do Violão', portrait: violonistaPortrait.url, icons: [<Music key="vl" className={ICON_CLS} />] },
+  null, null, null,
+];
+
+const PAGES = [PAGE_1, PAGE_2, PAGE_3, PAGE_4, PAGE_5];
 
 export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout, onMultiplayer, onOpenEditor, pickerMode, onPick, selectedCharacter }: CharacterSelectProps) {
   const [page, setPage] = useState<number>(0);
@@ -95,7 +101,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
     davi: 250, emily: 300, isabella: 350,
     sther: 400, davisantos: 450, mariane: 500,
     pedro: 550, joaomiguel: 600, bernardo: 650,
-    jean: 700, joaopaulo: 750, wallace: 800,
+    jean: 700, joaopaulo: 750, wallace: 800, violonista: 850,
   };
   const lockedMap: Partial<Record<CharacterId, boolean>> = {
     henry:      isGuest || !currentProfile?.hennryUnlocked,
@@ -113,6 +119,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
     jean:       isGuest || !(currentProfile as any)?.jeanUnlocked,
     joaopaulo:  isGuest || !(currentProfile as any)?.joaopauloUnlocked,
     wallace:    isGuest || !(currentProfile as any)?.wallaceUnlocked,
+    violonista: isGuest || !(currentProfile as any)?.violonistaUnlocked,
   };
 
   const isLocked = (id: CharacterId) => !!lockedMap[id];
