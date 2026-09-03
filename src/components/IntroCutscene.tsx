@@ -19,13 +19,13 @@ const SLIDES: { url: string; text: string }[] = [
   { url: img7.url, text: 'Em paz... por enquanto.' },
 ];
 
-const CHAR_MS = 42;
-const HOLD_MS = 1600;
+const CHAR_MS = 70;
 
 /** Retro storybook intro cutscene (typewriter text + blips + soft background music). */
 export default function IntroCutscene({ onDone }: { onDone: () => void }) {
   const [idx, setIdx] = useState(0);
   const [shown, setShown] = useState(0);
+  const [ready, setReady] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const acRef = useRef<AudioContext | null>(null);
 
@@ -65,8 +65,21 @@ export default function IntroCutscene({ onDone }: { onDone: () => void }) {
     } catch {}
   }, []);
 
+  // Preload the slide image before anything shows, so nothing pops in mid-text
+  useEffect(() => {
+    setReady(false);
+    setShown(0);
+    let alive = true;
+    const im = new Image();
+    im.onload = () => { if (alive) setReady(true); };
+    im.onerror = () => { if (alive) setReady(true); };
+    im.src = slide.url;
+    return () => { alive = false; };
+  }, [slide.url]);
+
   // Typewriter
   useEffect(() => {
+    if (!ready) return;
     setShown(0);
     let i = 0;
     const id = window.setInterval(() => {
@@ -76,18 +89,10 @@ export default function IntroCutscene({ onDone }: { onDone: () => void }) {
       if (i >= full.length) window.clearInterval(id);
     }, CHAR_MS);
     return () => window.clearInterval(id);
-  }, [idx, full, blip]);
-
-  // Auto advance after the line finishes
-  useEffect(() => {
-    if (!done) return;
-    const id = window.setTimeout(() => {
-      if (idx < SLIDES.length - 1) setIdx(i => i + 1); else onDone();
-    }, HOLD_MS + (idx === SLIDES.length - 1 ? 900 : 0));
-    return () => window.clearTimeout(id);
-  }, [done, idx, onDone]);
+  }, [idx, full, blip, ready]);
 
   const advance = () => {
+    if (!ready) return;
     if (!done) { setShown(full.length); return; }
     if (idx < SLIDES.length - 1) setIdx(i => i + 1); else onDone();
   };
@@ -108,10 +113,10 @@ export default function IntroCutscene({ onDone }: { onDone: () => void }) {
         key={slide.url}
         src={slide.url}
         alt=""
-        className="max-h-[62vh] w-auto max-w-[92vw] animate-fade-in object-contain"
-        style={{ imageRendering: 'pixelated' }}
+        className="max-h-[50vh] w-auto max-w-[78vw] object-contain transition-opacity duration-500"
+        style={{ imageRendering: 'pixelated', opacity: ready ? 1 : 0 }}
       />
-      <p className="min-h-[3.5em] max-w-3xl text-center text-[10px] leading-6 text-[#f4e3b2] sm:text-sm sm:leading-8">
+      <p className="mx-auto min-h-[5em] w-full max-w-3xl text-left text-[10px] leading-6 text-[#f4e3b2] sm:text-sm sm:leading-8">
         {full.slice(0, shown)}
         <span className="opacity-70">{done ? ' ▼' : '_'}</span>
       </p>

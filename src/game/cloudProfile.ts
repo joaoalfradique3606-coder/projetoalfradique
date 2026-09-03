@@ -8,6 +8,17 @@ export const ADMIN_PASSWORD = '127';
 // Supabase Auth requires password length >= 6, so we pad the admin password internally.
 const ADMIN_AUTH_PW = 'admin-jp-127';
 
+export function guestProfile(): CloudProfile {
+  return rowToProfile({ id: 'guest', name: 'Convidado', coin_bank: 0, spins: 0, is_admin: false, characters_unlocked: {} }, null);
+}
+
+export async function signInWithGoogle() {
+  return supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: window.location.origin },
+  });
+}
+
 export interface CloudProfile extends UserProfile {
   spins: number;
   isAdmin: boolean;
