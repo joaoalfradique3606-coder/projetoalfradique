@@ -84,6 +84,7 @@ const Index = () => {
       try { seen = localStorage.getItem(INTRO_SEEN_KEY) === '1'; } catch {}
       if (seen) { setView('world'); return; }
       introReturn.current = 'world';
+      stopMusic();
       setView('intro');
     }} />
   );
@@ -140,7 +141,7 @@ const Index = () => {
     <SettingsScreen profile={profile} onBack={() => setView('menu')}
       onOpenEditor={profile.isAdmin ? () => setView('editor') : undefined}
       onOpenClassicLevels={() => setView('levels')}
-      onWatchIntro={() => { introReturn.current = 'settings'; setView('intro'); }} />
+      onWatchIntro={() => { introReturn.current = 'settings'; stopMusic(); setView('intro'); }} />
   );
 
   if (view === 'game') return (
