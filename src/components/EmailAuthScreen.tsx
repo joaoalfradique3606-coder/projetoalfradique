@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Crown, Loader2 } from 'lucide-react';
-import { signIn, signUp, adminLogin } from '../game/cloudProfile';
+import { signIn, signUp, adminLogin, signInWithGoogle } from '../game/cloudProfile';
 
-interface Props { onAuthed: () => void }
+interface Props { onAuthed: () => void; onGuest?: () => void }
 
-export default function EmailAuthScreen({ onAuthed }: Props) {
+export default function EmailAuthScreen({ onAuthed, onGuest }: Props) {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -78,6 +78,32 @@ export default function EmailAuthScreen({ onAuthed }: Props) {
               className="rounded bg-gradient-to-b from-sky-400 to-sky-700 px-4 py-2 text-xs text-white disabled:opacity-50">
               {loading ? <Loader2 className="mx-auto h-4 w-4 animate-spin" /> : (mode === 'signin' ? 'ENTRAR' : 'CRIAR CONTA')}
             </button>
+            <div className="my-1 flex items-center gap-2">
+              <span className="h-px flex-1 bg-sky-500/30" />
+              <span className="text-[8px] text-sky-400">OU</span>
+              <span className="h-px flex-1 bg-sky-500/30" />
+            </div>
+            <button onClick={async () => {
+              setError('');
+              const { error } = await signInWithGoogle();
+              if (error) setError(error.message);
+            }}
+              className="flex items-center justify-center gap-2 rounded bg-white px-4 py-2 text-[10px] text-[#1f1f1f]">
+              <svg viewBox="0 0 48 48" className="h-4 w-4" aria-hidden="true">
+                <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.5 2.6 30.1.5 24 .5 14.6.5 6.5 5.9 2.6 13.8l7.8 6.1C12.3 13.7 17.6 9.5 24 9.5z"/>
+                <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.1 5.4-4.5 7l7.1 5.5c4.2-3.8 6.6-9.5 6.6-17z"/>
+                <path fill="#FBBC05" d="M10.4 28.1c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-7.8-6.1C1 16.1 0 19.9 0 23.5s1 7.4 2.6 10.7l7.8-6.1z"/>
+                <path fill="#34A853" d="M24 47.5c6.1 0 11.3-2 15-5.5l-7.1-5.5c-2 1.3-4.6 2.1-7.9 2.1-6.4 0-11.7-4.2-13.6-10l-7.8 6.1C6.5 42.6 14.6 47.5 24 47.5z"/>
+              </svg>
+              ENTRAR COM GOOGLE
+            </button>
+            {onGuest && (
+              <button onClick={onGuest}
+                className="rounded border-2 border-sky-500/50 px-4 py-2 text-[9px] text-sky-200 hover:bg-sky-500/10">
+                JOGAR SEM CONTA
+              </button>
+            )}
+            <span className="text-center text-[7px] leading-3 text-sky-400/70">Sem conta, nada é salvo</span>
             <button onClick={() => { setMode(m => m === 'signin' ? 'signup' : 'signin'); setError(''); }}
               className="text-[9px] text-sky-300 hover:text-yellow-300">
               {mode === 'signin' ? 'Não tem conta? Criar uma' : 'Já tem conta? Entrar'}

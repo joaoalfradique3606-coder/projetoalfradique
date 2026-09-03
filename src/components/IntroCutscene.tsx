@@ -116,7 +116,7 @@ export default function IntroCutscene({ onDone }: { onDone: () => void }) {
         className="max-h-[50vh] w-auto max-w-[78vw] object-contain transition-opacity duration-500"
         style={{ imageRendering: 'pixelated', opacity: ready ? 1 : 0 }}
       />
-      <p className="min-h-[5em] max-w-3xl text-center text-[10px] leading-6 text-[#f4e3b2] sm:text-sm sm:leading-8">
+      <p className="mx-auto min-h-[5em] w-full max-w-3xl text-left text-[10px] leading-6 text-[#f4e3b2] sm:text-sm sm:leading-8">
         {full.slice(0, shown)}
         <span className="opacity-70">{done ? ' ▼' : '_'}</span>
       </p>
