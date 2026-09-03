@@ -18,9 +18,12 @@ import SettingsScreen from '../components/SettingsScreen';
 import WorldMap from '../components/WorldMap';
 import StoryMode from '../components/StoryMode';
 import RewardScreen from '../components/RewardScreen';
+import IntroCutscene from '../components/IntroCutscene';
 
-type View = 'title' | 'auth' | 'menu' | 'chars' | 'levels' | 'world' | 'game' | 'editor' | 'roleta' | 'settings' | 'story' | 'reward';
+type View = 'title' | 'auth' | 'menu' | 'chars' | 'levels' | 'world' | 'game' | 'editor' | 'roleta' | 'settings' | 'story' | 'reward' | 'intro';
 
+
+const INTRO_SEEN_KEY = 'gato_intro_seen_v1';
 
 const Index = () => {
   const [view, setView] = useState<View>('title');
@@ -39,7 +42,7 @@ const Index = () => {
 
   // Menu soundtrack for every non-game view
   useEffect(() => {
-    if (view === 'game' || view === 'world') return; // those views own their soundtrack
+    if (view === 'game' || view === 'world' || view === 'intro') return; // those views own their soundtrack
     if (view === 'title') return; // title waits for first user interaction (autoplay policies)
     playTrack('menu');
   }, [view]);
@@ -51,6 +54,7 @@ const Index = () => {
   }, []);
 
   const rewardPending = useRef(false);
+  const introReturn = useRef<View>('world');
 
   const handleGameEnd = useCallback(async (tempCoins: number, gotStar: boolean) => {
     if (gotStar) rewardPending.current = true;
@@ -75,7 +79,21 @@ const Index = () => {
   );
 
   if (view === 'story') return (
-    <StoryMode onBack={() => setView('menu')} onSelectChapter={() => setView('world')} />
+    <StoryMode onBack={() => setView('menu')} onSelectChapter={() => {
+      let seen = false;
+      try { seen = localStorage.getItem(INTRO_SEEN_KEY) === '1'; } catch {}
+      if (seen) { setView('world'); return; }
+      introReturn.current = 'world';
+      setView('intro');
+    }} />
+  );
+
+  if (view === 'intro') return (
+    <IntroCutscene onDone={() => {
+      try { localStorage.setItem(INTRO_SEEN_KEY, '1'); } catch {}
+      stopMusic();
+      setView(introReturn.current);
+    }} />
   );
 
   if (view === 'reward') return (
@@ -121,7 +139,8 @@ const Index = () => {
   if (view === 'settings') return (
     <SettingsScreen profile={profile} onBack={() => setView('menu')}
       onOpenEditor={profile.isAdmin ? () => setView('editor') : undefined}
-      onOpenClassicLevels={() => setView('levels')} />
+      onOpenClassicLevels={() => setView('levels')}
+      onWatchIntro={() => { introReturn.current = 'settings'; setView('intro'); }} />
   );
 
   if (view === 'game') return (
