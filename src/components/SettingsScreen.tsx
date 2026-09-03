@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Volume2, VolumeX, Maximize2, Minimize2, Pencil, Package, Music, Zap, Map } from 'lucide-react';
+import { ArrowLeft, Volume2, VolumeX, Maximize2, Minimize2, Pencil, Package, Music, Zap, Map, Film } from 'lucide-react';
 import {
   isMuted, toggleMuted, onMuteChange,
   isSfxMuted, toggleSfxMuted, onSfxMuteChange,
@@ -14,9 +14,10 @@ interface Props {
   onBack: () => void;
   onOpenEditor?: () => void;
   onOpenClassicLevels?: () => void;
+  onWatchIntro?: () => void;
 }
 
-export default function SettingsScreen({ profile, onBack, onOpenEditor, onOpenClassicLevels }: Props) {
+export default function SettingsScreen({ profile, onBack, onOpenEditor, onOpenClassicLevels, onWatchIntro }: Props) {
   const [m, setM] = useState(isMuted());
   const [sm, setSm] = useState(isSfxMuted());
   const [mv, setMv] = useState(getMusicVolume());
@@ -52,6 +53,14 @@ export default function SettingsScreen({ profile, onBack, onOpenEditor, onOpenCl
       </div>
 
       <div className="mx-auto mt-4 flex w-full max-w-md flex-col gap-3 px-4">
+        {onWatchIntro && (
+          <button onClick={onWatchIntro}
+            className="flex items-center justify-between rounded-lg border-2 border-yellow-500/50 bg-[#1a1400]/80 px-4 py-3 text-left hover:bg-[#2a2000]">
+            <span className="flex items-center gap-3 text-xs text-yellow-200"><Film className="h-4 w-4" />VER INTRODUÇÃO</span>
+            <span className="text-[9px] text-yellow-300">HISTÓRIA</span>
+          </button>
+        )}
+
         {/* Music */}
         <div className="rounded-lg border-2 border-sky-500/50 bg-[#0a1230]/80 px-4 py-3">
           <div className="flex items-center justify-between">
