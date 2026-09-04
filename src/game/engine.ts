@@ -410,7 +410,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
   }
 
   // ---- New roster specials (no JP coffee ritual) ----
-  const NEW_ABILITY_CHARS = ['joaomiguel', 'bernardo', 'jean', 'joaopaulo', 'wallace', 'violonista'];
+  const NEW_ABILITY_CHARS = ['joaomiguel', 'bernardo', 'jean', 'joaopaulo', 'wallace'];
   if (input.coffeePressed && NEW_ABILITY_CHARS.includes(state.selectedCharacter) &&
       !state.coffeeActive && state.coffeeCooldown <= 0) {
     state.coffeeActive = true;
@@ -440,10 +440,6 @@ export function updateGame(state: GameState, input: InputState): GameState {
       state.coffeeTimer = 99999; // frozen until the player taps
       p.vx = 0; p.vy = 0;
       addFloatingText(state, 'Toque para teleportar', p.x + p.width / 2, p.y - 12);
-    } else if (c === 'violonista') {
-      // Guitar form: visual only for now (no gameplay effect yet).
-      p.power = 'guitar';
-      addFloatingText(state, '🎸', p.x + p.width / 2, p.y - 12);
     } else {
       p.power = 'speedster';
       addFloatingText(state, 'Velocidade! 💨', p.x + p.width / 2, p.y - 12);
@@ -623,6 +619,21 @@ export function updateGame(state: GameState, input: InputState): GameState {
         p.power = 'small';
         state.coffeeCooldown = 600;
         addFloatingText(state, 'Bazuca acabou!', p.x + p.width / 2, p.y - 12);
+      }
+    } else if (p.power === 'guitar' && state.theoNotes > 0) {
+      // Téo: musical note that explodes on impact
+      state.theoNotes--;
+      state.starShots.push({
+        x: p.x + (p.facing === 1 ? p.width : 0),
+        y: p.y + p.height / 2,
+        vx: p.facing * 8, vy: 0,
+        active: true, life: 200, spin: 0, targetIndex: null, note: true,
+      });
+      if (state.theoNotes <= 0) {
+        p.power = 'small';
+        state.coffeeActive = false;
+        state.coffeeCooldown = 600;
+        addFloatingText(state, 'Notas acabaram!', p.x + p.width / 2, p.y - 12);
       }
     } else if (p.power === 'ninja' && state.iceShots.length < 3) {
       // Isabella: ice flake
@@ -1853,6 +1864,12 @@ function updateStarShots(state: GameState) {
       if (s.x > e.x && s.x < e.x + e.width && s.y > e.y && s.y < e.y + e.height) {
         e.isDead = true; e.deathTimer = 30;
         if (e.type === 'alien_cat') playAlienKillSfx();
+        if (s.note) {
+          state.soundRings.push({
+            x: s.x, y: s.y, radius: 20, maxRadius: 120,
+            life: 22, maxLife: 22, hitIds: [],
+          });
+        }
         state.score += 200;
         addParticles(state, e.x + e.width / 2, e.y + e.height / 2, '#fbbf24', 14);
         addFloatingText(state, '200', e.x + e.width / 2, e.y);

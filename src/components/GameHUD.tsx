@@ -6,7 +6,7 @@ const NEW_ICONS: Record<string, string> = {
 };
 const NEW_LABELS: Record<string, string> = {
   joaomiguel: 'PIJAMA 😴 [S]', bernardo: 'TELEFONES 📱 [S]', jean: 'ALFABETO 📚 [S]',
-  joaopaulo: 'TELEPORTE 🌀 [S]', wallace: 'VELOCIDADE 💨 [S]', violonista: 'VIOLÃO 🎸 [S]',
+  joaopaulo: 'TELEPORTE 🌀 [S]', wallace: 'VELOCIDADE 💨 [S]', violonista: 'TOCAR 🎸 [S]',
 };
 import { CharacterId } from '../game/types';
 

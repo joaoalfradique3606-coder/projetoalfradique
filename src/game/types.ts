@@ -263,6 +263,7 @@ export interface GameState {
   marianeAirJumpUsed: boolean;
   // Pedro
   pedroAmmo: number;          // bazooka ammo (0-3)
+  theoNotes: number;          // Téo: musical-note shots earned in the rhythm minigame
   starShots: StarShot[];
   // New roster abilities
   phoneDrones: PhoneDrone[];        // Bernardo
@@ -327,6 +328,7 @@ export interface StarShot {
   x: number; y: number; vx: number; vy: number;
   active: boolean; life: number; spin: number;
   targetIndex: number | null;
+  note?: boolean;          // Téo's musical note (explodes on hit)
 }
 
 
