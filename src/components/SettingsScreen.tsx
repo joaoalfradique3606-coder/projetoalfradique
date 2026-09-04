@@ -49,7 +49,13 @@ export default function SettingsScreen({ profile, onBack, onOpenEditor, onOpenCl
           <ArrowLeft className="h-3 w-3" /> MENU
         </button>
         <span className="text-sm text-orange-300">CONFIGURAÇÕES</span>
-        <span className="w-16" />
+        {onOpenClassicLevels ? (
+          <button onClick={onOpenClassicLevels}
+            className="inline-flex items-center gap-1 rounded border-2 border-yellow-400 bg-[#301a00] px-2 py-1 text-[9px] text-yellow-200">
+            <Map className="h-3 w-3" /> FASES
+          </button>
+        ) : <span className="w-16" />}
+
       </div>
 
       <div className="mx-auto mt-4 flex w-full max-w-md flex-col gap-3 px-4">
