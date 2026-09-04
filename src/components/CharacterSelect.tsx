@@ -79,7 +79,7 @@ const PAGE_4: (CardDef | null)[] = [
 ];
 
 const PAGE_5: (CardDef | null)[] = [
-  { id: 'violonista' as CharacterId, name: 'TÉO', subtitle: 'Herói do Violão', portrait: violonistaPortrait.url, icons: [<Music key="vl" className={ICON_CLS} />] },
+  { id: 'violonista' as CharacterId, name: 'THÉO', subtitle: 'Herói do Violão', portrait: violonistaPortrait.url, icons: [<Music key="vl" className={ICON_CLS} />] },
   null, null, null,
 ];
 

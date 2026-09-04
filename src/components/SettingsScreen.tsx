@@ -49,7 +49,13 @@ export default function SettingsScreen({ profile, onBack, onOpenEditor, onOpenCl
           <ArrowLeft className="h-3 w-3" /> MENU
         </button>
         <span className="text-sm text-orange-300">CONFIGURAÇÕES</span>
-        <span className="w-16" />
+        {onOpenClassicLevels ? (
+          <button onClick={onOpenClassicLevels}
+            className="inline-flex items-center gap-1 rounded border-2 border-yellow-400 bg-[#301a00] px-2 py-1 text-[9px] text-yellow-200">
+            <Map className="h-3 w-3" /> FASES
+          </button>
+        ) : <span className="w-16" />}
+
       </div>
 
       <div className="mx-auto mt-4 flex w-full max-w-md flex-col gap-3 px-4">
@@ -117,13 +123,6 @@ export default function SettingsScreen({ profile, onBack, onOpenEditor, onOpenCl
           <span className="flex items-center gap-3 text-xs text-fuchsia-200"><Package className="h-4 w-4" />FUN KIT</span>
           <FunKitButton />
         </div>
-        {onOpenClassicLevels && (
-          <button onClick={onOpenClassicLevels}
-            className="flex items-center justify-between rounded-lg border-2 border-sky-500/50 bg-[#0a1230]/80 px-4 py-3 text-left hover:bg-[#132050]">
-            <span className="flex items-center gap-3 text-xs text-sky-200"><Map className="h-4 w-4" />LISTA DE FASES</span>
-            <span className="text-[9px] text-yellow-300">CLÁSSICO</span>
-          </button>
-        )}
         {profile.isAdmin && onOpenEditor && (
           <button onClick={onOpenEditor}
             className="flex items-center justify-between rounded-lg border-2 border-yellow-500/60 bg-[#301a00]/80 px-4 py-3 text-left hover:bg-[#402000]">

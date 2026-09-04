@@ -121,7 +121,7 @@ export default function RhythmMinigame({ onFinish }: { onFinish: (hits: number) 
             ))}
           </div>
           <span className="text-[10px] text-yellow-300">{hits}/{TOTAL}</span>
-          <img src={theoPose.url} alt="Téo" className="max-h-[46vh] object-contain" style={{ imageRendering: 'pixelated' }} />
+          <img src={theoPose.url} alt="Théo" className="max-h-[46vh] object-contain" style={{ imageRendering: 'pixelated' }} />
           <div className="h-3 w-40 rounded-[50%] bg-white/10 blur-[2px]" />
         </div>
       </div>
