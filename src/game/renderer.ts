@@ -49,8 +49,8 @@ import joaoPauloSheetAsset from '../assets/sprites/joaopaulo-sprite.png.asset.js
 import wallaceSheetAsset from '../assets/sprites/wallace-sprite.png.asset.json';
 import joaoMiguelPajamaAsset from '../assets/sprites/joao-miguel-pajama.png.asset.json';
 import jeanWriterAsset from '../assets/sprites/jean-writer.png.asset.json';
-import violonistaSheetAsset from '../assets/sprites/newguy-sprite.png.asset.json';
-import violonistaGuitarAsset from '../assets/sprites/newguy-guitar.png.asset.json';
+import violonistaSheetAsset from '../assets/sprites/theo-sprite.png.asset.json';
+import violonistaGuitarAsset from '../assets/sprites/theo-guitar.png.asset.json';
 
 import daviSantosTromboneAsset from '../assets/davi-santos-trombone-solo.png.asset.json';
 import pompomPetAsset from '../assets/pompom-pet.png.asset.json';
@@ -468,6 +468,19 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
 
   // Pedro: homing star rockets
   state.starShots.forEach(sh => {
+    if (sh.note) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(56,189,248,0.9)';
+      ctx.shadowBlur = 16;
+      if (musicNoteImg.complete && musicNoteImg.naturalWidth > 0) {
+        ctx.drawImage(musicNoteImg, sh.x - 14, sh.y - 14, 28, 28);
+      } else {
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(sh.x, sh.y, 9, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
     ctx.save();
     ctx.translate(sh.x, sh.y);
     ctx.rotate(sh.spin);

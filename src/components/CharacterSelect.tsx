@@ -24,7 +24,7 @@ import bernardoPortrait from '../assets/portraits/bernardo.png.asset.json';
 import jeanPortrait from '../assets/portraits/jean.png.asset.json';
 import joaoPauloPortrait from '../assets/portraits/joao-paulo.png.asset.json';
 import wallacePortrait from '../assets/portraits/wallace.png.asset.json';
-import violonistaPortrait from '../assets/portraits/miguel-guitar.png.asset.json';
+import violonistaPortrait from '../assets/portraits/theo.png.asset.json';
 
 interface CharacterSelectProps {
   onSelect: (character: CharacterId) => void;
@@ -79,7 +79,7 @@ const PAGE_4: (CardDef | null)[] = [
 ];
 
 const PAGE_5: (CardDef | null)[] = [
-  { id: 'violonista' as CharacterId, name: 'VIOLONISTA', subtitle: 'Herói do Violão', portrait: violonistaPortrait.url, icons: [<Music key="vl" className={ICON_CLS} />] },
+  { id: 'violonista' as CharacterId, name: 'TÉO', subtitle: 'Herói do Violão', portrait: violonistaPortrait.url, icons: [<Music key="vl" className={ICON_CLS} />] },
   null, null, null,
 ];
 
@@ -162,7 +162,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
         imageRendering: 'pixelated',
         objectPosition: 'center bottom',
         // Davi's source portrait has extra padding — scale it up so it matches the others.
-        transform: card.id === 'davi' ? 'scale(1.35)' : undefined,
+        transform: (card.id === 'davi' || card.id === 'violonista') ? 'scale(1.35)' : undefined,
         transformOrigin: 'center bottom',
       }}
     />
