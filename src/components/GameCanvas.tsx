@@ -6,6 +6,7 @@ import { createInputHandler } from '../game/input';
 import { CANVAS_WIDTH, CANVAS_HEIGHT, TILE_SIZE } from '../game/constants';
 import { GameState, CharacterId } from '../game/types';
 import GameHUD from './GameHUD';
+import RhythmMinigame from './RhythmMinigame';
 import MobileControls from './MobileControls';
 import { useIsMobile } from '../hooks/use-mobile';
 import { supabase } from '@/integrations/supabase/client';
@@ -145,7 +146,43 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     accumRef.current = 0;
   }, [selectedCharacter]);
 
-  const handleCoffeeClick = useCallback(() => { inputRef.current.triggerCoffee(); }, []);
+  const [rhythmOpen, setRhythmOpen] = useState(false);
+  const isTheo = selectedCharacter === 'violonista';
+
+  const openRhythm = useCallback(() => {
+    const st = stateRef.current;
+    if (!st || st.coffeeActive || st.coffeeCooldown > 0 || st.gameOver || st.levelComplete) return;
+    st.paused = true;
+    inputRef.current.clearTouchKeys?.();
+    setRhythmOpen(true);
+  }, []);
+
+  const finishRhythm = useCallback((hitCount: number) => {
+    setRhythmOpen(false);
+    const st = stateRef.current;
+    if (!st) return;
+    st.paused = false;
+    if (hitCount > 0) {
+      st.coffeeActive = true;
+      st.coffeeTimer = 99999;
+      st.player.power = 'guitar';
+      st.theoNotes = hitCount;
+    } else {
+      st.coffeeCooldown = 300;
+    }
+  }, []);
+
+  const handleCoffeeClick = useCallback(() => {
+    if (isTheo) { openRhythm(); return; }
+    inputRef.current.triggerCoffee();
+  }, [isTheo, openRhythm]);
+
+  useEffect(() => {
+    if (!isTheo) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 's' || e.key === 'S') openRhythm(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isTheo, openRhythm]);
   const handleTouchChange = useCallback((key: string, pressed: boolean) => { inputRef.current.setTouchKey(key, pressed); }, []);
 
   // João Paulo: when the world freezes (or unfreezes) the D-pad unmounts, so any
@@ -362,8 +399,10 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
 
         </div>
 
+        {rhythmOpen && <RhythmMinigame onFinish={finishRhythm} />}
+
         {/* Mobile controls overlay */}
-        {showMobileControls && (
+        {showMobileControls && !rhythmOpen && (
           <MobileControls
             onTouchChange={handleTouchChange}
             onCoffeeClick={handleCoffeeClick}
