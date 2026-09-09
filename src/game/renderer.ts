@@ -1205,10 +1205,16 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       let frameIdx = 0;
       if (!p.isGrounded) frameIdx = 2;
       else if (Math.abs(p.vx) > 0.5) frameIdx = 1;
-      const drawH = 84;
+      // Théo's sheet is cropped tighter than the others: his character fills ~60% of the
+      // frame vs ~74%, so scale him up to match everyone's on-screen body height.
+      const isTheo = state.selectedCharacter === 'violonista';
+      const drawH = isTheo ? 104 : 84;
       const drawW = drawH * (frameW / newSheet.naturalHeight);
       // Sheets have empty space below the shoes — compensate so feet touch ground.
-      const footRatio = state.selectedCharacter === 'larissa' ? 0.20 : 0.14;
+      const theoFootRatios = [0.036, 0.036, 0.078] as const;
+      const footRatio = isTheo
+        ? theoFootRatios[frameIdx]
+        : state.selectedCharacter === 'larissa' ? 0.20 : 0.14;
       const footOffset = drawH * footRatio + FOOT_GROUND_OVERHANG;
 
       const drawY = p.y + p.height - drawH + footOffset;
