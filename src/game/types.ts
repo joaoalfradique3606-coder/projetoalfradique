@@ -186,22 +186,43 @@ export interface Flower {
 
 export type BossPhase = 'idle' | 'spawning_cats' | 'enraged_dive' | 'recover' | 'defeated';
 
+// Alien kitten thrown by the boss. Stomp it and it flies straight up.
+export interface BossCat {
+  x: number; y: number; vx: number; vy: number;
+  width: number; height: number;
+  mode: 'falling' | 'walking' | 'rising';
+  life: number;
+}
+
+// Boss projectiles: green fireball rain or heavy bowling orbs.
+export interface BossOrb {
+  x: number; y: number; vx: number; vy: number;
+  kind: 'fire' | 'ball';
+  life: number; spin: number;
+}
+
 export interface Boss {
   active: boolean;
   x: number;
   y: number;
   vx: number;
   vy: number;
-  hp: number;            // 3
+  hp: number;            // 6 (2 hits per stage)
+  stage: 1 | 2 | 3;
   phase: BossPhase;
   phaseTimer: number;
-  catsSpawned: number;   // out of 5
-  catsKilled: number;    // out of 5
+  attackTimer: number;
+  catsSpawned: number;
+  catsKilled: number;
   diveTargetX: number;
   hitInvincible: number;
   arenaLeftPx: number;   // walls preventing player from leaving
   arenaRightPx: number;
   introTimer: number;    // shows "BOSS BATTLE" message
+  cats: BossCat[];
+  orbs: BossOrb[];
+  dogTimer: number;      // > 0 while the rescued dog cries for help
+  defeatTimer: number;
 }
 
 export interface GameState {

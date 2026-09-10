@@ -680,9 +680,14 @@ export function updateGame(state: GameState, input: InputState): GameState {
   // Invincibility timer
   if (p.invincibleFrames > 0) p.invincibleFrames--;
 
-  // Camera X - follows player, never goes back
-  const targetCamX = p.x - CANVAS_WIDTH / 3;
-  state.cameraX = Math.max(state.cameraX, Math.max(0, targetCamX));
+  // Camera X - follows player, never goes back.
+  // During the boss fight the screen is frozen on the arena.
+  if (state.boss && state.boss.active) {
+    state.cameraX = state.boss.arenaLeftPx;
+  } else {
+    const targetCamX = p.x - CANVAS_WIDTH / 3;
+    state.cameraX = Math.max(state.cameraX, Math.max(0, targetCamX));
+  }
 
   // Camera Y - smooth lerp to follow player vertically
   const maxCamY = Math.max(0, state.levelHeight * TILE_SIZE - CANVAS_HEIGHT);
@@ -1301,15 +1306,14 @@ function checkTileInteractions(state: GameState) {
       p.vy = JUMP_IMPULSE;
       return;
     } else if (t.type === 'boss_trigger' && !state.boss) {
-      // Stub: trigger boss arena (full implementation pending)
-      addFloatingText(state, '⚠ BATALHA CONTRA CHEFE', p.x, p.y - 30);
-      // Lock arena to current camera area
+      // Skull tile: lock the screen and start the UFO boss fight.
+      addFloatingText(state, '⚠ CHEFE ALIENÍGENA!', p.x, p.y - 30);
       state.boss = {
-        active: true, x: state.cameraX + CANVAS_WIDTH / 2, y: 80,
-        vx: 0, vy: 0, hp: 3, phase: 'spawning_cats', phaseTimer: 0,
-        catsSpawned: 0, catsKilled: 0, diveTargetX: 0, hitInvincible: 0,
+        active: true, x: state.cameraX + CANVAS_WIDTH / 2, y: 90,
+        vx: 2.2, vy: 0, hp: 6, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
+        attackTimer: 60, catsSpawned: 0, catsKilled: 0, diveTargetX: 0, hitInvincible: 0,
         arenaLeftPx: state.cameraX, arenaRightPx: state.cameraX + CANVAS_WIDTH,
-        introTimer: 120,
+        introTimer: 140, cats: [], orbs: [], dogTimer: 0, defeatTimer: 0,
       };
     }
   }
@@ -1342,18 +1346,199 @@ function updatePhoneOrbit(state: GameState) {
   }
 }
 
-// Stub: boss UFO simply expires after a short time and unlocks the arena.
-// Full combat (5 alien cats, dive attack, 3 stomps) coming in a follow-up.
+// ============= BOSS: ALIEN CAT UFO =============
+// Stage 1: flies side to side dropping alien kittens.
+// Stage 2: green fire rains, then the saucer chases the player dropping heavy orbs.
+// Stage 3: the saucer bounces around the arena, faster, with both attacks.
+// Stomp a kitten and it shoots straight up — if it hits the saucer, the boss takes a hit.
+function bossGroundY(state: GameState): number {
+  return state.levelHeight * TILE_SIZE - TILE_SIZE * 5;
+}
+
+function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
+  if (b.hitInvincible > 0) return;
+  b.hp--;
+  b.hitInvincible = 70;
+  state.score += 500;
+  addParticles(state, b.x, b.y, '#4ade80', 20);
+  addFloatingText(state, 'ACERTOU!', b.x, b.y - 40);
+  try { import('./music').then(m => m.playAlienKillSfx()); } catch {}
+  if (b.hp <= 0) {
+    b.phase = 'defeated';
+    b.defeatTimer = 150;
+    b.cats = []; b.orbs = [];
+    state.score += 3000;
+    state.tempCoins += 20;
+    addFloatingText(state, 'CHEFE DERROTADO! +20🪙', b.x, b.y);
+    return;
+  }
+  if (b.hp % 2 === 0 && b.stage < 3) {
+    b.stage = (b.stage + 1) as 1 | 2 | 3;
+    b.dogTimer = 200;           // the captured dog cries for help between stages
+    b.phase = 'recover';
+    b.phaseTimer = 0;
+    addFloatingText(state, '🐶 SOCORRO!', b.x, b.y + 60);
+  }
+}
+
+function spawnBossCat(state: GameState, b: NonNullable<GameState['boss']>) {
+  b.cats.push({
+    x: b.x - 12, y: b.y + 30, vx: (Math.random() - 0.5) * 3, vy: 1,
+    width: TILE_SIZE - 10, height: TILE_SIZE - 10, mode: 'falling', life: 900,
+  });
+  b.catsSpawned++;
+}
+
 function updateBoss(state: GameState) {
   const b = state.boss;
   if (!b || !b.active) return;
-  if (b.introTimer > 0) b.introTimer--;
+  const p = state.player;
+  const groundY = bossGroundY(state);
+  const left = b.arenaLeftPx + 60;
+  const right = b.arenaRightPx - 60;
+
+  if (b.introTimer > 0) { b.introTimer--; return; }
+  if (b.hitInvincible > 0) b.hitInvincible--;
+  if (b.dogTimer > 0) b.dogTimer--;
   b.phaseTimer++;
-  // Hover up there for 10s then auto-defeat as placeholder
-  if (b.phaseTimer > 600) {
-    b.active = false;
-    state.levelComplete = true;
+
+  // Defeat animation: spiral away, then unlock the screen.
+  if (b.phase === 'defeated') {
+    b.defeatTimer--;
+    b.x += Math.sin(b.defeatTimer / 6) * 6;
+    b.y += 1.4;
+    if (b.defeatTimer % 8 === 0) addParticles(state, b.x, b.y, '#f87171', 8);
+    if (b.defeatTimer <= 0) {
+      b.active = false;
+      addFloatingText(state, '🐶 O cachorrinho foi salvo!', p.x, p.y - 40);
+    }
+    return;
   }
+
+  // Movement per stage
+  if (b.stage === 1) {
+    b.x += b.vx;
+    if (b.x < left || b.x > right) { b.vx *= -1; b.x = Math.max(left, Math.min(right, b.x)); }
+    b.y = 90 + Math.sin(b.phaseTimer / 40) * 12;
+  } else if (b.stage === 2) {
+    const targetX = p.x + p.width / 2;
+    b.vx += Math.sign(targetX - b.x) * 0.06;
+    b.vx = Math.max(-3.4, Math.min(3.4, b.vx));
+    b.x = Math.max(left, Math.min(right, b.x + b.vx));
+    b.y = 100 + Math.sin(b.phaseTimer / 30) * 16;
+  } else {
+    b.x += b.vx;
+    b.y += b.vy;
+    b.vy += 0.18;
+    if (b.x < left || b.x > right) { b.vx *= -1; b.x = Math.max(left, Math.min(right, b.x)); }
+    if (b.y > groundY - 110) { b.y = groundY - 110; b.vy = -8; }
+    if (b.y < 60) { b.y = 60; b.vy = 1; }
+    if (Math.abs(b.vx) < 3) b.vx = b.vx >= 0 ? 3.4 : -3.4;
+  }
+
+  // Attacks
+  b.attackTimer--;
+  if (b.attackTimer <= 0 && b.phase !== 'recover') {
+    if (b.stage === 1) {
+      spawnBossCat(state, b);
+      b.attackTimer = 130;
+    } else if (b.stage === 2) {
+      if (b.catsSpawned % 3 === 2) {
+        // green fire rain
+        for (let i = 0; i < 4; i++) {
+          b.orbs.push({
+            x: left + Math.random() * (right - left), y: 30,
+            vx: 0, vy: 2 + Math.random() * 1.5, kind: 'fire', life: 400, spin: 0,
+          });
+        }
+        b.catsSpawned++;
+        b.attackTimer = 120;
+      } else {
+        spawnBossCat(state, b);
+        b.orbs.push({ x: b.x, y: b.y + 30, vx: 0, vy: 2, kind: 'ball', life: 400, spin: 0 });
+        b.attackTimer = 110;
+      }
+    } else {
+      spawnBossCat(state, b);
+      b.orbs.push({ x: b.x, y: b.y + 30, vx: 0, vy: 2.4, kind: 'ball', life: 400, spin: 0 });
+      if (Math.random() < 0.6) {
+        b.orbs.push({
+          x: left + Math.random() * (right - left), y: 30,
+          vx: 0, vy: 3, kind: 'fire', life: 400, spin: 0,
+        });
+      }
+      b.attackTimer = 90;
+    }
+  }
+  if (b.phase === 'recover' && b.phaseTimer > 120) { b.phase = 'spawning_cats'; b.attackTimer = 40; }
+
+  // Kittens
+  b.cats = b.cats.filter(c => {
+    c.life--;
+    if (c.life <= 0) return false;
+    if (c.mode === 'rising') {
+      c.y += c.vy;
+      c.vy -= 0.15;
+      // hit the saucer?
+      if (c.x + c.width > b.x - 58 && c.x < b.x + 58 && c.y < b.y + 30 && c.y > b.y - 40) {
+        bossHit(state, b);
+        addParticles(state, c.x, c.y, '#a855f7', 12);
+        return false;
+      }
+      return c.y > -60;
+    }
+    c.vy = Math.min(c.vy + 0.45, 12);
+    c.y += c.vy;
+    c.x += c.vx;
+    if (c.y + c.height >= groundY) {
+      c.y = groundY - c.height;
+      c.vy = 0;
+      if (c.mode === 'falling') { c.mode = 'walking'; c.vx = c.vx >= 0 ? 1.6 : -1.6; }
+    }
+    if (c.x < left - 40 || c.x > right + 40) c.vx *= -1;
+
+    // player interaction
+    if (p.invincibleFrames <= 0 && !p.isDead &&
+        p.x < c.x + c.width && p.x + p.width > c.x &&
+        p.y < c.y + c.height && p.y + p.height > c.y) {
+      if (p.vy > 0 && p.y + p.height - c.y < TILE_SIZE / 2) {
+        // stomped: the kitten rockets upward
+        c.mode = 'rising';
+        c.vy = -11;
+        c.vx = 0;
+        p.vy = JUMP_IMPULSE * 0.6;
+        state.score += 100;
+        playStompSfx();
+      } else if (p.power === 'small') {
+        p.isDead = true; p.vy = JUMP_IMPULSE;
+      } else {
+        p.power = 'small'; p.invincibleFrames = 120;
+      }
+    }
+    return true;
+  });
+
+  // Projectiles
+  b.orbs = b.orbs.filter(o => {
+    o.life--; o.spin += 0.2;
+    if (o.life <= 0) return false;
+    o.y += o.vy;
+    o.x += o.vx;
+    if (o.kind === 'ball') o.vy = Math.min(o.vy + 0.25, 11);
+    const r = o.kind === 'ball' ? 18 : 12;
+    if (o.y - r > groundY) {
+      addParticles(state, o.x, groundY, o.kind === 'ball' ? '#94a3b8' : '#4ade80', 8);
+      return false;
+    }
+    if (p.invincibleFrames <= 0 && !p.isDead &&
+        p.x < o.x + r && p.x + p.width > o.x - r &&
+        p.y < o.y + r && p.y + p.height > o.y - r) {
+      if (p.power === 'small') { p.isDead = true; p.vy = JUMP_IMPULSE; }
+      else { p.power = 'small'; p.invincibleFrames = 120; }
+      return false;
+    }
+    return true;
+  });
 }
 
 
