@@ -342,21 +342,68 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     ctx.restore();
   });
 
-  // Boss UFO
+  // Boss UFO with the alien cat inside
   if (state.boss && state.boss.active) {
     const b = state.boss;
-    const bw = 120, bh = 70;
-    if (ufoBossImg.complete && ufoBossImg.naturalWidth > 0) {
-      ctx.drawImage(ufoBossImg, b.x - bw / 2, b.y - bh / 2, bw, bh);
-    } else {
-      ctx.fillStyle = '#888';
-      ctx.fillRect(b.x - bw / 2, b.y - bh / 2, bw, bh);
+    const bw = 140, bh = 88;
+    const img = bossUfoCatImg.complete && bossUfoCatImg.naturalWidth > 0 ? bossUfoCatImg : ufoBossImg;
+
+    // Kittens thrown by the boss
+    b.cats.forEach(c => {
+      const catImg = enemyCatImg.complete && enemyCatImg.naturalWidth > 0 ? enemyCatImg : null;
+      ctx.save();
+      if (c.mode === 'rising') { ctx.shadowColor = '#c084fc'; ctx.shadowBlur = 14; }
+      if (catImg) ctx.drawImage(catImg, c.x, c.y, c.width, c.height);
+      else { ctx.fillStyle = '#a855f7'; ctx.fillRect(c.x, c.y, c.width, c.height); }
+      ctx.restore();
+    });
+
+    // Green fire / heavy orbs
+    b.orbs.forEach(o => {
+      ctx.save();
+      if (o.kind === 'fire') {
+        ctx.shadowColor = '#4ade80'; ctx.shadowBlur = 16;
+        const grd = ctx.createRadialGradient(o.x, o.y, 2, o.x, o.y, 12);
+        grd.addColorStop(0, '#eaffea'); grd.addColorStop(0.5, '#4ade80'); grd.addColorStop(1, '#065f46');
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.arc(o.x, o.y, 12, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = '#475569';
+        ctx.beginPath(); ctx.arc(o.x, o.y, 18, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath(); ctx.arc(o.x - 5, o.y - 4, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(o.x + 4, o.y - 5, 3, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    });
+
+    ctx.save();
+    if (b.hitInvincible > 0 && Math.floor(b.hitInvincible / 4) % 2 === 0) ctx.globalAlpha = 0.4;
+    ctx.drawImage(img, b.x - bw / 2, b.y - bh / 2, bw, bh);
+    ctx.restore();
+
+    // Captured dog crying for help between stages
+    if (b.dogTimer > 0 && bossDogImg.complete && bossDogImg.naturalWidth > 0) {
+      const dy = b.y - 70 + Math.sin(Date.now() / 200) * 4;
+      ctx.drawImage(bossDogImg, b.x + 40, dy, 52, 52);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('SOCORRO!', b.x + 66, dy - 6);
     }
+
     // HP bar
     ctx.fillStyle = '#000';
-    ctx.fillRect(b.x - 40, b.y - bh / 2 - 14, 80, 8);
+    ctx.fillRect(b.x - 50, b.y - bh / 2 - 16, 100, 9);
     ctx.fillStyle = '#dc2626';
-    ctx.fillRect(b.x - 40, b.y - bh / 2 - 14, 80 * (b.hp / 3), 8);
+    ctx.fillRect(b.x - 50, b.y - bh / 2 - 16, 100 * (b.hp / 6), 9);
+
+    if (b.introTimer > 0) {
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 22px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('CHEFE ALIENÍGENA!', state.cameraX + CANVAS_WIDTH / 2, 60);
+    }
   }
 
   // Larissa: ceramic shards on the ground
