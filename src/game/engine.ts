@@ -680,9 +680,14 @@ export function updateGame(state: GameState, input: InputState): GameState {
   // Invincibility timer
   if (p.invincibleFrames > 0) p.invincibleFrames--;
 
-  // Camera X - follows player, never goes back
-  const targetCamX = p.x - CANVAS_WIDTH / 3;
-  state.cameraX = Math.max(state.cameraX, Math.max(0, targetCamX));
+  // Camera X - follows player, never goes back.
+  // During the boss fight the screen is frozen on the arena.
+  if (state.boss && state.boss.active) {
+    state.cameraX = state.boss.arenaLeftPx;
+  } else {
+    const targetCamX = p.x - CANVAS_WIDTH / 3;
+    state.cameraX = Math.max(state.cameraX, Math.max(0, targetCamX));
+  }
 
   // Camera Y - smooth lerp to follow player vertically
   const maxCamY = Math.max(0, state.levelHeight * TILE_SIZE - CANVAS_HEIGHT);
