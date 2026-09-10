@@ -1301,15 +1301,14 @@ function checkTileInteractions(state: GameState) {
       p.vy = JUMP_IMPULSE;
       return;
     } else if (t.type === 'boss_trigger' && !state.boss) {
-      // Stub: trigger boss arena (full implementation pending)
-      addFloatingText(state, '⚠ BATALHA CONTRA CHEFE', p.x, p.y - 30);
-      // Lock arena to current camera area
+      // Skull tile: lock the screen and start the UFO boss fight.
+      addFloatingText(state, '⚠ CHEFE ALIENÍGENA!', p.x, p.y - 30);
       state.boss = {
-        active: true, x: state.cameraX + CANVAS_WIDTH / 2, y: 80,
-        vx: 0, vy: 0, hp: 3, phase: 'spawning_cats', phaseTimer: 0,
-        catsSpawned: 0, catsKilled: 0, diveTargetX: 0, hitInvincible: 0,
+        active: true, x: state.cameraX + CANVAS_WIDTH / 2, y: 90,
+        vx: 2.2, vy: 0, hp: 6, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
+        attackTimer: 60, catsSpawned: 0, catsKilled: 0, diveTargetX: 0, hitInvincible: 0,
         arenaLeftPx: state.cameraX, arenaRightPx: state.cameraX + CANVAS_WIDTH,
-        introTimer: 120,
+        introTimer: 140, cats: [], orbs: [], dogTimer: 0, defeatTimer: 0,
       };
     }
   }
