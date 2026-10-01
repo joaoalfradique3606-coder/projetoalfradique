@@ -1,4 +1,6 @@
 import { GameState } from './types';
+import bossUfoCatAsset from '../assets/boss-ufo-cat.png.asset.json';
+import bossDogAsset from '../assets/boss-dog.png.asset.json';
 import { PlayerSyncData } from './multiplayer';
 import { TILE_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT, COLORS } from './constants';
 import playerSpriteUrl from '../assets/player-sprite.png';
@@ -137,6 +139,10 @@ const phoneWeaponImg = new Image();
 phoneWeaponImg.src = phoneWeaponUrl;
 const ufoBossImg = new Image();
 ufoBossImg.src = ufoBossUrl;
+const bossUfoCatImg = new Image();
+bossUfoCatImg.src = bossUfoCatAsset.url;
+const bossDogImg = new Image();
+bossDogImg.src = bossDogAsset.url;
 const paperParrotImg = new Image();
 paperParrotImg.src = paperParrotUrl;
 const ceramicPetImg = new Image();
