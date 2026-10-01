@@ -49,12 +49,20 @@ export default function SettingsScreen({ profile, onBack, onOpenEditor, onOpenCl
           <ArrowLeft className="h-3 w-3" /> MENU
         </button>
         <span className="text-sm text-orange-300">CONFIGURAÇÕES</span>
-        {onOpenClassicLevels ? (
-          <button onClick={onOpenClassicLevels}
-            className="inline-flex items-center gap-1 rounded border-2 border-yellow-400 bg-[#301a00] px-2 py-1 text-[9px] text-yellow-200">
-            <Map className="h-3 w-3" /> FASES
-          </button>
-        ) : <span className="w-16" />}
+        <div className="flex items-center gap-2">
+          {onOpenClassicLevels && (
+            <button onClick={onOpenClassicLevels}
+              className="inline-flex items-center gap-1 rounded border-2 border-yellow-400 bg-[#301a00] px-2 py-1 text-[9px] text-yellow-200">
+              <Map className="h-3 w-3" /> FASES
+            </button>
+          )}
+          {profile.isAdmin && onOpenEditor && (
+            <button onClick={onOpenEditor}
+              className="inline-flex items-center gap-1 rounded border-2 border-yellow-400 bg-[#301a00] px-2 py-1 text-[9px] text-yellow-200">
+              <Pencil className="h-3 w-3" /> CRIAR
+            </button>
+          )}
+        </div>
 
       </div>
 
@@ -123,13 +131,6 @@ export default function SettingsScreen({ profile, onBack, onOpenEditor, onOpenCl
           <span className="flex items-center gap-3 text-xs text-fuchsia-200"><Package className="h-4 w-4" />FUN KIT</span>
           <FunKitButton />
         </div>
-        {profile.isAdmin && onOpenEditor && (
-          <button onClick={onOpenEditor}
-            className="flex items-center justify-between rounded-lg border-2 border-yellow-500/60 bg-[#301a00]/80 px-4 py-3 text-left hover:bg-[#402000]">
-            <span className="flex items-center gap-3 text-xs text-yellow-200"><Pencil className="h-4 w-4" />CRIAR FASES</span>
-            <span className="text-[9px] text-yellow-300">ADMIN</span>
-          </button>
-        )}
       </div>
     </div>
   );
