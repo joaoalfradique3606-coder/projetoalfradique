@@ -157,7 +157,7 @@ export default function LevelEditor({ onBack }: Props) {
   }
 
   return (
-    <div style={{ minHeight: '100vh', width: '100%', background: 'linear-gradient(180deg, #0a0e1a, #1a2040)', color: '#fff', padding: 12, fontFamily: '"Public Sans", sans-serif' }}>
+    <div style={{ minHeight: '100vh', width: '100%', maxWidth: '100vw', boxSizing: 'border-box', overflowX: 'hidden', background: 'linear-gradient(180deg, #0a0e1a, #1a2040)', color: '#fff', padding: '12px 8px', fontFamily: '"Public Sans", sans-serif' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
         <button onClick={onBack} style={btn('#374151')}>← Voltar</button>
         <h1 style={{ fontSize: 18, fontWeight: 800, color: '#FFD700' }}>EDITOR DE FASES</h1>
@@ -217,14 +217,14 @@ export default function LevelEditor({ onBack }: Props) {
       </div>
 
       {/* Palette */}
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10, padding: 8, background: 'rgba(0,0,0,0.3)', borderRadius: 8 }}>
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginBottom: 10, padding: 6, background: 'rgba(0,0,0,0.3)', borderRadius: 8, maxWidth: '100%' }}>
 
         {TOOLS.map(t => (
-          <button key={t.id} onClick={() => setTool(t.id)} style={{
-            padding: '6px 10px', borderRadius: 6, border: tool === t.id ? '2px solid #FFD700' : '2px solid transparent',
-            background: t.color, color: '#fff', fontSize: 12, fontWeight: 700, cursor: 'pointer',
+          <button key={t.id} onClick={() => setTool(t.id)} title={t.label} style={{
+            padding: '5px 7px', borderRadius: 6, border: tool === t.id ? '2px solid #FFD700' : '2px solid transparent',
+            background: t.color, color: '#fff', fontSize: 11, fontWeight: 700, cursor: 'pointer',
           }}>
-            {t.emoji} {t.label}
+            {t.emoji} <span style={{ fontSize: 9 }}>{t.label.split(' ')[0]}</span>
           </button>
         ))}
         {aiEnemies.map(e => (
