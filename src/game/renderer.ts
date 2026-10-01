@@ -1,4 +1,6 @@
 import { GameState } from './types';
+import bossUfoCatAsset from '../assets/boss-ufo-cat.png.asset.json';
+import bossDogAsset from '../assets/boss-dog.png.asset.json';
 import { PlayerSyncData } from './multiplayer';
 import { TILE_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT, COLORS } from './constants';
 import playerSpriteUrl from '../assets/player-sprite.png';
