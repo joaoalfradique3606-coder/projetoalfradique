@@ -1309,8 +1309,8 @@ function checkTileInteractions(state: GameState) {
       // Skull tile: lock the screen and start the UFO boss fight.
       addFloatingText(state, '⚠ CHEFE ALIENÍGENA!', p.x, p.y - 30);
       state.boss = {
-        active: true, x: state.cameraX + CANVAS_WIDTH / 2, y: 90,
-        vx: 2.2, vy: 0, hp: 6, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
+        active: true, x: state.cameraX + CANVAS_WIDTH / 2, y: p.y - 180,
+        vx: 1.4, vy: 0, hp: 6, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
         attackTimer: 60, catsSpawned: 0, catsKilled: 0, diveTargetX: 0, hitInvincible: 0,
         arenaLeftPx: state.cameraX, arenaRightPx: state.cameraX + CANVAS_WIDTH,
         introTimer: 140, cats: [], orbs: [], dogTimer: 0, defeatTimer: 0,
@@ -1430,56 +1430,37 @@ function updateBoss(state: GameState) {
   if (b.stage === 1) {
     b.x += b.vx;
     if (b.x < left || b.x > right) { b.vx *= -1; b.x = Math.max(left, Math.min(right, b.x)); }
-    b.y = 90 + Math.sin(b.phaseTimer / 40) * 12;
+    b.y = groundY - 190 + Math.sin(b.phaseTimer / 40) * 10;
   } else if (b.stage === 2) {
     const targetX = p.x + p.width / 2;
     b.vx += Math.sign(targetX - b.x) * 0.06;
-    b.vx = Math.max(-3.4, Math.min(3.4, b.vx));
+    b.vx = Math.max(-2, Math.min(2, b.vx));
     b.x = Math.max(left, Math.min(right, b.x + b.vx));
-    b.y = 100 + Math.sin(b.phaseTimer / 30) * 16;
+    b.y = groundY - 180 + Math.sin(b.phaseTimer / 30) * 12;
   } else {
     b.x += b.vx;
     b.y += b.vy;
     b.vy += 0.18;
     if (b.x < left || b.x > right) { b.vx *= -1; b.x = Math.max(left, Math.min(right, b.x)); }
-    if (b.y > groundY - 110) { b.y = groundY - 110; b.vy = -8; }
-    if (b.y < 60) { b.y = 60; b.vy = 1; }
-    if (Math.abs(b.vx) < 3) b.vx = b.vx >= 0 ? 3.4 : -3.4;
+    if (b.y > groundY - 110) { b.y = groundY - 110; b.vy = -5; }
+    if (b.y < groundY - 260) { b.y = groundY - 260; b.vy = 1; }
+    if (Math.abs(b.vx) < 2) b.vx = b.vx >= 0 ? 2.2 : -2.2;
   }
 
   // Attacks
   b.attackTimer--;
-  if (b.attackTimer <= 0 && b.phase !== 'recover') {
-    if (b.stage === 1) {
-      spawnBossCat(state, b);
-      b.attackTimer = 130;
-    } else if (b.stage === 2) {
-      if (b.catsSpawned % 3 === 2) {
-        // green fire rain
-        for (let i = 0; i < 4; i++) {
-          b.orbs.push({
-            x: left + Math.random() * (right - left), y: 30,
-            vx: 0, vy: 2 + Math.random() * 1.5, kind: 'fire', life: 400, spin: 0,
-          });
-        }
-        b.catsSpawned++;
-        b.attackTimer = 120;
-      } else {
-        spawnBossCat(state, b);
-        b.orbs.push({ x: b.x, y: b.y + 30, vx: 0, vy: 2, kind: 'ball', life: 400, spin: 0 });
-        b.attackTimer = 110;
-      }
+  const busy = b.cats.some(c => c.mode !== 'rising') || b.orbs.length > 0;
+  if (b.attackTimer <= 0 && b.phase !== 'recover' && !busy) {
+    // One attack at a time; always a kitten every other attack so the boss stays hittable.
+    const turn = b.catsSpawned++;
+    if (b.stage === 1 || turn % 2 === 0) {
+      b.catsSpawned--; spawnBossCat(state, b);
+    } else if (b.stage === 2 || turn % 4 === 1) {
+      b.orbs.push({ x: b.x, y: b.y + 30, vx: 0, vy: 2, kind: 'ball', life: 400, spin: 0 });
     } else {
-      spawnBossCat(state, b);
-      b.orbs.push({ x: b.x, y: b.y + 30, vx: 0, vy: 2.4, kind: 'ball', life: 400, spin: 0 });
-      if (Math.random() < 0.6) {
-        b.orbs.push({
-          x: left + Math.random() * (right - left), y: 30,
-          vx: 0, vy: 3, kind: 'fire', life: 400, spin: 0,
-        });
-      }
-      b.attackTimer = 90;
+      b.orbs.push({ x: p.x + p.width / 2, y: b.y, vx: 0, vy: 2.5, kind: 'fire', life: 400, spin: 0 });
     }
+    b.attackTimer = b.stage === 1 ? 150 : b.stage === 2 ? 130 : 110;
   }
   if (b.phase === 'recover' && b.phaseTimer > 120) { b.phase = 'spawning_cats'; b.attackTimer = 40; }
 
@@ -1496,7 +1477,7 @@ function updateBoss(state: GameState) {
         addParticles(state, c.x, c.y, '#a855f7', 12);
         return false;
       }
-      return c.y > -60;
+      return c.y > groundY - 420;
     }
     c.vy = Math.min(c.vy + 0.45, 12);
     c.y += c.vy;
