@@ -1544,7 +1544,7 @@ function updateBoss(state: GameState) {
     o.x += o.vx;
     if (o.kind === 'ball') o.vy = Math.min(o.vy + 0.25, 11);
     const r = o.kind === 'ball' ? 18 : 12;
-    if (o.y - r > groundY) {
+    if (o.y - r > groundY || isSolid(getTile(state, Math.floor(o.x / TILE_SIZE), Math.floor((o.y + r) / TILE_SIZE)))) {
       addParticles(state, o.x, groundY, o.kind === 'ball' ? '#94a3b8' : '#4ade80', 8);
       return false;
     }
