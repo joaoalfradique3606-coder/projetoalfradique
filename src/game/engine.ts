@@ -1477,7 +1477,7 @@ function updateBoss(state: GameState) {
         addParticles(state, c.x, c.y, '#a855f7', 12);
         return false;
       }
-      return c.y > -60;
+      return c.y > groundY - 420;
     }
     c.vy = Math.min(c.vy + 0.45, 12);
     c.y += c.vy;
