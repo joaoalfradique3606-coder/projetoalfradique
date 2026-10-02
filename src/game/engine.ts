@@ -1351,8 +1351,19 @@ function updatePhoneOrbit(state: GameState) {
 // Stage 2: green fire rains, then the saucer chases the player dropping heavy orbs.
 // Stage 3: the saucer bounces around the arena, faster, with both attacks.
 // Stomp a kitten and it shoots straight up — if it hits the saucer, the boss takes a hit.
+// First solid tile top at or below fromY in the column under x.
+function tileFloorAt(state: GameState, x: number, fromY: number): number | null {
+  const col = Math.floor(x / TILE_SIZE);
+  for (let r = Math.max(0, Math.floor(fromY / TILE_SIZE)); r < state.levelHeight; r++) {
+    if (isSolid(getTile(state, col, r))) return r * TILE_SIZE;
+  }
+  return null;
+}
+
 function bossGroundY(state: GameState): number {
-  return state.levelHeight * TILE_SIZE - TILE_SIZE * 5;
+  const p = state.player;
+  const f = tileFloorAt(state, p.x + p.width / 2, p.y);
+  return f ?? state.levelHeight * TILE_SIZE - TILE_SIZE * 2;
 }
 
 function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
@@ -1490,11 +1501,18 @@ function updateBoss(state: GameState) {
     c.vy = Math.min(c.vy + 0.45, 12);
     c.y += c.vy;
     c.x += c.vx;
-    if (c.y + c.height >= groundY) {
-      c.y = groundY - c.height;
+    const cFloor = tileFloorAt(state, c.x + c.width / 2, c.y + c.height - c.vy - 2) ?? groundY;
+    if (c.y + c.height >= cFloor) {
+      c.y = cFloor - c.height;
       c.vy = 0;
       if (c.mode === 'falling') { c.mode = 'walking'; c.vx = c.vx >= 0 ? 1.6 : -1.6; }
     }
+    if (c.mode === 'walking') {
+      const midR = Math.floor((c.y + c.height / 2) / TILE_SIZE);
+      const ahead = c.vx > 0 ? c.x + c.width : c.x;
+      if (isSolid(getTile(state, Math.floor(ahead / TILE_SIZE), midR))) c.vx *= -1;
+    }
+    if (c.y > state.levelHeight * TILE_SIZE + 100) return false;
     if (c.x < left - 40 || c.x > right + 40) c.vx *= -1;
 
     // player interaction
