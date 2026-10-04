@@ -693,7 +693,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     ctx.strokeStyle = 'rgba(147, 197, 253, 0.55)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    const t = (state.frameCount ?? 0);
+    const t = ((state as any)._rainT = ((state as any)._rainT ?? 0) + 1);
     for (let i = 0; i < 90; i++) {
       const rx = ((i * 137 + t * 9) % (CANVAS_WIDTH + 60)) - 30;
       const ry = ((i * 211 + t * 16) % (CANVAS_HEIGHT + 40)) - 20;
