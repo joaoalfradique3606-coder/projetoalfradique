@@ -259,7 +259,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
       state.coffeeActive = false;
       state.coffeeTimer = 0;
       state.coffeeCooldown = 1800; // 30s cooldown
-      if (p.power === 'pajama' || p.power === 'phonecall' || p.power === 'writer' || p.power === 'teleport' || p.power === 'speedster' || p.power === 'guitar') {
+      if (p.power === 'pajama' || p.power === 'phonecall' || p.power === 'writer' || p.power === 'teleport' || p.power === 'speedster' || p.power === 'guitar' || p.power === 'storm') {
         p.power = 'small';
         state.phoneDrones = [];
         state.alphabetLetters = [];
@@ -410,7 +410,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
   }
 
   // ---- New roster specials (no JP coffee ritual) ----
-  const NEW_ABILITY_CHARS = ['joaomiguel', 'bernardo', 'jean', 'joaopaulo', 'wallace'];
+  const NEW_ABILITY_CHARS = ['joaomiguel', 'bernardo', 'jean', 'joaopaulo', 'wallace', 'calendario'];
   if (input.coffeePressed && NEW_ABILITY_CHARS.includes(state.selectedCharacter) &&
       !state.coffeeActive && state.coffeeCooldown <= 0) {
     state.coffeeActive = true;
@@ -440,6 +440,10 @@ export function updateGame(state: GameState, input: InputState): GameState {
       state.coffeeTimer = 99999; // frozen until the player taps
       p.vx = 0; p.vy = 0;
       addFloatingText(state, 'Toque para teleportar', p.x + p.width / 2, p.y - 12);
+    } else if (c === 'calendario') {
+      p.power = 'storm';
+      (state as any)._stormCd = 60;
+      addFloatingText(state, 'Tempestade! ⚡', p.x + p.width / 2, p.y - 12);
     } else {
       p.power = 'speedster';
       addFloatingText(state, 'Velocidade! 💨', p.x + p.width / 2, p.y - 12);
@@ -724,6 +728,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
   updateStarShots(state);
   updatePhoneDrones(state);
   updateAlphabetRain(state);
+  updateStorm(state);
   updateSoapBubbles(state);
   updatePomPet(state);
   updateMusicDrops(state);
@@ -2410,6 +2415,30 @@ function updatePhoneDrones(state: GameState) {
     }
     return true;
   });
+}
+
+// ---- Calendário Valente: lightning on a random on-screen enemy every 5s ----
+function updateStorm(state: GameState) {
+  const s = state as any;
+  if (s._bolts) s._bolts = s._bolts.filter((b: any) => --b.t > 0);
+  if (!(state.coffeeActive && state.player.power === 'storm')) return;
+  s._stormCd = (s._stormCd ?? 300) - 1;
+  if (s._stormCd > 0) return;
+  s._stormCd = 300;
+  const vis = state.enemies.filter(e => !e.isDead && e.x + e.width > state.cameraX && e.x < state.cameraX + CANVAS_WIDTH);
+  if (!vis.length) return;
+  const t = vis[Math.floor(Math.random() * vis.length)];
+  const cx = t.x + t.width / 2, cy = t.y + t.height / 2, R = 110;
+  (s._bolts ||= []).push({ x: cx, y: cy, t: 18 });
+  for (const e of state.enemies) {
+    if (e.isDead) continue;
+    if (Math.hypot(e.x + e.width / 2 - cx, e.y + e.height / 2 - cy) <= R) {
+      e.isDead = true; e.deathTimer = 30; state.score += 200;
+      addFloatingText(state, '200', e.x, e.y);
+    }
+  }
+  addParticles(state, cx, cy, '#fde047', 20);
+  try { playAlienKillSfx(); } catch {}
 }
 
 // ---- Jean: alphabet rain that kills whatever it hits ----

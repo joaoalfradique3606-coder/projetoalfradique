@@ -51,6 +51,8 @@ import joaoPauloSheetAsset from '../assets/sprites/joaopaulo-sprite.png.asset.js
 import wallaceSheetAsset from '../assets/sprites/wallace-sprite.png.asset.json';
 import joaoMiguelPajamaAsset from '../assets/sprites/joao-miguel-pajama.png.asset.json';
 import jeanWriterAsset from '../assets/sprites/jean-writer.png.asset.json';
+import calendarioSheetAsset from '../assets/sprites/calendario-valente.png.asset.json';
+import calendarioGuitarAsset from '../assets/sprites/calendario-valente-guitar.png.asset.json';
 import violonistaSheetAsset from '../assets/sprites/theo-sprite.png.asset.json';
 import violonistaGuitarAsset from '../assets/sprites/theo-guitar.png.asset.json';
 
@@ -177,6 +179,7 @@ const NEW_SHEETS: Record<string, HTMLImageElement> = {};
     ['wallace', wallaceSheetAsset.url],
     ['larissa', larissaSheetAsset.url],
     ['violonista', violonistaSheetAsset.url],
+    ['calendario', calendarioSheetAsset.url],
 
   ];
   for (const [k, url] of defs) { const im = new Image(); im.src = url; NEW_SHEETS[k] = im; }
@@ -188,6 +191,7 @@ const waffleImg = new Image(); waffleImg.src = waffleAsset.url;
 const marianeJesterImg = new Image(); marianeJesterImg.src = marianeJesterAsset.url;
 const joaoMiguelPajamaImg = new Image(); joaoMiguelPajamaImg.src = joaoMiguelPajamaAsset.url;
 const jeanWriterImg = new Image(); jeanWriterImg.src = jeanWriterAsset.url;
+const calendarioGuitarImg = new Image(); calendarioGuitarImg.src = calendarioGuitarAsset.url;
 const violonistaGuitarImg = new Image(); violonistaGuitarImg.src = violonistaGuitarAsset.url;
 
 
@@ -682,6 +686,19 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
   });
 
   // Jean: alphabet rain
+  ((state as any)._bolts || []).forEach((b: any) => {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, b.t / 10);
+    ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 5; ctx.shadowColor = '#facc15'; ctx.shadowBlur = 20;
+    ctx.beginPath();
+    let x = b.x - camX, y = -10;
+    ctx.moveTo(x, y);
+    while (y < b.y - camY) { y += 28; x = b.x - camX + (Math.random() - 0.5) * 30; ctx.lineTo(x, Math.min(y, b.y - camY)); }
+    ctx.stroke();
+    ctx.beginPath(); ctx.arc(b.x - camX, b.y - camY, 110 * (1 - b.t / 18) + 10, 0, Math.PI * 2);
+    ctx.lineWidth = 3; ctx.stroke();
+    ctx.restore();
+  });
   state.alphabetLetters.forEach(l => {
     ctx.save();
     ctx.translate(l.x, l.y);
@@ -1252,6 +1269,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     if (state.coffeeActive && p.power === 'pajama' && joaoMiguelPajamaImg.complete && joaoMiguelPajamaImg.naturalWidth > 0) newSheet = joaoMiguelPajamaImg;
     if (state.coffeeActive && p.power === 'writer' && jeanWriterImg.complete && jeanWriterImg.naturalWidth > 0) newSheet = jeanWriterImg;
     if (state.coffeeActive && p.power === 'guitar' && violonistaGuitarImg.complete && violonistaGuitarImg.naturalWidth > 0) newSheet = violonistaGuitarImg;
+    if (state.coffeeActive && p.power === 'storm' && calendarioGuitarImg.complete && calendarioGuitarImg.naturalWidth > 0) newSheet = calendarioGuitarImg;
     if (newSheet.complete && newSheet.naturalWidth > 0) {
 
       const frameW = newSheet.naturalWidth / 3;
@@ -1267,7 +1285,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       const theoFootRatios = [0.036, 0.036, 0.078] as const;
       const footRatio = isTheo
         ? theoFootRatios[frameIdx]
-        : state.selectedCharacter === 'larissa' ? 0.20 : 0.14;
+        : state.selectedCharacter === 'larissa' ? 0.20 : state.selectedCharacter === 'calendario' ? 0.10 : 0.14;
       const footOffset = drawH * footRatio + FOOT_GROUND_OVERHANG;
 
       const drawY = p.y + p.height - drawH + footOffset;
@@ -1280,6 +1298,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
           teleport: 'rgba(103,232,249,0.95)',
           speedster: 'rgba(74,222,128,0.95)',
           guitar: 'rgba(251,146,60,0.95)',
+          storm: 'rgba(253,224,71,0.95)',
         };
         const g = glow[p.power];
         if (g) { ctx.shadowColor = g; ctx.shadowBlur = 18 + 6 * Math.sin(Date.now() / 120); }
