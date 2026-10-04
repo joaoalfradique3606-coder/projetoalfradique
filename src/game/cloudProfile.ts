@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { UserProfile } from './accounts';
 
 export const ADMIN_EMAIL = 'admin@jp.local';
-export const ADMIN_PASSWORD = '127';
+export const ADMIN_PASSWORD = '1299';
 // Supabase Auth requires password length >= 6, so we pad the admin password internally.
 const ADMIN_AUTH_PW = 'admin-jp-127';
 
@@ -35,13 +35,14 @@ export interface CloudProfile extends UserProfile {
   joaopauloUnlocked: boolean;
   wallaceUnlocked: boolean;
   violonistaUnlocked: boolean;
+  calendarioUnlocked: boolean;
 }
 
 type UnlockedMap = {
   henry?: boolean; andrey?: boolean; larissa?: boolean;
   davi?: boolean; emily?: boolean; isabella?: boolean;
   sther?: boolean; davisantos?: boolean; mariane?: boolean;
-  pedro?: boolean; joaomiguel?: boolean; bernardo?: boolean; jean?: boolean; joaopaulo?: boolean; wallace?: boolean; violonista?: boolean;
+  pedro?: boolean; joaomiguel?: boolean; bernardo?: boolean; jean?: boolean; joaopaulo?: boolean; wallace?: boolean; violonista?: boolean; calendario?: boolean;
 };
 
 function rowToProfile(row: any, email: string | null): CloudProfile {
@@ -66,6 +67,7 @@ function rowToProfile(row: any, email: string | null): CloudProfile {
     joaopauloUnlocked: row.is_admin || !!u.joaopaulo,
     wallaceUnlocked: row.is_admin || !!u.wallace,
     violonistaUnlocked: row.is_admin || !!u.violonista,
+    calendarioUnlocked: row.is_admin || !!u.calendario,
     isAdmin: !!row.is_admin,
     spins: row.spins || 0,
   };
@@ -144,7 +146,7 @@ export async function buyCharacter(profile: CloudProfile, key: keyof UnlockedMap
     henry: profile.hennryUnlocked, andrey: profile.andreyUnlocked, larissa: profile.larissaUnlocked,
     davi: profile.daviUnlocked, emily: profile.emilyUnlocked, isabella: profile.isabellaUnlocked,
     sther: profile.stherUnlocked, davisantos: profile.davisantosUnlocked, mariane: profile.marianeUnlocked,
-    pedro: profile.pedroUnlocked, joaomiguel: profile.joaomiguelUnlocked, bernardo: profile.bernardoUnlocked, jean: profile.jeanUnlocked, joaopaulo: profile.joaopauloUnlocked, wallace: profile.wallaceUnlocked, violonista: profile.violonistaUnlocked,
+    pedro: profile.pedroUnlocked, joaomiguel: profile.joaomiguelUnlocked, bernardo: profile.bernardoUnlocked, jean: profile.jeanUnlocked, joaopaulo: profile.joaopauloUnlocked, wallace: profile.wallaceUnlocked, violonista: profile.violonistaUnlocked, calendario: profile.calendarioUnlocked,
     [key]: true,
   };
   const nextCoins = profile.coinBank - price;
@@ -153,5 +155,5 @@ export async function buyCharacter(profile: CloudProfile, key: keyof UnlockedMap
     hennryUnlocked: unlocked.henry!, andreyUnlocked: unlocked.andrey!, larissaUnlocked: unlocked.larissa!,
     daviUnlocked: unlocked.davi!, emilyUnlocked: unlocked.emily!, isabellaUnlocked: unlocked.isabella!,
     stherUnlocked: unlocked.sther!, davisantosUnlocked: unlocked.davisantos!, marianeUnlocked: unlocked.mariane!,
-    pedroUnlocked: unlocked.pedro!, joaomiguelUnlocked: unlocked.joaomiguel!, bernardoUnlocked: unlocked.bernardo!, jeanUnlocked: unlocked.jean!, joaopauloUnlocked: unlocked.joaopaulo!, wallaceUnlocked: unlocked.wallace!, violonistaUnlocked: unlocked.violonista! } };
+    pedroUnlocked: unlocked.pedro!, joaomiguelUnlocked: unlocked.joaomiguel!, bernardoUnlocked: unlocked.bernardo!, jeanUnlocked: unlocked.jean!, joaopauloUnlocked: unlocked.joaopaulo!, wallaceUnlocked: unlocked.wallace!, violonistaUnlocked: unlocked.violonista!, calendarioUnlocked: unlocked.calendario! } };
 }
