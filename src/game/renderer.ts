@@ -685,6 +685,25 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     ctx.restore();
   });
 
+  // Calendário: rain while the storm special is active
+  if (state.coffeeActive && state.player.power === 'storm') {
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    ctx.strokeStyle = 'rgba(147, 197, 253, 0.55)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    const t = ((state as any)._rainT = ((state as any)._rainT ?? 0) + 1);
+    for (let i = 0; i < 90; i++) {
+      const rx = ((i * 137 + t * 9) % (CANVAS_WIDTH + 60)) - 30;
+      const ry = ((i * 211 + t * 16) % (CANVAS_HEIGHT + 40)) - 20;
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx - 4, ry + 12);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
   // Jean: alphabet rain
   ((state as any)._bolts || []).forEach((b: any) => {
     ctx.save();

@@ -414,7 +414,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
   if (input.coffeePressed && NEW_ABILITY_CHARS.includes(state.selectedCharacter) &&
       !state.coffeeActive && state.coffeeCooldown <= 0) {
     state.coffeeActive = true;
-    state.coffeeTimer = 900; // 15s
+    state.coffeeTimer = state.selectedCharacter === 'calendario' ? 2700 : 900; // 45s storm, 15s others
     const c = state.selectedCharacter;
     if (c === 'joaomiguel') {
       p.power = 'pajama';
