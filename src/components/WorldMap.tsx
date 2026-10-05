@@ -7,7 +7,7 @@ import { CloudProfile, buyCharacter } from '../game/cloudProfile';
 import { playTrack, stop as stopMusic, playCoinSfx } from '../game/music';
 import {
   CITY_MAP_URL, TOPDOWN_SHEET_URL, MAP_W, MAP_H, WORLD_FRAMES, WORLD_CHARACTERS,
-  LEVEL_NODES, SPAWN_SPOTS, SPAWN_ORDER, CHAR_PRICES, CHAR_LABELS,
+  LEVEL_NODES, SPAWN_SPOTS, CHAR_PRICES, CHAR_LABELS, CHIBI_URL, CHIBI_ORDER, chibiFrame, getSeenChars,
   findPath, walkableAt, snapToRoad, Dir,
 } from '../game/worldMap';
 
@@ -25,12 +25,11 @@ const PLAYER_H = 30;
 const NPC_H = 26;
 
 const unlockedKey = (p: CloudProfile, id: CharacterId) => {
-  const map: Record<string, boolean | undefined> = {
-    henry: p.hennryUnlocked, andrey: p.andreyUnlocked, larissa: p.larissaUnlocked,
-    davi: (p as any).daviUnlocked, emily: (p as any).emilyUnlocked,
-  };
-  return !!map[id];
+  if (id === 'jp') return true;
+  const k = (id === 'henry' ? 'hennry' : id) + 'Unlocked';
+  return !!(p as any)[k];
 };
+const chibiImg = typeof Image !== 'undefined' ? (() => { const i = new Image(); i.src = CHIBI_URL; return i; })() : null;
 
 export default function WorldMap({ profile, character, onEnterLevel, onProfileChange, onBack }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
