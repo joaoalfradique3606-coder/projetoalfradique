@@ -689,6 +689,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
   if (state.coffeeActive && state.player.power === 'storm') {
     ctx.save();
     ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+    ctx.translate(camX, camY);
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     ctx.strokeStyle = 'rgba(147, 197, 253, 0.55)';
     ctx.lineWidth = 1.5;
@@ -710,11 +711,11 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     ctx.globalAlpha = Math.min(1, b.t / 10);
     ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 5; ctx.shadowColor = '#facc15'; ctx.shadowBlur = 20;
     ctx.beginPath();
-    let x = b.x - camX, y = -10;
+    let x = b.x, y = camY - 10;
     ctx.moveTo(x, y);
-    while (y < b.y - camY) { y += 28; x = b.x - camX + (Math.random() - 0.5) * 30; ctx.lineTo(x, Math.min(y, b.y - camY)); }
+    while (y < b.y) { y += 28; x = b.x + (Math.random() - 0.5) * 30; ctx.lineTo(x, Math.min(y, b.y)); }
     ctx.stroke();
-    ctx.beginPath(); ctx.arc(b.x - camX, b.y - camY, 110 * (1 - b.t / 18) + 10, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(b.x, b.y, 110 * (1 - b.t / 18) + 10, 0, Math.PI * 2);
     ctx.lineWidth = 3; ctx.stroke();
     ctx.restore();
   });

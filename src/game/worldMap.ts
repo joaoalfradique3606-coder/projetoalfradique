@@ -1,6 +1,7 @@
 import { CharacterId } from './types';
 import cityMap from '@/assets/world/city-map-v2.jpg.asset.json';
 import topdownSheet from '@/assets/world/topdown-sheet.png.asset.json';
+import chibis from '@/assets/world/chibis.png.asset.json';
 import { isCellWalkable, MASK_CELL, MASK_W, MASK_H } from './worldMask';
 
 export const CITY_MAP_URL = cityMap.url;
@@ -38,15 +39,37 @@ export const WORLD_CHARACTERS = ROWS.map(r => r.id);
 /** Characters that appear (in order) after finishing each level. */
 export const SPAWN_ORDER: CharacterId[] = ['henry', 'andrey', 'larissa', 'davi', 'emily'];
 
-export const CHAR_PRICES: Partial<Record<CharacterId, number>> = {
-  henry: 100, andrey: 150, larissa: 200,
-  davi: 250, emily: 300, isabella: 350,
-};
+/** Chibi sheet (9x2 grid) with every character, in this order. */
+export const CHIBI_URL = chibis.url;
+export const CHIBI_ORDER: CharacterId[] = [
+  'jp', 'henry', 'andrey', 'larissa', 'davi', 'emily', 'isabella', 'sther', 'davisantos',
+  'mariane', 'pedro', 'joaomiguel', 'bernardo', 'jean', 'joaopaulo', 'wallace', 'violonista', 'calendario',
+] as CharacterId[];
+const CHIBI_W = 763 / 9, CHIBI_H = 327 / 2;
+export function chibiFrame(id: CharacterId) {
+  const i = CHIBI_ORDER.indexOf(id);
+  if (i < 0) return null;
+  return { sx: (i % 9) * CHIBI_W, sy: Math.floor(i / 9) * CHIBI_H, sw: CHIBI_W, sh: CHIBI_H };
+}
+
+export const CHAR_PRICES: Partial<Record<CharacterId, number>> =
+  Object.fromEntries(CHIBI_ORDER.map(id => [id, 100]));
 
 export const CHAR_LABELS: Partial<Record<CharacterId, string>> = {
   jp: 'JP', henry: 'Hennry', andrey: 'Andrey', larissa: 'Larissa',
-  davi: 'Davi', emily: 'Emily',
-};
+  davi: 'Davi', emily: 'Emily', isabella: 'Isabella', sther: 'Esther', davisantos: 'Davi Santos',
+  mariane: 'Mariane', pedro: 'Pedro', joaomiguel: 'João Miguel', bernardo: 'Bernardo', jean: 'Jean',
+  joaopaulo: 'João Paulo', wallace: 'Wallace', violonista: 'Théo', calendario: 'Calebe',
+} as any;
+
+const SEEN_KEY = 'gato_seen_chars_v1';
+export function getSeenChars(): CharacterId[] {
+  try { return JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); } catch { return []; }
+}
+export function addSeenChar(id: CharacterId) {
+  const s = getSeenChars();
+  if (!s.includes(id)) { s.push(id); try { localStorage.setItem(SEEN_KEY, JSON.stringify(s)); } catch {} }
+}
 
 /** Level markers (map pixel coordinates), in order 1..6. */
 export const LEVEL_NODES: { x: number; y: number }[] = [
