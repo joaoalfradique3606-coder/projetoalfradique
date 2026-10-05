@@ -6,14 +6,12 @@ import { LevelData } from '../game/levels';
 import { setActiveLevelMap, setActiveLevelTime } from '../game/level';
 import { stop as stopMusic, playTrack } from '../game/music';
 
-import TitleScreen from '../components/TitleScreen';
 import EmailAuthScreen from '../components/EmailAuthScreen';
 import MainMenu from '../components/MainMenu';
 import CharacterSelect from '../components/CharacterSelect';
 import LevelSelect from '../components/LevelSelect';
 import GameCanvas from '../components/GameCanvas';
 import LevelEditor from '../components/LevelEditor';
-import Roleta from '../components/Roleta';
 import SettingsScreen from '../components/SettingsScreen';
 import WorldMap from '../components/WorldMap';
 import StoryMode from '../components/StoryMode';
@@ -26,7 +24,7 @@ type View = 'title' | 'auth' | 'menu' | 'chars' | 'levels' | 'world' | 'game' | 
 const INTRO_SEEN_KEY = 'gato_intro_seen_v1';
 
 const Index = () => {
-  const [view, setView] = useState<View>('title');
+  const [view, setView] = useState<View>('auth');
   const [profile, setProfile] = useState<CloudProfile | null>(null);
   const [character, setCharacter] = useState<CharacterId>('jp');
   const [activeLevel, setActiveLevel] = useState<LevelData | null>(null);
@@ -37,7 +35,7 @@ const Index = () => {
       if (!session) { setProfile(null); return; }
       loadCurrentProfile().then(p => { if (p) { setProfile(p); setView(v => v === 'auth' ? 'menu' : v); } });
     });
-    loadCurrentProfile().then(p => { if (p) setProfile(p); });
+    loadCurrentProfile().then(p => { if (p) { setProfile(p); setView(v => v === 'auth' ? 'menu' : v); } });
   }, []);
 
   // Menu soundtrack for every non-game view
@@ -47,10 +45,9 @@ const Index = () => {
     playTrack('menu');
   }, [view]);
 
-  const goAuthOrMenu = useCallback(() => setView(profile ? 'menu' : 'auth'), [profile]);
 
   const handleLogout = useCallback(async () => {
-    stopMusic(); await signOut(); setProfile(null); setView('title');
+    stopMusic(); await signOut(); setProfile(null); setView('auth');
   }, []);
 
   const rewardPending = useRef(false);
@@ -66,7 +63,6 @@ const Index = () => {
   }, [profile]);
 
 
-  if (view === 'title') return <TitleScreen onStart={goAuthOrMenu} />;
   if (view === 'auth' || !profile) return <EmailAuthScreen onAuthed={() => setView('menu')} onGuest={() => { setProfile(guestProfile()); setView('menu'); }} />;
 
   if (view === 'menu') return (
@@ -98,7 +94,7 @@ const Index = () => {
   );
 
   if (view === 'reward') return (
-    <RewardScreen onClaim={() => setView('roleta')} />
+    <RewardScreen profile={profile} onDone={() => { rewardPending.current = false; setView('world'); }} />
   );
 
 
@@ -133,10 +129,6 @@ const Index = () => {
   );
 
   if (view === 'editor') return <LevelEditor onBack={() => setView('settings')} />;
-  if (view === 'roleta') return (
-    <Roleta profile={profile} onProfileChange={setProfile}
-      onBack={() => { const back = rewardPending.current; rewardPending.current = false; setView(back ? 'world' : 'menu'); }} />
-  );
   if (view === 'settings') return (
     <SettingsScreen profile={profile} onBack={() => setView('menu')}
       onOpenEditor={profile.isAdmin ? () => setView('editor') : undefined}
