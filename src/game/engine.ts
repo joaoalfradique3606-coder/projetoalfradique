@@ -1297,6 +1297,13 @@ function checkTileInteractions(state: GameState) {
   const left = Math.floor(p.x / TILE_SIZE);
   const right = Math.floor((p.x + p.width - 1) / TILE_SIZE);
   const feetRow = Math.floor((p.y + p.height - 2) / TILE_SIZE);
+  // Skull: activates as soon as the player passes its column (above or below)
+  if (!state.boss) {
+    const pc = Math.floor((p.x + p.width / 2) / TILE_SIZE);
+    for (let c = pc - 1; c <= pc; c++) for (let r = 0; r < state.levelHeight; r++) {
+      if (getTile(state, c, r).type === 'boss_trigger') { state.tiles[r][c] = { type: 'empty' } as any; startBoss(state); }
+    }
+  }
 
   for (let c = left; c <= right; c++) {
     const t = getTile(state, c, feetRow);
@@ -1310,8 +1317,15 @@ function checkTileInteractions(state: GameState) {
       p.isDead = true;
       p.vy = JUMP_IMPULSE;
       return;
-    } else if (t.type === 'boss_trigger' && !state.boss) {
-      // Skull tile: lock the screen and start the UFO boss fight.
+    }
+  }
+}
+
+function startBoss(state: GameState) {
+  const p = state.player;
+  if (state.boss) return;
+  {
+    {
       addFloatingText(state, '⚠ CHEFE ALIENÍGENA!', p.x, p.y - 30);
       state.boss = {
         active: true, x: state.cameraX + CANVAS_WIDTH / 2, y: p.y - 180,
@@ -2417,7 +2431,7 @@ function updatePhoneDrones(state: GameState) {
   });
 }
 
-// ---- Calendário Valente: lightning on a random on-screen enemy every 5s ----
+// ---- Calebe: lightning on a random on-screen enemy every 5s ----
 function updateStorm(state: GameState) {
   const s = state as any;
   if (s._bolts) s._bolts = s._bolts.filter((b: any) => --b.t > 0);

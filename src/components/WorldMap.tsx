@@ -106,9 +106,10 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const completedCount = levels.filter(l => completed.has(l.id)).length;
 
   // Characters currently roaming the city (unlocked by progress, not yet bought)
-  const roaming = SPAWN_ORDER.slice(0, completedCount)
+  void completedCount;
+  const roaming = getSeenChars()
     .filter(id => !unlockedKey(profile, id))
-    .map((id, i) => ({ id, spot: SPAWN_SPOTS[(SPAWN_ORDER.indexOf(id) * 5 + 2) % SPAWN_SPOTS.length] }));
+    .map(id => ({ id, spot: SPAWN_SPOTS[(CHIBI_ORDER.indexOf(id) * 5 + 2) % SPAWN_SPOTS.length] }));
 
   const nextLevelIndex = (() => {
     for (let i = 0; i < LEVEL_NODES.length; i++) {
@@ -279,11 +280,11 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
       // roaming characters
       for (const r of roamingRef.current) {
-        const f = WORLD_FRAMES[r.id]?.down;
-        const bob = Math.sin(time * 3) * 2;
-        const si = sheetImg.current;
+        const f = chibiFrame(r.id);
+        const bob = Math.sin(time * 3 + r.spot.x) * 2;
+        const si = chibiImg;
         if (f && si?.complete && si.naturalWidth > 0) {
-          const h = NPC_H, w = (f.sw / f.sh) * h;
+          const h = NPC_H * 1.3, w = (f.sw / f.sh) * h;
           ctx.drawImage(si, f.sx, f.sy, f.sw, f.sh, r.spot.x - w / 2, r.spot.y - h + bob, w, h);
         }
         ctx.font = 'bold 8px system-ui'; ctx.textAlign = 'center';

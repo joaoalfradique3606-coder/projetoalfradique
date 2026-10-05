@@ -81,7 +81,7 @@ const PAGE_4: (CardDef | null)[] = [
 
 const PAGE_5: (CardDef | null)[] = [
   { id: 'violonista' as CharacterId, name: 'THÉO', subtitle: 'Herói do Violão', portrait: violonistaPortrait.url, icons: [<Music key="vl" className={ICON_CLS} />] },
-  { id: 'calendario' as CharacterId, name: 'CALENDÁRIO VALENTE', subtitle: 'Guitarra do Trovão', portrait: calendarioPortrait.url, icons: [<Music key="cv" className={ICON_CLS} />] },
+  { id: 'calendario' as CharacterId, name: 'CALEBE', subtitle: 'Guitarra do Trovão', portrait: calendarioPortrait.url, icons: [<Music key="cv" className={ICON_CLS} />] },
   null, null,
 ];
 
@@ -98,13 +98,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
   }, []);
 
   const isGuest = !currentProfile || currentProfile.id === 'guest';
-  const PRICES: Partial<Record<CharacterId, number>> = {
-    henry: 100, andrey: 150, larissa: 200,
-    davi: 250, emily: 300, isabella: 350,
-    sther: 400, davisantos: 450, mariane: 500,
-    pedro: 550, joaomiguel: 600, bernardo: 650,
-    jean: 700, joaopaulo: 750, wallace: 800, violonista: 850, calendario: 900,
-  };
+  const PRICES: Partial<Record<CharacterId, number>> = {};
   const lockedMap: Partial<Record<CharacterId, boolean>> = {
     henry:      isGuest || !currentProfile?.hennryUnlocked,
     andrey:     isGuest || !currentProfile?.andreyUnlocked,
