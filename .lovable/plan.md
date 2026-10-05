@@ -21,7 +21,8 @@ Os custos abaixo são estimativas. Não dá para garantir o valor exato de cada 
 - Quando quebra: explosão, e o jogo mostra um personagem aleatório ainda bloqueado ("NOVO HERÓI VISTO NA CIDADE!").
 
 ## 5. Personagens na cidade a 100 moedas (~1,0)
-- Usar a folha com os 18 personagens chibi da cidade.
+- Usar a imagem que você mandou, com os 18 personagens chibi (2 fileiras de 9), como a arte deles andando na cidade. Como a imagem mostra cada um parado, de frente, eles vão deslizar pela cidade com um leve balanço, sem animação de passos.
+- Para ligar cada boneco ao personagem certo, eu sigo a ordem da imagem e uso o rosto de cada um na seleção. Se algum ficar trocado, você me avisa e eu corrijo.
 - O personagem revelado começa a andar pela cidade.
 - Ao esbarrar nele, abre uma janela para comprá-lo por 100 moedas, que fica salvo na conta.
 - Todos os personagens passam a custar 100 moedas.
