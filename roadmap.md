@@ -1,5 +1,8 @@
 # Roadmap
 
-- [ ] Adicionar Calendário Valente à seleção e ao jogo com suas duas artes.
-- [ ] Implementar especial de guitarra com um raio a cada 5 segundos em inimigo visível e dano em área moderado.
-- [ ] Validar o personagem, o especial e a integridade do jogo.
+- [x] Incluir a folha da Mariane e conectar as 18 folhas individuais à cidade.
+- [x] Fazer personagens libertados caminharem com colisão e compra por encontro.
+- [x] Verificar as 18 folhas e caminhos com testes e movimento na cidade sem conta.
+
+- [x] Adicionar Calendário Valente à seleção e ao jogo com suas duas artes (concluído anteriormente).
+- [x] Implementar especial de guitarra com raios e dano em área (concluído anteriormente).

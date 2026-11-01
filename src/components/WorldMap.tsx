@@ -6,10 +6,11 @@ import { LevelData, listLevels, listProgress } from '../game/levels';
 import { CloudProfile, buyCharacter } from '../game/cloudProfile';
 import { playTrack, stop as stopMusic, playCoinSfx } from '../game/music';
 import {
-  CITY_MAP_URL, TOPDOWN_SHEET_URL, MAP_W, MAP_H, WORLD_FRAMES, WORLD_CHARACTERS,
-  LEVEL_NODES, SPAWN_SPOTS, CHAR_PRICES, CHAR_LABELS, CHIBI_URL, CHIBI_ORDER, chibiFrame, getSeenChars,
-  findPath, walkableAt, snapToRoad, Dir,
+  CITY_MAP_URL, MAP_W, MAP_H, WORLD_CHARACTERS,
+  LEVEL_NODES, CHAR_PRICES, CHAR_LABELS, getSeenChars,
+  findPath, walkableAt, snapToRoad, Dir, createRoamer, stepRoamer, RoamingCharacter,
 } from '../game/worldMap';
+import { WORLD_SPRITE_URLS, drawWorldCharacter } from '../game/worldSprites';
 
 interface Props {
   profile: CloudProfile;
@@ -29,7 +30,6 @@ const unlockedKey = (p: CloudProfile, id: CharacterId) => {
   const k = (id === 'henry' ? 'hennry' : id) + 'Unlocked';
   return !!(p as any)[k];
 };
-const chibiImg = typeof Image !== 'undefined' ? (() => { const i = new Image(); i.src = CHIBI_URL; return i; })() : null;
 
 export default function WorldMap({ profile, character, onEnterLevel, onProfileChange, onBack }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -53,7 +53,10 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const isMobile = useIsMobile();
   const pendingRef = useRef<{ type: 'level'; index: number } | { type: 'char'; id: CharacterId } | null>(null);
   const mapImg = useRef<HTMLImageElement | null>(null);
-  const sheetImg = useRef<HTMLImageElement | null>(null);
+  const spriteImages = useRef<Partial<Record<CharacterId, HTMLImageElement>>>({});
+  const npcStates = useRef(new Map<CharacterId, RoamingCharacter>());
+  const shopRef = useRef(shopChar); shopRef.current = shopChar;
+  const encounterRef = useRef<CharacterId | null>(null);
 
   const flash = (t: string) => { setMsg(t); window.setTimeout(() => setMsg(m => (m === t ? null : m)), 1800); };
 
@@ -83,10 +86,17 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
   // assets
   useEffect(() => {
+    let alive = true;
     let n = 0;
-    const done = () => { if (++n === 2) setLoaded(true); };
+    const done = () => { if (++n === WORLD_CHARACTERS.length + 1 && alive) setLoaded(true); };
     const a = new Image(); a.onload = done; a.onerror = done; a.src = CITY_MAP_URL; mapImg.current = a;
-    const b = new Image(); b.onload = done; b.onerror = done; b.src = TOPDOWN_SHEET_URL; sheetImg.current = b;
+    for (const id of WORLD_CHARACTERS) {
+      const url = WORLD_SPRITE_URLS[id];
+      if (!url) { done(); continue; }
+      const image = new Image(); image.onload = done; image.onerror = done; image.src = url;
+      spriteImages.current[id] = image;
+    }
+    return () => { alive = false; };
   }, []);
 
   // music
@@ -109,7 +119,11 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   void completedCount;
   const roaming = getSeenChars()
     .filter(id => !unlockedKey(profile, id))
-    .map(id => ({ id, spot: SPAWN_SPOTS[(CHIBI_ORDER.indexOf(id) * 5 + 2) % SPAWN_SPOTS.length] }));
+    .map(id => {
+      const existing = npcStates.current.get(id);
+      if (existing) return existing;
+      const npc = createRoamer(id); npcStates.current.set(id, npc); return npc;
+    });
 
   const nextLevelIndex = (() => {
     for (let i = 0; i < LEVEL_NODES.length; i++) {
@@ -189,16 +203,19 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     resize();
     window.addEventListener('resize', resize);
 
+    let previousTime = performance.now();
     const loop = () => {
       raf = requestAnimationFrame(loop);
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - previousTime) / 1000); previousTime = now;
       const p = posRef.current;
       const path = pathRef.current;
       let moving = false;
 
       // --- direct control (keys / analog stick) wins over tap-to-walk ---
       const k = keysRef.current;
-      let ix = (k['arrowright'] || k['d'] ? 1 : 0) - (k['arrowleft'] || k['a'] ? 1 : 0);
-      let iy = (k['arrowdown'] || k['s'] ? 1 : 0) - (k['arrowup'] || k['w'] ? 1 : 0);
+      let ix = shopRef.current ? 0 : (k['arrowright'] || k['d'] ? 1 : 0) - (k['arrowleft'] || k['a'] ? 1 : 0);
+      let iy = shopRef.current ? 0 : (k['arrowdown'] || k['s'] ? 1 : 0) - (k['arrowup'] || k['w'] ? 1 : 0);
       ix += joyRef.current.x; iy += joyRef.current.y;
       const mag = Math.hypot(ix, iy);
       if (mag > 0.15) {
@@ -215,7 +232,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         moving = true;
         bobRef.current += 0.25;
         try { localStorage.setItem('world.pos', JSON.stringify(p)); } catch {}
-      } else if (path.length) {
+      } else if (path.length && !shopRef.current) {
         const t = path[0];
         const dx = t.x - p.x, dy = t.y - p.y;
         const d = Math.hypot(dx, dy);
@@ -234,6 +251,18 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
             setShopChar(pending.id);
           }
         }
+      }
+
+      const pending = pendingRef.current;
+      for (const npc of roamingRef.current) {
+        stepRoamer(npc, dt, shopRef.current !== null || (pending?.type === 'char' && pending.id === npc.id));
+      }
+      const closeNpc = roamingRef.current.find(npc => Math.hypot(npc.spot.x - p.x, npc.spot.y - p.y) < 18);
+      if (!closeNpc) encounterRef.current = null;
+      else if (!shopRef.current && encounterRef.current !== closeNpc.id) {
+        encounterRef.current = closeNpc.id;
+        pathRef.current = []; pendingRef.current = null;
+        setShopChar(closeNpc.id); shopRef.current = closeNpc.id;
       }
 
       // camera
@@ -280,13 +309,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
       // roaming characters
       for (const r of roamingRef.current) {
-        const f = chibiFrame(r.id);
-        const bob = Math.sin(time * 3 + r.spot.x) * 2;
-        const si = chibiImg;
-        if (f && si?.complete && si.naturalWidth > 0) {
-          const h = NPC_H * 1.3, w = (f.sw / f.sh) * h;
-          ctx.drawImage(si, f.sx, f.sy, f.sw, f.sh, r.spot.x - w / 2, r.spot.y - h + bob, w, h);
-        }
+        drawWorldCharacter(ctx, spriteImages.current[r.id], r.id, r.dir, r.moving, r.clock, r.spot.x, r.spot.y, NPC_H);
         ctx.font = 'bold 8px system-ui'; ctx.textAlign = 'center';
         ctx.fillStyle = '#ffe9a8';
         ctx.fillText(`${CHAR_LABELS[r.id] ?? r.id} ${CHAR_PRICES[r.id]}🪙`, r.spot.x, r.spot.y + 12);
@@ -312,13 +335,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       }
 
       // player
-      const f = WORLD_FRAMES[character]?.[dirRef.current];
-      const si2 = sheetImg.current;
-      if (f && si2?.complete && si2.naturalWidth > 0) {
-        const h = PLAYER_H, w = (f.sw / f.sh) * h;
-        const bob = moving ? Math.abs(Math.sin(bobRef.current)) * 3 : 0;
-        ctx.drawImage(si2, f.sx, f.sy, f.sw, f.sh, p.x - w / 2, p.y - h - bob, w, h);
-      }
+      drawWorldCharacter(ctx, spriteImages.current[character], character, dirRef.current, moving, bobRef.current / 15, p.x, p.y, PLAYER_H);
       ctx.restore();
       return;
     };
