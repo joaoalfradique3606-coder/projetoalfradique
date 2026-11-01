@@ -3,6 +3,7 @@ import cityMap from '@/assets/world/city-map-v2.jpg.asset.json';
 import topdownSheet from '@/assets/world/topdown-sheet.png.asset.json';
 import chibis from '@/assets/world/chibis.png.asset.json';
 import { isCellWalkable, MASK_CELL, MASK_W, MASK_H } from './worldMask';
+export { WORLD_CHARACTERS } from './worldSprites';
 
 export const CITY_MAP_URL = cityMap.url;
 export const TOPDOWN_SHEET_URL = topdownSheet.url;
@@ -34,7 +35,6 @@ for (const r of ROWS) {
   WORLD_FRAMES[r.id] = m;
 }
 
-export const WORLD_CHARACTERS = ROWS.map(r => r.id);
 
 /** Characters that appear (in order) after finishing each level. */
 export const SPAWN_ORDER: CharacterId[] = ['henry', 'andrey', 'larissa', 'davi', 'emily'];
@@ -144,5 +144,50 @@ export function findPath(from: { x: number; y: number }, to: { x: number; y: num
   path.reverse();
   path[path.length - 1] = { x: to.x, y: to.y };
   // Thin out waypoints for smoother movement
-  return path.filter((_, i) => i % 2 === 0 || i === path.length - 1);
+  return path;
+}
+
+export interface RoamingCharacter {
+  id: CharacterId;
+  spot: { x: number; y: number };
+  dir: Dir;
+  path: { x: number; y: number }[];
+  wait: number;
+  clock: number;
+  moving: boolean;
+}
+
+export function createRoamer(id: CharacterId): RoamingCharacter {
+  const spawn = SPAWN_SPOTS[(Math.max(0, CHIBI_ORDER.indexOf(id)) * 5 + 2) % SPAWN_SPOTS.length];
+  return { id, spot: snapToRoad(spawn.x, spawn.y, 40) ?? { ...LEVEL_NODES[0] },
+    dir: 'down', path: [], wait: 0, clock: 0, moving: false };
+}
+
+export function stepRoamer(r: RoamingCharacter, dt: number, frozen: boolean) {
+  r.moving = false;
+  if (frozen) return;
+  r.clock += dt;
+  r.wait = Math.max(0, r.wait - dt);
+  if (!r.path.length && r.wait === 0) {
+    const options = SPAWN_SPOTS.map(p => snapToRoad(p.x, p.y, 40)).filter(p => p && Math.hypot(p.x - r.spot.x, p.y - r.spot.y) > 40);
+    const target = options[Math.floor(Math.random() * options.length)];
+    r.path = target ? findPath(r.spot, target) ?? [] : [];
+    if (!r.path.length) r.wait = 2;
+  }
+  const target = r.path[0];
+  if (!target) return;
+  const dx = target.x - r.spot.x, dy = target.y - r.spot.y;
+  const distance = Math.hypot(dx, dy), step = 30 * dt;
+  if (distance > 0) {
+    const amount = Math.min(1, step / distance);
+    const x = r.spot.x + dx * amount, y = r.spot.y + dy * amount;
+    if (!walkableAt(x, y)) { r.path = []; r.wait = 1; return; }
+    r.spot = { x, y };
+    r.dir = Math.abs(dx) > Math.abs(dy) ? dx > 0 ? 'right' : 'left' : dy > 0 ? 'down' : 'up';
+    r.moving = true;
+  }
+  if (distance <= step) {
+    r.path.shift();
+    if (!r.path.length) r.wait = 1.2;
+  }
 }
