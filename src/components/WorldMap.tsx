@@ -379,7 +379,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
           Este personagem ainda não tem visual para explorar a cidade.
         </p>
         <p className="text-[9px] leading-4 text-yellow-300">
-          Escolha JP, Hennry, Andrey, Larissa, Emily ou Davi.
+          Escolha João ou outro personagem na seleção.
         </p>
         <button onClick={onBack} className="rounded border-2 border-sky-400 bg-[#0a1230] px-3 py-2 text-[9px]">VOLTAR</button>
       </div>
