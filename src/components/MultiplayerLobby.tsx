@@ -16,7 +16,7 @@ interface MultiplayerLobbyProps {
 }
 
 const charSprites: Record<string, string> = { jp: playerSpriteUrl, henry: henrySpriteUrl };
-const charNames: Record<string, string> = { jp: 'JP', henry: 'HENNRY' };
+const charNames: Record<string, string> = { jp: 'JOÃO', henry: 'HENNRY' };
 
 export default function MultiplayerLobby({ currentProfile, onStartGame, onBack }: MultiplayerLobbyProps) {
   const [mode, setMode] = useState<'menu' | 'create' | 'join'>('menu');
@@ -330,7 +330,7 @@ function PlayerSlot({
             />
           )}
           <span style={{ color: '#FFD700', fontSize: 10, fontWeight: 700 }}>
-            {displayChar ? charNames[displayChar] || 'JP' : '...'}
+            {displayChar ? charNames[displayChar] || 'JOÃO' : '...'}
           </span>
 
           {/* Character switcher for own slot */}
@@ -344,7 +344,7 @@ function PlayerSlot({
                   color: selectedChar === 'jp' ? '#fff' : '#888',
                   border: 'none', cursor: 'pointer',
                 }}
-              >JP</button>
+              >JOÃO</button>
               <button
                 onClick={() => !hennryLocked && onSelectChar('henry')}
                 style={{

@@ -56,7 +56,7 @@ export const CHAR_PRICES: Partial<Record<CharacterId, number>> =
   Object.fromEntries(CHIBI_ORDER.map(id => [id, 100]));
 
 export const CHAR_LABELS: Partial<Record<CharacterId, string>> = {
-  jp: 'JP', henry: 'Hennry', andrey: 'Andrey', larissa: 'Larissa',
+  jp: 'João', henry: 'Hennry', andrey: 'Andrey', larissa: 'Larissa',
   davi: 'Davi', emily: 'Emily', isabella: 'Isabella', sther: 'Esther', davisantos: 'Davi Santos',
   mariane: 'Mariane', pedro: 'Pedro', joaomiguel: 'João Miguel', bernardo: 'Bernardo', jean: 'Jean',
   joaopaulo: 'João Paulo', wallace: 'Wallace', violonista: 'Théo', calendario: 'Calebe',
