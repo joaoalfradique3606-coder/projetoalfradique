@@ -1,5 +1,8 @@
 # Roadmap
 
+- [ ] Trocar movimento por toque na cidade por quatro botões de seta.
+- [ ] Preencher a tela do PC com o jogo, sem bordas pretas, e verificar os controles.
+
 - [ ] Atualizar seleção para a referência enviada, com duas fileiras de personagens.
 - [ ] Renomear JP para João sem alterar progresso salvo.
 - [ ] Conferir e corrigir correspondência das 18 artes da cidade.

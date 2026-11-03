@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+.world-dpad { position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); left: max(16px, env(safe-area-inset-left)); display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(2, 48px); gap: 5px; touch-action: none; }
+.world-direction { width: 48px; height: 48px; border: 2px solid hsl(var(--selection-cyan)); background: hsl(var(--selection-panel-bottom) / .9); color: hsl(var(--selection-cyan)); touch-action: none; }
+.world-direction svg { width: 28px; height: 28px; stroke-width: 3; }
+.world-direction[aria-pressed="true"] { background: hsl(var(--selection-cyan)); color: hsl(var(--selection-panel-bottom)); }
+.world-arrowup { grid-column: 2; grid-row: 1; }
+.world-arrowleft { grid-column: 1; grid-row: 2; }
+.world-arrowdown { grid-column: 2; grid-row: 2; }
+.world-arrowright { grid-column: 3; grid-row: 2; }
+
 @layer base {
   :root {
     --background: 230 25% 12%;
