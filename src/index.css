@@ -141,7 +141,7 @@
 .selection-card { display: flex; flex-direction: column; align-items: stretch; padding: 3px; height: auto; aspect-ratio: 3 / 5; min-width: 0; border-radius: 5px; background: var(--selection-frame); overflow: hidden; gap: 0; box-shadow: 0 2px 4px hsl(var(--selection-shade)); }
 .selection-card:hover, .selection-card.is-selected { background: var(--selection-frame); box-shadow: var(--selection-glow); outline: 2px solid hsl(var(--selection-gold)); outline-offset: 2px; }
 .selection-portrait { position: relative; flex: 1; min-height: 0; background: linear-gradient(hsl(var(--selection-panel)), hsl(var(--selection-panel-bottom))); overflow: hidden; }
-.selection-portrait img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: contain; object-position: center bottom; padding: 5px 4px 0; }
+.selection-portrait img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: contain; object-position: center; padding: 4px; }
 .selection-lock { position: absolute; inset-inline: 0; bottom: 0; display: flex; justify-content: center; align-items: center; gap: 4px; padding: 4px; font-size: 7px; color: hsl(var(--selection-gold)); background: hsl(var(--selection-shade) / .78); }
 .selection-lock svg { width: 10px; height: 10px; }
 .selection-card-caption { padding: 5px 2px; background: hsl(var(--selection-panel-bottom)); color: hsl(var(--selection-gold)); text-align: center; border-top: 1px solid hsl(var(--selection-gold-dark)); }
