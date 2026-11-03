@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
-import { ArrowLeft, Coins } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Coins } from 'lucide-react';
 import { CharacterId } from '../game/types';
-import { useIsMobile } from '../hooks/use-mobile';
+import { Button } from '@/components/ui/button';
 import { LevelData, listLevels, listProgress } from '../game/levels';
 import { CloudProfile, buyCharacter } from '../game/cloudProfile';
 import { playTrack, stop as stopMusic, playCoinSfx } from '../game/music';
 import {
   CITY_MAP_URL, MAP_W, MAP_H, WORLD_CHARACTERS,
   LEVEL_NODES, CHAR_PRICES, CHAR_LABELS, getSeenChars,
-  findPath, walkableAt, snapToRoad, Dir, createRoamer, stepRoamer, RoamingCharacter,
+  walkableAt, snapToRoad, Dir, createRoamer, stepRoamer, RoamingCharacter,
 } from '../game/worldMap';
 import { WORLD_SPRITE_URLS, drawWorldCharacter } from '../game/worldSprites';
 
@@ -43,15 +43,12 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const supported = WORLD_CHARACTERS.includes(character);
 
   const posRef = useRef({ x: LEVEL_NODES[0].x, y: LEVEL_NODES[0].y + 40 });
-  const pathRef = useRef<{ x: number; y: number }[]>([]);
   const dirRef = useRef<Dir>('down');
   const bobRef = useRef(0);
-  // Free movement: arrow keys (PC) + virtual analog stick (mobile)
+  // Held direction buttons and keyboard share direct, collision-aware movement.
   const keysRef = useRef<Record<string, boolean>>({});
-  const joyRef = useRef({ x: 0, y: 0 });
-  const [joyKnob, setJoyKnob] = useState<{ x: number; y: number } | null>(null);
-  const isMobile = useIsMobile();
-  const pendingRef = useRef<{ type: 'level'; index: number } | { type: 'char'; id: CharacterId } | null>(null);
+  const buttonKeysRef = useRef<Record<string, boolean>>({});
+  const [heldDirections, setHeldDirections] = useState<Record<string, boolean>>({});
   const mapImg = useRef<HTMLImageElement | null>(null);
   const spriteImages = useRef<Partial<Record<CharacterId, HTMLImageElement>>>({});
   const npcStates = useRef(new Map<CharacterId, RoamingCharacter>());
@@ -154,44 +151,18 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       keysRef.current[e.key.toLowerCase()] = true;
     };
     const up = (e: KeyboardEvent) => { keysRef.current[e.key.toLowerCase()] = false; };
+    const clear = () => { keysRef.current = {}; buttonKeysRef.current = {}; setHeldDirections({}); };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
-    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
+    window.addEventListener('blur', clear);
+    document.addEventListener('visibilitychange', clear);
+    return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', clear); document.removeEventListener('visibilitychange', clear); };
   }, []);
 
-  const handleTap = useCallback((clientX: number, clientY: number) => {
-    const cv = canvasRef.current; if (!cv) return;
-    const rect = cv.getBoundingClientRect();
-    const sx = (clientX - rect.left) * (cv.width / rect.width);
-    const sy = (clientY - rect.top) * (cv.height / rect.height);
-    const p = posRef.current;
-    const mx = p.x + (sx - cv.width / 2) / ZOOM;
-    const my = p.y + (sy - cv.height / 2) / ZOOM;
-
-    // tapped a level marker?
-    for (let i = 0; i < nodesRef.current.length; i++) {
-      const n = nodesRef.current[i];
-      if (Math.hypot(n.x - mx, n.y - my) < 26 && levelsRef.current[i]) {
-        const target = snapToRoad(n.x, n.y, 20) || n;
-        const path = findPath(p, target);
-        if (path) { pathRef.current = path; pendingRef.current = null; return; }
-      }
-    }
-    // tapped a roaming character?
-    for (const r of roamingRef.current) {
-      if (Math.hypot(r.spot.x - mx, r.spot.y - my) < 26) {
-        const target = snapToRoad(r.spot.x, r.spot.y, 20);
-        const path = target ? findPath(p, target) : null;
-        if (path) { pathRef.current = path; pendingRef.current = { type: 'char', id: r.id }; return; }
-      }
-    }
-
-    if (!walkableAt(mx, my)) { flash('Só pode andar na rua!'); return; }
-    const path = findPath(p, { x: mx, y: my });
-    if (!path) { flash('Só pode andar na rua!'); return; }
-    pathRef.current = path;
-    pendingRef.current = null;
-  }, []);
+  const setDirection = (key: string, pressed: boolean) => {
+    buttonKeysRef.current[key] = pressed;
+    setHeldDirections(current => ({ ...current, [key]: pressed }));
+  };
 
   // render + movement loop
   useEffect(() => {
@@ -209,18 +180,14 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       const now = performance.now();
       const dt = Math.min(0.05, (now - previousTime) / 1000); previousTime = now;
       const p = posRef.current;
-      const path = pathRef.current;
       let moving = false;
 
-      // --- direct control (keys / analog stick) wins over tap-to-walk ---
       const k = keysRef.current;
-      let ix = shopRef.current ? 0 : (k['arrowright'] || k['d'] ? 1 : 0) - (k['arrowleft'] || k['a'] ? 1 : 0);
-      let iy = shopRef.current ? 0 : (k['arrowdown'] || k['s'] ? 1 : 0) - (k['arrowup'] || k['w'] ? 1 : 0);
-      ix += joyRef.current.x; iy += joyRef.current.y;
+      const b = buttonKeysRef.current;
+      const ix = shopRef.current ? 0 : (k['arrowright'] || k['d'] || b['arrowright'] ? 1 : 0) - (k['arrowleft'] || k['a'] || b['arrowleft'] ? 1 : 0);
+      const iy = shopRef.current ? 0 : (k['arrowdown'] || k['s'] || b['arrowdown'] ? 1 : 0) - (k['arrowup'] || k['w'] || b['arrowup'] ? 1 : 0);
       const mag = Math.hypot(ix, iy);
       if (mag > 0.15) {
-        pathRef.current.length = 0;
-        pendingRef.current = null;
         const nx = ix / mag, ny = iy / mag;
         const step = SPEED * Math.min(1, mag);
         // Move axis by axis so walls slide instead of blocking completely.
@@ -232,36 +199,16 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         moving = true;
         bobRef.current += 0.25;
         try { localStorage.setItem('world.pos', JSON.stringify(p)); } catch {}
-      } else if (path.length && !shopRef.current) {
-        const t = path[0];
-        const dx = t.x - p.x, dy = t.y - p.y;
-        const d = Math.hypot(dx, dy);
-        if (d < SPEED) { p.x = t.x; p.y = t.y; path.shift(); }
-        else {
-          p.x += (dx / d) * SPEED; p.y += (dy / d) * SPEED;
-          dirRef.current = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
-        }
-        moving = true;
-        bobRef.current += 0.25;
-        if (!path.length) {
-          try { localStorage.setItem('world.pos', JSON.stringify(p)); } catch {}
-          const pending = pendingRef.current;
-          pendingRef.current = null;
-          if (pending?.type === 'char') {
-            setShopChar(pending.id);
-          }
-        }
       }
 
-      const pending = pendingRef.current;
       for (const npc of roamingRef.current) {
-        stepRoamer(npc, dt, shopRef.current !== null || (pending?.type === 'char' && pending.id === npc.id));
+        stepRoamer(npc, dt, shopRef.current !== null);
       }
       const closeNpc = roamingRef.current.find(npc => Math.hypot(npc.spot.x - p.x, npc.spot.y - p.y) < 18);
       if (!closeNpc) encounterRef.current = null;
       else if (!shopRef.current && encounterRef.current !== closeNpc.id) {
         encounterRef.current = closeNpc.id;
-        pathRef.current = []; pendingRef.current = null;
+        buttonKeysRef.current = {}; setHeldDirections({});
         setShopChar(closeNpc.id); shopRef.current = closeNpc.id;
       }
 
@@ -392,7 +339,6 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       <canvas
         ref={canvasRef}
         className="absolute inset-0 h-full w-full touch-none"
-        onPointerDown={(e) => handleTap(e.clientX, e.clientY)}
         onContextMenu={(e) => e.preventDefault()}
       />
 
@@ -421,38 +367,28 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       )}
 
 
-      {isMobile && (
-        <div
-          className="absolute bottom-6 left-6 h-32 w-32 touch-none rounded-full border-4 border-sky-400/70 bg-[#0a1230]/60"
-          onPointerDown={(e) => {
-            (e.target as Element).setPointerCapture(e.pointerId);
-            const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-            const dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
-            const dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-            joyRef.current = { x: Math.max(-1, Math.min(1, dx)), y: Math.max(-1, Math.min(1, dy)) };
-            setJoyKnob({ ...joyRef.current });
-          }}
-          onPointerMove={(e) => {
-            if (e.buttons === 0 && e.pointerType === 'mouse') return;
-            const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-            const dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
-            const dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-            joyRef.current = { x: Math.max(-1, Math.min(1, dx)), y: Math.max(-1, Math.min(1, dy)) };
-            setJoyKnob({ ...joyRef.current });
-          }}
-          onPointerUp={() => { joyRef.current = { x: 0, y: 0 }; setJoyKnob(null); }}
-          onPointerCancel={() => { joyRef.current = { x: 0, y: 0 }; setJoyKnob(null); }}
-          onContextMenu={(e) => e.preventDefault()}
-        >
-          <div
-            className="pointer-events-none absolute h-14 w-14 rounded-full border-4 border-sky-200 bg-sky-500/80"
-            style={{
-              left: `calc(50% - 28px + ${(joyKnob?.x ?? 0) * 34}px)`,
-              top: `calc(50% - 28px + ${(joyKnob?.y ?? 0) * 34}px)`,
-            }}
-          />
-        </div>
-      )}
+      <div role="group" aria-label="Movimento na cidade" className="world-dpad">
+        {[
+          { key: 'arrowup', label: 'Andar para cima', Icon: ArrowUp },
+          { key: 'arrowleft', label: 'Andar para esquerda', Icon: ArrowLeft },
+          { key: 'arrowdown', label: 'Andar para baixo', Icon: ArrowDown },
+          { key: 'arrowright', label: 'Andar para direita', Icon: ArrowRight },
+        ].map(({ key, label, Icon }) => (
+          <Button key={key} variant="outline" size="icon" aria-label={label} title={label}
+            aria-pressed={!!heldDirections[key]} disabled={!!shopChar || !loaded}
+            className={`world-direction world-${key}`}
+            onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); setDirection(key, true); }}
+            onPointerUp={() => setDirection(key, false)}
+            onPointerCancel={() => setDirection(key, false)}
+            onLostPointerCapture={() => setDirection(key, false)}
+            onKeyDown={e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setDirection(key, true); } }}
+            onKeyUp={e => { if (e.key === ' ' || e.key === 'Enter') setDirection(key, false); }}
+            onBlur={() => setDirection(key, false)}
+            onContextMenu={e => e.preventDefault()}>
+            <Icon />
+          </Button>
+        ))}
+      </div>
 
       {msg && (
         <div className="pointer-events-none absolute inset-x-0 top-16 flex justify-center">

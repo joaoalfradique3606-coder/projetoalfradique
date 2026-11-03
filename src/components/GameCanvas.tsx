@@ -351,12 +351,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   return (
     <div
       ref={containerRef}
-      className="relative flex items-center justify-center bg-black"
-      style={{
-        minHeight: isFullscreen ? '100%' : '100vh',
-        height: isFullscreen ? '100%' : '100vh',
-        width: '100%', overflow: 'hidden',
-      }}
+      className="fixed inset-0 flex items-center justify-center overflow-hidden bg-background"
     >
       <div className="relative" style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <canvas
@@ -377,9 +372,9 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
           style={{
             imageRendering: 'pixelated',
             maxWidth: '100%', maxHeight: '100%',
-            width: isFullscreen || isMobile ? '100%' : undefined,
-            height: isFullscreen || isMobile ? '100%' : undefined,
-            objectFit: 'contain',
+            width: '100%',
+            height: '100%',
+            objectFit: showMobileControls ? 'contain' : 'fill',
           }}
         />
 
