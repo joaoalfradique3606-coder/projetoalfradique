@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      city_settings: {
+        Row: {
+          id: string
+          taxi_x: number
+          taxi_y: number
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          taxi_x?: number
+          taxi_y?: number
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          taxi_x?: number
+          taxi_y?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       game_rooms: {
         Row: {
           created_at: string
@@ -134,31 +155,40 @@ export type Database = {
         Row: {
           characters_unlocked: Json
           coin_bank: number
+          completed_levels: Json
           created_at: string
           id: string
           is_admin: boolean
           name: string
+          seen_characters: Json
           spins: number
+          taxi_pass_used: boolean
           updated_at: string
         }
         Insert: {
           characters_unlocked?: Json
           coin_bank?: number
+          completed_levels?: Json
           created_at?: string
           id: string
           is_admin?: boolean
           name?: string
+          seen_characters?: Json
           spins?: number
+          taxi_pass_used?: boolean
           updated_at?: string
         }
         Update: {
           characters_unlocked?: Json
           coin_bank?: number
+          completed_levels?: Json
           created_at?: string
           id?: string
           is_admin?: boolean
           name?: string
+          seen_characters?: Json
           spins?: number
+          taxi_pass_used?: boolean
           updated_at?: string
         }
         Relationships: []
@@ -168,7 +198,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      claim_city_reward: {
+        Args: { _character?: string; _level_id: string }
+        Returns: Json
+      }
+      pay_city_taxi: { Args: { _fare: number }; Returns: Json }
     }
     Enums: {
       [_ in never]: never

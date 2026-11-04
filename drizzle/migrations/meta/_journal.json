@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1793759705974,
+      "tag": "0000_city_progress_and_taxi",
+      "breakpoints": true
+    }
+  ]
+}
