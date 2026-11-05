@@ -37,6 +37,7 @@ export interface CloudProfile extends UserProfile {
   violonistaUnlocked: boolean;
   calendarioUnlocked: boolean;
   seenCharacters: string[];
+  taxiPassUsed: boolean;
 }
 
 type UnlockedMap = {
@@ -71,6 +72,7 @@ function rowToProfile(row: any, email: string | null): CloudProfile {
     calendarioUnlocked: row.is_admin || !!u.calendario,
     isAdmin: !!row.is_admin,
     spins: row.spins || 0,
+    taxiPassUsed: !!row.taxi_pass_used,
     seenCharacters: Array.isArray(row.seen_characters) ? row.seen_characters : [],
   };
 }
@@ -164,4 +166,17 @@ export async function buyCharacter(profile: CloudProfile, key: keyof UnlockedMap
 export async function saveSeenCharacters(profile: CloudProfile, seen: string[]) {
   if (profile.id === 'guest') return;
   await supabase.from('profiles').update({ seen_characters: seen } as any).eq('id', profile.id);
+}
+
+/** Pays a taxi ride (first ride is free). Returns the updated profile or null when coins are short. */
+export async function payTaxi(profile: CloudProfile, fare: number): Promise<CloudProfile | null> {
+  const f = Math.min(50, Math.max(5, Math.round(fare)));
+  if (profile.id === 'guest') {
+    if (!profile.taxiPassUsed) return { ...profile, taxiPassUsed: true };
+    if (profile.coinBank < f) return null;
+    return { ...profile, coinBank: profile.coinBank - f };
+  }
+  const { data, error } = await supabase.rpc('pay_city_taxi', { _fare: f });
+  if (error || !data) return null;
+  return rowToProfile(data, null);
 }

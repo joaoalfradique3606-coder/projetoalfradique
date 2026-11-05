@@ -3,20 +3,22 @@ import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Coins } from 'lucide-react';
 import { CharacterId } from '../game/types';
 import { Button } from '@/components/ui/button';
 import { LevelData, listLevels, listProgress } from '../game/levels';
-import { CloudProfile, buyCharacter } from '../game/cloudProfile';
+import { CloudProfile, buyCharacter, payTaxi } from '../game/cloudProfile';
+import { createTaxi, loadTaxiStop, startTaxi, stepTaxi, taxiFare, TaxiState } from '../game/cityTransit';
+import taxiUrl from '../assets/world/taxi.svg';
 import { playTrack, stop as stopMusic, playCoinSfx, playBlockHitSfx, playStompSfx } from '../game/music';
 import { CITY_SPEED, collisionMove, recoil } from '../game/cityTransit';
 import {
   CITY_MAP_URL, MAP_W, MAP_H, WORLD_CHARACTERS,
   LEVEL_NODES, CHAR_PRICES, CHAR_LABELS, getSeenChars,
-  walkableAt, snapToRoad, Dir, createRoamer, stepRoamer, RoamingCharacter,
+  walkableAt, snapToRoad, findPath, Dir, createRoamer, stepRoamer, RoamingCharacter,
 } from '../game/worldMap';
 import { WORLD_SPRITE_URLS, drawWorldCharacter } from '../game/worldSprites';
 
 interface Props {
   profile: CloudProfile;
   character: CharacterId;
-  onEnterLevel: (lvl: LevelData) => void;
+  onEnterLevel: (lvl: LevelData, alreadyDone: boolean) => void;
   onProfileChange: (p: CloudProfile) => void;
   onBack: () => void;
 }
@@ -54,6 +56,13 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const npcStates = useRef(new Map<CharacterId, RoamingCharacter>());
   const shopRef = useRef(shopChar); shopRef.current = shopChar;
   const encounterRef = useRef<CharacterId | null>(null);
+  const taxiRef = useRef<TaxiState | null>(null);
+  const ridingRef = useRef(false);
+  const taxiImg = useRef<HTMLImageElement | null>(null);
+  const taxiTouchRef = useRef(false);
+  const [taxiOpen, setTaxiOpen] = useState(false);
+  const taxiOpenRef = useRef(false); taxiOpenRef.current = taxiOpen;
+  const profileRef = useRef(profile); profileRef.current = profile;
   const impactRef = useRef({ soundAt: 0, recoilUntil: 0, flashUntil: 0 });
 
   const flash = (t: string) => { setMsg(t); window.setTimeout(() => setMsg(m => (m === t ? null : m)), 1800); };
@@ -66,6 +75,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         setLevels(ls);
         setCompleted(pr);
       } catch { /* ignore */ }
+      try { taxiRef.current = createTaxi(await loadTaxiStop()); } catch { taxiRef.current = createTaxi({ x: 715, y: 155 }); }
     })();
   }, [profile.id]);
 
@@ -87,6 +97,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     let alive = true;
     let n = 0;
     const done = () => { if (++n === WORLD_CHARACTERS.length + 1 && alive) setLoaded(true); };
+    const ti = new Image(); ti.src = taxiUrl; taxiImg.current = ti;
     const a = new Image(); a.onload = done; a.onerror = done; a.src = CITY_MAP_URL; mapImg.current = a;
     for (const id of WORLD_CHARACTERS) {
       const url = WORLD_SPRITE_URLS[id];
@@ -104,11 +115,11 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   }, []);
 
   // Map each world node to a level (respects the slot chosen in the level editor)
-  const nodeLevels: (LevelData | undefined)[] = LEVEL_NODES.map((_, i) => {
-    const bySlot = levels.find(l => (l as any).world_slot === i + 1);
-    if (bySlot) return bySlot;
-    const free = levels.filter(l => !(l as any).world_slot);
-    return free[i];
+  // Unlimited levels: ordered by the number chosen in the editor, then creation order
+  const nodeLevels: (LevelData | undefined)[] = [...levels].sort((a, b) => {
+    const sa = (a as any).world_slot ?? 9999 + (a.order_index ?? 0);
+    const sb = (b as any).world_slot ?? 9999 + (b.order_index ?? 0);
+    return sa - sb;
   });
 
   const completedCount = levels.filter(l => completed.has(l.id)).length;
@@ -124,7 +135,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     });
 
   const nextLevelIndex = (() => {
-    for (let i = 0; i < LEVEL_NODES.length; i++) {
+    for (let i = 0; i < nodeLevels.length; i++) {
       const l = nodeLevels[i];
       if (l && !completed.has(l.id)) return i;
     }
@@ -132,8 +143,9 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   })();
 
   // Node positions: custom (chosen in the level editor) or the default city spots
-  const nodePos = LEVEL_NODES.map((n, i) => {
-    const lvl = nodeLevels[i];
+  const nodePos = nodeLevels.map((lvl, i) => {
+    const base = LEVEL_NODES[i % LEVEL_NODES.length];
+    const n = { x: base.x + Math.floor(i / LEVEL_NODES.length) * 30, y: base.y };
     const x = typeof lvl?.world_x === 'number' ? Number(lvl.world_x) : n.x;
     const y = typeof lvl?.world_y === 'number' ? Number(lvl.world_y) : n.y;
     return { x, y };
@@ -185,8 +197,9 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
       const k = keysRef.current;
       const b = buttonKeysRef.current;
-      const ix = shopRef.current ? 0 : (k['arrowright'] || k['d'] || b['arrowright'] ? 1 : 0) - (k['arrowleft'] || k['a'] || b['arrowleft'] ? 1 : 0);
-      const iy = shopRef.current ? 0 : (k['arrowdown'] || k['s'] || b['arrowdown'] ? 1 : 0) - (k['arrowup'] || k['w'] || b['arrowup'] ? 1 : 0);
+      const blocked = shopRef.current || ridingRef.current || taxiOpenRef.current;
+      const ix = blocked ? 0 : (k['arrowright'] || k['d'] || b['arrowright'] ? 1 : 0) - (k['arrowleft'] || k['a'] || b['arrowleft'] ? 1 : 0);
+      const iy = blocked ? 0 : (k['arrowdown'] || k['s'] || b['arrowdown'] ? 1 : 0) - (k['arrowup'] || k['w'] || b['arrowup'] ? 1 : 0);
       const mag = Math.hypot(ix, iy);
       if (mag > 0.15 && now >= impactRef.current.recoilUntil) {
         const nx = ix / mag, ny = iy / mag;
@@ -207,6 +220,28 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         dirRef.current = Math.abs(nx) > Math.abs(ny) ? (nx > 0 ? 'right' : 'left') : (ny > 0 ? 'down' : 'up');
         if (moving) bobRef.current += dt * 15;
         try { localStorage.setItem('world.pos', JSON.stringify(p)); } catch {}
+      }
+
+      // taxi
+      const taxi = taxiRef.current;
+      if (taxi) {
+        if (taxi.phase !== 'idle') {
+          const ev = stepTaxi(taxi, dt);
+          if (ridingRef.current) Object.assign(p, taxi.position);
+          if (ev === 'arrived') {
+            ridingRef.current = false;
+            impactRef.current.flashUntil = 0;
+            try { localStorage.setItem('world.pos', JSON.stringify(p)); } catch {}
+          }
+        } else {
+          const near = Math.hypot(taxi.position.x - p.x, taxi.position.y - p.y) < 20;
+          if (near && !taxiTouchRef.current && !shopRef.current) {
+            taxiTouchRef.current = true;
+            buttonKeysRef.current = {}; setHeldDirections({});
+            setTaxiOpen(true);
+          }
+          if (!near) taxiTouchRef.current = false;
+        }
       }
 
       for (const npc of roamingRef.current) {
@@ -240,10 +275,11 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         const lvl = levelsRef.current[i];
         const n = nodesRef.current[i];
         const done = lvl ? completedRef.current.has(lvl.id) : false;
+        const isNext = i === nextRef.current;
         const pulse = 1 + Math.sin(time * 3 + i) * 0.06;
         ctx.beginPath();
         ctx.arc(n.x, n.y, 11 * pulse, 0, Math.PI * 2);
-        ctx.fillStyle = !lvl ? 'rgba(90,90,110,0.85)' : done ? '#2f7fd0' : '#e0392b';
+        ctx.fillStyle = done ? '#2f7fd0' : isNext ? '#e0392b' : 'rgba(120,120,130,0.9)';
         ctx.fill();
         ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
         ctx.fillStyle = '#fff';
@@ -255,7 +291,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
           const w = ctx.measureText(label).width + 12;
           ctx.fillStyle = 'rgba(4,10,31,0.85)';
           ctx.fillRect(n.x - w / 2, n.y - 30, w, 12);
-          ctx.strokeStyle = done ? '#2f7fd0' : '#e0392b'; ctx.lineWidth = 1.5;
+          ctx.strokeStyle = done ? '#2f7fd0' : isNext ? '#e0392b' : '#888'; ctx.lineWidth = 1.5;
           ctx.strokeRect(n.x - w / 2, n.y - 30, w, 12);
           ctx.fillStyle = '#ffe9a8';
           ctx.fillText(label, n.x, n.y - 24);
@@ -289,7 +325,29 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         }
       }
 
+      if (taxi) {
+        const ti = taxiImg.current;
+        ctx.save();
+        ctx.translate(taxi.position.x, taxi.position.y);
+        if (taxi.direction === 'left' || taxi.direction === 'right') ctx.rotate(Math.PI / 2 * (taxi.direction === 'right' ? 1 : -1));
+        if (taxi.direction === 'up') ctx.rotate(Math.PI);
+        if (ti?.complete && ti.naturalWidth) ctx.drawImage(ti, -9, -16, 18, 32);
+        ctx.restore();
+        if (taxi.phase === 'idle') {
+          const by = taxi.position.y - 30 + Math.sin(time * 4) * 3;
+          ctx.beginPath();
+          ctx.moveTo(taxi.position.x - 9, by - 12); ctx.lineTo(taxi.position.x + 9, by - 12);
+          ctx.lineTo(taxi.position.x + 9, by - 2); ctx.lineTo(taxi.position.x + 15, by - 2);
+          ctx.lineTo(taxi.position.x, by + 12); ctx.lineTo(taxi.position.x - 15, by - 2);
+          ctx.lineTo(taxi.position.x - 9, by - 2); ctx.closePath();
+          ctx.fillStyle = '#ffd24a'; ctx.fill(); ctx.strokeStyle = '#5a3b00'; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.font = 'bold 7px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe9a8';
+          ctx.fillText('TÁXI', taxi.position.x, taxi.position.y + 24);
+        }
+      }
+
       // player
+      if (ridingRef.current) { ctx.restore(); return; }
       ctx.save();
       if (now < impactRef.current.flashUntil) ctx.globalAlpha = Math.floor(now / 80) % 2 ? 0.35 : 1;
       drawWorldCharacter(ctx, spriteImages.current[character], character, dirRef.current, moving, bobRef.current / 15, p.x, p.y, PLAYER_H);
@@ -308,7 +366,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       let found: { index: number; level: LevelData } | null = null;
       levelsRef.current.forEach((l, i) => {
         const n = nodesRef.current[i];
-        if (l && n && Math.hypot(n.x - p.x, n.y - p.y) < 46) found = { index: i, level: l };
+        if (l && n && !ridingRef.current && Math.hypot(n.x - p.x, n.y - p.y) < 46) found = { index: i, level: l };
       });
       setNearLevel(prev => (prev?.level.id === found?.level.id ? prev : found));
     }, 250);
@@ -369,10 +427,14 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
             FASE {nearLevel.index + 1} - {nearLevel.level.name}
           </span>
           <button
-            onClick={() => onEnterLevel(nearLevel.level)}
+            onClick={() => {
+              const next = nextRef.current;
+              if (next >= 0 && nearLevel.index > next) { flash(`Fase bloqueada! Complete a fase ${next + 1} primeiro`); return; }
+              onEnterLevel(nearLevel.level, completed.has(nearLevel.level.id));
+            }}
             className="animate-pulse rounded-xl border-4 border-green-400 bg-[#03260f] px-10 py-6 text-[22px] tracking-widest text-green-200 shadow-2xl active:translate-y-[2px]"
           >
-            JOGAR
+            {nextLevelIndex >= 0 && nearLevel.index > nextLevelIndex ? '🔒' : 'JOGAR'}
           </button>
         </div>
       )}
@@ -410,6 +472,43 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       {!loaded && (
         <div className="absolute inset-0 flex items-center justify-center bg-[#040a1f] text-[10px] text-sky-300">
           CARREGANDO CIDADE...
+        </div>
+      )}
+
+      {taxiOpen && (
+        <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 bg-black/80 p-3">
+          <p className="text-[9px] text-yellow-300">TOQUE NA RUA DE DESTINO {profile.taxiPassUsed ? '(5 a 50 🪙)' : '(1ª VIAGEM GRÁTIS!)'}</p>
+          <div className="relative" style={{ maxWidth: '92vw', maxHeight: '78vh' }}>
+            <img src={CITY_MAP_URL} alt="Mapa da cidade" className="block rounded" style={{ maxWidth: '92vw', maxHeight: '78vh', cursor: 'crosshair' }}
+              onClick={async (e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                const target = snapToRoad(((e.clientX - r.left) / r.width) * MAP_W, ((e.clientY - r.top) / r.height) * MAP_H, 60);
+                const taxi = taxiRef.current;
+                if (!target || !taxi) { flash('Escolha uma rua'); return; }
+                const route = findPath(taxi.position, target);
+                if (!route.length) { flash('O táxi não chega aí'); return; }
+                const fare = taxiFare(posRef.current, target, !profile.taxiPassUsed);
+                const paid = await payTaxi(profile, Math.max(5, fare));
+                if (!paid) { playBlockHitSfx(); flash('Sem moedas suficientes!'); return; }
+                onProfileChange(paid);
+                playCoinSfx();
+                startTaxi(taxi, route);
+                ridingRef.current = true;
+                setTaxiOpen(false);
+                flash(fare === 0 ? 'Passe grátis!' : `Corrida: ${fare} 🪙`);
+              }} />
+            {nodePos.map((n, i) => (
+              <span key={i} className="pointer-events-none absolute flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white text-[6px]"
+                style={{ left: `${n.x / MAP_W * 100}%`, top: `${n.y / MAP_H * 100}%`, background: completed.has(nodeLevels[i]?.id ?? '') ? '#2f7fd0' : i === nextLevelIndex ? '#e0392b' : '#777' }}>{i + 1}</span>
+            ))}
+            {roaming.map(r => (
+              <img key={r.id} src={WORLD_SPRITE_URLS[r.id]} alt="" className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 object-cover object-left-top"
+                style={{ left: `${r.spot.x / MAP_W * 100}%`, top: `${r.spot.y / MAP_H * 100}%` }} />
+            ))}
+            <span className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 animate-pulse rounded-full border-2 border-white bg-green-400"
+              style={{ left: `${posRef.current.x / MAP_W * 100}%`, top: `${posRef.current.y / MAP_H * 100}%` }} />
+          </div>
+          <button onClick={() => setTaxiOpen(false)} className="rounded border-2 border-sky-400 bg-[#0a1230] px-3 py-2 text-[9px]">SAIR</button>
         </div>
       )}
 
