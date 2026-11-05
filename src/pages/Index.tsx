@@ -52,9 +52,11 @@ const Index = () => {
 
   const rewardPending = useRef(false);
   const introReturn = useRef<View>('world');
+  const firstWin = useRef(false);
 
   const handleGameEnd = useCallback(async (tempCoins: number, gotStar: boolean) => {
-    if (gotStar) rewardPending.current = true;
+    if (gotStar && firstWin.current) rewardPending.current = true;
+    if (gotStar) firstWin.current = false;
     if (!profile) return;
     let p = profile;
     if (tempCoins > 0) p = await addCoins(p, tempCoins);
@@ -113,7 +115,7 @@ const Index = () => {
   if (view === 'levels') return (
     <LevelSelect
       currentProfile={profile as any}
-      onSelect={(lvl) => { setActiveLevel(lvl); setActiveLevelMap(lvl.map_data); setActiveLevelTime((lvl as any).time_of_day); setView('game'); }}
+      onSelect={(lvl) => { firstWin.current = false; setActiveLevel(lvl); setActiveLevelMap(lvl.map_data); setActiveLevelTime((lvl as any).time_of_day); setView('game'); }}
       onBack={() => setView('menu')}
     />
   );
@@ -123,7 +125,7 @@ const Index = () => {
       profile={profile}
       character={character}
       onProfileChange={setProfile}
-      onEnterLevel={(lvl) => { setActiveLevel(lvl); setActiveLevelMap(lvl.map_data); setActiveLevelTime((lvl as any).time_of_day); setView('game'); }}
+      onEnterLevel={(lvl, done) => { firstWin.current = !done; setActiveLevel(lvl); setActiveLevelMap(lvl.map_data); setActiveLevelTime((lvl as any).time_of_day); setView('game'); }}
       onBack={() => setView('menu')}
     />
   );

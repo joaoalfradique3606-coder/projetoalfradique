@@ -191,3 +191,5 @@
   .selection-card-caption span { display: none; }
   .selection-pages { padding: 9px 0 0; }
 }
+
+.selection-card.is-locked .selection-portrait img { filter: brightness(0.25) saturate(0.4); }

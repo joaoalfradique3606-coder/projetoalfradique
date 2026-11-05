@@ -36,6 +36,7 @@ export interface CloudProfile extends UserProfile {
   wallaceUnlocked: boolean;
   violonistaUnlocked: boolean;
   calendarioUnlocked: boolean;
+  seenCharacters: string[];
 }
 
 type UnlockedMap = {
@@ -70,6 +71,7 @@ function rowToProfile(row: any, email: string | null): CloudProfile {
     calendarioUnlocked: row.is_admin || !!u.calendario,
     isAdmin: !!row.is_admin,
     spins: row.spins || 0,
+    seenCharacters: Array.isArray(row.seen_characters) ? row.seen_characters : [],
   };
 }
 
@@ -156,4 +158,10 @@ export async function buyCharacter(profile: CloudProfile, key: keyof UnlockedMap
     daviUnlocked: unlocked.davi!, emilyUnlocked: unlocked.emily!, isabellaUnlocked: unlocked.isabella!,
     stherUnlocked: unlocked.sther!, davisantosUnlocked: unlocked.davisantos!, marianeUnlocked: unlocked.mariane!,
     pedroUnlocked: unlocked.pedro!, joaomiguelUnlocked: unlocked.joaomiguel!, bernardoUnlocked: unlocked.bernardo!, jeanUnlocked: unlocked.jean!, joaopauloUnlocked: unlocked.joaopaulo!, wallaceUnlocked: unlocked.wallace!, violonistaUnlocked: unlocked.violonista!, calendarioUnlocked: unlocked.calendario! } };
+}
+
+/** Save which freed characters are roaming the city for this account. */
+export async function saveSeenCharacters(profile: CloudProfile, seen: string[]) {
+  if (profile.id === 'guest') return;
+  await supabase.from('profiles').update({ seen_characters: seen } as any).eq('id', profile.id);
 }

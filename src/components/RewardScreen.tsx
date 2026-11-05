@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CharacterId } from '../game/types';
-import { CloudProfile } from '../game/cloudProfile';
+import { CloudProfile, saveSeenCharacters } from '../game/cloudProfile';
 import { CHIBI_ORDER, CHAR_LABELS, getSeenChars, addSeenChar } from '../game/worldMap';
 import { playCoinSfx } from '../game/music';
 
@@ -16,14 +16,14 @@ export default function RewardScreen({ profile, onDone }: Props) {
   const [prize, setPrize] = useState<CharacterId | null | undefined>(undefined);
 
   const redeem = () => {
-    const seen = getSeenChars();
+    const seen = Array.from(new Set([...getSeenChars(), ...(profile.seenCharacters || [])])) as CharacterId[];
     const pool = CHIBI_ORDER.filter(id => {
       if (id === 'jp' || seen.includes(id)) return false;
       const k = (id === 'henry' ? 'hennry' : id) + 'Unlocked';
       return !(profile as any)[k];
     });
     const p = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
-    if (p) addSeenChar(p);
+    if (p) { addSeenChar(p); saveSeenCharacters(profile, [...seen, p]).catch(() => {}); }
     playCoinSfx();
     setPrize(p);
   };
