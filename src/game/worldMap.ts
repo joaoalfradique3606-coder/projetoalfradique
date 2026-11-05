@@ -2,7 +2,7 @@ import { CharacterId } from './types';
 import cityMap from '@/assets/world/city-map-v2.jpg.asset.json';
 import topdownSheet from '@/assets/world/topdown-sheet.png.asset.json';
 import chibis from '@/assets/world/chibis.png.asset.json';
-import { isCellWalkable, MASK_CELL, MASK_W, MASK_H } from './worldMask';
+import { isCellWalkable, isWalkable, MASK_CELL, MASK_W, MASK_H } from './worldMask';
 export { WORLD_CHARACTERS } from './worldSprites';
 
 export const CITY_MAP_URL = cityMap.url;
@@ -86,13 +86,13 @@ export const SPAWN_SPOTS: { x: number; y: number }[] = [
 ];
 
 export function walkableAt(x: number, y: number) {
-  return isCellWalkable(Math.floor(x / MASK_CELL), Math.floor(y / MASK_CELL));
+  return isWalkable(x, y);
 }
 
 /** Nearest walkable point to (x, y), searching outward. */
 export function snapToRoad(x: number, y: number, maxCells = 14): { x: number; y: number } | null {
   const cx = Math.floor(x / MASK_CELL), cy = Math.floor(y / MASK_CELL);
-  if (isCellWalkable(cx, cy)) return { x, y };
+  if (walkableAt(x, y)) return { x, y };
   for (let r = 1; r <= maxCells; r++) {
     for (let dy = -r; dy <= r; dy++) {
       for (let dx = -r; dx <= r; dx++) {

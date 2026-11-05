@@ -10,11 +10,19 @@ export function taxiFare(from: CityPoint, to: CityPoint, firstRide: boolean): nu
 }
 export function collisionMove(p: CityPoint, dx: number, dy: number) {
   const next = { ...p };
-  const car = carAt(p.x+dx,p.y+dy);
-  if (car) return { point: next, collision: 'car' as const };
-  if (walkableAt(p.x+dx,p.y)) next.x += dx;
-  if (walkableAt(next.x,p.y+dy)) next.y += dy;
-  return { point: next, collision: Math.hypot(next.x-p.x,next.y-p.y) < 0.01 ? 'wall' as const : null };
+  let collision: 'car' | 'wall' | null = null;
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 2));
+  for (let i = 0; i < steps; i++) {
+    const x = next.x + dx / steps, y = next.y + dy / steps;
+    if (carAt(x, y) || carAt(x, next.y) || carAt(next.x, y)) {
+      collision = 'car'; break;
+    }
+    if (walkableAt(x, next.y)) next.x = x;
+    else if (dx !== 0) collision = 'wall';
+    if (walkableAt(next.x, y)) next.y = y;
+    else if (dy !== 0) collision = 'wall';
+  }
+  return { point: next, collision };
 }
 export function recoil(p: CityPoint, dx: number, dy: number): CityPoint {
   const length = Math.hypot(dx,dy) || 1;

@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Prioridade 4: ruas mais largas, impacto sonoro e recuo nos carros.
+- [ ] Prioridade 4 (único escopo autorizado agora): ruas mais largas, impacto sonoro e recuo nos carros; verificar testes e cidade.
 - [ ] Prioridade 5: táxi, mapa de destino, tarifa, viagem/retorno e posição no editor.
 - [ ] Parte 1: Google e progresso/personagens libertados salvos por conta.
 - [ ] Parte 2: compra somente na cidade e seleção bloqueada com ???.

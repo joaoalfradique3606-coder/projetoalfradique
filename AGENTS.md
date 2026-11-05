@@ -1,5 +1,6 @@
 # Architecture
 
 - City player movement uses held direction buttons and keyboard input, not destination pathfinding; keep NPC roaming independent so controls cannot move the player automatically.
+- City roads use traced asphalt bands plus the original street mask; route planning and movement share car-aware walkability to avoid invisible barriers and crossing parked cars.
 - The platformer canvas fills the desktop viewport using its existing logical resolution; retain contained sizing on touch devices to preserve the mobile HUD.
 - Keep individual city sprite sheets and direction/frame metadata in a shared world-sprite module, so player and roaming characters use the same rendering and proportions without changing platformer art. Bind sheets by visually verified identity, not filename or upload order, since historical asset names are misassigned.
