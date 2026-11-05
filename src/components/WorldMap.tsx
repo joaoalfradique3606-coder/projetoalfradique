@@ -486,13 +486,13 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
                 const taxi = taxiRef.current;
                 if (!target || !taxi) { flash('Escolha uma rua'); return; }
                 const route = findPath(taxi.position, target);
-                if (!route.length) { flash('O táxi não chega aí'); return; }
+                if (!route?.length) { flash('O táxi não chega aí'); return; }
                 const fare = taxiFare(posRef.current, target, !profile.taxiPassUsed);
                 const paid = await payTaxi(profile, Math.max(5, fare));
                 if (!paid) { playBlockHitSfx(); flash('Sem moedas suficientes!'); return; }
                 onProfileChange(paid);
                 playCoinSfx();
-                startTaxi(taxi, route);
+                startTaxi(taxi, route!);
                 ridingRef.current = true;
                 setTaxiOpen(false);
                 flash(fare === 0 ? 'Passe grátis!' : `Corrida: ${fare} 🪙`);

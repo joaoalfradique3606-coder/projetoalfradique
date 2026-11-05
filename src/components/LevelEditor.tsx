@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { LevelData, listLevels, createLevel, updateLevel, deleteLevel } from '../game/levels';
-import { LEVEL_NODES, CITY_MAP_URL, MAP_W, MAP_H } from '../game/worldMap';
+import { CITY_MAP_URL, MAP_W, MAP_H } from '../game/worldMap';
+import { saveTaxiStop } from '../game/cityTransit';
 import AIEnemyCreator from './AIEnemyCreator';
 import { listAIEnemies, AIEnemyDef } from '../game/aiEnemies';
 
@@ -59,6 +60,7 @@ export default function LevelEditor({ onBack }: Props) {
   const [timeOfDay, setTimeOfDay] = useState<'day' | 'sunset' | 'night'>('day');
   const [worldSlot, setWorldSlot] = useState<number | null>(null);
   const [worldPos, setWorldPos] = useState<{ x: number; y: number } | null>(null);
+  const [taxiMode, setTaxiMode] = useState(false);
   const [showMapPicker, setShowMapPicker] = useState(false);
   const [tool, setTool] = useState<Tool>('G');
   const [saving, setSaving] = useState(false);
@@ -199,12 +201,9 @@ export default function LevelEditor({ onBack }: Props) {
             padding: '6px 10px', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 700,
             border: worldSlot === null ? '2px solid #FFD700' : '2px solid transparent', background: '#374151', color: '#fff',
           }}>Auto</button>
-          {LEVEL_NODES.map((_, i) => (
-            <button key={i} onClick={() => setWorldSlot(i + 1)} style={{
-              padding: '6px 10px', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 700,
-              border: worldSlot === i + 1 ? '2px solid #FFD700' : '2px solid transparent', background: '#2563eb', color: '#fff',
-            }}>{i + 1}</button>
-          ))}
+          <input type="number" min={1} value={worldSlot ?? ''} placeholder="Nº" aria-label="Número da fase no mundo"
+            onChange={e => setWorldSlot(e.target.value ? Math.max(1, parseInt(e.target.value)) : null)}
+            style={{ width: 56, padding: '5px 6px', borderRadius: 6, fontSize: 12 }} />
           <button onClick={() => setShowMapPicker(true)} style={btn('#0ea5e9')}>🗺 Escolher no mapa</button>
           {worldPos && (
             <span style={{ fontSize: 11, color: '#22c55e' }}>
@@ -246,12 +245,10 @@ export default function LevelEditor({ onBack }: Props) {
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', zIndex: 60, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 12, gap: 8 }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
             <span style={{ fontSize: 12, color: '#ffe9a8' }}>Toque no mapa para colocar a FASE {worldSlot ?? '?'}</span>
-            {LEVEL_NODES.map((_, i) => (
-              <button key={i} onClick={() => setWorldSlot(i + 1)} style={{
-                padding: '6px 10px', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 700,
-                border: worldSlot === i + 1 ? '2px solid #FFD700' : '2px solid transparent', background: '#2563eb', color: '#fff',
-              }}>{i + 1}</button>
-            ))}
+            <input type="number" min={1} value={worldSlot ?? ''} placeholder="Nº" aria-label="Número da fase"
+              onChange={e => setWorldSlot(e.target.value ? Math.max(1, parseInt(e.target.value)) : null)}
+              style={{ width: 56, padding: '5px 6px', borderRadius: 6, fontSize: 12 }} />
+            <button onClick={() => setTaxiMode(m => !m)} style={btn(taxiMode ? '#ca8a04' : '#854d0e')}>🚕 {taxiMode ? 'Toque p/ táxi' : 'Posicionar táxi'}</button>
             <button onClick={() => setShowMapPicker(false)} style={btn('#16a34a')}>OK</button>
           </div>
           <div style={{ position: 'relative', maxWidth: '95vw', maxHeight: '80vh' }}>
@@ -259,8 +256,12 @@ export default function LevelEditor({ onBack }: Props) {
               const r = (e.target as HTMLImageElement).getBoundingClientRect();
               const x = ((e.clientX - r.left) / r.width) * MAP_W;
               const y = ((e.clientY - r.top) / r.height) * MAP_H;
+              if (taxiMode) {
+                saveTaxiStop({ x, y }).then(() => { setMsg('Táxi posicionado ✓'); setTaxiMode(false); }).catch((err: any) => setMsg(err.message));
+                return;
+              }
               setWorldPos({ x, y });
-              if (worldSlot === null) setWorldSlot(1);
+              if (worldSlot === null) setWorldSlot(levels.length + 1);
             }} style={{ display: 'block', maxWidth: '95vw', maxHeight: '80vh', cursor: 'crosshair', borderRadius: 8 }} />
             {worldPos && (
               <div style={{
