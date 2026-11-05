@@ -125,7 +125,9 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(''), 2200); };
 
-  const tryBuy = async (id: CharacterId) => {
+  // Purchases happen only in the city.
+  void buyCharacter;
+  const _unusedTryBuy = async (id: CharacterId) => {
     if (!currentProfile || isGuest) { flash('Faça login para desbloquear'); return; }
     const price = PRICES[id] ?? 100;
     const r = await buyCharacter(currentProfile as CloudProfile, id as any, price);
@@ -139,7 +141,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
       flash(`${c.name} — lançamento em ${when}`);
       return;
     }
-    if (isLocked(c.id)) { tryBuy(c.id); return; }
+    if (isLocked(c.id)) { flash('Encontre este personagem andando pela cidade para comprá-lo'); return; }
     setSelected(c.id);
     if (pickerMode) onPick?.(c.id);
   };
@@ -170,12 +172,12 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
             {ORDERED_CARDS.map(c => {
               const locked = isLocked(c.id);
               return (
-                <Button key={c.id} variant="ghost" aria-label={c.name} aria-pressed={selected === c.id}
-                  onClick={() => handleCardClick(c)} className={`selection-card ${selected === c.id ? 'is-selected' : ''}`}>
+                <Button key={c.id} variant="ghost" aria-label={locked ? 'Bloqueado' : c.name} aria-pressed={selected === c.id}
+                  onClick={() => handleCardClick(c)} className={`selection-card ${selected === c.id ? 'is-selected' : ''} ${locked ? 'is-locked' : ''}`}>
                   <div className="selection-portrait"><img src={c.portrait} alt={c.name} />
-                    {locked && <span className="selection-lock"><Lock />100 🪙</span>}
+                    {locked && <span className="selection-lock"><Lock /></span>}
                   </div>
-                  <div className="selection-card-caption"><strong>{c.name}</strong><span>{c.subtitle}</span></div>
+                  <div className="selection-card-caption"><strong>{locked ? '???' : c.name}</strong><span>{locked ? '' : c.subtitle}</span></div>
                 </Button>
               );
             })}
