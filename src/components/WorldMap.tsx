@@ -4,7 +4,8 @@ import { CharacterId } from '../game/types';
 import { Button } from '@/components/ui/button';
 import { LevelData, listLevels, listProgress } from '../game/levels';
 import { CloudProfile, buyCharacter } from '../game/cloudProfile';
-import { playTrack, stop as stopMusic, playCoinSfx } from '../game/music';
+import { playTrack, stop as stopMusic, playCoinSfx, playBlockHitSfx, playStompSfx } from '../game/music';
+import { CITY_SPEED, collisionMove, recoil } from '../game/cityTransit';
 import {
   CITY_MAP_URL, MAP_W, MAP_H, WORLD_CHARACTERS,
   LEVEL_NODES, CHAR_PRICES, CHAR_LABELS, getSeenChars,
@@ -21,7 +22,6 @@ interface Props {
 }
 
 const ZOOM = 2.6;
-const SPEED = 1.4; // map px per frame
 const PLAYER_H = 30;
 const NPC_H = 26;
 
@@ -54,6 +54,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const npcStates = useRef(new Map<CharacterId, RoamingCharacter>());
   const shopRef = useRef(shopChar); shopRef.current = shopChar;
   const encounterRef = useRef<CharacterId | null>(null);
+  const impactRef = useRef({ soundAt: 0, recoilUntil: 0, flashUntil: 0 });
 
   const flash = (t: string) => { setMsg(t); window.setTimeout(() => setMsg(m => (m === t ? null : m)), 1800); };
 
@@ -187,17 +188,24 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       const ix = shopRef.current ? 0 : (k['arrowright'] || k['d'] || b['arrowright'] ? 1 : 0) - (k['arrowleft'] || k['a'] || b['arrowleft'] ? 1 : 0);
       const iy = shopRef.current ? 0 : (k['arrowdown'] || k['s'] || b['arrowdown'] ? 1 : 0) - (k['arrowup'] || k['w'] || b['arrowup'] ? 1 : 0);
       const mag = Math.hypot(ix, iy);
-      if (mag > 0.15) {
+      if (mag > 0.15 && now >= impactRef.current.recoilUntil) {
         const nx = ix / mag, ny = iy / mag;
-        const step = SPEED * Math.min(1, mag);
-        // Move axis by axis so walls slide instead of blocking completely.
-        const tryX = p.x + nx * step;
-        if (walkableAt(tryX, p.y)) p.x = tryX;
-        const tryY = p.y + ny * step;
-        if (walkableAt(p.x, tryY)) p.y = tryY;
+        const step = CITY_SPEED * dt;
+        const result = collisionMove(p, nx * step, ny * step);
+        moving = Math.hypot(result.point.x - p.x, result.point.y - p.y) > 0.01;
+        Object.assign(p, result.point);
+        if (result.collision === 'car') {
+          Object.assign(p, recoil(p, nx, ny));
+          impactRef.current.recoilUntil = now + 500;
+          impactRef.current.flashUntil = now + 500;
+          playStompSfx();
+          impactRef.current.soundAt = now;
+        } else if (result.collision === 'wall' && now - impactRef.current.soundAt >= 300) {
+          playBlockHitSfx();
+          impactRef.current.soundAt = now;
+        }
         dirRef.current = Math.abs(nx) > Math.abs(ny) ? (nx > 0 ? 'right' : 'left') : (ny > 0 ? 'down' : 'up');
-        moving = true;
-        bobRef.current += 0.25;
+        if (moving) bobRef.current += dt * 15;
         try { localStorage.setItem('world.pos', JSON.stringify(p)); } catch {}
       }
 
@@ -282,7 +290,10 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       }
 
       // player
+      ctx.save();
+      if (now < impactRef.current.flashUntil) ctx.globalAlpha = Math.floor(now / 80) % 2 ? 0.35 : 1;
       drawWorldCharacter(ctx, spriteImages.current[character], character, dirRef.current, moving, bobRef.current / 15, p.x, p.y, PLAYER_H);
+      ctx.restore();
       ctx.restore();
       return;
     };

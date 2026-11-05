@@ -1,5 +1,7 @@
 // Auto-generated street walkability mask for the open world city map.
 // Grid of 175x140 cells, each cell = 8px of the 1402x1122 map image.
+import { carAt } from './cityObstacles';
+
 export const MASK_CELL = 8;
 export const MASK_W = 175;
 export const MASK_H = 140;
@@ -15,12 +17,32 @@ function getBits(): Uint8Array {
   return bytes;
 }
 
-export function isCellWalkable(cx: number, cy: number): boolean {
-  if (cx < 0 || cy < 0 || cx >= MASK_W || cy >= MASK_H) return false;
+// Asphalt bands traced on the displayed 954×768 reference. Unlike blanket
+// dilation, these open the full street without expanding into nearby buildings.
+const STREETS = [
+  [328, 90, 638, 113], [469, 0, 511, 214], [330, 110, 353, 195],
+  [599, 110, 637, 195], [328, 195, 801, 219], [354, 218, 383, 347],
+  [568, 216, 598, 505], [776, 216, 801, 306], [598, 301, 954, 337],
+  [96, 235, 134, 362], [133, 346, 597, 375], [169, 373, 197, 472],
+  [195, 446, 390, 476], [389, 374, 420, 768], [420, 483, 597, 508],
+  [754, 389, 954, 424], [928, 333, 954, 396],
+] as const;
+
+export function isStreetAt(px: number, py: number): boolean {
+  if (px < 0 || py < 0 || px >= 1402 || py >= 1122) return false;
+  const x = px * 954 / 1402, y = py * 768 / 1122;
+  if (STREETS.some(([left, top, right, bottom]) => x >= left && x <= right && y >= top && y <= bottom)) return true;
+  const cx = Math.floor(px / MASK_CELL), cy = Math.floor(py / MASK_CELL);
+  if (cx >= MASK_W || cy >= MASK_H) return false;
   const i = cy * MASK_W + cx;
   return ((getBits()[i >> 3] >> (7 - (i & 7))) & 1) === 1;
 }
 
+export function isCellWalkable(cx: number, cy: number): boolean {
+  if (cx < 0 || cy < 0 || cx >= MASK_W || cy >= MASK_H) return false;
+  return isWalkable((cx + 0.5) * MASK_CELL, (cy + 0.5) * MASK_CELL);
+}
+
 export function isWalkable(px: number, py: number): boolean {
-  return isCellWalkable(Math.floor(px / MASK_CELL), Math.floor(py / MASK_CELL));
+  return isStreetAt(px, py) && !carAt(px, py);
 }
