@@ -203,6 +203,14 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     if (!hudState.levelComplete) victoryPlayed.current = false;
   }, [hudState.levelComplete]);
 
+  // After a win, go straight to the clickable reward screen (PC and mobile)
+  useEffect(() => {
+    if (!hudState.levelComplete) return;
+    const t = setTimeout(() => handleBackRef.current?.(), 1800);
+    return () => clearTimeout(t);
+  }, [hudState.levelComplete]);
+  const handleBackRef = useRef<(() => void) | null>(null);
+
   const handleBack = useCallback(() => {
     const s = stateRef.current;
     if (s && (s.levelComplete || s.gameOver)) {
@@ -213,6 +221,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     }
     onBackToSelect();
   }, [onBackToSelect, onGameEnd, currentProfileId, activeLevelId]);
+  handleBackRef.current = handleBack;
 
   // Fixed timestep game loop (60fps physics)
   const FIXED_DT = 1000 / 60;
@@ -223,7 +232,9 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     input.attach();
 
     const handleRestart = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' && (stateRef.current?.gameOver || stateRef.current?.levelComplete)) {
+      if (e.key === 'Enter' && stateRef.current?.levelComplete) {
+        handleBack();
+      } else if (e.key === 'Enter' && stateRef.current?.gameOver) {
         restartGame();
       }
       if (e.key === 'Escape') handleBack();
@@ -440,7 +451,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         )}
 
         {/* Game Over / Level Complete overlay for mobile */}
-        {showMobileControls && (hudState.gameOver || hudState.levelComplete) && (
+        {showMobileControls && hudState.gameOver && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 z-40 pointer-events-auto">
             <button
               onClick={restartGame}
