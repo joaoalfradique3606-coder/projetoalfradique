@@ -402,17 +402,23 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       ctx.fillText('SOCORRO!', b.x + 66, dy - 6);
     }
 
-    // HP bar
-    ctx.fillStyle = '#000';
-    ctx.fillRect(b.x - 50, b.y - bh / 2 - 16, 100, 9);
-    ctx.fillStyle = '#dc2626';
-    ctx.fillRect(b.x - 50, b.y - bh / 2 - 16, 100 * (b.hp / 6), 9);
+    // Boss HP bar: top of screen, 3 notches (one per stage)
+    {
+      const bx = state.cameraX + CANVAS_WIDTH / 2 - 160, by = 30, bwid = 320;
+      ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(bx - 4, by - 4, bwid + 8, 22);
+      ctx.fillStyle = '#3f0d0d'; ctx.fillRect(bx, by, bwid, 14);
+      ctx.fillStyle = '#ef4444'; ctx.fillRect(bx, by, bwid * Math.max(0, b.hp) / 9, 14);
+      ctx.fillStyle = '#fff';
+      for (let i = 1; i < 3; i++) ctx.fillRect(bx + (bwid * i) / 3 - 1.5, by - 3, 3, 20);
+      ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('CHEFE ALIENÍGENA', bx + bwid / 2, by - 8);
+    }
 
     if (b.introTimer > 0) {
       ctx.fillStyle = '#fff';
       ctx.font = 'bold 22px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('CHEFE ALIENÍGENA!', state.cameraX + CANVAS_WIDTH / 2, 60);
+      ctx.fillText('CHEFE ALIENÍGENA!', state.cameraX + CANVAS_WIDTH / 2, 80);
     }
   }
 

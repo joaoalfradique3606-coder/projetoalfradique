@@ -3,7 +3,7 @@
 
 import menuThemeAsset from '../assets/audio/menu-theme.mp3.asset.json';
 
-type TrackId = 'menu' | 'level1' | 'day' | 'sunset' | 'night' | 'world';
+type TrackId = 'menu' | 'level1' | 'day' | 'sunset' | 'night' | 'world' | 'boss';
 
 const MUSIC_MUTED_KEY = 'game.music.muted';
 const SFX_MUTED_KEY = 'game.sfx.muted';
@@ -169,6 +169,9 @@ const DAY_LEAD = DAY_SONG.lead, DAY_BASS = DAY_SONG.bass;
 const SUNSET_LEAD = SUNSET_SONG.lead, SUNSET_BASS = SUNSET_SONG.bass;
 const NIGHT_LEAD = NIGHT_SONG.lead, NIGHT_BASS = NIGHT_SONG.bass;
 
+// Boss: tense minor (Am-F-G-E)
+const BOSS_SONG = buildSong(99, [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 56, 59]], 6, 64);
+
 // World map: calm, quiet ambient loop
 const WORLD_LEAD: Note[] = [
   { p: 72, d: 2.0 }, { p: 76, d: 2.0 }, { p: 79, d: 2.0 }, { p: 76, d: 2.0 },
@@ -254,11 +257,11 @@ export function playTrack(track: TrackId) {
   tg.connect(musicGain);
   trackGain = tg;
 
-  const BPM: Record<TrackId, number> = { menu: 74, level1: 138, day: 112, sunset: 92, night: 76, world: 76 };
+  const BPM: Record<TrackId, number> = { menu: 74, level1: 138, day: 112, sunset: 92, night: 76, world: 76, boss: 150 };
   const bpm = BPM[track];
   const secPerBeat = 60 / bpm;
-  const LEADS: Record<TrackId, Note[]> = { menu: MENU_LEAD, level1: LEVEL_LEAD, day: DAY_LEAD, sunset: SUNSET_LEAD, night: NIGHT_LEAD, world: WORLD_LEAD };
-  const BASSES: Record<TrackId, Note[]> = { menu: MENU_BASS, level1: LEVEL_BASS, day: DAY_BASS, sunset: SUNSET_BASS, night: NIGHT_BASS, world: WORLD_BASS };
+  const LEADS: Record<TrackId, Note[]> = { menu: MENU_LEAD, level1: LEVEL_LEAD, day: DAY_LEAD, sunset: SUNSET_LEAD, night: NIGHT_LEAD, world: WORLD_LEAD, boss: BOSS_SONG.lead };
+  const BASSES: Record<TrackId, Note[]> = { menu: MENU_BASS, level1: LEVEL_BASS, day: DAY_BASS, sunset: SUNSET_BASS, night: NIGHT_BASS, world: WORLD_BASS, boss: BOSS_SONG.bass };
   const lead = LEADS[track];
   const bass = BASSES[track];
   const leadType: OscillatorType = (track as TrackId) === 'menu' ? 'sine' : (track === 'night' || track === 'sunset' || track === 'world' ? 'sine' : 'triangle');
