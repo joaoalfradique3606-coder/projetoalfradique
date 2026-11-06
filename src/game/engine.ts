@@ -1475,9 +1475,9 @@ function updateBoss(state: GameState) {
     let atk = pattern[b.catsKilled++ % pattern.length];
     if (atk === 'cat' && liveCats >= 2) atk = 'fire';
     if (atk === 'cat') spawnBossCat(state, b);
-    else if (atk === 'fire') b.orbs.push({ x: p.x + p.width / 2, y: b.y, vx: 0, vy: 2.5, kind: 'fire', life: 400, spin: 0 });
+    else if (atk === 'fire') b.orbs.push({ x: p.x + p.width / 2 + (Math.random() - 0.5) * 160, y: state.cameraY - 20, vx: 0, vy: 2.5, kind: 'fire', life: 400, spin: 0 });
     else if (atk === 'ball') b.orbs.push({ x: b.x, y: b.y + 30, vx: 0, vy: 2, kind: 'ball', life: 400, spin: 0 });
-    else for (let i = -1; i <= 1; i++) b.orbs.push({ x: p.x + p.width / 2 + i * 70, y: b.y, vx: 0, vy: 2.5, kind: 'fire', life: 400, spin: 0 });
+    else for (let i = -1; i <= 1; i++) b.orbs.push({ x: p.x + p.width / 2 + i * 90, y: state.cameraY - 20 - Math.abs(i) * 40, vx: 0, vy: 2.5, kind: 'fire', life: 400, spin: 0 });
     // Guarantee a kitten soon if none are around, so the boss stays hittable.
     if (liveCats === 0 && atk !== 'cat') spawnBossCat(state, b);
     b.attackTimer = b.stage === 1 ? 100 : b.stage === 2 ? 85 : 70;

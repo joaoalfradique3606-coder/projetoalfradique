@@ -404,7 +404,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
 
     // Boss HP bar: top of screen, 3 notches (one per stage)
     {
-      const bx = state.cameraX + CANVAS_WIDTH / 2 - 160, by = 30, bwid = 320;
+      const bx = state.cameraX + CANVAS_WIDTH / 2 - 160, by = state.cameraY + 30, bwid = 320;
       ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(bx - 4, by - 4, bwid + 8, 22);
       ctx.fillStyle = '#3f0d0d'; ctx.fillRect(bx, by, bwid, 14);
       ctx.fillStyle = '#ef4444'; ctx.fillRect(bx, by, bwid * Math.max(0, b.hp) / 9, 14);
@@ -418,7 +418,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       ctx.fillStyle = '#fff';
       ctx.font = 'bold 22px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('CHEFE ALIENÍGENA!', state.cameraX + CANVAS_WIDTH / 2, 80);
+      ctx.fillText('CHEFE ALIENÍGENA!', state.cameraX + CANVAS_WIDTH / 2, state.cameraY + 80);
     }
   }
 
