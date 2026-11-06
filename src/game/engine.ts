@@ -1424,6 +1424,9 @@ function updateBoss(state: GameState) {
   const groundY = bossGroundY(state);
   const left = b.arenaLeftPx + 60;
   const right = b.arenaRightPx - 60;
+  // Highest the saucer can fly while still fully on screen, and its lowest pass.
+  const ceilingY = Math.max(state.cameraY + 64, groundY - 320);
+  const floorY = groundY - 120;
 
   if (b.introTimer > 0) { b.introTimer--; return; }
   if (b.hitInvincible > 0) b.hitInvincible--;
@@ -1447,21 +1450,25 @@ function updateBoss(state: GameState) {
   if (b.stage === 1) {
     b.x += b.vx;
     if (b.x < left || b.x > right) { b.vx *= -1; b.x = Math.max(left, Math.min(right, b.x)); }
-    b.y = groundY - 190 + Math.sin(b.phaseTimer / 40) * 10;
+    b.y = ceilingY + 26 + Math.sin(b.phaseTimer / 40) * 12;
+    b.vy = 0;
   } else if (b.stage === 2) {
     const targetX = p.x + p.width / 2;
     b.vx += Math.sign(targetX - b.x) * 0.06;
     b.vx = Math.max(-2, Math.min(2, b.vx));
     b.x = Math.max(left, Math.min(right, b.x + b.vx));
-    b.y = groundY - 180 + Math.sin(b.phaseTimer / 30) * 12;
+    b.y = ceilingY + 40 + Math.sin(b.phaseTimer / 30) * 16;
+    b.vy = 0;
   } else {
+    // Stage 3: zig-zag flight — constant diagonal speed, bouncing off the
+    // arena walls, the top of the screen and the ground (no gravity).
+    if (Math.abs(b.vy) < 1.2) b.vy = 2.2;
+    if (Math.abs(b.vx) < 2) b.vx = b.vx >= 0 ? 2.6 : -2.6;
     b.x += b.vx;
     b.y += b.vy;
-    b.vy += 0.18;
     if (b.x < left || b.x > right) { b.vx *= -1; b.x = Math.max(left, Math.min(right, b.x)); }
-    if (b.y > groundY - 110) { b.y = groundY - 110; b.vy = -5; }
-    if (b.y < groundY - 260) { b.y = groundY - 260; b.vy = 1; }
-    if (Math.abs(b.vx) < 2) b.vx = b.vx >= 0 ? 2.2 : -2.2;
+    if (b.y > floorY) { b.y = floorY; b.vy = -Math.abs(b.vy); }
+    if (b.y < ceilingY) { b.y = ceilingY; b.vy = Math.abs(b.vy); }
   }
 
   // Attacks
