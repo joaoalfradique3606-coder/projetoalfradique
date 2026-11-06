@@ -46,6 +46,8 @@ describe('boss saucer flight', () => {
     expect(b.stage).toBe(1);
     // Old stage 1 hovered only ~190px above the ground.
     expect(groundUnder(state) - b.y).toBeGreaterThan(240);
+    // ...but still fully inside the visible screen (saucer is 88px tall).
+    expect(b.y - 44).toBeGreaterThanOrEqual(state.cameraY);
   });
 
   it('zig-zags in stage 3 instead of falling with gravity', () => {
