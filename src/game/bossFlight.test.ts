@@ -26,12 +26,12 @@ function runFrames(state: GameState, frames: number) {
   return state;
 }
 
-// Solid ground under the player, in pixels.
+// Solid ground under the player, in pixels (lowest solid tile in the column).
 function groundUnder(state: GameState): number {
   const col = Math.floor((state.player.x + state.player.width / 2) / TILE_SIZE);
-  for (let r = 0; r < state.levelHeight; r++) {
+  for (let r = state.levelHeight - 1; r >= 0; r--) {
     const t = state.tiles[r][col] as any;
-    if (t && t.type !== 'empty') return r * TILE_SIZE;
+    if (t && t.type !== 'empty') return (r + 1) * TILE_SIZE;
   }
   return state.levelHeight * TILE_SIZE;
 }
