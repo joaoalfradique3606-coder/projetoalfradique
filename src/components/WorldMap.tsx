@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Coins } from 'lucide-react';
 import { CharacterId } from '../game/types';
 import { Button } from '@/components/ui/button';
 import { LevelData, listLevels, listProgress } from '../game/levels';
-import { CloudProfile, buyCharacter, payTaxi } from '../game/cloudProfile';
+import { CloudProfile, buyCharacter, payTaxi, saveSeenCharacters } from '../game/cloudProfile';
 import { createTaxi, loadTaxiStop, startTaxi, stepTaxi, taxiFare, TaxiState } from '../game/cityTransit';
 import taxiDown from '../assets/world/taxi_down.png.asset.json';
 import taxiUp from '../assets/world/taxi_up.png.asset.json';
@@ -14,7 +14,7 @@ import { playTrack, stop as stopMusic, playCoinSfx, playBlockHitSfx, playStompSf
 import { CITY_SPEED, collisionMove, recoil } from '../game/cityTransit';
 import {
   CITY_MAP_URL, MAP_W, MAP_H, WORLD_CHARACTERS,
-  LEVEL_NODES, CHAR_PRICES, CHAR_LABELS, getSeenChars,
+  LEVEL_NODES, CHAR_PRICES, CHAR_LABELS, getSeenChars, addSeenChar,
   walkableAt, snapToRoad, findPath, Dir, createRoamer, stepRoamer, RoamingCharacter,
 } from '../game/worldMap';
 import { WORLD_SPRITE_URLS, drawWorldCharacter } from '../game/worldSprites';
@@ -135,7 +135,8 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
   // Characters currently roaming the city (unlocked by progress, not yet bought)
   void completedCount;
-  const roaming = getSeenChars()
+  const seenAll = Array.from(new Set([...getSeenChars(), ...((profile.seenCharacters || []) as CharacterId[])]));
+  const roaming = seenAll
     .filter(id => !unlockedKey(profile, id))
     .map(id => {
       const existing = npcStates.current.get(id);
@@ -160,6 +161,16 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     return { x, y };
   });
 
+  // Keep street characters saved on the account (merge this device's list into the cloud)
+  const seenKey = seenAll.slice().sort().join(',');
+  useEffect(() => {
+    const cloud = profile.seenCharacters || [];
+    seenAll.forEach(id => addSeenChar(id));
+    if (seenAll.some(id => !cloud.includes(id))) {
+      saveSeenCharacters(profile, seenAll).then(() => onProfileChange({ ...profile, seenCharacters: seenAll })).catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seenKey, profile.id]);
   const roamingRef = useRef(roaming); roamingRef.current = roaming;
   const levelsRef = useRef(nodeLevels); levelsRef.current = nodeLevels;
   const completedRef = useRef(completed); completedRef.current = completed;

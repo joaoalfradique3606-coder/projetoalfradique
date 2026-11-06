@@ -137,41 +137,37 @@ const LEVEL_BASS: Note[] = [
 ];
 
 // --- Time-of-day level themes ---
-// Day: bright and happy
-const DAY_LEAD: Note[] = [
-  { p: 76, d: 0.25 }, { p: 79, d: 0.25 }, { p: 81, d: 0.5 }, { p: 83, d: 0.5 },
-  { p: 81, d: 0.25 }, { p: 79, d: 0.25 }, { p: 76, d: 0.5 }, { p: 74, d: 0.5 },
-  { p: 76, d: 0.25 }, { p: 78, d: 0.25 }, { p: 79, d: 0.5 }, { p: 83, d: 0.5 },
-  { p: 86, d: 0.5 }, { p: 83, d: 0.5 }, { p: 79, d: 1.0 },
-  { p: null, d: 0.5 },
-];
-const DAY_BASS: Note[] = [
-  { p: 52, d: 0.5 }, { p: 59, d: 0.5 }, { p: 52, d: 0.5 }, { p: 59, d: 0.5 },
-  { p: 50, d: 0.5 }, { p: 57, d: 0.5 }, { p: 50, d: 0.5 }, { p: 57, d: 0.5 },
-  { p: 45, d: 0.5 }, { p: 52, d: 0.5 }, { p: 47, d: 0.5 }, { p: 54, d: 0.5 },
-];
-// Sunset: slower, warmer
-const SUNSET_LEAD: Note[] = [
-  { p: 72, d: 1.0 }, { p: 76, d: 1.0 }, { p: 74, d: 1.0 }, { p: 71, d: 1.0 },
-  { p: 69, d: 1.0 }, { p: 72, d: 1.0 }, { p: 71, d: 2.0 },
-  { p: 67, d: 1.0 }, { p: 69, d: 1.0 }, { p: 71, d: 2.0 },
-  { p: null, d: 1.0 },
-];
-const SUNSET_BASS: Note[] = [
-  { p: 48, d: 2 }, { p: 55, d: 2 }, { p: 45, d: 2 }, { p: 52, d: 2 },
-  { p: 43, d: 2 }, { p: 50, d: 2 },
-];
-// Night: sentimental / melancholic (minor)
-const NIGHT_LEAD: Note[] = [
-  { p: 69, d: 1.0 }, { p: 72, d: 1.0 }, { p: 76, d: 1.5 }, { p: 74, d: 0.5 },
-  { p: 72, d: 2.0 }, { p: 71, d: 1.0 }, { p: 69, d: 1.0 },
-  { p: 67, d: 1.5 }, { p: 69, d: 0.5 }, { p: 71, d: 2.0 },
-  { p: null, d: 1.0 },
-];
-const NIGHT_BASS: Note[] = [
-  { p: 45, d: 2 }, { p: 52, d: 2 }, { p: 41, d: 2 }, { p: 48, d: 2 },
-  { p: 40, d: 2 }, { p: 47, d: 2 },
-];
+// Long, gentle procedural songs: several sections over a chord progression,
+// with a seeded melody so each loop lasts ~2 minutes without repeating phrases.
+function buildSong(seed: number, prog: number[][], sections: number, lowNote: number): { lead: Note[]; bass: Note[] } {
+  let r = seed;
+  const rnd = () => { r = (r * 9301 + 49297) % 233280; return r / 233280; };
+  const lead: Note[] = []; const bass: Note[] = [];
+  const rhythms = [[1, 1, 1, 1], [1.5, 0.5, 1, 1], [2, 1, 1], [1, 1, 2], [0.5, 0.5, 1, 2], [4]];
+  for (let sec = 0; sec < sections; sec++) {
+    const rest = sec % 4 === 3; // breathing section: bass + sparse melody
+    for (let bar = 0; bar < prog.length * 2; bar++) {
+      const chord = prog[bar % prog.length];
+      bass.push({ p: chord[0] - 12, d: 2 }, { p: chord[sec % 2 ? 2 : 1] - 12, d: 2 });
+      const rh = rest ? [4] : rhythms[Math.floor(rnd() * rhythms.length)];
+      for (const d of rh) {
+        if (rest && rnd() < 0.5) { lead.push({ p: null, d }); continue; }
+        const tone = chord[Math.floor(rnd() * chord.length)] + (rnd() < 0.3 ? 12 : 0);
+        lead.push({ p: Math.max(lowNote, tone + 12), d });
+      }
+    }
+  }
+  return { lead, bass };
+}
+// Morning/day: bright major (C-G-Am-F, F-C-Dm-G)
+const DAY_SONG = buildSong(7, [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60], [53, 57, 60], [60, 64, 67], [62, 65, 69], [55, 59, 62]], 8, 67);
+// Afternoon/sunset: warm (Fmaj7-Em7-Dm7-Cmaj7)
+const SUNSET_SONG = buildSong(23, [[53, 57, 64], [52, 55, 62], [50, 53, 60], [48, 52, 59], [57, 60, 64], [53, 57, 60], [55, 59, 62], [48, 52, 55]], 8, 64);
+// Night: calm minor (Am-F-C-G)
+const NIGHT_SONG = buildSong(41, [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], 10, 64);
+const DAY_LEAD = DAY_SONG.lead, DAY_BASS = DAY_SONG.bass;
+const SUNSET_LEAD = SUNSET_SONG.lead, SUNSET_BASS = SUNSET_SONG.bass;
+const NIGHT_LEAD = NIGHT_SONG.lead, NIGHT_BASS = NIGHT_SONG.bass;
 
 // World map: calm, quiet ambient loop
 const WORLD_LEAD: Note[] = [
@@ -258,7 +254,7 @@ export function playTrack(track: TrackId) {
   tg.connect(musicGain);
   trackGain = tg;
 
-  const BPM: Record<TrackId, number> = { menu: 74, level1: 138, day: 142, sunset: 92, night: 72, world: 76 };
+  const BPM: Record<TrackId, number> = { menu: 74, level1: 138, day: 112, sunset: 92, night: 76, world: 76 };
   const bpm = BPM[track];
   const secPerBeat = 60 / bpm;
   const LEADS: Record<TrackId, Note[]> = { menu: MENU_LEAD, level1: LEVEL_LEAD, day: DAY_LEAD, sunset: SUNSET_LEAD, night: NIGHT_LEAD, world: WORLD_LEAD };
@@ -271,8 +267,9 @@ export function playTrack(track: TrackId) {
   const loopOnce = () => {
     if (cancelled || !ac || !tg) return;
     const start = ac.currentTime + 0.05;
-    const endLead = scheduleVoice(ac, tg, lead, start, secPerBeat, leadType, track === 'world' ? 0.09 : (track as TrackId) === 'menu' ? 0.11 : 0.25);
-    const endBass = scheduleVoice(ac, tg, bass, start, secPerBeat, 'sawtooth', track === 'world' ? 0.05 : (track as TrackId) === 'menu' ? 0.05 : 0.14);
+    const endLead = scheduleVoice(ac, tg, lead, start, secPerBeat, leadType, track === 'world' ? 0.09 : (track as TrackId) === 'menu' ? 0.11 : (track === 'day' || track === 'sunset' || track === 'night') ? 0.13 : 0.25);
+    const soft = track === 'day' || track === 'sunset' || track === 'night';
+    const endBass = scheduleVoice(ac, tg, bass, start, secPerBeat, soft ? 'triangle' : 'sawtooth', track === 'world' ? 0.05 : (track as TrackId) === 'menu' ? 0.05 : soft ? 0.1 : 0.14);
     const loopEnd = Math.max(endLead, endBass);
     const wait = (loopEnd - ac.currentTime) * 1000 - 40;
     const id = window.setTimeout(loopOnce, Math.max(200, wait));
