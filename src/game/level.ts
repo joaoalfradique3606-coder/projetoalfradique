@@ -266,7 +266,7 @@ export function createInitialState(): GameState {
     attempts: 1,
     coffeeActive: false,
     coffeeTimer: 0,
-    coffeeCooldown: 0,
+    coffeeCooldown: 900,
     coffeeTransforming: false,
     coffeeTransformFrame: 0,
     coffeeTransformPhase: 0,

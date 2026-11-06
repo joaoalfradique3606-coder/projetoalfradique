@@ -67,7 +67,7 @@ function spawnPowerUp(state: GameState, col: number, row: number, content: strin
     addParticles(state, col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE, '#FFD700', 5);
     if (state.coinCount >= COINS_FOR_LIFE) {
       state.coinCount -= COINS_FOR_LIFE;
-      state.lives++;
+      state.lives = Math.min(3, state.lives + 1);
     }
     return;
   }
@@ -132,7 +132,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
       state.coffeeTransformFrame = 0;
       state.coffeeTransformPhase = 0;
       state.coffeeActive = true;
-      state.coffeeTimer = 900; // 15s
+      state.coffeeTimer = 1800; // 15s
       p.power = 'acting';
       // Big smoke puff covering the character
       for (let i = 0; i < 20; i++) {
@@ -154,7 +154,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
       state.coffeeTransformFrame = 0;
       state.coffeeTransformPhase = 0;
       state.coffeeActive = true;
-      state.coffeeTimer = 900; // 15s ability duration
+      state.coffeeTimer = 1800; // 15s ability duration
       p.power = 'parrot';
       // Spawn the paper parrot just above and behind the player
       state.paperParrot = {
@@ -208,7 +208,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
       state.coffeeTransformFrame = 0;
       state.coffeeTransformPhase = 0;
       state.coffeeActive = true;
-      state.coffeeTimer = 900; // 15s
+      state.coffeeTimer = 1800; // 15s
       p.power = state.selectedCharacter === 'davi' ? 'bubble' : state.selectedCharacter === 'isabella' ? 'ninja' : 'singer';
       const burstColors = state.selectedCharacter === 'davi'
         ? ['#bfe4ff', '#7ec3ff', '#ffffff', '#a8d8ff']
@@ -241,7 +241,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
         state.coffeeTransformFrame = 0;
         state.coffeeTransformPhase = 0;
         state.coffeeActive = true;
-        state.coffeeTimer = 900;
+        state.coffeeTimer = 1800;
         p.power = 'coffee';
         addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#FF4500', 12);
         addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#FFD700', 8);
@@ -265,7 +265,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
         state.alphabetLetters = [];
         state.teleportsLeft = 0;
         state.pendingTeleport = null;
-        state.coffeeCooldown = 1200;
+        state.coffeeCooldown = 1800;
       }
       if (p.power === 'coffee' || p.power === 'acting' || p.power === 'parrot' || p.power === 'phones' || p.power === 'bubble' || p.power === 'ninja' || p.power === 'singer') {
         const wasParrot = p.power === 'parrot';
@@ -392,7 +392,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
   if (input.coffeePressed && state.selectedCharacter === 'mariane' &&
       !state.coffeeActive && state.coffeeCooldown <= 0 && !state.coffeeTransforming) {
     state.coffeeActive = true;
-    state.coffeeTimer = 900; // 15s
+    state.coffeeTimer = 1800; // 15s
     p.power = 'jester';
     state.marianeAirJumpUsed = false;
     for (let i = 0; i < 18; i++) {
@@ -414,7 +414,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
   if (input.coffeePressed && NEW_ABILITY_CHARS.includes(state.selectedCharacter) &&
       !state.coffeeActive && state.coffeeCooldown <= 0) {
     state.coffeeActive = true;
-    state.coffeeTimer = state.selectedCharacter === 'calendario' ? 2700 : 900; // 45s storm, 15s others
+    state.coffeeTimer = 1800; // 45s storm, 15s others
     const c = state.selectedCharacter;
     if (c === 'joaomiguel') {
       p.power = 'pajama';
@@ -602,7 +602,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
     }
   }
 
-  // Shoot with Shift
+  // Shoot with P
   if (input.shootPressed && p.power !== 'acting' && p.power !== 'parrot' && p.power !== 'bubble') {
     if (state.selectedCharacter === 'pedro' && state.pedroAmmo > 0) {
       // Pedro: fast homing star rocket
@@ -621,7 +621,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
       });
       if (state.pedroAmmo <= 0) {
         p.power = 'small';
-        state.coffeeCooldown = 600;
+        state.coffeeCooldown = 1800;
         addFloatingText(state, 'Bazuca acabou!', p.x + p.width / 2, p.y - 12);
       }
     } else if (p.power === 'guitar' && state.theoNotes > 0) {
@@ -636,7 +636,7 @@ export function updateGame(state: GameState, input: InputState): GameState {
       if (state.theoNotes <= 0) {
         p.power = 'small';
         state.coffeeActive = false;
-        state.coffeeCooldown = 600;
+        state.coffeeCooldown = 1800;
         addFloatingText(state, 'Notas acabaram!', p.x + p.width / 2, p.y - 12);
       }
     } else if (p.power === 'ninja' && state.iceShots.length < 3) {
@@ -760,9 +760,10 @@ export function updateGame(state: GameState, input: InputState): GameState {
       addFloatingText(state, '+1🪙', coin.x, coin.y);
       addParticles(state, coin.x, coin.y, '#FFD700', 5);
       playCoinSfx();
+      state.coffeeCooldown = Math.max(0, state.coffeeCooldown - 60);
       if (state.coinCount >= COINS_FOR_LIFE) {
         state.coinCount -= COINS_FOR_LIFE;
-        state.lives++;
+        state.lives = Math.min(3, state.lives + 1);
       }
     }
   });
@@ -2123,7 +2124,7 @@ function updateSoapBubbles(state: GameState) {
         addFloatingText(state, '+1🪙', b.x + b.width / 2, b.y);
         if (state.coinCount >= COINS_FOR_LIFE) {
           state.coinCount -= COINS_FOR_LIFE;
-          state.lives++;
+          state.lives = Math.min(3, state.lives + 1);
         }
       }
       return false; // bubble pops
@@ -2138,7 +2139,7 @@ function updateSoapBubbles(state: GameState) {
       addParticles(state, b.x + b.width / 2, b.y + b.height / 2, '#FFD700', 8);
       if (state.coinCount >= COINS_FOR_LIFE) {
         state.coinCount -= COINS_FOR_LIFE;
-        state.lives++;
+        state.lives = Math.min(3, state.lives + 1);
       }
       return false;
     }

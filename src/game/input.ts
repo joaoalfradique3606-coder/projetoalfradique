@@ -12,7 +12,7 @@ export function createInputHandler() {
   let coffeeButtonTriggered = false;
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'a', 'd', 'w', 's', 'z', 'x', 'Shift'].includes(e.key)) {
+    if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'a', 'd', 'w', 's', 'z', 'x', 'p', 'P', 'Shift'].includes(e.key)) {
       e.preventDefault();
     }
     keys[e.key] = true;
@@ -40,7 +40,7 @@ export function createInputHandler() {
     const right = !!(keys['ArrowRight'] || keys['d'] || keys['D'] || touchKeys['right']);
     const jump = !!(keys[' '] || keys['z'] || keys['Z'] || keys['ArrowUp'] || keys['w'] || keys['W'] || touchKeys['jump']);
     const run = !!(keys['x'] || keys['X'] || touchKeys['run']);
-    const shoot = !!(keys['Shift'] || touchKeys['shoot']);
+    const shoot = !!(keys['p'] || keys['P'] || touchKeys['shoot']);
     const coffee = !!(keys['s'] || keys['S']) || coffeeButtonTriggered;
 
     const jumpPressed = jump && !jumpWasPressed;

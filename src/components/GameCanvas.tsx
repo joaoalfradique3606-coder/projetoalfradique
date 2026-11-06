@@ -42,7 +42,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   const [hudState, setHudState] = useState({
     score: 0, coins: 0, time: 400, lives: 3, attempts: 1,
     levelComplete: false, gameOver: false,
-    coffeeActive: false, coffeeTimer: 0, coffeeCooldown: 0, coffeeTransforming: false,
+    coffeeActive: false, coffeeTimer: 0, coffeeCooldown: 900, coffeeTransforming: false,
     tempCoins: 0, playerPower: 'small' as string,
     phoneCount: 0, parcela: 0, parcelaFills: 0,
     larissaShards: 0, ceramicPetTimer: 0,
@@ -131,10 +131,8 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     s.powerUps = []; s.floatingTexts = []; s.lasers = [];
     s.cameraX = 0; s.time = 400; s.timeAccumulator = 0;
     s.needsReset = false;
-    s.coffeeActive = false; s.coffeeTimer = 0; s.coffeeCooldown = 0;
+    s.coffeeActive = false; s.coffeeTimer = 0; s.coffeeCooldown = 900;
     s.coffeeTransforming = false; s.coffeeTransformFrame = 0; s.coffeeTransformPhase = 0;
-    // Death penalty
-    s.tempCoins = Math.max(0, s.tempCoins - 10);
     s.attempts++;
   }, []);
 
@@ -252,6 +250,10 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
 
       // Step physics at fixed 60fps intervals
       while (accumRef.current >= FIXED_DT) {
+        // Every defeated enemy is worth 1 coin
+        for (const en of state.enemies as any[]) {
+          if (en.isDead && !en._paid) { en._paid = true; state.tempCoins += 1; }
+        }
         if (state.needsReset) resetLevel();
         const inp = input.getInput();
         updateGame(state, inp);

@@ -13,10 +13,9 @@ export function guestProfile(): CloudProfile {
 }
 
 export async function signInWithGoogle() {
-  return supabase.auth.signInWithOAuth({
-    provider: 'google',
-    options: { redirectTo: window.location.origin },
-  });
+  const { lovable } = await import('@/integrations/lovable/index');
+  const r = await lovable.auth.signInWithOAuth('google', { redirect_uri: window.location.origin });
+  return { error: r.error ?? null };
 }
 
 export interface CloudProfile extends UserProfile {
