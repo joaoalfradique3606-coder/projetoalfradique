@@ -67,7 +67,7 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
     : isPedro ? 'BAZUCA 🚀 [S]'
     : NEW_LABELS[selectedCharacter] ?? 'CAFÉ [S]';
   const newIcon = NEW_ICONS[selectedCharacter];
-  const abilityMaxTimer = isLarissa ? 1800 : 900;
+  const abilityMaxTimer = 1800;
   const coffeeCooldownPercent = coffeeCooldown > 0 ? coffeeCooldown / 1800 : 0;
   const coffeeTimerPercent = coffeeActive ? coffeeTimer / abilityMaxTimer : 0;
 
