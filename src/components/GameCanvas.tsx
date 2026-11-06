@@ -142,7 +142,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
       b.cats = []; b.orbs = []; b.introTimer = 60;
       const col = Math.floor((b.arenaLeftPx + 80) / TILE_SIZE);
       let r = 0;
-      while (r < s.tiles.length && !['ground', 'brick', 'block', 'pipe', 'grass'].includes(s.tiles[r][col]?.type)) r++;
+      while (r < s.tiles.length && !['ground', 'brick', 'question', 'question_used', 'pipe_tl', 'pipe_tr', 'pipe_bl', 'pipe_br'].includes(s.tiles[r][col]?.type)) r++;
       s.player.x = col * TILE_SIZE + 4;
       s.player.y = (r < s.tiles.length ? r : s.tiles.length - 3) * TILE_SIZE - s.player.height - 2;
       s.cameraX = b.arenaLeftPx;
