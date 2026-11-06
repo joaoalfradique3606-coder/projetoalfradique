@@ -115,6 +115,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
 
+  const bossMusicRef = useRef(false);
   const resetLevel = useCallback(() => {
     const level = buildLevel();
     const s = stateRef.current;
@@ -134,6 +135,18 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     s.coffeeActive = false; s.coffeeTimer = 0; s.coffeeCooldown = 900;
     s.coffeeTransforming = false; s.coffeeTransformFrame = 0; s.coffeeTransformPhase = 0;
     s.attempts++;
+    // Mid-fight death: the skull stays gone and the boss keeps its damage; respawn inside the arena.
+    const b = s.boss;
+    if (b && b.active && b.phase !== 'defeated') {
+      for (const row of s.tiles) for (let c = 0; c < row.length; c++) if (row[c].type === 'boss_trigger') row[c] = { type: 'empty' } as any;
+      b.cats = []; b.orbs = []; b.introTimer = 60;
+      const col = Math.floor((b.arenaLeftPx + 80) / TILE_SIZE);
+      let r = 0;
+      while (r < s.tiles.length && !['ground', 'brick', 'block', 'pipe', 'grass'].includes(s.tiles[r][col]?.type)) r++;
+      s.player.x = col * TILE_SIZE + 4;
+      s.player.y = (r < s.tiles.length ? r : s.tiles.length - 3) * TILE_SIZE - s.player.height - 2;
+      s.cameraX = b.arenaLeftPx;
+    }
   }, []);
 
   const restartGame = useCallback(() => {
@@ -257,6 +270,8 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         if (state.needsReset) resetLevel();
         const inp = input.getInput();
         updateGame(state, inp);
+        const bossOn = !!(state.boss && state.boss.active && state.boss.phase !== 'defeated');
+        if (bossOn !== bossMusicRef.current) { bossMusicRef.current = bossOn; playTrack(bossOn ? 'boss' : getActiveLevelTime()); }
         accumRef.current -= FIXED_DT;
       }
 
