@@ -74,27 +74,14 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
 
   return (
     <div className="absolute inset-x-0 top-0 flex items-start justify-between p-4 pointer-events-none select-none">
-      {/* Score */}
-      <div className="flex flex-col gap-0.5">
-        <span className="hud-label">SCORE</span>
-        <span className="hud-value">{score.toLocaleString().padStart(6, '0')}</span>
-      </div>
-
-      {/* Coins */}
-      <div className="flex flex-col gap-0.5 items-center">
-        <span className="hud-label">COINS</span>
-        <AnimatePresence mode="popLayout">
-          <motion.span
-            key={coins}
-            className="hud-value"
-            initial={{ y: -10, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 10, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-          >
-            ×{coins.toString().padStart(2, '0')}
-          </motion.span>
-        </AnimatePresence>
+      {/* Hearts + coins */}
+      <div className="flex flex-col gap-1">
+        <div className="flex gap-1 text-3xl leading-none" aria-label={`${lives} vidas`}>
+          {[0, 1, 2].map(i => (
+            <span key={i} style={{ filter: i < lives ? 'none' : 'grayscale(100%) brightness(0.5)' }}>❤️</span>
+          ))}
+        </div>
+        <span className="hud-value">🪙 ×{tempCoins.toString().padStart(2, '0')}</span>
       </div>
 
       {/* Coffee Button - only for JP */}
@@ -104,7 +91,7 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
         <button
           onClick={onCoffeeClick}
           disabled={!coffeeReady}
-          className="relative w-14 h-14 rounded-lg border-2 transition-all duration-200 overflow-hidden"
+          className="relative w-20 h-20 rounded-xl border-2 transition-all duration-200 overflow-hidden"
           style={{
             borderColor: coffeeActive
               ? (isHenry ? '#888' : isAndrey ? '#5BA8FF' : isIsabella ? '#5BB4FF' : '#FFD700')
@@ -126,30 +113,30 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
           }}
         >
           {newIcon ? (
-            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>{newIcon}</span>
+            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>{newIcon}</span>
           ) : isHenry ? (
-            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🎭</span>
+            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🎭</span>
           ) : isAndrey ? (
-            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🦜</span>
+            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🦜</span>
           ) : isLarissa ? (
-            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🏺</span>
+            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🏺</span>
           ) : isDavi ? (
-            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🫧</span>
+            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🫧</span>
           ) : isEmily ? (
-            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🎤</span>
+            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🎤</span>
           ) : isIsabella ? (
-            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>❄️</span>
+            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>❄️</span>
           ) : isDaviSantos ? (
-            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady ? 'none' : 'grayscale(100%)' }}>🎺</span>
+            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady ? 'none' : 'grayscale(100%)' }}>🎺</span>
           ) : isSther ? (
-            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady ? 'none' : 'grayscale(100%)' }}>🧇</span>
+            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady ? 'none' : 'grayscale(100%)' }}>🧇</span>
           ) : isMariane ? (
-            <span className="text-2xl block text-center mt-1" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🃏</span>
+            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🃏</span>
           ) : (
             <img
               src={coffeeIconUrl}
               alt="Coffee Power"
-              className="w-10 h-10 mx-auto mt-0.5"
+              className="w-14 h-14 mx-auto mt-1"
               style={{
                 imageRendering: 'pixelated',
                 filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)',
@@ -228,27 +215,6 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
       )}
 
 
-      {/* Timer */}
-      <div className="flex flex-col gap-0.5 items-center">
-        <span className="hud-label">TIME</span>
-        <motion.span
-          className="hud-value"
-          animate={timeWarning ? {
-            color: ['hsl(15, 80%, 50%)', 'hsl(15, 80%, 70%)', 'hsl(15, 80%, 50%)'],
-          } : {}}
-          transition={timeWarning ? { duration: 1, repeat: Infinity } : {}}
-        >
-          {time}
-        </motion.span>
-      </div>
-
-      {/* Lives / Attempts */}
-      <div className="flex flex-col gap-0.5 items-end">
-        <span className="hud-label">ATTEMPTS</span>
-        <span className="hud-value">{attempts.toString().padStart(2, '0')}</span>
-        <span className="hud-label mt-1">LIVES</span>
-        <span className="hud-value">{lives.toString().padStart(2, '0')}</span>
-      </div>
     </div>
   );
 }
