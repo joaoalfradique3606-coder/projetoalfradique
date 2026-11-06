@@ -40,7 +40,7 @@ export function createInputHandler() {
     const right = !!(keys['ArrowRight'] || keys['d'] || keys['D'] || touchKeys['right']);
     const jump = !!(keys[' '] || keys['z'] || keys['Z'] || keys['ArrowUp'] || keys['w'] || keys['W'] || touchKeys['jump']);
     const run = !!(keys['x'] || keys['X'] || touchKeys['run']);
-    const shoot = !!(keys['p'] || keys['P'] || touchKeys['shoot']);
+    const shoot = !!(keys['p'] || keys['P'] || keys['s'] || keys['S'] || touchKeys['shoot']);
     const coffee = !!(keys['s'] || keys['S']) || coffeeButtonTriggered;
 
     const jumpPressed = jump && !jumpWasPressed;
