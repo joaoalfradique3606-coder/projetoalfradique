@@ -5,7 +5,11 @@ import { Button } from '@/components/ui/button';
 import { LevelData, listLevels, listProgress } from '../game/levels';
 import { CloudProfile, buyCharacter, payTaxi } from '../game/cloudProfile';
 import { createTaxi, loadTaxiStop, startTaxi, stepTaxi, taxiFare, TaxiState } from '../game/cityTransit';
-import taxiUrl from '../assets/world/taxi.svg';
+import taxiDown from '../assets/world/taxi_down.png.asset.json';
+import taxiUp from '../assets/world/taxi_up.png.asset.json';
+import taxiLeft from '../assets/world/taxi_left.png.asset.json';
+import taxiRight from '../assets/world/taxi_right.png.asset.json';
+import taxistaAsset from '../assets/world/taxista.png.asset.json';
 import { playTrack, stop as stopMusic, playCoinSfx, playBlockHitSfx, playStompSfx } from '../game/music';
 import { CITY_SPEED, collisionMove, recoil } from '../game/cityTransit';
 import {
@@ -58,10 +62,14 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const encounterRef = useRef<CharacterId | null>(null);
   const taxiRef = useRef<TaxiState | null>(null);
   const ridingRef = useRef(false);
-  const taxiImg = useRef<HTMLImageElement | null>(null);
+  const taxiImgs = useRef<Record<string, HTMLImageElement>>({});
+  const driverImg = useRef<HTMLImageElement | null>(null);
+  const boardRef = useRef<{ t: number; route: { x: number; y: number }[] } | null>(null);
+  const [, setMapTick] = useState(0);
   const taxiTouchRef = useRef(false);
   const [taxiOpen, setTaxiOpen] = useState(false);
   const taxiOpenRef = useRef(false); taxiOpenRef.current = taxiOpen;
+  useEffect(() => { if (!taxiOpen) return; const id = setInterval(() => setMapTick(t => t + 1), 150); return () => clearInterval(id); }, [taxiOpen]);
   const profileRef = useRef(profile); profileRef.current = profile;
   const impactRef = useRef({ soundAt: 0, recoilUntil: 0, flashUntil: 0 });
 
@@ -97,7 +105,8 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     let alive = true;
     let n = 0;
     const done = () => { if (++n === WORLD_CHARACTERS.length + 1 && alive) setLoaded(true); };
-    const ti = new Image(); ti.src = taxiUrl; taxiImg.current = ti;
+    for (const [d, a] of Object.entries({ down: taxiDown, up: taxiUp, left: taxiLeft, right: taxiRight })) { const im = new Image(); im.src = a.url; taxiImgs.current[d] = im; }
+    const di = new Image(); di.src = taxistaAsset.url; driverImg.current = di;
     const a = new Image(); a.onload = done; a.onerror = done; a.src = CITY_MAP_URL; mapImg.current = a;
     for (const id of WORLD_CHARACTERS) {
       const url = WORLD_SPRITE_URLS[id];
@@ -224,7 +233,10 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
       // taxi
       const taxi = taxiRef.current;
-      if (taxi) {
+      if (taxi && boardRef.current) {
+        boardRef.current.t += dt;
+        if (boardRef.current.t >= 0.9) { startTaxi(taxi, boardRef.current.route as any); boardRef.current = null; }
+      } else if (taxi) {
         if (taxi.phase !== 'idle') {
           const ev = stepTaxi(taxi, dt);
           if (ridingRef.current) Object.assign(p, taxi.position);
@@ -326,23 +338,24 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       }
 
       if (taxi) {
-        const ti = taxiImg.current;
-        ctx.save();
-        ctx.translate(taxi.position.x, taxi.position.y);
-        if (taxi.direction === 'left' || taxi.direction === 'right') ctx.rotate(Math.PI / 2 * (taxi.direction === 'right' ? 1 : -1));
-        if (taxi.direction === 'up') ctx.rotate(Math.PI);
-        if (ti?.complete && ti.naturalWidth) ctx.drawImage(ti, -9, -16, 18, 32);
-        ctx.restore();
+        const ti = taxiImgs.current[taxi.direction] ?? taxiImgs.current.down;
         if (taxi.phase === 'idle') {
-          const by = taxi.position.y - 30 + Math.sin(time * 4) * 3;
-          ctx.beginPath();
-          ctx.moveTo(taxi.position.x - 9, by - 12); ctx.lineTo(taxi.position.x + 9, by - 12);
-          ctx.lineTo(taxi.position.x + 9, by - 2); ctx.lineTo(taxi.position.x + 15, by - 2);
-          ctx.lineTo(taxi.position.x, by + 12); ctx.lineTo(taxi.position.x - 15, by - 2);
-          ctx.lineTo(taxi.position.x - 9, by - 2); ctx.closePath();
-          ctx.fillStyle = '#ffd24a'; ctx.fill(); ctx.strokeStyle = '#5a3b00'; ctx.lineWidth = 1.5; ctx.stroke();
-          ctx.font = 'bold 7px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe9a8';
-          ctx.fillText('TÁXI', taxi.position.x, taxi.position.y + 24);
+          // soft glow = safe to touch (no damage)
+          const r = 22 + Math.sin(time * 4) * 3;
+          const g = ctx.createRadialGradient(taxi.position.x, taxi.position.y, 4, taxi.position.x, taxi.position.y, r);
+          g.addColorStop(0, 'rgba(255,230,120,0.55)'); g.addColorStop(1, 'rgba(255,230,120,0)');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(taxi.position.x, taxi.position.y, r, 0, Math.PI * 2); ctx.fill();
+        }
+        if (ti?.complete && ti.naturalWidth) ctx.drawImage(ti, taxi.position.x - 18, taxi.position.y - 18, 36, 36);
+        // driver: stands beside the taxi, walks in when a ride is paid
+        const di = driverImg.current;
+        if (di?.complete && di.naturalWidth && (taxi.phase === 'idle' || boardRef.current)) {
+          const bt = boardRef.current ? Math.min(1, boardRef.current.t / 0.9) : 0;
+          ctx.save(); ctx.globalAlpha = 1 - bt * 0.9;
+          const dh = 22, dw = dh * di.naturalWidth / di.naturalHeight;
+          const dx = taxi.position.x + 22 - bt * 20, dy = taxi.position.y + 8 - dh + Math.abs(Math.sin(bt * 12)) * -2;
+          ctx.drawImage(di, dx - dw / 2, dy, dw, dh);
+          ctx.restore();
         }
       }
 
@@ -492,7 +505,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
                 if (!paid) { playBlockHitSfx(); flash('Sem moedas suficientes!'); return; }
                 onProfileChange(paid);
                 playCoinSfx();
-                startTaxi(taxi, route!);
+                boardRef.current = { t: 0, route: route! };
                 ridingRef.current = true;
                 setTaxiOpen(false);
                 flash(fare === 0 ? 'Passe grátis!' : `Corrida: ${fare} 🪙`);

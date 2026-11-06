@@ -1189,7 +1189,6 @@ function updateEnemies(state: GameState) {
       (enemy as any)._coinAwarded = true;
       state.tempCoins += 1;
       state.score += 50;
-      addFloatingText(state, '+1🪙', enemy.x + enemy.width / 2, enemy.y);
       addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, '#fbbf24', 6);
       // Davi Santos: alien cats drop a music note
       if (state.selectedCharacter === 'davisantos' && (enemy.type === 'goomba' || enemy.type === 'alien_cat')) {
@@ -1265,7 +1264,6 @@ function checkEnemyCollision(state: GameState) {
         p.vy = JUMP_IMPULSE * 0.6;
         state.score += 100;
         state.tempCoins += 1; // Kill enemy gives +1
-        addFloatingText(state, '+1🪙', enemy.x + enemy.width / 2, enemy.y);
         playStompSfx();
         if (enemy.type === 'alien_cat') playAlienKillSfx();
         // Larissa: dropped ceramic shards
@@ -1359,7 +1357,6 @@ function updatePhoneOrbit(state: GameState) {
         e.deathTimer = 25;
         state.score += 100;
         grantCoin(state);
-        addFloatingText(state, '+1🪙', e.x + e.width / 2, e.y);
         addParticles(state, e.x + e.width / 2, e.y + e.height / 2, '#22d3ee', 8);
       }
     }
@@ -1665,7 +1662,6 @@ function updateFireballs(state: GameState) {
         enemy.deathTimer = 20;
         state.score += 200;
         state.tempCoins += 1;
-        addFloatingText(state, '+1🪙', enemy.x + enemy.width / 2, enemy.y);
         addParticles(state, fb.x, fb.y, '#FF4500', 6);
         return false;
       }
