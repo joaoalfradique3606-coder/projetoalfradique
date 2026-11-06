@@ -1739,13 +1739,6 @@ function updatePaperParrot(state: GameState) {
           size: 4 + Math.random() * 6,
         });
       }
-      state.floatingTexts.push({
-        text: '+1🪙',
-        x: enemy.x + enemy.width / 2,
-        y: enemy.y,
-        vy: -2,
-        life: 40,
-      });
     }
   } else {
     // Idle: hover beside the player
@@ -2117,8 +2110,7 @@ function updateSoapBubbles(state: GameState) {
         state.coinCount++;
         state.score += 200;
         state.tempCoins += 1;
-        addFloatingText(state, '+1🪙', b.x + b.width / 2, b.y);
-        if (state.coinCount >= COINS_FOR_LIFE) {
+                if (state.coinCount >= COINS_FOR_LIFE) {
           state.coinCount -= COINS_FOR_LIFE;
           state.lives = Math.min(3, state.lives + 1);
         }
@@ -2131,8 +2123,7 @@ function updateSoapBubbles(state: GameState) {
       state.coinCount++;
       state.score += 200;
       state.tempCoins += 1;
-      addFloatingText(state, '+1🪙', b.x + b.width / 2, b.y);
-      addParticles(state, b.x + b.width / 2, b.y + b.height / 2, '#FFD700', 8);
+            addParticles(state, b.x + b.width / 2, b.y + b.height / 2, '#FFD700', 8);
       if (state.coinCount >= COINS_FOR_LIFE) {
         state.coinCount -= COINS_FOR_LIFE;
         state.lives = Math.min(3, state.lives + 1);
