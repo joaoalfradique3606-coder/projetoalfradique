@@ -1328,7 +1328,7 @@ function startBoss(state: GameState) {
       addFloatingText(state, '⚠ CHEFE ALIENÍGENA!', p.x, p.y - 30);
       state.boss = {
         active: true, x: state.cameraX + CANVAS_WIDTH / 2, y: p.y - 180,
-        vx: 1.4, vy: 0, hp: 6, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
+        vx: 1.4, vy: 0, hp: 9, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
         attackTimer: 60, catsSpawned: 0, catsKilled: 0, diveTargetX: 0, hitInvincible: 0,
         arenaLeftPx: state.cameraX, arenaRightPx: state.cameraX + CANVAS_WIDTH,
         introTimer: 140, cats: [], orbs: [], dogTimer: 0, defeatTimer: 0,
@@ -1400,7 +1400,7 @@ function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
     addFloatingText(state, 'CHEFE DERROTADO! +20🪙', b.x, b.y);
     return;
   }
-  if (b.hp % 2 === 0 && b.stage < 3) {
+  if (b.hp % 3 === 0 && b.stage < 3) {
     b.stage = (b.stage + 1) as 1 | 2 | 3;
     b.dogTimer = 200;           // the captured dog cries for help between stages
     b.phase = 'recover';
@@ -1466,18 +1466,21 @@ function updateBoss(state: GameState) {
 
   // Attacks
   b.attackTimer--;
-  const busy = b.cats.some(c => c.mode !== 'rising') || b.orbs.length > 0;
-  if (b.attackTimer <= 0 && b.phase !== 'recover' && !busy) {
-    // One attack at a time; always a kitten every other attack so the boss stays hittable.
-    const turn = b.catsSpawned++;
-    if (b.stage === 1 || turn % 2 === 0) {
-      b.catsSpawned--; spawnBossCat(state, b);
-    } else if (b.stage === 2 || turn % 4 === 1) {
-      b.orbs.push({ x: b.x, y: b.y + 30, vx: 0, vy: 2, kind: 'ball', life: 400, spin: 0 });
-    } else {
-      b.orbs.push({ x: p.x + p.width / 2, y: b.y, vx: 0, vy: 2.5, kind: 'fire', life: 400, spin: 0 });
-    }
-    b.attackTimer = b.stage === 1 ? 150 : b.stage === 2 ? 130 : 110;
+  // Max 2 kittens at once; each stage adds one more attack to the pattern.
+  const liveCats = b.cats.length;
+  if (b.attackTimer <= 0 && b.phase !== 'recover' && b.orbs.length < 2 + b.stage) {
+    const pattern: string[] = ['cat', 'fire'];
+    if (b.stage >= 2) pattern.push('ball');
+    if (b.stage >= 3) pattern.push('rain');
+    let atk = pattern[b.catsKilled++ % pattern.length];
+    if (atk === 'cat' && liveCats >= 2) atk = 'fire';
+    if (atk === 'cat') spawnBossCat(state, b);
+    else if (atk === 'fire') b.orbs.push({ x: p.x + p.width / 2, y: b.y, vx: 0, vy: 2.5, kind: 'fire', life: 400, spin: 0 });
+    else if (atk === 'ball') b.orbs.push({ x: b.x, y: b.y + 30, vx: 0, vy: 2, kind: 'ball', life: 400, spin: 0 });
+    else for (let i = -1; i <= 1; i++) b.orbs.push({ x: p.x + p.width / 2 + i * 70, y: b.y, vx: 0, vy: 2.5, kind: 'fire', life: 400, spin: 0 });
+    // Guarantee a kitten soon if none are around, so the boss stays hittable.
+    if (liveCats === 0 && atk !== 'cat') spawnBossCat(state, b);
+    b.attackTimer = b.stage === 1 ? 100 : b.stage === 2 ? 85 : 70;
   }
   if (b.phase === 'recover' && b.phaseTimer > 120) { b.phase = 'spawning_cats'; b.attackTimer = 40; }
 
