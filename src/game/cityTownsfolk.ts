@@ -8,9 +8,14 @@ export const TOWNSFOLK_URLS: string[] = Object.keys(sheets).sort().map(k => shee
 // Each sheet: 4 cells of 64x96 in order down, up, left, right.
 const DIR_INDEX: Record<Dir, number> = { down: 0, up: 1, left: 2, right: 3 };
 
+const SPREAD = [
+  { x: 250, y: 200 }, { x: 700, y: 160 }, { x: 1150, y: 200 }, { x: 400, y: 420 }, { x: 900, y: 420 },
+  { x: 1200, y: 600 }, { x: 250, y: 650 }, { x: 650, y: 650 }, { x: 450, y: 900 }, { x: 1000, y: 880 },
+];
+
 export function createTownsfolk(): RoamingCharacter[] {
   return TOWNSFOLK_URLS.map((_, i) => {
-    const s = SPAWN_SPOTS[Math.floor((i + 0.5) * SPAWN_SPOTS.length / TOWNSFOLK_URLS.length) % SPAWN_SPOTS.length];
+    const s = SPREAD[i % SPREAD.length] ?? SPAWN_SPOTS[i % SPAWN_SPOTS.length];
     return { id: `npc${i}` as CharacterId, spot: snapToRoad(s.x, s.y, 40) ?? { ...LEVEL_NODES[i % LEVEL_NODES.length] },
       dir: 'down', path: [], wait: Math.random() * 3, clock: Math.random() * 5, moving: false };
   });

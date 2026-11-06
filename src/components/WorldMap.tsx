@@ -18,6 +18,7 @@ import {
   walkableAt, snapToRoad, findPath, Dir, createRoamer, stepRoamer, RoamingCharacter,
 } from '../game/worldMap';
 import { WORLD_SPRITE_URLS, drawWorldCharacter } from '../game/worldSprites';
+import { TOWNSFOLK_URLS, createTownsfolk, drawTownsperson } from '../game/cityTownsfolk';
 
 interface Props {
   profile: CloudProfile;
@@ -57,6 +58,8 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const [heldDirections, setHeldDirections] = useState<Record<string, boolean>>({});
   const mapImg = useRef<HTMLImageElement | null>(null);
   const spriteImages = useRef<Partial<Record<CharacterId, HTMLImageElement>>>({});
+  const townsRef = useRef(createTownsfolk());
+  const townImgs = useRef<HTMLImageElement[]>(TOWNSFOLK_URLS.map(u => { const im = new Image(); im.src = u; return im; }));
   const npcStates = useRef(new Map<CharacterId, RoamingCharacter>());
   const shopRef = useRef(shopChar); shopRef.current = shopChar;
   const encounterRef = useRef<CharacterId | null>(null);
@@ -270,6 +273,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       for (const npc of roamingRef.current) {
         stepRoamer(npc, dt, shopRef.current !== null);
       }
+      for (const t of townsRef.current) stepRoamer(t, dt, false);
       const closeNpc = roamingRef.current.find(npc => Math.hypot(npc.spot.x - p.x, npc.spot.y - p.y) < 18);
       if (!closeNpc) encounterRef.current = null;
       else if (!shopRef.current && encounterRef.current !== closeNpc.id) {
@@ -321,6 +325,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         }
       }
 
+      townsRef.current.forEach((t, i) => drawTownsperson(ctx, townImgs.current[i], t, NPC_H));
       // roaming characters
       for (const r of roamingRef.current) {
         drawWorldCharacter(ctx, spriteImages.current[r.id], r.id, r.dir, r.moving, r.clock, r.spot.x, r.spot.y, NPC_H);
