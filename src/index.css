@@ -2,6 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+.level-time { height: 32px; font-size: 12px; font-weight: 700; border: 2px solid transparent; color: hsl(var(--foreground)); }
+.level-time.is-active { border-color: hsl(var(--selection-gold)); }
+.level-time-day { background: hsl(var(--level-day)); }
+.level-time-sunset { background: hsl(var(--level-sunset)); }
+.level-time-night { background: hsl(var(--level-night)); }
+.level-time-green_sky { background: hsl(var(--green-sky-top)); }
+
 .world-dpad { position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); left: max(16px, env(safe-area-inset-left)); display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(2, 48px); gap: 5px; touch-action: none; }
 .world-direction { width: 48px; height: 48px; border: 2px solid hsl(var(--selection-cyan)); background: hsl(var(--selection-panel-bottom) / .9); color: hsl(var(--selection-cyan)); touch-action: none; }
 .world-direction svg { width: 28px; height: 28px; stroke-width: 3; }
@@ -57,6 +64,11 @@
     --hud-value: 0 0% 100%;
     --sky-top: 210 70% 55%;
     --sky-bottom: 200 60% 70%;
+    --green-sky-top: 147 78% 22%;
+    --green-sky-bottom: 155 66% 65%;
+    --level-day: 199 89% 48%;
+    --level-sunset: 25 95% 53%;
+    --level-night: 243 47% 20%;
     --ground: 30 50% 35%;
     --block-brick: 15 60% 45%;
     --block-question: 45 90% 55%;

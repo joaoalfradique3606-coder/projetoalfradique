@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import type { TimeOfDay } from './types';
 
 export type LevelCell =
   | '.' | 'G' | 'B' | '?' | 'c' | 'g' | '*' | 'S';
@@ -11,7 +12,7 @@ export interface LevelData {
   width: number;
   height: number;
   map_data: string[]; // array of row strings
-  time_of_day?: 'day' | 'sunset' | 'night';
+  time_of_day?: TimeOfDay;
   world_slot?: number | null;
   world_x?: number | null;
   world_y?: number | null;
@@ -25,7 +26,7 @@ export interface LevelInput {
   height: number;
   map_data: string[];
   author?: string;
-  time_of_day?: 'day' | 'sunset' | 'night';
+  time_of_day?: TimeOfDay;
   world_slot?: number | null;
   world_x?: number | null;
   world_y?: number | null;

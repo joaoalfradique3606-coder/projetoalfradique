@@ -235,6 +235,13 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       g.addColorStop(1, 'rgba(120,40,90,0.30)');
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    } else if (tod === 'green_sky') {
+      const tokens = getComputedStyle(document.documentElement);
+      const g = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+      g.addColorStop(0, `hsl(${tokens.getPropertyValue('--green-sky-top').trim()} / 0.8)`);
+      g.addColorStop(1, `hsl(${tokens.getPropertyValue('--green-sky-bottom').trim()} / 0.55)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     } else if (tod === 'night') {
       const g = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
       g.addColorStop(0, 'rgba(6,10,40,0.68)');

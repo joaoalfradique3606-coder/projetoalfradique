@@ -1,5 +1,7 @@
 # Architecture
 
+- Keep uploaded soundtrack and effect assignments in the shared audio catalog; recorded loops and one-shot effects use separate volume channels so settings remain consistent.
+
 - City player movement uses held direction buttons and keyboard input, not destination pathfinding; keep NPC roaming independent so controls cannot move the player automatically.
 - City roads use traced asphalt bands plus the original street mask; route planning and movement share car-aware walkability to avoid invisible barriers and crossing parked cars.
 - The platformer canvas fills the desktop viewport using its existing logical resolution; retain contained sizing on touch devices to preserve the mobile HUD.

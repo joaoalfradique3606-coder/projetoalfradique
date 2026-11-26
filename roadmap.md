@@ -1,5 +1,9 @@
 # Roadmap
 
+- [ ] Encaixar os áudios enviados nas fases e nos efeitos correspondentes.
+- [ ] Adicionar horário Céu verde no criador de fases, com céu próprio e música épica enviada.
+- [ ] Encaixar os três efeitos adicionais: inimigo derrotado, concreto e bloco de interrogação.
+
 - [x] Ruas mais largas, impacto sonoro e recuo nos carros.
 - [x] Táxi: mapa de destino, tarifa 5–50 (1ª grátis), viagem 2x e retorno; posição no editor.
 - [x] Progresso e personagens libertados salvos por conta.

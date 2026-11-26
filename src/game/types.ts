@@ -35,7 +35,7 @@ export interface Laser {
   x: number; y: number; vx: number; vy: number; active: boolean; life: number;
 }
 
-export type TimeOfDay = 'day' | 'sunset' | 'night';
+export type TimeOfDay = 'day' | 'sunset' | 'night' | 'green_sky';
 
 export interface AIEnemySpec {
   name: string;

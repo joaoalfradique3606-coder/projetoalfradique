@@ -5,7 +5,7 @@ import {
   JUMP_HOLD_GRAVITY_FACTOR, JUMP_HOLD_MAX_FRAMES,
   FIREBALL_SPEED, CANVAS_WIDTH, CANVAS_HEIGHT, COINS_FOR_LIFE,
 } from './constants';
-import { playJumpSfx, playBlockHitSfx, playStompSfx, playCoinSfx, playAlienKillSfx, playDeathSfx } from './music';
+import { playJumpSfx, playSpringSfx, playBlockHitSfx, playStompSfx, playCoinSfx, playAlienKillSfx, playDeathSfx } from './music';
 
 function getTile(state: GameState, col: number, row: number): Tile {
   if (row < 0 || row >= state.levelHeight || col < 0 || col >= state.levelWidth) {
@@ -60,6 +60,7 @@ function addParticles(state: GameState, x: number, y: number, color: string, cou
 
 function spawnPowerUp(state: GameState, col: number, row: number, content: string) {
   if (content === 'coin') {
+    playCoinSfx();
     state.coinCount++;
     state.score += 200;
     state.tempCoins += 1; // Block ? gives +1 temp coin
@@ -92,6 +93,13 @@ function spawnPowerUp(state: GameState, col: number, row: number, content: strin
 }
 
 export function updateGame(state: GameState, input: InputState): GameState {
+  const livingEnemies = state.enemies.filter(enemy => !enemy.isDead);
+  const result = updateGameStep(state, input);
+  if (livingEnemies.some(enemy => enemy.isDead)) playAlienKillSfx();
+  return result;
+}
+
+function updateGameStep(state: GameState, input: InputState): GameState {
   // Play the death jingle exactly once when the player dies
   {
     const s = state as any;
@@ -888,7 +896,7 @@ function resolveCollisionY(state: GameState) {
 function handleBlockHit(state: GameState, col: number, row: number) {
   const tile = state.tiles[row]?.[col];
   if (!tile) return;
-  playBlockHitSfx();
+  playBlockHitSfx(tile.type === 'question' || tile.type === 'question_used');
 
 
   if (tile.type === 'question' && tile.content) {
@@ -1307,6 +1315,8 @@ function checkTileInteractions(state: GameState) {
   for (let c = left; c <= right; c++) {
     const t = getTile(state, c, feetRow);
     if (t.type === 'spring') {
+      if (p.vy < 0) continue;
+      playSpringSfx();
       p.vy = JUMP_IMPULSE * 1.9;
       p.isJumping = true;
       p.isGrounded = false;

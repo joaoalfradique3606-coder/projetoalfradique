@@ -1,9 +1,9 @@
-// Procedural chiptune music using Web Audio API.
-// Two tracks — 'menu' and 'level1' — with independent music / SFX volume controls.
+// Uploaded MP3 soundtrack/effects, with procedural city ambience and instrument effects.
+// Music and one-shot effects retain independent volume and mute controls.
 
-import menuThemeAsset from '../assets/audio/menu-theme.mp3.asset.json';
+import { RECORDED_TRACKS, RECORDED_EFFECTS } from './audioCatalog';
 
-type TrackId = 'menu' | 'level1' | 'day' | 'sunset' | 'night' | 'world' | 'boss';
+type TrackId = 'menu' | 'level1' | 'day' | 'sunset' | 'night' | 'green_sky' | 'world' | 'boss';
 
 const MUSIC_MUTED_KEY = 'game.music.muted';
 const SFX_MUTED_KEY = 'game.sfx.muted';
@@ -41,10 +41,11 @@ export function isSfxMuted() { return sfxMuted; }
 export function getMusicVolume() { return musicVolume; }
 export function getSfxVolume() { return sfxVolume; }
 
-// Real recorded menu theme (mp3) — plays through an <audio> element.
+// The active recorded background track; city ambience uses Web Audio instead.
 let menuAudio: HTMLAudioElement | null = null;
+const activeEffects = new Set<HTMLAudioElement>();
 function applyMenuAudioVolume() {
-  if (menuAudio) menuAudio.volume = musicMuted ? 0 : Math.max(0, Math.min(1, musicVolume * 2.4));
+  if (menuAudio) menuAudio.volume = musicMuted ? 0 : Math.max(0, Math.min(1, musicVolume * (currentTrack === 'menu' ? 2.4 : 1)));
 }
 
 function applyMusicGain() {
@@ -53,6 +54,23 @@ function applyMusicGain() {
 }
 function applySfxGain() {
   if (sfxGain && ctx) sfxGain.gain.value = sfxMuted ? 0 : sfxVolume;
+  activeEffects.forEach(audio => { audio.volume = sfxMuted ? 0 : sfxVolume; });
+}
+
+function playRecordedEffect(effect: keyof typeof RECORDED_EFFECTS) {
+  if (sfxMuted || sfxVolume <= 0 || typeof Audio === 'undefined') return;
+  // Bound simultaneous sounds, while allowing quick coin pickups to overlap.
+  if (activeEffects.size >= 12) {
+    const oldest = activeEffects.values().next().value;
+    if (oldest) { oldest.pause(); activeEffects.delete(oldest); }
+  }
+  const audio = new Audio(RECORDED_EFFECTS[effect]);
+  audio.volume = sfxVolume;
+  activeEffects.add(audio);
+  const cleanup = () => { activeEffects.delete(audio); };
+  audio.addEventListener('ended', cleanup, { once: true });
+  audio.addEventListener('error', cleanup, { once: true });
+  audio.play().catch(cleanup);
 }
 
 export function setMuted(m: boolean) {
@@ -224,22 +242,31 @@ function armGestureResume(retry: () => void) {
 }
 
 export function playTrack(track: TrackId) {
-  if ((track as TrackId) === 'menu' && currentTrack === 'menu' && menuAudio && !menuAudio.paused) return;
+  if (currentTrack === track && menuAudio && !menuAudio.paused) return;
   if (currentTrack === track && stopFn) return;
   stop();
 
-  if ((track as TrackId) === 'menu') {
-    currentTrack = 'menu';
-    if (!menuAudio) {
-      menuAudio = new Audio(menuThemeAsset.url);
-      menuAudio.loop = true;
-      menuAudio.preload = 'auto';
-    }
+  if (track !== 'world') {
+    currentTrack = track;
+    const audio = new Audio(RECORDED_TRACKS[track]);
+    menuAudio = audio;
+    audio.loop = true;
+    audio.preload = 'auto';
     applyMenuAudioVolume();
-    const pr = menuAudio.play();
-    if (pr && typeof pr.catch === 'function') {
-      pr.catch(() => armGestureResume(() => { currentTrack = null; playTrack('menu'); }));
-    }
+    let cancelled = false;
+    const resume = () => {
+      if (!cancelled && currentTrack === track) audio.play().catch(() => {});
+    };
+    stopFn = () => {
+      cancelled = true;
+      document.removeEventListener('pointerdown', resume);
+      document.removeEventListener('keydown', resume);
+    };
+    audio.play().catch(() => {
+      if (cancelled) return;
+      document.addEventListener('pointerdown', resume, { once: true });
+      document.addEventListener('keydown', resume, { once: true });
+    });
     return;
   }
   const ac = ensureCtx();
@@ -257,22 +284,14 @@ export function playTrack(track: TrackId) {
   tg.connect(musicGain);
   trackGain = tg;
 
-  const BPM: Record<TrackId, number> = { menu: 74, level1: 138, day: 112, sunset: 92, night: 76, world: 76, boss: 150 };
-  const bpm = BPM[track];
-  const secPerBeat = 60 / bpm;
-  const LEADS: Record<TrackId, Note[]> = { menu: MENU_LEAD, level1: LEVEL_LEAD, day: DAY_LEAD, sunset: SUNSET_LEAD, night: NIGHT_LEAD, world: WORLD_LEAD, boss: BOSS_SONG.lead };
-  const BASSES: Record<TrackId, Note[]> = { menu: MENU_BASS, level1: LEVEL_BASS, day: DAY_BASS, sunset: SUNSET_BASS, night: NIGHT_BASS, world: WORLD_BASS, boss: BOSS_SONG.bass };
-  const lead = LEADS[track];
-  const bass = BASSES[track];
-  const leadType: OscillatorType = (track as TrackId) === 'menu' ? 'sine' : (track === 'night' || track === 'sunset' || track === 'world' ? 'sine' : 'triangle');
+  const secPerBeat = 60 / 76;
 
   let cancelled = false;
   const loopOnce = () => {
     if (cancelled || !ac || !tg) return;
     const start = ac.currentTime + 0.05;
-    const endLead = scheduleVoice(ac, tg, lead, start, secPerBeat, leadType, track === 'world' ? 0.09 : (track as TrackId) === 'menu' ? 0.11 : (track === 'day' || track === 'sunset' || track === 'night') ? 0.13 : 0.25);
-    const soft = track === 'day' || track === 'sunset' || track === 'night';
-    const endBass = scheduleVoice(ac, tg, bass, start, secPerBeat, soft ? 'triangle' : 'sawtooth', track === 'world' ? 0.05 : (track as TrackId) === 'menu' ? 0.05 : soft ? 0.1 : 0.14);
+    const endLead = scheduleVoice(ac, tg, WORLD_LEAD, start, secPerBeat, 'sine', 0.09);
+    const endBass = scheduleVoice(ac, tg, WORLD_BASS, start, secPerBeat, 'sawtooth', 0.05);
     const loopEnd = Math.max(endLead, endBass);
     const wait = (loopEnd - ac.currentTime) * 1000 - 40;
     const id = window.setTimeout(loopOnce, Math.max(200, wait));
@@ -283,6 +302,7 @@ export function playTrack(track: TrackId) {
 
 export function stop() {
   if (menuAudio) { try { menuAudio.pause(); menuAudio.currentTime = 0; } catch {} }
+  menuAudio = null;
   if (stopFn) { stopFn(); stopFn = null; }
   if (trackGain && ctx) {
     try {
@@ -315,54 +335,33 @@ function sfxOsc(type: OscillatorType, startFreq: number, endFreq: number, dur: n
 }
 
 export function playJumpSfx() {
-  // Ascending blip
-  sfxOsc('square', 380, 900, 0.18, 0.25);
+  playRecordedEffect('jump');
 }
 
-export function playBlockHitSfx() {
-  // Short thump — low square
-  sfxOsc('square', 220, 140, 0.09, 0.3);
-  sfxOsc('triangle', 440, 220, 0.09, 0.15, 0.005);
+export function playSpringSfx() { playRecordedEffect('spring'); }
+
+export function playBlockHitSfx(question = false) {
+  playRecordedEffect(question ? 'question' : 'concrete');
 }
 
 export function playStompSfx() {
-  // Squishy stomp — noise + descending saw
-  const ac = ensureCtx();
-  if (!ac || !sfxGain) return;
-  const now = ac.currentTime;
-  sfxOsc('sawtooth', 300, 90, 0.22, 0.3);
-  // noise burst
-  const bufLen = Math.floor(ac.sampleRate * 0.15);
-  const buf = ac.createBuffer(1, bufLen, ac.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
-  const n = ac.createBufferSource();
-  n.buffer = buf;
-  const ng = ac.createGain();
-  ng.gain.value = 0.18;
-  n.connect(ng).connect(sfxGain);
-  n.start(now);
+  playAlienKillSfx();
 }
 
+let lastEnemySoundAt = -Infinity;
 export function playAlienKillSfx() {
-  // Alien cat splat: descending zap + sparkle tail
-  sfxOsc('square', 900, 180, 0.16, 0.22);
-  sfxOsc('sawtooth', 520, 120, 0.24, 0.18, 0.02);
-  sfxOsc('triangle', 1400, 700, 0.12, 0.14, 0.1);
+  const now = performance.now();
+  if (now - lastEnemySoundAt < 40) return;
+  lastEnemySoundAt = now;
+  playRecordedEffect('enemy');
 }
 
 export function playDeathSfx() {
-  // Classic "you died" descending fanfare
-  sfxOsc('square', 660, 660, 0.12, 0.28, 0.0);
-  sfxOsc('square', 494, 494, 0.12, 0.28, 0.14);
-  sfxOsc('square', 392, 392, 0.14, 0.28, 0.28);
-  sfxOsc('square', 330, 110, 0.55, 0.3, 0.46);
-  sfxOsc('triangle', 220, 70, 0.7, 0.2, 0.5);
+  playRecordedEffect('death');
 }
 
 export function playCoinSfx() {
-  sfxOsc('square', 988, 1319, 0.08, 0.22);
-  sfxOsc('square', 1319, 1319, 0.14, 0.22, 0.06);
+  playRecordedEffect('coin');
 }
 
 export function playTromboneSfx() {
@@ -421,29 +420,5 @@ export function playTromboneSfx() {
 
 /** Short triumphant fanfare played when a level is completed. */
 export function playVictoryJingle() {
-  const ac = ensureCtx();
-  if (!ac || !sfxGain) return;
-  const now = ac.currentTime;
-  const seq: [number, number, number][] = [
-    // [midi, startOffset, duration]
-    [72, 0.00, 0.16], [76, 0.16, 0.16], [79, 0.32, 0.16], [84, 0.48, 0.30],
-    [81, 0.80, 0.16], [84, 0.96, 0.16], [88, 1.12, 0.75],
-  ];
-  for (const [m, off, dur] of seq) {
-    for (const [type, gain, oct] of [['square', 0.22, 0], ['triangle', 0.16, -12]] as [OscillatorType, number, number][]) {
-      const o = ac.createOscillator();
-      const g = ac.createGain();
-      o.type = type;
-      o.frequency.value = freq(m + oct);
-      const t = now + off;
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(gain, t + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g).connect(sfxGain);
-      o.start(t); o.stop(t + dur + 0.05);
-    }
-  }
-  // sparkle tail
-  sfxOsc('square', 1319, 1976, 0.25, 0.12, 1.15);
-  sfxOsc('square', 1976, 2637, 0.35, 0.10, 1.35);
+  playRecordedEffect('victory');
 }

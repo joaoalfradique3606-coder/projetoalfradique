@@ -4,6 +4,8 @@ import { CITY_MAP_URL, MAP_W, MAP_H } from '../game/worldMap';
 import { saveTaxiStop } from '../game/cityTransit';
 import AIEnemyCreator from './AIEnemyCreator';
 import { listAIEnemies, AIEnemyDef } from '../game/aiEnemies';
+import type { TimeOfDay } from '../game/types';
+import { Button } from './ui/button';
 
 type Tool = string;
 
@@ -57,7 +59,7 @@ export default function LevelEditor({ onBack }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('Nova Fase');
   const [map, setMap] = useState<string[]>(emptyMap(DEFAULT_W, DEFAULT_H));
-  const [timeOfDay, setTimeOfDay] = useState<'day' | 'sunset' | 'night'>('day');
+  const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>('day');
   const [worldSlot, setWorldSlot] = useState<number | null>(null);
   const [worldPos, setWorldPos] = useState<{ x: number; y: number } | null>(null);
   const [taxiMode, setTaxiMode] = useState(false);
@@ -185,14 +187,11 @@ export default function LevelEditor({ onBack }: Props) {
         <button onClick={() => resize(0, -2)} style={btn('#374151')}>↑ H</button>
         <button onClick={() => resize(0, 2)} style={btn('#374151')}>H ↓</button>
         <span style={{ fontSize: 11, color: '#9ca3af' }}>{map[0].length}×{map.length}</span>
-        <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+        <div className="flex flex-wrap items-center gap-1">
           <span style={{ fontSize: 11, color: '#9ca3af' }}>Horário:</span>
-          {([['day', '☀️ Dia'], ['sunset', '🌅 Pôr do sol'], ['night', '🌙 Noite']] as const).map(([id, lbl]) => (
-            <button key={id} onClick={() => setTimeOfDay(id)} style={{
-              padding: '6px 10px', borderRadius: 6, cursor: 'pointer', fontSize: 12, fontWeight: 700,
-              border: timeOfDay === id ? '2px solid #FFD700' : '2px solid transparent',
-              background: id === 'day' ? '#0ea5e9' : id === 'sunset' ? '#f97316' : '#1e1b4b', color: '#fff',
-            }}>{lbl}</button>
+          {([['day', '☀️ Dia'], ['sunset', '🌅 Pôr do sol'], ['night', '🌙 Noite'], ['green_sky', '🌌 Céu verde']] as const).map(([id, lbl]) => (
+            <Button key={id} size="sm" variant="outline" onClick={() => setTimeOfDay(id)} aria-pressed={timeOfDay === id}
+              className={`level-time level-time-${id} ${timeOfDay === id ? 'is-active' : ''}`}>{lbl}</Button>
           ))}
         </div>
         <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
