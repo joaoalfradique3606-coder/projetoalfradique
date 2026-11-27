@@ -3,7 +3,8 @@ import bossUfoCatAsset from '../assets/boss-ufo-cat.png.asset.json';
 import bossDogAsset from '../assets/boss-dog.png.asset.json';
 import { PlayerSyncData } from './multiplayer';
 import { TILE_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT, COLORS } from './constants';
-import playerSpriteUrl from '../assets/player-sprite.png';
+import joaoIngameAsset from '../assets/sprites/joao-ingame-v2.png.asset.json';
+const playerSpriteUrl = joaoIngameAsset.url;
 import playerCoffeeSpriteUrl from '../assets/player-coffee-sprite.png';
 import coffeeRitualSpriteUrl from '../assets/coffee-ritual-sprite.png';
 import henrySpriteUrl from '../assets/henry-sprite.png';
@@ -25,6 +26,10 @@ import carEnemyUrl from '../assets/car-enemy.png';
 import springUrl from '../assets/spring.png';
 import spikesUrl from '../assets/spikes.png';
 import cityBgUrl from '../assets/city-background.png';
+import bgDayAsset from '../assets/backgrounds/bg-day.webp.asset.json';
+import bgSunsetAsset from '../assets/backgrounds/bg-sunset.webp.asset.json';
+import bgNightAsset from '../assets/backgrounds/bg-night.webp.asset.json';
+import bgGreenSkyAsset from '../assets/backgrounds/bg-green-sky.webp.asset.json';
 import coffeePowerUpUrl from '../assets/coffee-powerup.png';
 import ceramicPetUrl from '../assets/ceramic-pet.png';
 import ceramicShardUrl from '../assets/ceramic-shard.png';
@@ -119,6 +124,16 @@ const spikesImg = new Image();
 spikesImg.src = spikesUrl;
 const cityBg = new Image();
 cityBg.src = cityBgUrl;
+const stageBackgrounds: Record<'day' | 'sunset' | 'night' | 'green_sky', HTMLImageElement> = {
+  day: new Image(),
+  sunset: new Image(),
+  night: new Image(),
+  green_sky: new Image(),
+};
+stageBackgrounds.day.src = bgDayAsset.url;
+stageBackgrounds.sunset.src = bgSunsetAsset.url;
+stageBackgrounds.night.src = bgNightAsset.url;
+stageBackgrounds.green_sky.src = bgGreenSkyAsset.url;
 const coffeeImg = new Image();
 coffeeImg.src = coffeePowerUpUrl;
 const henrySprite = new Image();
@@ -203,50 +218,37 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
   // Clear canvas fully first
   ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-  // City background image with parallax - seamless tiling
-  if (cityBg.complete && cityBg.naturalWidth > 0) {
-    // Scale bg to be tall enough, then offset by camera
-    const bgH = cityBg.naturalHeight;
-    const bgScale = Math.max(CANVAS_HEIGHT / bgH, 1.2);
-    const scaledW = cityBg.naturalWidth * bgScale;
-    const scaledH = bgH * bgScale;
-    let offset = -(camX * 0.3) % scaledW;
-    if (offset > 0) offset -= scaledW;
-    const bgYOffset = -(camY * 0.15);
-    // Ensure background covers full canvas
-    const bgY = Math.min(0, CANVAS_HEIGHT - scaledH + bgYOffset);
-    for (let x = offset; x < CANVAS_WIDTH; x += scaledW) {
-      ctx.drawImage(cityBg, x, bgY, scaledW, scaledH);
-    }
-  } else {
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
-    skyGrad.addColorStop(0, COLORS.skyTop);
-    skyGrad.addColorStop(1, COLORS.skyBottom);
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-  }
-
-  // Time of day tint (day / sunset / night)
+  // Dedicated panoramic background per time-of-day (day / sunset / night / green_sky)
   {
     const tod = getActiveLevelTime();
-    if (tod === 'sunset') {
-      const g = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
-      g.addColorStop(0, 'rgba(255,120,40,0.35)');
-      g.addColorStop(1, 'rgba(120,40,90,0.30)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    } else if (tod === 'green_sky') {
-      const tokens = getComputedStyle(document.documentElement);
-      const g = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
-      g.addColorStop(0, `hsl(${tokens.getPropertyValue('--green-sky-top').trim()} / 0.8)`);
-      g.addColorStop(1, `hsl(${tokens.getPropertyValue('--green-sky-bottom').trim()} / 0.55)`);
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    } else if (tod === 'night') {
-      const g = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
-      g.addColorStop(0, 'rgba(6,10,40,0.68)');
-      g.addColorStop(1, 'rgba(10,16,50,0.55)');
-      ctx.fillStyle = g;
+    const dedicatedBg = stageBackgrounds[tod] ?? stageBackgrounds.day;
+    if (dedicatedBg.complete && dedicatedBg.naturalWidth > 0) {
+      // All 4 panoramic arts place the city horizon at ~57.8% height; normalize vertical scale so
+      // buildings sit cleanly behind the ground blocks regardless of source aspect ratio.
+      const scaledH = Math.round(CANVAS_HEIGHT * 1.5);
+      const scaledW = Math.max(1, Math.round((dedicatedBg.naturalWidth / dedicatedBg.naturalHeight) * scaledH));
+      let offset = -(camX * 0.25) % scaledW;
+      if (offset > 0) offset -= scaledW;
+      const bgY = Math.min(0, Math.max(CANVAS_HEIGHT - scaledH, -camY * 0.12));
+      for (let x = offset; x < CANVAS_WIDTH; x += scaledW) {
+        ctx.drawImage(dedicatedBg, x, bgY, scaledW, scaledH);
+      }
+    } else if (cityBg.complete && cityBg.naturalWidth > 0) {
+      const bgH = cityBg.naturalHeight;
+      const bgScale = Math.max(CANVAS_HEIGHT / bgH, 1.2);
+      const scaledW = cityBg.naturalWidth * bgScale;
+      const scaledH = bgH * bgScale;
+      let offset = -(camX * 0.3) % scaledW;
+      if (offset > 0) offset -= scaledW;
+      const bgY = Math.min(0, CANVAS_HEIGHT - scaledH - camY * 0.15);
+      for (let x = offset; x < CANVAS_WIDTH; x += scaledW) {
+        ctx.drawImage(cityBg, x, bgY, scaledW, scaledH);
+      }
+    } else {
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+      skyGrad.addColorStop(0, COLORS.skyTop);
+      skyGrad.addColorStop(1, COLORS.skyBottom);
+      ctx.fillStyle = skyGrad;
       ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     }
   }
@@ -1116,14 +1118,14 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   const p = state.player;
 
   // Fixed visual size for all forms; collision stays independent
-  const FIXED_DRAW_H = 112;
+  const FIXED_DRAW_H = 70;
   const HENRY_DRAW_H = 112;
   // Match JP/Hennry size — no longer oversized
   const ANDREY_DRAW_H = 112;
 
   // Ground alignment per-frame
   const FOOT_GROUND_OVERHANG = 4;
-  const PLAYER_FOOT_MARGIN_RATIO = [201 / 1024, 212 / 1024, 281 / 1024] as const;
+  const PLAYER_FOOT_MARGIN_RATIO = [40 / 900, 40 / 900, 40 / 900] as const;
   const HENRY_FOOT_MARGIN_RATIO = [0.28, 0.28, 0.34] as const;
   const HENRY_ACTING_FOOT_MARGIN_RATIO = [0.28, 0.28, 0.34] as const;
   // Andrey: empty space below feet measured ≈ 200/1024 in idle/walk, ≈ 260/1024 in jump
@@ -1134,10 +1136,10 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
   // Coffee ritual animation (JP only - Hennry uses instant smoke)
   if (state.coffeeTransforming) {
-    const isHenryTransform = state.selectedCharacter === 'henry';
+    const isHenryTransform = state.selectedCharacter === 'henry' || state.selectedCharacter === 'jp';
     
     if (isHenryTransform) {
-      // Hennry: just draw normal sprite, smoke particles handle the visual effect
+      // Hennry & João: skip coffee ritual sheet and keep normal sprite
       // (don't return early - fall through to normal sprite drawing below)
     } else if (coffeeRitualSprite.complete && coffeeRitualSprite.naturalWidth > 0) {
       const frameW = coffeeRitualSprite.naturalWidth / 3;
@@ -1422,13 +1424,12 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
     ctx.save();
 
-    // Fire aura in coffee mode (JP only)
+    // Subtle yellow aura during João's super (no coffee transformation sheet)
     if (coffeeFormActive && !isCustomSprite) {
-      const t = Date.now() / 100;
-      const glowIntensity = 0.5 + 0.3 * Math.sin(t);
-      ctx.shadowColor = `rgba(255, 50, 0, ${glowIntensity})`;
-      ctx.shadowBlur = 22 + 8 * Math.sin(t * 1.3);
-      ctx.filter = 'saturate(1.2) contrast(1.05)';
+      const t = Date.now() / 140;
+      const glowIntensity = 0.45 + 0.25 * Math.sin(t);
+      ctx.shadowColor = `rgba(255, 220, 60, ${glowIntensity})`;
+      ctx.shadowBlur = 12 + 4 * Math.sin(t * 1.3);
     } else if (coffeeFormActive && isAndrey) {
       // Andrey: blue magical aura
       const t = Date.now() / 120;
@@ -1472,12 +1473,12 @@ function drawRemotePlayer(ctx: CanvasRenderingContext2D, remote: PlayerSyncData,
   if (!sprite.complete || sprite.naturalWidth <= 0) return;
 
   const frameW = sprite.naturalWidth / 3;
-  const DRAW_H = 112;
+  const DRAW_H = character === 'henry' ? 112 : 70;
   const drawW = DRAW_H * (frameW / sprite.naturalHeight);
   const drawX = remote.x - drawW / 2 + (TILE_SIZE - 16) / 2;
   const footRatio = character === 'henry'
     ? [0.28, 0.28, 0.34][remote.frameIdx] || 0.28
-    : [201 / 1024, 212 / 1024, 281 / 1024][remote.frameIdx] || 201 / 1024;
+    : 40 / 900;
   const footOffset = DRAW_H * footRatio + 4;
   const playerH = TILE_SIZE - 4;
   const drawY = remote.y + playerH - DRAW_H + footOffset;

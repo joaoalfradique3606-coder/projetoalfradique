@@ -43,7 +43,7 @@ describe('uploaded game audio', () => {
   });
 
   it.each([
-    ['playJumpSfx', 'jump', '04_pulo.mp3'],
+    ['playJumpSfx', 'jump', 'sfx_pulo_variacao_02_elastico.mp3'],
     ['playSpringSfx', 'spring', '05_pulo_mola.mp3'],
     ['playCoinSfx', 'coin', '03_pega_moeda.mp3'],
     ['playDeathSfx', 'death', '01_perde_fase.mp3'],
@@ -57,6 +57,15 @@ describe('uploaded game audio', () => {
     expect(audio.src.endsWith('/' + filename)).toBe(true);
     expect(audio.loop).toBe(false);
     expect(audio.play).toHaveBeenCalledOnce();
+  });
+
+  it('plays the elastic jump sound quieter than standard effects', async () => {
+    const music = await import('./music');
+    music.setSfxVolume(0.8);
+    music.playCoinSfx();
+    music.playJumpSfx();
+    expect(TestAudio.instances[0].volume).toBeCloseTo(0.8);
+    expect(TestAudio.instances[1].volume).toBeCloseTo(0.44);
   });
 
   it('distinguishes question blocks from concrete', async () => {

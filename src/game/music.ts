@@ -43,7 +43,10 @@ export function getSfxVolume() { return sfxVolume; }
 
 // The active recorded background track; city ambience uses Web Audio instead.
 let menuAudio: HTMLAudioElement | null = null;
-const activeEffects = new Set<HTMLAudioElement>();
+const activeEffects = new Map<HTMLAudioElement, number>();
+const EFFECT_GAIN: Partial<Record<keyof typeof RECORDED_EFFECTS, number>> = {
+  jump: 0.55,
+};
 function applyMenuAudioVolume() {
   if (menuAudio) menuAudio.volume = musicMuted ? 0 : Math.max(0, Math.min(1, musicVolume * (currentTrack === 'menu' ? 2.4 : 1)));
 }
@@ -54,19 +57,20 @@ function applyMusicGain() {
 }
 function applySfxGain() {
   if (sfxGain && ctx) sfxGain.gain.value = sfxMuted ? 0 : sfxVolume;
-  activeEffects.forEach(audio => { audio.volume = sfxMuted ? 0 : sfxVolume; });
+  activeEffects.forEach((gain, audio) => { audio.volume = sfxMuted ? 0 : Math.min(1, sfxVolume * gain); });
 }
 
 function playRecordedEffect(effect: keyof typeof RECORDED_EFFECTS) {
   if (sfxMuted || sfxVolume <= 0 || typeof Audio === 'undefined') return;
   // Bound simultaneous sounds, while allowing quick coin pickups to overlap.
   if (activeEffects.size >= 12) {
-    const oldest = activeEffects.values().next().value;
+    const oldest = activeEffects.keys().next().value;
     if (oldest) { oldest.pause(); activeEffects.delete(oldest); }
   }
+  const gain = EFFECT_GAIN[effect] ?? 1;
   const audio = new Audio(RECORDED_EFFECTS[effect]);
-  audio.volume = sfxVolume;
-  activeEffects.add(audio);
+  audio.volume = Math.min(1, sfxVolume * gain);
+  activeEffects.set(audio, gain);
   const cleanup = () => { activeEffects.delete(audio); };
   audio.addEventListener('ended', cleanup, { once: true });
   audio.addEventListener('error', cleanup, { once: true });

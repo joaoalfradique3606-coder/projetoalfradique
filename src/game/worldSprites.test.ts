@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { WORLD_CHARACTERS, WORLD_SPRITE_URLS, worldSpriteFrame } from './worldSprites';
 import { createRoamer, stepRoamer, walkableAt } from './worldMap';
-import joaoSheet from '@/assets/world/characters/henry.png.asset.json';
+import joaoSheet from '@/assets/world/characters/joao-v2.png.asset.json';
 import isabelaSheet from '@/assets/world/characters/jp.png.asset.json';
 import emilySheet from '@/assets/world/characters/isabella.png.asset.json';
 import jeanSheet from '@/assets/world/characters/emily.png.asset.json';

@@ -7,7 +7,7 @@ import menu from '../assets/audio/menu-theme.mp3.asset.json';
 import death from '../assets/audio/01_perde_fase.mp3.asset.json';
 import victory from '../assets/audio/02_ganha_fase.mp3.asset.json';
 import coin from '../assets/audio/03_pega_moeda.mp3.asset.json';
-import jump from '../assets/audio/04_pulo.mp3.asset.json';
+import jump from '../assets/audio/sfx_pulo_variacao_02_elastico.mp3.asset.json';
 import spring from '../assets/audio/05_pulo_mola.mp3.asset.json';
 import concrete from '../assets/audio/08_bate_bloco_concreto.mp3.asset.json';
 import question from '../assets/audio/07_bate_bloco_interrogacao.mp3.asset.json';
