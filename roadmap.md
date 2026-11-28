@@ -1,5 +1,6 @@
 # Roadmap
 
+- [x] Disfarçar o vazio azul com abismo escuro e melhorar os fundos de pôr do sol, noite e céu verde.
 - [ ] Encaixar os áudios enviados nas fases e nos efeitos correspondentes.
 - [ ] Adicionar horário Céu verde no criador de fases, com céu próprio e música épica enviada.
 - [ ] Encaixar os três efeitos adicionais: inimigo derrotado, concreto e bloco de interrogação.

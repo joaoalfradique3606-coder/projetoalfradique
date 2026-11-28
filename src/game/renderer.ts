@@ -27,9 +27,9 @@ import springUrl from '../assets/spring.png';
 import spikesUrl from '../assets/spikes.png';
 import cityBgUrl from '../assets/city-background.png';
 import bgDayAsset from '../assets/backgrounds/bg-day.webp.asset.json';
-import bgSunsetAsset from '../assets/backgrounds/bg-sunset.webp.asset.json';
-import bgNightAsset from '../assets/backgrounds/bg-night.webp.asset.json';
-import bgGreenSkyAsset from '../assets/backgrounds/bg-green-sky.webp.asset.json';
+import bgSunsetUrl from '../assets/backgrounds/bg-sunset-hd.webp';
+import bgNightUrl from '../assets/backgrounds/bg-night-hd.webp';
+import bgGreenSkyUrl from '../assets/backgrounds/bg-green-sky-hd.webp';
 import coffeePowerUpUrl from '../assets/coffee-powerup.png';
 import ceramicPetUrl from '../assets/ceramic-pet.png';
 import ceramicShardUrl from '../assets/ceramic-shard.png';
@@ -131,9 +131,9 @@ const stageBackgrounds: Record<'day' | 'sunset' | 'night' | 'green_sky', HTMLIma
   green_sky: new Image(),
 };
 stageBackgrounds.day.src = bgDayAsset.url;
-stageBackgrounds.sunset.src = bgSunsetAsset.url;
-stageBackgrounds.night.src = bgNightAsset.url;
-stageBackgrounds.green_sky.src = bgGreenSkyAsset.url;
+stageBackgrounds.sunset.src = bgSunsetUrl;
+stageBackgrounds.night.src = bgNightUrl;
+stageBackgrounds.green_sky.src = bgGreenSkyUrl;
 const coffeeImg = new Image();
 coffeeImg.src = coffeePowerUpUrl;
 const henrySprite = new Image();
@@ -223,16 +223,32 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     const tod = getActiveLevelTime();
     const dedicatedBg = stageBackgrounds[tod] ?? stageBackgrounds.day;
     if (dedicatedBg.complete && dedicatedBg.naturalWidth > 0) {
-      // All 4 panoramic arts place the city horizon at ~57.8% height; normalize vertical scale so
-      // buildings sit cleanly behind the ground blocks regardless of source aspect ratio.
+      // Use one vertical scale for every panorama. The old short sunset/night/green arts
+      // were stretched to twice the day's magnification, which made them look blurry.
       const scaledH = Math.round(CANVAS_HEIGHT * 1.5);
       const scaledW = Math.max(1, Math.round((dedicatedBg.naturalWidth / dedicatedBg.naturalHeight) * scaledH));
-      let offset = -(camX * 0.25) % scaledW;
+      let offset = Math.round(-(camX * 0.25) % scaledW);
       if (offset > 0) offset -= scaledW;
-      const bgY = Math.min(0, Math.max(CANVAS_HEIGHT - scaledH, -camY * 0.12));
+      // Keep the city baseline near the ground instead of leaving a large navy band above it.
+      const bgY = Math.round(Math.min(0, Math.max(CANVAS_HEIGHT - scaledH, -camY * 0.12)));
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       for (let x = offset; x < CANVAS_WIDTH; x += scaledW) {
         ctx.drawImage(dedicatedBg, x, bgY, scaledW, scaledH);
       }
+      ctx.restore();
+
+      // Turn the panoramic art's flat lower band into a soft, dark abyss. This is
+      // painted before the tiles, so solid ground keeps its original colors.
+      const cityFloorY = bgY + scaledH * 0.578;
+      const abyssStart = Math.max(0, cityFloorY - 28);
+      const abyss = ctx.createLinearGradient(0, abyssStart, 0, CANVAS_HEIGHT);
+      abyss.addColorStop(0, 'rgba(5, 7, 15, 0)');
+      abyss.addColorStop(0.2, 'rgba(5, 7, 15, 0.78)');
+      abyss.addColorStop(1, 'rgba(5, 7, 15, 1)');
+      ctx.fillStyle = abyss;
+      ctx.fillRect(0, abyssStart, CANVAS_WIDTH, CANVAS_HEIGHT - abyssStart);
     } else if (cityBg.complete && cityBg.naturalWidth > 0) {
       const bgH = cityBg.naturalHeight;
       const bgScale = Math.max(CANVAS_HEIGHT / bgH, 1.2);
