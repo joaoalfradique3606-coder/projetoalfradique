@@ -1,4 +1,5 @@
 import { GameState } from './types';
+import { stageBackgroundY } from './camera';
 import bossUfoCatAsset from '../assets/boss-ufo-cat.png.asset.json';
 import bossDogAsset from '../assets/boss-dog.png.asset.json';
 import { PlayerSyncData } from './multiplayer';
@@ -230,7 +231,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       let offset = Math.round(-(camX * 0.25) % scaledW);
       if (offset > 0) offset -= scaledW;
       // Keep the city baseline near the ground instead of leaving a large navy band above it.
-      const bgY = Math.round(Math.min(0, Math.max(CANVAS_HEIGHT - scaledH, -camY * 0.12)));
+      const bgY = stageBackgroundY(CANVAS_HEIGHT);
       ctx.save();
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
@@ -256,7 +257,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       const scaledH = bgH * bgScale;
       let offset = -(camX * 0.3) % scaledW;
       if (offset > 0) offset -= scaledW;
-      const bgY = Math.min(0, CANVAS_HEIGHT - scaledH - camY * 0.15);
+      const bgY = Math.max(CANVAS_HEIGHT - scaledH, stageBackgroundY(CANVAS_HEIGHT));
       for (let x = offset; x < CANVAS_WIDTH; x += scaledW) {
         ctx.drawImage(cityBg, x, bgY, scaledW, scaledH);
       }

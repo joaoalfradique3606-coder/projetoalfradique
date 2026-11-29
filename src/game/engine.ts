@@ -1,4 +1,5 @@
 import { GameState, InputState, Tile, Enemy, PowerUp } from './types';
+import { stepStageCamera } from './camera';
 import {
   TILE_SIZE, GRAVITY, WALK_SPEED, RUN_SPEED,
   ACCELERATION, FRICTION, JUMP_IMPULSE,
@@ -701,12 +702,8 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     state.cameraX = Math.max(state.cameraX, Math.max(0, targetCamX));
   }
 
-  // Camera Y - smooth lerp to follow player vertically
-  const maxCamY = Math.max(0, state.levelHeight * TILE_SIZE - CANVAS_HEIGHT);
-  const targetCamY = p.y - CANVAS_HEIGHT * 0.4;
-  const clampedTargetY = Math.max(0, Math.min(maxCamY, targetCamY));
-  // Smooth interpolation (lerp) for vertical camera
-  state.cameraY += (clampedTargetY - state.cameraY) * 0.08;
+  // Ordinary jumps stay inside a dead zone; climbing stops at the sky ceiling.
+  state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
 
   // Boss arena: clamp player horizontally
   if (state.boss && state.boss.active) {

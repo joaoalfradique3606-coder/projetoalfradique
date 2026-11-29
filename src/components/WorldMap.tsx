@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Coins } from 'lucide-react';
 import { CharacterId } from '../game/types';
+import { cityCamera } from '../game/camera';
 import { Button } from '@/components/ui/button';
 import { LevelData, listLevels, listProgress } from '../game/levels';
 import { CloudProfile, buyCharacter, payTaxi, saveSeenCharacters } from '../game/cloudProfile';
@@ -283,14 +284,14 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       }
 
       // camera
-      const camX = p.x, camY = p.y;
-      ctx.imageSmoothingEnabled = true;
-      (ctx as any).imageSmoothingQuality = 'high';
+      const camera = cityCamera(p.x, p.y, cv.width, cv.height, MAP_W, MAP_H, ZOOM);
+      const camX = camera.x, camY = camera.y;
+      ctx.imageSmoothingEnabled = false;
       ctx.fillStyle = '#0a1020';
       ctx.fillRect(0, 0, cv.width, cv.height);
       ctx.save();
       ctx.translate(cv.width / 2, cv.height / 2);
-      ctx.scale(ZOOM, ZOOM);
+      ctx.scale(camera.zoom, camera.zoom);
       ctx.translate(-camX, -camY);
 
       const mi = mapImg.current;
@@ -436,6 +437,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       style={{ fontFamily: "'Press Start 2P', system-ui, sans-serif" }}>
       <canvas
         ref={canvasRef}
+        style={{ imageRendering: 'pixelated' }}
         className="absolute inset-0 h-full w-full touch-none"
         onContextMenu={(e) => e.preventDefault()}
       />
