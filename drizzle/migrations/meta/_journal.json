@@ -8,6 +8,13 @@
       "when": 1793759705974,
       "tag": "0000_city_progress_and_taxi",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795916579499,
+      "tag": "0001_restrict_level_progress_to_own_account",
+      "breakpoints": true
     }
   ]
 }

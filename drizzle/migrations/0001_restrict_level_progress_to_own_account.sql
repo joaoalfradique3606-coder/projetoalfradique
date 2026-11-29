@@ -1,0 +1,11 @@
+DROP POLICY "Anyone can delete progress" ON public.level_progress;
+DROP POLICY "Anyone can insert progress" ON public.level_progress;
+DROP POLICY "Anyone can view progress" ON public.level_progress;
+REVOKE ALL ON TABLE public.level_progress FROM anon;
+GRANT SELECT, INSERT, DELETE ON TABLE public.level_progress TO authenticated;
+GRANT ALL ON TABLE public.level_progress TO service_role;
+ALTER TABLE public.level_progress ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Users read own progress" ON public.level_progress FOR SELECT TO authenticated USING (profile_id = (select auth.uid())::text);
+CREATE POLICY "Users insert own progress" ON public.level_progress FOR INSERT TO authenticated WITH CHECK (profile_id = (select auth.uid())::text);
+CREATE POLICY "Users delete own progress" ON public.level_progress FOR DELETE TO authenticated USING (profile_id = (select auth.uid())::text);
+CREATE INDEX IF NOT EXISTS level_progress_profile_id_idx ON public.level_progress (profile_id);

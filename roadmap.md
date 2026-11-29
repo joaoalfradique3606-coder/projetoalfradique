@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Proteger progresso por conta: leitura e ataques entre contas verificados; quatro testes passaram.
+- [ ] Proteger edição das fases: aguarda confirmação sobre responsáveis pelas fases existentes.
+
 - [x] Fundo das fases fixo na vertical e câmera limitada ao céu, com margem para pulos.
 - [x] Câmera da cidade limitada às quatro bordas, inclusive em telas grandes.
 - [x] Desativar suavização e usar pixelated no canvas da cidade.
