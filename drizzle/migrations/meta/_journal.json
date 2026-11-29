@@ -15,6 +15,13 @@
       "when": 1795916579499,
       "tag": "0001_restrict_level_progress_to_own_account",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795916877001,
+      "tag": "0002_admin_only_level_management",
+      "breakpoints": true
     }
   ]
 }

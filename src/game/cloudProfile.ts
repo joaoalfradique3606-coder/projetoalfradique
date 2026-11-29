@@ -81,7 +81,8 @@ export async function loadCurrentProfile(): Promise<CloudProfile | null> {
   if (!user) return null;
   const { data, error } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
   if (error || !data) return null;
-  return rowToProfile(data, user.email ?? null);
+  const { data: isAdmin } = await supabase.rpc('has_role', { _user_id: user.id, _role: 'admin' });
+  return rowToProfile({ ...data, is_admin: isAdmin === true }, user.email ?? null);
 }
 
 export async function signIn(email: string, password: string) {

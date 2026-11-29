@@ -1,7 +1,8 @@
 # Roadmap
 
 - [x] Proteger progresso por conta: leitura e ataques entre contas verificados; quatro testes passaram.
-- [ ] Proteger edição das fases: aguarda confirmação sobre responsáveis pelas fases existentes.
+- [x] Criar, editar e excluir fases limitado ao administrador por autorização protegida.
+- [x] Oito testes passaram; jogador conectado não cria, altera, exclui nem atribui cargos. Administrador existente consta na autorização protegida.
 
 - [x] Fundo das fases fixo na vertical e câmera limitada ao céu, com margem para pulos.
 - [x] Câmera da cidade limitada às quatro bordas, inclusive em telas grandes.
