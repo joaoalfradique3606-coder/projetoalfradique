@@ -17,3 +17,8 @@
 - [x] Compra somente na cidade; seleção bloqueada com ??? e escurecida.
 - [x] Progressão sequencial (azul/vermelho/cinza) e fases ilimitadas no editor.
 - [x] Recompensa só na primeira vitória; tela de vitória abre sozinha no PC.
+- [x] Moedas contam uma vez por coleta, bloco e inimigo derrotado.
+- [x] Três corações, clarão vermelho de 1s e som de dano, inclusive durante especiais.
+- [x] Novos sprites de Hennry, Andrey, papagaio e gatos em tamanho uniforme.
+- [x] Papagaio mais lento, retorna a Andrey e descansa 2s entre alvos.
+- [x] Inimigos só agem na tela; carro e gato robô são indestrutíveis.

@@ -43,7 +43,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     score: 0, coins: 0, time: 400, lives: 3, attempts: 1,
     levelComplete: false, gameOver: false,
     coffeeActive: false, coffeeTimer: 0, coffeeCooldown: 900, coffeeTransforming: false,
-    tempCoins: 0, playerPower: 'small' as string,
+    tempCoins: 0, playerPower: 'small' as string, damageFlashFrames: 0,
     phoneCount: 0, parcela: 0, parcelaFills: 0,
     larissaShards: 0, ceramicPetTimer: 0,
     daviBreath: 0, stherWaffles: 0, pedroAmmo: 0, teleportFrozen: false,
@@ -263,10 +263,6 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
 
       // Step physics at fixed 60fps intervals
       while (accumRef.current >= FIXED_DT) {
-        // Every defeated enemy is worth 1 coin
-        for (const en of state.enemies as any[]) {
-          if (en.isDead && !en._paid) { en._paid = true; state.tempCoins += 1; }
-        }
         if (state.needsReset) resetLevel();
         const inp = input.getInput();
         updateGame(state, inp);
@@ -294,6 +290,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         coffeeActive: state.coffeeActive, coffeeTimer: state.coffeeTimer,
         coffeeCooldown: state.coffeeCooldown, coffeeTransforming: state.coffeeTransforming,
         tempCoins: state.tempCoins, playerPower: state.player.power,
+        damageFlashFrames: state.damageFlashFrames,
         phoneCount: state.phoneOrbit?.count ?? 0,
         parcela: state.phoneOrbit?.parcela ?? 0,
         parcelaFills: state.phoneOrbit?.parcelaFills ?? 0,
@@ -405,6 +402,17 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             objectFit: showMobileControls ? 'contain' : 'fill',
           }}
         />
+
+        {hudState.damageFlashFrames > 0 && (
+          <div
+            className="absolute inset-0 z-30"
+            style={{
+              pointerEvents: 'none',
+              backgroundColor: `rgba(239, 68, 68, ${Math.min(0.42, hudState.damageFlashFrames / 60 * 0.42)})`,
+            }}
+            aria-hidden="true"
+          />
+        )}
 
         {/* HUD overlay */}
         <div className="absolute inset-0" style={{ pointerEvents: 'none' }}>

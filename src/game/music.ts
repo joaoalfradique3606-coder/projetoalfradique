@@ -360,6 +360,11 @@ export function playAlienKillSfx() {
   playRecordedEffect('enemy');
 }
 
+export function playDamageSfx() {
+  sfxOsc('square', 180, 65, 0.22, 0.22);
+  sfxOsc('sawtooth', 95, 45, 0.28, 0.12, 0.04);
+}
+
 export function playDeathSfx() {
   playRecordedEffect('death');
 }

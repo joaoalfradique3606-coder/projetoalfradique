@@ -74,6 +74,7 @@ export interface Enemy {
   isHopping?: boolean;
   flyPhase?: number;      // yellow cat bobbing
   laserTimer?: number;    // robot cat laser cooldown
+  coinAwarded?: boolean;  // exactly one coin per defeated destructible enemy
 }
 
 export interface Coin {
@@ -132,6 +133,8 @@ export interface PaperParrot {
   active: boolean;
   hoverPhase: number;
   facing: 1 | -1;
+  returning: boolean;
+  restFrames: number;
 }
 
 export interface PhoneOrbit {
@@ -293,6 +296,7 @@ export interface GameState {
   pendingTeleport: { x: number; y: number } | null;  // true after double-jump used mid-air
   teleportFrozen: boolean;          // João Paulo: world frozen waiting for a tap
   lasers: Laser[];                  // robot cat eye lasers
+  damageFlashFrames: number;        // one-second red damage overlay
 
 }
 

@@ -6,7 +6,8 @@ import {
   JUMP_HOLD_GRAVITY_FACTOR, JUMP_HOLD_MAX_FRAMES,
   FIREBALL_SPEED, CANVAS_WIDTH, CANVAS_HEIGHT, COINS_FOR_LIFE,
 } from './constants';
-import { playJumpSfx, playSpringSfx, playBlockHitSfx, playStompSfx, playCoinSfx, playAlienKillSfx, playDeathSfx } from './music';
+import { playJumpSfx, playSpringSfx, playBlockHitSfx, playStompSfx, playCoinSfx, playAlienKillSfx, playDeathSfx, playDamageSfx } from './music';
+import { DAMAGE_FLASH_FRAMES, damagePlayerHeart, defeatEnemy, isEnemyOnScreen, isIndestructibleEnemy, rewardEnemyDefeat } from './combatRules';
 
 function getTile(state: GameState, col: number, row: number): Tile {
   if (row < 0 || row >= state.levelHeight || col < 0 || col >= state.levelWidth) {
@@ -28,21 +29,14 @@ function addFloatingText(state: GameState, text: string, x: number, y: number) {
   state.floatingTexts.push({ text, x, y, vy: -2, life: 40 });
 }
 
-function grantCoin(state: GameState) {
-  state.tempCoins += 1;
-  // Larissa parcela: every 5 coins, fill the bar to 5 -> add a phone (max 5 phones, max 4 fills)
-  const orbit = state.phoneOrbit;
-  if (orbit && state.coffeeActive) {
-    orbit.parcela += 1;
-    if (orbit.parcela >= 5 && orbit.parcelaFills < 4 && orbit.count < 5) {
-      orbit.parcela = 0;
-      orbit.parcelaFills += 1;
-      orbit.count += 1;
-      addFloatingText(state, '+📱', state.player.x + state.player.width / 2, state.player.y - 20);
-    } else if (orbit.parcela > 5) {
-      orbit.parcela = 5;
-    }
-  }
+function hurtPlayer(state: GameState, sourceX = state.player.x) {
+  const result = damagePlayerHeart(state.player, state.lives, sourceX);
+  if (!result.damaged) return false;
+  state.lives = result.lives;
+  state.damageFlashFrames = DAMAGE_FLASH_FRAMES;
+  playDamageSfx();
+  addParticles(state, state.player.x + state.player.width / 2, state.player.y + state.player.height / 2, '#ef4444', 10);
+  return true;
 }
 
 function addParticles(state: GameState, x: number, y: number, color: string, count: number) {
@@ -108,6 +102,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     else if (!state.player.isDead && s._deathSfxPlayed) { s._deathSfxPlayed = false; }
   }
   if (state.levelComplete || state.gameOver || state.paused) return state;
+  if (state.damageFlashFrames > 0) state.damageFlashFrames--;
 
   const p = state.player;
 
@@ -120,7 +115,6 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     }
     p.y += p.vy;
     if (p.deathAnimFrame > 120) {
-      state.lives--;
       if (state.lives <= 0) {
         state.gameOver = true;
       } else {
@@ -175,6 +169,8 @@ function updateGameStep(state: GameState, input: InputState): GameState {
         active: true,
         hoverPhase: 0,
         facing: p.facing,
+        returning: false,
+        restFrames: 0,
       };
       // Blue ink burst particles
       for (let i = 0; i < 22; i++) {
@@ -236,8 +232,16 @@ function updateGameStep(state: GameState, input: InputState): GameState {
           size: 6 + Math.random() * 10,
         });
       }
+    } else if (state.selectedCharacter === 'jp') {
+      // João: instant yellow aura, with no freeze and no coffee transformation animation.
+      state.coffeeTransforming = false;
+      state.coffeeTransformFrame = 0;
+      state.coffeeTransformPhase = 0;
+      state.coffeeActive = true;
+      state.coffeeTimer = 1800;
+      p.power = 'coffee';
+      addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#facc15', 12);
     } else {
-      // JP: full coffee ritual with 3 phases
       state.coffeeTransformFrame++;
       const PHASE_DURATION = 40;
       state.coffeeTransformPhase = Math.min(2, Math.floor(state.coffeeTransformFrame / PHASE_DURATION));
@@ -357,10 +361,9 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     return state;
   }
 
-  // While trombone is playing: freeze horizontal movement + brief invulnerability
+  // While trombone is playing: freeze horizontal movement; damage still applies.
   if (state.selectedCharacter === 'davisantos' && state.tromboneAnimFrame > 0) {
     p.vx = 0;
-    if (p.invincibleFrames < 4) p.invincibleFrames = 4;
   }
 
 
@@ -509,12 +512,20 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       addFloatingText(state, 'Precisa 3 cacos!', p.x + p.width / 2, p.y - 12);
     } else {
       if (isLarissa) state.larissaShards -= 3;
-      state.coffeeTransforming = true;
       state.coffeeTransformFrame = 0;
       state.coffeeTransformPhase = 0;
-      p.vx = 0;
-      p.vy = 0;
-      return state;
+      if (state.selectedCharacter === 'jp') {
+        state.coffeeTransforming = false;
+        state.coffeeActive = true;
+        state.coffeeTimer = 1800;
+        p.power = 'coffee';
+        addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#facc15', 12);
+      } else {
+        state.coffeeTransforming = true;
+        p.vx = 0;
+        p.vy = 0;
+        return state;
+      }
     }
   }
 
@@ -526,8 +537,10 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     state.timeAccumulator = 0;
     state.time--;
     if (state.time <= 0) {
-      p.isDead = true;
-      p.vy = -5;
+      state.time = 0;
+      p.invincibleFrames = 0;
+      hurtPlayer(state);
+      if (!p.isDead) state.needsReset = true;
     }
   }
 
@@ -684,10 +697,12 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   p.isGrounded = false;
   resolveCollisionY(state);
 
-  // Fall death
+  // A fall costs one heart; the level only ends when all three are gone.
   if (p.y > state.levelHeight * TILE_SIZE + 100) {
-    p.isDead = true;
-    p.deathAnimFrame = 50; // skip the jump-up animation
+    p.invincibleFrames = 0;
+    hurtPlayer(state);
+    if (!p.isDead) state.needsReset = true;
+    else p.deathAnimFrame = 50;
   }
 
   // Invincibility timer
@@ -793,8 +808,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
         if (enemy.isDead) continue;
         if (ox > enemy.x - hit && ox < enemy.x + enemy.width + hit &&
             oy > enemy.y - hit && oy < enemy.y + enemy.height + hit) {
-          enemy.isDead = true;
-          enemy.deathTimer = 20;
+          defeatEnemy(enemy, 20);
           state.score += 200;
           addParticles(state, ox, oy, '#a855f7', 6);
         }
@@ -890,7 +904,7 @@ function resolveCollisionY(state: GameState) {
   }
 }
 
-function handleBlockHit(state: GameState, col: number, row: number) {
+export function handleBlockHit(state: GameState, col: number, row: number) {
   const tile = state.tiles[row]?.[col];
   if (!tile) return;
   playBlockHitSfx(tile.type === 'question' || tile.type === 'question_used');
@@ -960,9 +974,8 @@ function updateSpecialCat(state: GameState, enemy: Enemy) {
       if (isSolid(getTile(state, c, bot))) { enemy.y = bot * TILE_SIZE - enemy.height; enemy.vy = 0; }
     }
     enemy.walkDir = pcx >= ecx ? 1 : -1;
-    const onScreen = enemy.x > state.cameraX - 80 && enemy.x < state.cameraX + CANVAS_WIDTH + 80;
     enemy.laserTimer = (enemy.laserTimer || 0) + 1;
-    if (onScreen && enemy.laserTimer >= 110) {
+    if (enemy.laserTimer >= 110) {
       enemy.laserTimer = 0;
       if (!state.lasers) state.lasers = [];
       state.lasers.push({
@@ -1025,10 +1038,9 @@ function updateLasers(state: GameState) {
       return false;
     }
     if (l.x < state.cameraX - 120 || l.x > state.cameraX + CANVAS_WIDTH + 120) return false;
-    if (!p.isDead && p.invincibleFrames <= 0 && p.power !== 'acting' && p.power !== 'parrot' &&
+    if (!p.isDead && p.invincibleFrames <= 0 &&
         l.x > p.x && l.x < p.x + p.width && l.y > p.y && l.y < p.y + p.height) {
-      if (p.power === 'small') { p.isDead = true; p.vy = JUMP_IMPULSE; }
-      else { p.power = 'small'; p.invincibleFrames = 120; }
+      hurtPlayer(state, l.x);
       addParticles(state, l.x, l.y, '#22d3ee', 8);
       return false;
     }
@@ -1044,6 +1056,8 @@ function updateEnemies(state: GameState) {
       enemy.deathTimer--;
       return;
     }
+    // Off-screen enemies are completely dormant: no walking, chasing, timers or shots.
+    if (!isEnemyOnScreen(enemy, state.cameraX, state.cameraY, CANVAS_WIDTH, CANVAS_HEIGHT)) return;
     if (sleeping) {
       if (enemy.savedVx === undefined) enemy.savedVx = enemy.vx;
       enemy.vx = 0;
@@ -1183,17 +1197,15 @@ function updateEnemies(state: GameState) {
 
     // Fall off world
     if (enemy.y > state.levelHeight * TILE_SIZE + 100) {
+      enemy.coinAwarded = true; // falling out of the map is cleanup, not a player kill
       enemy.isDead = true;
       enemy.deathTimer = 0;
     }
   });
 
-  // Grant 1 coin per enemy that just died (once)
+  // Grant exactly one coin per destructible enemy, regardless of the attack used.
   for (const enemy of state.enemies) {
-    if (enemy.isDead && !(enemy as any)._coinAwarded) {
-      (enemy as any)._coinAwarded = true;
-      state.tempCoins += 1;
-      state.score += 50;
+    if (rewardEnemyDefeat(state, enemy)) {
       addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, '#fbbf24', 6);
       // Davi Santos: alien cats drop a music note
       if (state.selectedCharacter === 'davisantos' && (enemy.type === 'goomba' || enemy.type === 'alien_cat')) {
@@ -1213,8 +1225,6 @@ function updateEnemies(state: GameState) {
 
 function checkEnemyCollision(state: GameState) {
   const p = state.player;
-  // Acting power: immune to enemies but can't kill them
-  if (p.power === 'acting' || p.power === 'parrot') return;
   if (p.invincibleFrames > 0 || p.isDead) return;
 
   state.enemies.forEach(enemy => {
@@ -1249,8 +1259,7 @@ function checkEnemyCollision(state: GameState) {
           p.invincibleFrames = 40;
           addParticles(state, p.x + p.width / 2, p.y + p.height, '#22d3ee', 10);
         } else {
-          if (p.power === 'small') { p.isDead = true; p.vy = JUMP_IMPULSE; }
-          else { p.power = 'small'; p.invincibleFrames = 120; }
+          hurtPlayer(state, enemy.x + enemy.width / 2);
         }
         return;
       }
@@ -1259,16 +1268,13 @@ function checkEnemyCollision(state: GameState) {
         // AI enemy that can't be stomped → hurt player
         if (enemy.type === 'ai' && enemy.aiSpec && !enemy.aiSpec.killOnStomp) {
           p.vy = JUMP_IMPULSE * 0.5;
-          if (p.power === 'small') { p.isDead = true; }
-          else { p.power = 'small'; p.invincibleFrames = 120; }
+          hurtPlayer(state, enemy.x + enemy.width / 2);
           return;
         }
         // Stomp!
-        enemy.isDead = true;
-        enemy.deathTimer = 30;
+        defeatEnemy(enemy, 30);
         p.vy = JUMP_IMPULSE * 0.6;
         state.score += 100;
-        state.tempCoins += 1; // Kill enemy gives +1
         playStompSfx();
         if (enemy.type === 'alien_cat') playAlienKillSfx();
         // Larissa: dropped ceramic shards
@@ -1278,14 +1284,8 @@ function checkEnemyCollision(state: GameState) {
       } else {
         // Frozen enemies don't damage on side touch
         if (enemy.frozenFrames && enemy.frozenFrames > 0) return;
-        // Player hit
-        if (p.power === 'small') {
-          p.isDead = true;
-          p.vy = JUMP_IMPULSE;
-        } else {
-          p.power = 'small';
-          p.invincibleFrames = 120;
-        }
+        // Every hit costs one heart, including during a special.
+        hurtPlayer(state, enemy.x + enemy.width / 2);
       }
 
     }
@@ -1320,8 +1320,7 @@ function checkTileInteractions(state: GameState) {
       addParticles(state, c * TILE_SIZE + TILE_SIZE / 2, feetRow * TILE_SIZE, '#3b82f6', 8);
       addFloatingText(state, 'BOING!', c * TILE_SIZE + TILE_SIZE / 2, feetRow * TILE_SIZE - 10);
     } else if (t.type === 'spikes' && p.invincibleFrames <= 0) {
-      p.isDead = true;
-      p.vy = JUMP_IMPULSE;
+      hurtPlayer(state, c * TILE_SIZE + TILE_SIZE / 2);
       return;
     }
   }
@@ -1360,10 +1359,9 @@ function updatePhoneOrbit(state: GameState) {
     for (const e of state.enemies) {
       if (e.isDead) continue;
       if (px > e.x && px < e.x + e.width && py > e.y && py < e.y + e.height) {
-        e.isDead = true;
+        defeatEnemy(e);
         e.deathTimer = 25;
         state.score += 100;
-        grantCoin(state);
         addParticles(state, e.x + e.width / 2, e.y + e.height / 2, '#22d3ee', 8);
       }
     }
@@ -1542,10 +1540,8 @@ function updateBoss(state: GameState) {
         p.vy = JUMP_IMPULSE * 0.6;
         state.score += 100;
         playStompSfx();
-      } else if (p.power === 'small') {
-        p.isDead = true; p.vy = JUMP_IMPULSE;
       } else {
-        p.power = 'small'; p.invincibleFrames = 120;
+        hurtPlayer(state, c.x + c.width / 2);
       }
     }
     return true;
@@ -1566,8 +1562,7 @@ function updateBoss(state: GameState) {
     if (p.invincibleFrames <= 0 && !p.isDead &&
         p.x < o.x + r && p.x + p.width > o.x - r &&
         p.y < o.y + r && p.y + p.height > o.y - r) {
-      if (p.power === 'small') { p.isDead = true; p.vy = JUMP_IMPULSE; }
-      else { p.power = 'small'; p.invincibleFrames = 120; }
+      hurtPlayer(state, o.x);
       return false;
     }
     return true;
@@ -1675,10 +1670,8 @@ function updateFireballs(state: GameState) {
         fb.x > enemy.x && fb.x < enemy.x + enemy.width &&
         fb.y > enemy.y && fb.y < enemy.y + enemy.height
       ) {
-        enemy.isDead = true;
-        enemy.deathTimer = 20;
+        defeatEnemy(enemy, 20);
         state.score += 200;
-        state.tempCoins += 1;
         addParticles(state, fb.x, fb.y, '#FF4500', 6);
         return false;
       }
@@ -1691,83 +1684,84 @@ function updateFireballs(state: GameState) {
   });
 }
 
-function updatePaperParrot(state: GameState) {
+export function updatePaperParrot(state: GameState) {
   const parrot = state.paperParrot;
   if (!parrot || !parrot.active) return;
-
   const p = state.player;
-  parrot.hoverPhase += 0.15;
+  parrot.hoverPhase += 0.08;
 
-  // Find/refresh target: nearest visible alive enemy on screen
+  const moveHome = () => {
+    const homeX = p.x + p.width / 2 - p.facing * 40;
+    const homeY = p.y - 10 + Math.sin(parrot.hoverPhase) * 4;
+    const dx = homeX - parrot.x;
+    const dy = homeY - parrot.y;
+    const dist = Math.hypot(dx, dy);
+    const speed = Math.min(2.2, dist * 0.08);
+    parrot.vx = dist > 0 ? dx / dist * speed : 0;
+    parrot.vy = dist > 0 ? dy / dist * speed : 0;
+    parrot.facing = p.facing;
+    parrot.x += parrot.vx;
+    parrot.y += parrot.vy;
+    return dist;
+  };
+
+  // After every attack, return home first and only then rest for two seconds.
+  if (parrot.returning) {
+    parrot.targetEnemyIndex = null;
+    if (moveHome() < 12) {
+      parrot.returning = false;
+      parrot.restFrames = 120;
+    }
+    return;
+  }
+  if (parrot.restFrames > 0) {
+    parrot.restFrames--;
+    parrot.targetEnemyIndex = null;
+    moveHome();
+    return;
+  }
+
   let targetIdx: number | null = null;
   let targetDist = Infinity;
   for (let i = 0; i < state.enemies.length; i++) {
     const e = state.enemies[i];
-    if (e.isDead) continue;
-    // On screen check
-    if (e.x + e.width < state.cameraX - 50) continue;
-    if (e.x > state.cameraX + CANVAS_WIDTH + 50) continue;
+    if (e.isDead || isIndestructibleEnemy(e)) continue;
+    if (!isEnemyOnScreen(e, state.cameraX, state.cameraY, CANVAS_WIDTH, CANVAS_HEIGHT)) continue;
     const dx = e.x - parrot.x;
     const dy = e.y - parrot.y;
     const d = dx * dx + dy * dy;
-    if (d < targetDist) {
-      targetDist = d;
-      targetIdx = i;
-    }
+    if (d < targetDist) { targetDist = d; targetIdx = i; }
   }
   parrot.targetEnemyIndex = targetIdx;
+  if (targetIdx === null) { moveHome(); return; }
 
-  if (targetIdx !== null) {
-    // Dive at target
-    const enemy = state.enemies[targetIdx];
-    const tx = enemy.x + enemy.width / 2;
-    const ty = enemy.y + enemy.height / 2;
-    const dx = tx - parrot.x;
-    const dy = ty - parrot.y;
-    const dist = Math.hypot(dx, dy) || 1;
-    const speed = 6.5;
-    parrot.vx = (dx / dist) * speed;
-    parrot.vy = (dy / dist) * speed;
-    parrot.facing = parrot.vx >= 0 ? 1 : -1;
-    parrot.x += parrot.vx;
-    parrot.y += parrot.vy;
+  const enemy = state.enemies[targetIdx];
+  const dx = enemy.x + enemy.width / 2 - parrot.x;
+  const dy = enemy.y + enemy.height / 2 - parrot.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  const speed = 2.4;
+  parrot.vx = dx / dist * speed;
+  parrot.vy = dy / dist * speed;
+  parrot.facing = parrot.vx >= 0 ? 1 : -1;
+  parrot.x += parrot.vx;
+  parrot.y += parrot.vy;
 
-    // Hit?
-    if (
-      parrot.x > enemy.x &&
-      parrot.x < enemy.x + enemy.width &&
-      parrot.y > enemy.y &&
-      parrot.y < enemy.y + enemy.height
-    ) {
-      enemy.isDead = true;
-      enemy.deathTimer = 25;
+  if (parrot.x > enemy.x && parrot.x < enemy.x + enemy.width &&
+      parrot.y > enemy.y && parrot.y < enemy.y + enemy.height) {
+    if (defeatEnemy(enemy, 25)) {
       state.score += 150;
-      state.tempCoins += 1;
-      // Ink splatter on kill
       for (let i = 0; i < 14; i++) {
         state.particles.push({
-          x: enemy.x + enemy.width / 2,
-          y: enemy.y + enemy.height / 2,
-          vx: (Math.random() - 0.5) * 6,
-          vy: -Math.random() * 4 - 1,
-          life: 25 + Math.random() * 15,
-          maxLife: 40,
+          x: enemy.x + enemy.width / 2, y: enemy.y + enemy.height / 2,
+          vx: (Math.random() - 0.5) * 6, vy: -Math.random() * 4 - 1,
+          life: 25 + Math.random() * 15, maxLife: 40,
           color: ['#1e3a8a', '#3b82f6', '#bfdbfe'][Math.floor(Math.random() * 3)],
           size: 4 + Math.random() * 6,
         });
       }
     }
-  } else {
-    // Idle: hover beside the player
-    const homeX = p.x + p.width / 2 - p.facing * 40;
-    const homeY = p.y - 10 + Math.sin(parrot.hoverPhase) * 6;
-    const dx = homeX - parrot.x;
-    const dy = homeY - parrot.y;
-    parrot.vx = dx * 0.12;
-    parrot.vy = dy * 0.12;
-    parrot.facing = p.facing;
-    parrot.x += parrot.vx;
-    parrot.y += parrot.vy;
+    parrot.returning = true;
+    parrot.targetEnemyIndex = null;
   }
 }
 
@@ -1961,7 +1955,7 @@ function updateSeeds(state: GameState) {
       if (e.isDead) continue;
       if (e.type !== 'goomba' && e.type !== 'alien_cat') continue;
       if (sd.x > e.x && sd.x < e.x + e.width && sd.y > e.y && sd.y < e.y + e.height) {
-        e.isDead = true;
+        defeatEnemy(e);
         e.deathTimer = 25;
         state.score += 120;
         // Find ground under the enemy
@@ -2050,7 +2044,7 @@ function updateStarShots(state: GameState) {
     if (!t || t.isDead) {
       let best: number | null = null; let bestD = Infinity;
       state.enemies.forEach((e, i) => {
-        if (e.isDead) return;
+        if (e.isDead || isIndestructibleEnemy(e)) return;
         const d = Math.hypot(e.x - s.x, e.y - s.y);
         if (d < bestD && d < 600) { bestD = d; best = i; }
       });
@@ -2072,7 +2066,7 @@ function updateStarShots(state: GameState) {
     for (const e of state.enemies) {
       if (e.isDead) continue;
       if (s.x > e.x && s.x < e.x + e.width && s.y > e.y && s.y < e.y + e.height) {
-        e.isDead = true; e.deathTimer = 30;
+        defeatEnemy(e); e.deathTimer = 30;
         if (e.type === 'alien_cat') playAlienKillSfx();
         if (s.note) {
           state.soundRings.push({
@@ -2103,10 +2097,10 @@ function updateSoapBubbles(state: GameState) {
       // Try capture an enemy
       for (const e of state.enemies) {
         if (e.isDead) continue;
-        if (e.type === 'car') continue;
-        if (b.x + b.width > e.x && b.x < e.x + e.width &&
+      if (isIndestructibleEnemy(e)) continue;
+      if (b.x + b.width > e.x && b.x < e.x + e.width &&
             b.y + b.height > e.y && b.y < e.y + e.height) {
-          e.isDead = true; e.deathTimer = 1;
+          defeatEnemy(e); e.deathTimer = 1;
           b.captured = true;
           b.vx = 0;
           addParticles(state, e.x + e.width / 2, e.y + e.height / 2, '#bfe4ff', 8);
@@ -2225,7 +2219,7 @@ function updateSoundRings(state: GameState) {
       const d = Math.hypot(ex - r.x, ey - r.y);
       if (d <= r.radius) {
         r.hitIds.push(i);
-        e.isDead = true;
+        defeatEnemy(e);
         e.deathTimer = 20;
         state.score += 150;
         addParticles(state, ex, ey, '#fbbf24', 8);
@@ -2360,7 +2354,7 @@ function updateWaffleShots(state: GameState) {
       if (e.type !== 'goomba' && e.type !== 'alien_cat' && e.type !== 'ai') continue;
       if (s.x > e.x && s.x < e.x + e.width && s.y > e.y && s.y < e.y + e.height) {
         (e as any)._killedByWaffle = true;
-        e.isDead = true;
+        defeatEnemy(e);
         e.deathTimer = 20;
         state.score += 150;
         addParticles(state, s.x, s.y, '#f59e0b', 8);
@@ -2387,7 +2381,7 @@ function updatePhoneDrones(state: GameState) {
     // (Re)acquire nearest living enemy
     let target: number | null = null; let bestD = Infinity;
     state.enemies.forEach((e, i) => {
-      if (e.isDead) return;
+      if (e.isDead || isIndestructibleEnemy(e)) return;
       const dx = e.x - d.x, dy = e.y - d.y;
       const dist = Math.hypot(dx, dy);
       if (dist < bestD && dist < 900) { bestD = dist; target = i; }
@@ -2423,7 +2417,7 @@ function updatePhoneDrones(state: GameState) {
     for (const e of state.enemies) {
       if (e.isDead) continue;
       if (d.x > e.x && d.x < e.x + e.width && d.y > e.y && d.y < e.y + e.height) {
-        e.isDead = true; e.deathTimer = 30;
+        defeatEnemy(e); e.deathTimer = 30;
         state.score += 200;
         addFloatingText(state, '200', e.x, e.y);
         addParticles(state, e.x + e.width / 2, e.y + e.height / 2, '#38bdf8', 14);
@@ -2444,7 +2438,7 @@ function updateStorm(state: GameState) {
   s._stormCd = (s._stormCd ?? 300) - 1;
   if (s._stormCd > 0) return;
   s._stormCd = 300;
-  const vis = state.enemies.filter(e => !e.isDead && e.x + e.width > state.cameraX && e.x < state.cameraX + CANVAS_WIDTH);
+  const vis = state.enemies.filter(e => !e.isDead && !isIndestructibleEnemy(e) && isEnemyOnScreen(e, state.cameraX, state.cameraY, CANVAS_WIDTH, CANVAS_HEIGHT));
   if (!vis.length) return;
   const t = vis[Math.floor(Math.random() * vis.length)];
   const cx = t.x + t.width / 2, cy = t.y + t.height / 2, R = 110;
@@ -2452,7 +2446,7 @@ function updateStorm(state: GameState) {
   for (const e of state.enemies) {
     if (e.isDead) continue;
     if (Math.hypot(e.x + e.width / 2 - cx, e.y + e.height / 2 - cy) <= R) {
-      e.isDead = true; e.deathTimer = 30; state.score += 200;
+      defeatEnemy(e); e.deathTimer = 30; state.score += 200;
       addFloatingText(state, '200', e.x, e.y);
     }
   }
@@ -2489,7 +2483,7 @@ function updateAlphabetRain(state: GameState) {
     for (const e of state.enemies) {
       if (e.isDead) continue;
       if (l.x > e.x && l.x < e.x + e.width && l.y > e.y && l.y < e.y + e.height) {
-        e.isDead = true; e.deathTimer = 30;
+        defeatEnemy(e); e.deathTimer = 30;
         state.score += 150;
         addFloatingText(state, '150', e.x, e.y);
         addParticles(state, e.x + e.width / 2, e.y + e.height / 2, '#fbbf24', 12);

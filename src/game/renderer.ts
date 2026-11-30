@@ -8,10 +8,14 @@ import joaoIngameAsset from '../assets/sprites/joao-ingame-v2.png.asset.json';
 const playerSpriteUrl = joaoIngameAsset.url;
 import playerCoffeeSpriteUrl from '../assets/player-coffee-sprite.png';
 import coffeeRitualSpriteUrl from '../assets/coffee-ritual-sprite.png';
-import henrySpriteUrl from '../assets/henry-sprite.png';
-import henryActingSpriteUrl from '../assets/henry-acting-sprite.png';
-import andreySpriteUrl from '../assets/andrey-sprite.png';
-import andreyDrawingSpriteUrl from '../assets/andrey-drawing-sprite.png';
+import henrySpriteAsset from '../assets/sprites/hennry-base-v2.png.asset.json';
+import henryActingSpriteAsset from '../assets/sprites/hennry-acting-v2.png.asset.json';
+import andreySpriteAsset from '../assets/sprites/andrey-base-v2.png.asset.json';
+import andreyDrawingSpriteAsset from '../assets/sprites/andrey-parrot-form-v2.png.asset.json';
+const henrySpriteUrl = henrySpriteAsset.url;
+const henryActingSpriteUrl = henryActingSpriteAsset.url;
+const andreySpriteUrl = andreySpriteAsset.url;
+const andreyDrawingSpriteUrl = andreyDrawingSpriteAsset.url;
 import larissaSheetAsset from '../assets/sprites/larissa-sprite.png.asset.json';
 const larissaSpriteUrl = larissaSheetAsset.url;
 
@@ -20,8 +24,10 @@ import emilySpriteUrl from '../assets/emily-sprite.png';
 import isabellaSpriteUrl from '../assets/isabella-sprite.png';
 import phoneWeaponUrl from '../assets/phone-weapon.png';
 import ufoBossUrl from '../assets/ufo-boss.png';
-import paperParrotUrl from '../assets/paper-parrot.png';
-import enemyCatUrl from '../assets/enemy-cat.png';
+import paperParrotAsset from '../assets/sprites/andrey-parrot-v2.png.asset.json';
+import enemyCatAsset from '../assets/enemies/alien-cat-v2.png.asset.json';
+const paperParrotUrl = paperParrotAsset.url;
+const enemyCatUrl = enemyCatAsset.url;
 import enemyCatBackUrl from '../assets/enemy-cat-back.png';
 import carEnemyUrl from '../assets/car-enemy.png';
 import springUrl from '../assets/spring.png';
@@ -66,10 +72,10 @@ import daviSantosTromboneAsset from '../assets/davi-santos-trombone-solo.png.ass
 import pompomPetAsset from '../assets/pompom-pet.png.asset.json';
 import waffleAsset from '../assets/waffle.png.asset.json';
 import marianeJesterAsset from '../assets/mariane-jester.png.asset.json';
-import redCatSitAsset from '../assets/enemies/red-cat-sit.png.asset.json';
-import redCatJumpAsset from '../assets/enemies/red-cat-jump.png.asset.json';
-import yellowCatAsset from '../assets/enemies/yellow-cat.png.asset.json';
-import robotCatAsset from '../assets/enemies/robot-cat.png.asset.json';
+import redCatSitAsset from '../assets/enemies/red-cat-sit-v2.png.asset.json';
+import redCatJumpAsset from '../assets/enemies/red-cat-jump-v2.png.asset.json';
+import yellowCatAsset from '../assets/enemies/yellow-cat-v2.png.asset.json';
+import robotCatAsset from '../assets/enemies/robot-cat-v2.png.asset.json';
 import { getActiveLevelTime } from './level';
 
 const redCatSitImg = new Image(); redCatSitImg.src = redCatSitAsset.url;
@@ -79,7 +85,7 @@ const robotCatImg = new Image(); robotCatImg.src = robotCatAsset.url;
 
 function drawCatSprite(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number, faceRight: boolean, sourceFacesLeft = false) {
   if (!img.complete || img.naturalWidth === 0) return;
-  const scale = Math.min((w * 1.35) / img.naturalWidth, (h * 1.35) / img.naturalHeight);
+  const scale = Math.min((w * 1.15) / img.naturalWidth, (h * 1.15) / img.naturalHeight);
   const dw = img.naturalWidth * scale;
   const dh = img.naturalHeight * scale;
   const dx = x + w / 2 - dw / 2;
@@ -320,7 +326,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       ctx.filter = 'hue-rotate(180deg) saturate(2) brightness(1.1)';
     }
     if (enemy.type === 'goomba' || enemy.type === 'alien_cat') {
-      drawGoomba(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1);
+      drawCatSprite(ctx, enemyCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
     } else if (enemy.type === 'car') {
       drawCar(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.vx >= 0 ? 1 : -1);
     } else if (enemy.type === 'red_cat') {
@@ -362,7 +368,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       ctx.strokeRect(enemy.x - 4, enemy.y - 4, enemy.width + 8, enemy.height + 8);
       ctx.restore();
     }
-    if (state.paperParrot && state.paperParrot.active && !enemy.isDead) {
+    if (state.paperParrot && state.paperParrot.active && !enemy.isDead && enemy.type !== 'car' && enemy.type !== 'robot_cat') {
       drawTargetReticle(ctx, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2,
         state.paperParrot.targetEnemyIndex !== null && state.enemies[state.paperParrot.targetEnemyIndex] === enemy);
     }
@@ -1136,17 +1142,16 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
   // Fixed visual size for all forms; collision stays independent
   const FIXED_DRAW_H = 70;
-  const HENRY_DRAW_H = 112;
-  // Match JP/Hennry size — no longer oversized
-  const ANDREY_DRAW_H = 112;
+  const HENRY_DRAW_H = 84;
+  const ANDREY_DRAW_H = 84;
 
   // Ground alignment per-frame
   const FOOT_GROUND_OVERHANG = 4;
   const PLAYER_FOOT_MARGIN_RATIO = [40 / 900, 40 / 900, 40 / 900] as const;
-  const HENRY_FOOT_MARGIN_RATIO = [0.28, 0.28, 0.34] as const;
-  const HENRY_ACTING_FOOT_MARGIN_RATIO = [0.28, 0.28, 0.34] as const;
-  // Andrey: empty space below feet measured ≈ 200/1024 in idle/walk, ≈ 260/1024 in jump
-  const ANDREY_FOOT_MARGIN_RATIO = [0.20, 0.21, 0.27] as const;
+  const HENRY_FOOT_MARGIN_RATIO = [12 / 187, 12 / 187, 27 / 187] as const;
+  const HENRY_ACTING_FOOT_MARGIN_RATIO = [5 / 188, 5 / 188, 10 / 188] as const;
+  const ANDREY_BASE_FOOT_MARGIN_RATIO = [4 / 188, 6 / 188, 9 / 188] as const;
+  const ANDREY_FOOT_MARGIN_RATIO = [7 / 187, 7 / 187, 9 / 187] as const;
   // Larissa shares the same proportions as Andrey
   const LARISSA_FOOT_MARGIN_RATIO = [0.20, 0.21, 0.28] as const;
   const RITUAL_FOOT_MARGIN_RATIO = [42 / 623, 37 / 623, 37 / 623] as const;
@@ -1428,7 +1433,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     const NEW_ROSTER_FOOT_MARGIN_RATIO = [0.18, 0.18, 0.24] as const;
     const isNewRoster = isDavi || isEmily || isIsabella;
     const footRatios = isAndrey
-      ? ANDREY_FOOT_MARGIN_RATIO
+      ? (isDrawing ? ANDREY_FOOT_MARGIN_RATIO : ANDREY_BASE_FOOT_MARGIN_RATIO)
       : isLarissa
         ? LARISSA_FOOT_MARGIN_RATIO
         : isNewRoster
@@ -1490,11 +1495,11 @@ function drawRemotePlayer(ctx: CanvasRenderingContext2D, remote: PlayerSyncData,
   if (!sprite.complete || sprite.naturalWidth <= 0) return;
 
   const frameW = sprite.naturalWidth / 3;
-  const DRAW_H = character === 'henry' ? 112 : 70;
+  const DRAW_H = character === 'henry' ? 84 : 70;
   const drawW = DRAW_H * (frameW / sprite.naturalHeight);
   const drawX = remote.x - drawW / 2 + (TILE_SIZE - 16) / 2;
   const footRatio = character === 'henry'
-    ? [0.28, 0.28, 0.34][remote.frameIdx] || 0.28
+    ? [12 / 187, 12 / 187, 27 / 187][remote.frameIdx] || 12 / 187
     : 40 / 900;
   const footOffset = DRAW_H * footRatio + 4;
   const playerH = TILE_SIZE - 4;
