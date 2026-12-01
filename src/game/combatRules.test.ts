@@ -97,15 +97,30 @@ describe('enemy rules and rewards', () => {
 describe('game integration', () => {
   it('side contact removes one heart, flashes red and never removes coins', () => {
     const state = createInitialState();
-    state.player.power = 'acting'; state.coffeeActive = true; state.coffeeTimer = 1800; state.tempCoins = 7;
+    state.player.power = 'coffee'; state.coffeeActive = true; state.coffeeTimer = 1800; state.tempCoins = 7;
     state.enemies = [enemy('goomba', state.player.x + state.player.width - 8, state.player.y)];
     state.enemies[0].vx = 0;
     updateGame(state, input);
     expect(state.lives).toBe(2);
     expect(state.player.isDead).toBe(false);
-    expect(state.player.power).toBe('acting');
+    expect(state.player.power).toBe('coffee');
     expect(state.damageFlashFrames).toBe(60);
     expect(state.tempCoins).toBe(7);
+  });
+
+  it('Hennry acting disguise prevents damage from enemies and lasers', () => {
+    const state = createInitialState();
+    state.selectedCharacter = 'henry';
+    state.player.power = 'acting';
+    state.coffeeActive = true;
+    state.coffeeTimer = 1800;
+    state.enemies = [enemy('goomba', state.player.x + state.player.width - 8, state.player.y)];
+    state.enemies[0].vx = 0;
+    state.lasers = [{ x: state.player.x + 10, y: state.player.y + 10, vx: -4, vy: 0, active: true, life: 60 }];
+    updateGame(state, input);
+    expect(state.lives).toBe(3);
+    expect(state.damageFlashFrames).toBe(0);
+    expect(state.player.isDead).toBe(false);
   });
 
   it('João activates the yellow aura and shoots with the same S press', () => {
@@ -138,12 +153,12 @@ describe('coin sources', () => {
 });
 
 describe('Andrey parrot', () => {
-  it('flies at the slower speed', () => {
+  it('flies fast toward its single target', () => {
     const state = createInitialState();
     state.enemies = [enemy('goomba', 400, 250)];
     state.paperParrot = { x: 100, y: 250, vx: 0, vy: 0, targetEnemyIndex: null, active: true, hoverPhase: 0, facing: 1, returning: false, restFrames: 0 };
     updatePaperParrot(state);
-    expect(Math.hypot(state.paperParrot.vx, state.paperParrot.vy)).toBeCloseTo(2.4);
+    expect(Math.hypot(state.paperParrot.vx, state.paperParrot.vy)).toBeCloseTo(6.5);
   });
 
   it('returns home and waits 120 frames before choosing another target', () => {

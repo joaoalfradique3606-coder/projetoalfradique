@@ -4,24 +4,27 @@ import bossUfoCatAsset from '../assets/boss-ufo-cat.png.asset.json';
 import bossDogAsset from '../assets/boss-dog.png.asset.json';
 import { PlayerSyncData } from './multiplayer';
 import { TILE_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT, COLORS } from './constants';
-import joaoIngameAsset from '../assets/sprites/joao-ingame-v2.png.asset.json';
+import joaoIngameAsset from '../assets/sprites/joao-v3.png.asset.json';
 const playerSpriteUrl = joaoIngameAsset.url;
 import playerCoffeeSpriteUrl from '../assets/player-coffee-sprite.png';
 import coffeeRitualSpriteUrl from '../assets/coffee-ritual-sprite.png';
-import henrySpriteAsset from '../assets/sprites/hennry-base-v2.png.asset.json';
-import henryActingSpriteAsset from '../assets/sprites/hennry-acting-v2.png.asset.json';
-import andreySpriteAsset from '../assets/sprites/andrey-base-v2.png.asset.json';
-import andreyDrawingSpriteAsset from '../assets/sprites/andrey-parrot-form-v2.png.asset.json';
+import henrySpriteAsset from '../assets/sprites/hennry-base-v3.png.asset.json';
+import henryActingSpriteAsset from '../assets/sprites/hennry-acting-v3.png.asset.json';
+import andreySpriteAsset from '../assets/sprites/andrey-base-v3.png.asset.json';
+import andreyDrawingSpriteAsset from '../assets/sprites/andrey-parrot-form-v3.png.asset.json';
 const henrySpriteUrl = henrySpriteAsset.url;
 const henryActingSpriteUrl = henryActingSpriteAsset.url;
 const andreySpriteUrl = andreySpriteAsset.url;
 const andreyDrawingSpriteUrl = andreyDrawingSpriteAsset.url;
-import larissaSheetAsset from '../assets/sprites/larissa-sprite.png.asset.json';
+import larissaSheetAsset from '../assets/sprites/larissa-v2.png.asset.json';
 const larissaSpriteUrl = larissaSheetAsset.url;
 
-import daviSpriteUrl from '../assets/davi-sprite.png';
-import emilySpriteUrl from '../assets/emily-sprite.png';
-import isabellaSpriteUrl from '../assets/isabella-sprite.png';
+import daviSpriteAsset from '../assets/sprites/davi-v2.png.asset.json';
+import emilySpriteAsset from '../assets/sprites/emily-v2.png.asset.json';
+import isabellaSpriteAsset from '../assets/sprites/isabella-v2.png.asset.json';
+const daviSpriteUrl = daviSpriteAsset.url;
+const emilySpriteUrl = emilySpriteAsset.url;
+const isabellaSpriteUrl = isabellaSpriteAsset.url;
 import phoneWeaponUrl from '../assets/phone-weapon.png';
 import ufoBossUrl from '../assets/ufo-boss.png';
 import paperParrotAsset from '../assets/sprites/andrey-parrot-v2.png.asset.json';
@@ -38,40 +41,41 @@ import bgSunsetUrl from '../assets/backgrounds/bg-sunset-hd.webp';
 import bgNightUrl from '../assets/backgrounds/bg-night-hd.webp';
 import bgGreenSkyUrl from '../assets/backgrounds/bg-green-sky-hd.webp';
 import coffeePowerUpUrl from '../assets/coffee-powerup.png';
-import ceramicPetUrl from '../assets/ceramic-pet.png';
+import ceramicPetAsset from '../assets/sprites/ceramic-pet-v2.png.asset.json';
+const ceramicPetUrl = ceramicPetAsset.url;
 import ceramicShardUrl from '../assets/ceramic-shard.png';
 import flowerBudUrl from '../assets/flower-bud.png';
 import flowerBloomUrl from '../assets/flower-bloom.png';
 import seedUrl from '../assets/seed.png';
-import daviBubbleAsset from '../assets/davi-bubble-sprite.png.asset.json';
-import isabellaNinjaAsset from '../assets/isabella-ninja-sprite.png.asset.json';
-import emilyMicAsset from '../assets/emily-mic-sprite.png.asset.json';
+import daviBubbleAsset from '../assets/sprites/davi-bubble-v2.png.asset.json';
+import isabellaNinjaAsset from '../assets/sprites/isabella-ninja-v2.png.asset.json';
+import emilyMicAsset from '../assets/sprites/emily-mic-v2.png.asset.json';
 import bubbleFxAsset from '../assets/bubble-fx.png.asset.json';
 import snowflakeFxAsset from '../assets/snowflake-fx.png.asset.json';
 import musicNoteAsset from '../assets/music-note.png.asset.json';
 import stherPortraitAsset from '../assets/portraits/sther.png.asset.json';
 import daviSantosPortraitAsset from '../assets/portraits/davi-santos.png.asset.json';
-import marianeSpriteAsset from '../assets/mariane-sprite.png.asset.json';
-import stherSpriteAsset from '../assets/sther-sprite.png.asset.json';
-import daviSantosSpriteAsset from '../assets/davi-santos-sprite.png.asset.json';
-import pedroSpriteAsset from '../assets/pedro-sprite.png.asset.json';
-import pedroBazookaAsset from '../assets/pedro-bazooka.png.asset.json';
-import joaoMiguelSheetAsset from '../assets/sprites/joao-miguel-sprite.png.asset.json';
-import bernardoSheetAsset from '../assets/sprites/bernardo-sprite.png.asset.json';
-import jeanSheetAsset from '../assets/sprites/jean-sprite.png.asset.json';
-import joaoPauloSheetAsset from '../assets/sprites/joaopaulo-sprite.png.asset.json';
-import wallaceSheetAsset from '../assets/sprites/wallace-sprite.png.asset.json';
-import joaoMiguelPajamaAsset from '../assets/sprites/joao-miguel-pajama.png.asset.json';
-import jeanWriterAsset from '../assets/sprites/jean-writer.png.asset.json';
-import calendarioSheetAsset from '../assets/sprites/calendario-valente.png.asset.json';
-import calendarioGuitarAsset from '../assets/sprites/calendario-valente-guitar.png.asset.json';
-import violonistaSheetAsset from '../assets/sprites/theo-sprite.png.asset.json';
-import violonistaGuitarAsset from '../assets/sprites/theo-guitar.png.asset.json';
+import marianeSpriteAsset from '../assets/sprites/mariane-v2.png.asset.json';
+import stherSpriteAsset from '../assets/sprites/sther-v2.png.asset.json';
+import daviSantosSpriteAsset from '../assets/sprites/davi-santos-v2.png.asset.json';
+import pedroSpriteAsset from '../assets/sprites/pedro-v2.png.asset.json';
+import pedroBazookaAsset from '../assets/sprites/pedro-bazooka-v2.png.asset.json';
+import joaoMiguelSheetAsset from '../assets/sprites/joao-miguel-v2.png.asset.json';
+import bernardoSheetAsset from '../assets/sprites/bernardo-v2.png.asset.json';
+import jeanSheetAsset from '../assets/sprites/jean-v2.png.asset.json';
+import joaoPauloSheetAsset from '../assets/sprites/joaopaulo-v2.png.asset.json';
+import wallaceSheetAsset from '../assets/sprites/wallace-v2.png.asset.json';
+import joaoMiguelPajamaAsset from '../assets/sprites/joao-miguel-pajama-v2.png.asset.json';
+import jeanWriterAsset from '../assets/sprites/jean-writer-v2.png.asset.json';
+import calendarioSheetAsset from '../assets/sprites/calebe-v2.png.asset.json';
+import calendarioGuitarAsset from '../assets/sprites/calebe-guitar-v2.png.asset.json';
+import violonistaSheetAsset from '../assets/sprites/theo-v2.png.asset.json';
+import violonistaGuitarAsset from '../assets/sprites/theo-guitar-v2.png.asset.json';
 
-import daviSantosTromboneAsset from '../assets/davi-santos-trombone-solo.png.asset.json';
+import daviSantosTromboneAsset from '../assets/sprites/davi-santos-trombone-v2.png.asset.json';
 import pompomPetAsset from '../assets/pompom-pet.png.asset.json';
 import waffleAsset from '../assets/waffle.png.asset.json';
-import marianeJesterAsset from '../assets/mariane-jester.png.asset.json';
+import marianeJesterAsset from '../assets/sprites/mariane-jester-v2.png.asset.json';
 import redCatSitAsset from '../assets/enemies/red-cat-sit-v2.png.asset.json';
 import redCatJumpAsset from '../assets/enemies/red-cat-jump-v2.png.asset.json';
 import yellowCatAsset from '../assets/enemies/yellow-cat-v2.png.asset.json';
@@ -153,12 +157,9 @@ const andreyDrawingSprite = new Image();
 andreyDrawingSprite.src = andreyDrawingSpriteUrl;
 const larissaSprite = new Image();
 larissaSprite.src = larissaSpriteUrl;
-// NOTE: The original davi-sprite.png binary is actually the girl-with-scarf (Isabella),
-// and isabella-sprite.png is the Senac boy (Davi). Swap the URLs so each character id
-// renders the correct person.
-const daviSprite = new Image(); daviSprite.src = isabellaSpriteUrl;
+const daviSprite = new Image(); daviSprite.src = daviSpriteUrl;
 const emilySprite = new Image(); emilySprite.src = emilySpriteUrl;
-const isabellaSprite = new Image(); isabellaSprite.src = daviSpriteUrl;
+const isabellaSprite = new Image(); isabellaSprite.src = isabellaSpriteUrl;
 const phoneWeaponImg = new Image();
 phoneWeaponImg.src = phoneWeaponUrl;
 const ufoBossImg = new Image();
@@ -368,9 +369,14 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       ctx.strokeRect(enemy.x - 4, enemy.y - 4, enemy.width + 8, enemy.height + 8);
       ctx.restore();
     }
-    if (state.paperParrot && state.paperParrot.active && !enemy.isDead && enemy.type !== 'car' && enemy.type !== 'robot_cat') {
-      drawTargetReticle(ctx, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2,
-        state.paperParrot.targetEnemyIndex !== null && state.enemies[state.paperParrot.targetEnemyIndex] === enemy);
+    if (
+      state.paperParrot &&
+      state.paperParrot.active &&
+      !enemy.isDead &&
+      state.paperParrot.targetEnemyIndex !== null &&
+      state.enemies[state.paperParrot.targetEnemyIndex] === enemy
+    ) {
+      drawTargetReticle(ctx, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, true);
     }
   });
 
@@ -507,13 +513,13 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       let frameIdx = 0;
       if (!pet.isGrounded) frameIdx = 2;
       else if (Math.abs(pet.vx) > 0.4) frameIdx = 1;
-      const drawH = 72;
+      const drawH = 58;
       const drawW = drawH * (frameW / frameH);
       ctx.save();
       ctx.translate(pet.x, 0);
       if (pet.facing === 1) ctx.scale(-1, 1);
       // pet.y is the feet anchor; small overhang so the base sinks onto the brown ground line
-      const petFootOverhang = 6;
+      const petFootOverhang = drawH * (8 / 220) + 4;
       ctx.drawImage(ceramicPetImg, frameIdx * frameW, 0, frameW, frameH,
         -drawW / 2, pet.y - drawH + petFootOverhang, drawW, drawH);
       ctx.restore();
@@ -622,6 +628,22 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
   // Paper parrot (Andrey ability)
   if (state.paperParrot && state.paperParrot.active) {
     drawPaperParrot(ctx, state.paperParrot.x, state.paperParrot.y, state.paperParrot.facing);
+    if (state.paperParrot.restFrames > 0) {
+      const progress = Math.max(0, Math.min(1, 1 - state.paperParrot.restFrames / 120));
+      const barW = 44;
+      const barH = 6;
+      const bx = state.paperParrot.x - barW / 2;
+      const by = state.paperParrot.y - 34;
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+      ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(bx, by, barW * progress, barH);
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx - 1, by - 1, barW + 2, barH + 2);
+      ctx.restore();
+    }
   }
 
   // Fireballs
@@ -1140,20 +1162,10 @@ function drawCar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
 function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   const p = state.player;
 
-  // Fixed visual size for all forms; collision stays independent
-  const FIXED_DRAW_H = 70;
-  const HENRY_DRAW_H = 84;
-  const ANDREY_DRAW_H = 84;
-
-  // Ground alignment per-frame
+  // All normalized v2/v3 character sheets share a 220x220 cell with feet at y=212 (8px bottom margin)
+  const UNIFIED_DRAW_H = 76;
+  const UNIFIED_FOOT_RATIO = 8 / 220;
   const FOOT_GROUND_OVERHANG = 4;
-  const PLAYER_FOOT_MARGIN_RATIO = [40 / 900, 40 / 900, 40 / 900] as const;
-  const HENRY_FOOT_MARGIN_RATIO = [12 / 187, 12 / 187, 27 / 187] as const;
-  const HENRY_ACTING_FOOT_MARGIN_RATIO = [5 / 188, 5 / 188, 10 / 188] as const;
-  const ANDREY_BASE_FOOT_MARGIN_RATIO = [4 / 188, 6 / 188, 9 / 188] as const;
-  const ANDREY_FOOT_MARGIN_RATIO = [7 / 187, 7 / 187, 9 / 187] as const;
-  // Larissa shares the same proportions as Andrey
-  const LARISSA_FOOT_MARGIN_RATIO = [0.20, 0.21, 0.28] as const;
   const RITUAL_FOOT_MARGIN_RATIO = [42 / 623, 37 / 623, 37 / 623] as const;
 
   // Coffee ritual animation (JP only - Hennry uses instant smoke)
@@ -1167,7 +1179,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       const frameW = coffeeRitualSprite.naturalWidth / 3;
       const phase = Math.max(0, Math.min(2, state.coffeeTransformPhase));
 
-      const drawH = FIXED_DRAW_H;
+      const drawH = UNIFIED_DRAW_H;
       const drawW = drawH * (frameW / coffeeRitualSprite.naturalHeight);
       const drawX = p.x + p.width / 2 - drawW / 2;
       const ritualFootOffset = drawH * RITUAL_FOOT_MARGIN_RATIO[phase] + FOOT_GROUND_OVERHANG;
@@ -1213,12 +1225,12 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   if (p.isDead) {
     // Pick the right sprite for the character so death doesn't turn them into JP
     let deathSheet: HTMLImageElement = sprite;
-    let deathH = isAndrey ? ANDREY_DRAW_H : (isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H);
-    if (state.selectedCharacter === 'sther') { deathSheet = stherSpriteImg; deathH = 110; }
-    if (state.selectedCharacter === 'pedro') { deathSheet = pedroSpriteImg; deathH = 96; }
-    else if (state.selectedCharacter === 'davisantos') { deathSheet = daviSantosSpriteImg; deathH = 96; }
-    else if (state.selectedCharacter === 'mariane') { deathSheet = marianeSpriteImg; deathH = 96; }
-    else if (NEW_SHEETS[state.selectedCharacter]) { deathSheet = NEW_SHEETS[state.selectedCharacter]; deathH = 84; }
+    const deathH = UNIFIED_DRAW_H;
+    if (state.selectedCharacter === 'sther') { deathSheet = stherSpriteImg; }
+    if (state.selectedCharacter === 'pedro') { deathSheet = pedroSpriteImg; }
+    else if (state.selectedCharacter === 'davisantos') { deathSheet = daviSantosSpriteImg; }
+    else if (state.selectedCharacter === 'mariane') { deathSheet = marianeSpriteImg; }
+    else if (NEW_SHEETS[state.selectedCharacter]) { deathSheet = NEW_SHEETS[state.selectedCharacter]; }
     if (deathSheet.complete && deathSheet.naturalWidth > 0) {
       ctx.save();
       ctx.translate(p.x + p.width / 2, p.y + p.height / 2);
@@ -1244,12 +1256,10 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     const tromboneActive = !isSther && state.tromboneAnimFrame > 0;
 
     if (tromboneActive && daviSantosTromboneImg.complete && daviSantosTromboneImg.naturalWidth > 0) {
-      // Single-frame trombone sprite — keep same body size as normal sprite (96 tall)
-      // so switching to trombone doesn't visually enlarge Davi Santos.
       const img = daviSantosTromboneImg;
-      const drawH = 96; // same as normal sprite
+      const drawH = UNIFIED_DRAW_H;
       const drawW = drawH * (img.naturalWidth / img.naturalHeight);
-      const footOffset = drawH * 0.20 + FOOT_GROUND_OVERHANG; // same anchor as normal
+      const footOffset = drawH * UNIFIED_FOOT_RATIO + FOOT_GROUND_OVERHANG;
       const drawY = p.y + p.height - drawH + footOffset;
       const bob = Math.sin(performance.now() / 140) * 1;
       ctx.save();
@@ -1273,9 +1283,9 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       } else if (Math.abs(p.vx) > 0.5) {
         frameIdx = 1;
       }
-      const drawH = isSther ? 110 : 96;
+      const drawH = UNIFIED_DRAW_H;
       const drawW = drawH * (frameW / sheet.naturalHeight);
-      const footOffset = drawH * 0.20 + FOOT_GROUND_OVERHANG;
+      const footOffset = drawH * UNIFIED_FOOT_RATIO + FOOT_GROUND_OVERHANG;
       const drawY = p.y + p.height - drawH + footOffset;
       ctx.save();
       if (p.facing === -1) {
@@ -1300,12 +1310,9 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       let frameIdx = 0;
       if (!p.isGrounded) frameIdx = 2;
       else if (Math.abs(p.vx) > 0.5) frameIdx = 1;
-      // Pedro's sheet is tightly cropped: no empty space under his feet,
-      // so anchor his feet directly on the ground (no 20% offset) and keep
-      // him the same height as the rest of the roster.
-      const drawH = 84;
+      const drawH = UNIFIED_DRAW_H;
       const drawW = drawH * (frameW / sheet.naturalHeight);
-      const drawY = p.y + p.height - drawH + FOOT_GROUND_OVERHANG;
+      const drawY = p.y + p.height - drawH + drawH * UNIFIED_FOOT_RATIO + FOOT_GROUND_OVERHANG;
       ctx.save();
       if (p.facing === -1) {
         ctx.translate(p.x + p.width / 2, 0);
@@ -1333,17 +1340,9 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       let frameIdx = 0;
       if (!p.isGrounded) frameIdx = 2;
       else if (Math.abs(p.vx) > 0.5) frameIdx = 1;
-      // Théo's sheet is cropped tighter than the others: his character fills ~60% of the
-      // frame vs ~74%, so scale him up to match everyone's on-screen body height.
-      const isTheo = state.selectedCharacter === 'violonista';
-      const drawH = isTheo ? 104 : 84;
+      const drawH = UNIFIED_DRAW_H;
       const drawW = drawH * (frameW / newSheet.naturalHeight);
-      // Sheets have empty space below the shoes — compensate so feet touch ground.
-      const theoFootRatios = [0.036, 0.036, 0.078] as const;
-      const footRatio = isTheo
-        ? theoFootRatios[frameIdx]
-        : state.selectedCharacter === 'larissa' ? 0.20 : state.selectedCharacter === 'calendario' ? 0.10 : 0.14;
-      const footOffset = drawH * footRatio + FOOT_GROUND_OVERHANG;
+      const footOffset = drawH * UNIFIED_FOOT_RATIO + FOOT_GROUND_OVERHANG;
 
       const drawY = p.y + p.height - drawH + footOffset;
       ctx.save();
@@ -1384,9 +1383,9 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       let frameIdx = 0;
       if (!p.isGrounded) frameIdx = 2;
       else if (Math.abs(p.vx) > 0.5) frameIdx = 1;
-      const drawH = 96;
+      const drawH = UNIFIED_DRAW_H;
       const drawW = drawH * (frameW / sheet.naturalHeight);
-      const footOffset = drawH * 0.20 + FOOT_GROUND_OVERHANG;
+      const footOffset = drawH * UNIFIED_FOOT_RATIO + FOOT_GROUND_OVERHANG;
       const drawY = p.y + p.height - drawH + footOffset;
       ctx.save();
       if (jesterActive) {
@@ -1418,30 +1417,10 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       frameIdx = 1;
     }
 
-    // All custom-roster characters (Henry/Larissa/Davi/Emily/Isabella) use the SAME
-    // size as JP so they look consistent. Only Andrey uses his own height.
-    // Davi/Emily/Isabella sprite sheets are tightly cropped, so they visually appear
-    // larger than JP at the same drawH — shrink them to normalize on-screen size.
-    const isNewRosterShrink = isDavi || isEmily || isIsabella;
-    const drawH = isAndrey
-      ? ANDREY_DRAW_H
-      : isNewRosterShrink ? 84
-      : (isCustomSprite ? HENRY_DRAW_H : FIXED_DRAW_H);
+    const drawH = UNIFIED_DRAW_H;
     const drawW = drawH * (frameW / sprite.naturalHeight);
     const drawX = p.x + p.width / 2 - drawW / 2;
-    // Unified foot ratio for the new roster so their feet sit on the brown ground line.
-    const NEW_ROSTER_FOOT_MARGIN_RATIO = [0.18, 0.18, 0.24] as const;
-    const isNewRoster = isDavi || isEmily || isIsabella;
-    const footRatios = isAndrey
-      ? (isDrawing ? ANDREY_FOOT_MARGIN_RATIO : ANDREY_BASE_FOOT_MARGIN_RATIO)
-      : isLarissa
-        ? LARISSA_FOOT_MARGIN_RATIO
-        : isNewRoster
-          ? NEW_ROSTER_FOOT_MARGIN_RATIO
-          : (isActing
-              ? HENRY_ACTING_FOOT_MARGIN_RATIO
-              : (isCustomSprite ? HENRY_FOOT_MARGIN_RATIO : PLAYER_FOOT_MARGIN_RATIO));
-    const playerFootOffset = drawH * footRatios[frameIdx] + FOOT_GROUND_OVERHANG;
+    const playerFootOffset = drawH * UNIFIED_FOOT_RATIO + FOOT_GROUND_OVERHANG;
     const drawY = p.y + p.height - drawH + playerFootOffset;
 
     ctx.save();
@@ -1495,12 +1474,10 @@ function drawRemotePlayer(ctx: CanvasRenderingContext2D, remote: PlayerSyncData,
   if (!sprite.complete || sprite.naturalWidth <= 0) return;
 
   const frameW = sprite.naturalWidth / 3;
-  const DRAW_H = character === 'henry' ? 84 : 70;
+  const DRAW_H = 76;
   const drawW = DRAW_H * (frameW / sprite.naturalHeight);
   const drawX = remote.x - drawW / 2 + (TILE_SIZE - 16) / 2;
-  const footRatio = character === 'henry'
-    ? [12 / 187, 12 / 187, 27 / 187][remote.frameIdx] || 12 / 187
-    : 40 / 900;
+  const footRatio = 8 / 220;
   const footOffset = DRAW_H * footRatio + 4;
   const playerH = TILE_SIZE - 4;
   const drawY = remote.y + playerH - DRAW_H + footOffset;

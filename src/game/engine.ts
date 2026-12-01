@@ -1038,7 +1038,8 @@ function updateLasers(state: GameState) {
       return false;
     }
     if (l.x < state.cameraX - 120 || l.x > state.cameraX + CANVAS_WIDTH + 120) return false;
-    if (!p.isDead && p.invincibleFrames <= 0 &&
+    const isDisguised = state.coffeeActive && p.power === 'acting';
+    if (!p.isDead && !isDisguised && p.invincibleFrames <= 0 &&
         l.x > p.x && l.x < p.x + p.width && l.y > p.y && l.y < p.y + p.height) {
       hurtPlayer(state, l.x);
       addParticles(state, l.x, l.y, '#22d3ee', 8);
@@ -1226,6 +1227,7 @@ function updateEnemies(state: GameState) {
 function checkEnemyCollision(state: GameState) {
   const p = state.player;
   if (p.invincibleFrames > 0 || p.isDead) return;
+  const isDisguised = state.coffeeActive && p.power === 'acting';
 
   state.enemies.forEach(enemy => {
     if (enemy.isDead) return;
@@ -1239,6 +1241,7 @@ function checkEnemyCollision(state: GameState) {
     ) {
       // CAR: never kills, always knocks player away
       if (enemy.type === 'car') {
+        if (isDisguised) return;
         const dir = p.x + p.width / 2 < enemy.x + enemy.width / 2 ? -1 : 1;
         p.vx = dir * 12;
         p.vy = -7;
@@ -1258,7 +1261,7 @@ function checkEnemyCollision(state: GameState) {
           p.isGrounded = false;
           p.invincibleFrames = 40;
           addParticles(state, p.x + p.width / 2, p.y + p.height, '#22d3ee', 10);
-        } else {
+        } else if (!isDisguised) {
           hurtPlayer(state, enemy.x + enemy.width / 2);
         }
         return;
@@ -1267,8 +1270,10 @@ function checkEnemyCollision(state: GameState) {
       if (p.vy > 0 && p.y + p.height - enemy.y < TILE_SIZE / 2) {
         // AI enemy that can't be stomped → hurt player
         if (enemy.type === 'ai' && enemy.aiSpec && !enemy.aiSpec.killOnStomp) {
-          p.vy = JUMP_IMPULSE * 0.5;
-          hurtPlayer(state, enemy.x + enemy.width / 2);
+          if (!isDisguised) {
+            p.vy = JUMP_IMPULSE * 0.5;
+            hurtPlayer(state, enemy.x + enemy.width / 2);
+          }
           return;
         }
         // Stomp!
@@ -1284,6 +1289,8 @@ function checkEnemyCollision(state: GameState) {
       } else {
         // Frozen enemies don't damage on side touch
         if (enemy.frozenFrames && enemy.frozenFrames > 0) return;
+        // Hennry's acting disguise makes enemies ignore him on contact
+        if (isDisguised) return;
         // Every hit costs one heart, including during a special.
         hurtPlayer(state, enemy.x + enemy.width / 2);
       }
@@ -1540,7 +1547,7 @@ function updateBoss(state: GameState) {
         p.vy = JUMP_IMPULSE * 0.6;
         state.score += 100;
         playStompSfx();
-      } else {
+      } else if (!(state.coffeeActive && p.power === 'acting')) {
         hurtPlayer(state, c.x + c.width / 2);
       }
     }
@@ -1559,7 +1566,7 @@ function updateBoss(state: GameState) {
       addParticles(state, o.x, groundY, o.kind === 'ball' ? '#94a3b8' : '#4ade80', 8);
       return false;
     }
-    if (p.invincibleFrames <= 0 && !p.isDead &&
+    if (p.invincibleFrames <= 0 && !p.isDead && !(state.coffeeActive && p.power === 'acting') &&
         p.x < o.x + r && p.x + p.width > o.x - r &&
         p.y < o.y + r && p.y + p.height > o.y - r) {
       hurtPlayer(state, o.x);
@@ -1696,7 +1703,7 @@ export function updatePaperParrot(state: GameState) {
     const dx = homeX - parrot.x;
     const dy = homeY - parrot.y;
     const dist = Math.hypot(dx, dy);
-    const speed = Math.min(2.2, dist * 0.08);
+    const speed = Math.min(6.0, dist * 0.22);
     parrot.vx = dist > 0 ? dx / dist * speed : 0;
     parrot.vy = dist > 0 ? dy / dist * speed : 0;
     parrot.facing = p.facing;
@@ -1739,7 +1746,7 @@ export function updatePaperParrot(state: GameState) {
   const dx = enemy.x + enemy.width / 2 - parrot.x;
   const dy = enemy.y + enemy.height / 2 - parrot.y;
   const dist = Math.hypot(dx, dy) || 1;
-  const speed = 2.4;
+  const speed = 6.5;
   parrot.vx = dx / dist * speed;
   parrot.vy = dy / dist * speed;
   parrot.facing = parrot.vx >= 0 ? 1 : -1;

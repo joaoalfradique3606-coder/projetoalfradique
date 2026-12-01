@@ -22,3 +22,6 @@
 - [x] Novos sprites de Hennry, Andrey, papagaio e gatos em tamanho uniforme.
 - [x] Papagaio mais lento, retorna a Andrey e descansa 2s entre alvos.
 - [x] Inimigos só agem na tela; carro e gato robô são indestrutíveis.
+- [x] Pulo do Hennry centralizado e disfarce protegendo contra inimigos, lasers e ataques do chefe.
+- [x] Papagaio do Andrey mais rápido, com mira em apenas 1 alvo e barra de carregamento de 2s ao retornar.
+- [x] Sprites de partida melhorados e normalizados (mesmo tamanho e alinhamento no chão) para todos os 18 personagens, transformações e jarro da Larissa.
