@@ -160,8 +160,10 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const nodePos = nodeLevels.map((lvl, i) => {
     const base = LEVEL_NODES[i % LEVEL_NODES.length];
     const n = { x: base.x + Math.floor(i / LEVEL_NODES.length) * 30, y: base.y };
-    const x = typeof lvl?.world_x === 'number' ? Number(lvl.world_x) : n.x;
-    const y = typeof lvl?.world_y === 'number' ? Number(lvl.world_y) : n.y;
+    const rawX = typeof lvl?.world_x === 'number' ? Number(lvl.world_x) : n.x;
+    const rawY = typeof lvl?.world_y === 'number' ? Number(lvl.world_y) : n.y;
+    const x = Math.max(20, Math.min(MAP_W - 20, rawX));
+    const y = Math.max(20, Math.min(MAP_H - 20, rawY));
     return { x, y };
   });
 
@@ -451,6 +453,19 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
           <Coins className="mr-1 inline h-3 w-3" />{profile.coinBank}
         </span>
       </div>
+
+      {levels.length > 0 && (
+        <div className="pointer-events-auto absolute bottom-3 left-3 z-20 flex max-h-[42vh] max-w-[52vw] flex-col gap-1 overflow-y-auto rounded border-2 border-sky-400 bg-[#0a1230]/95 p-2 shadow-xl">
+          <span className="px-1 text-[8px] text-yellow-300">FASES RECUPERADAS</span>
+          {nodeLevels.map((lvl, i) => {
+            if (!lvl) return null;
+            const locked = nextLevelIndex >= 0 && i > nextLevelIndex;
+            return <button key={lvl.id} disabled={locked} onClick={() => !locked && onEnterLevel(lvl, completed.has(lvl.id))} className={`rounded border px-2 py-1 text-left text-[8px] ${locked ? 'border-slate-600 text-slate-500' : 'border-green-400 text-green-200'}`}>
+              {locked ? '🔒' : '▶'} FASE {i + 1} — {lvl.name}
+            </button>;
+          })}
+        </div>
+      )}
 
       {nearLevel && (
         <div className="absolute bottom-6 right-5 flex flex-col items-end gap-3">
