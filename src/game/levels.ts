@@ -304,6 +304,22 @@ export interface LevelInput {
 }
 
 
+function normalizeLevels(rows: any[]): LevelData[] {
+  return rows.map((row, index) => {
+    const recovery = RECOVERED_LEVELS.find(r => r.id === row?.id || r.name === row?.name || r.order_index === row?.order_index) || RECOVERED_LEVELS[index];
+    let mapData = row?.map_data;
+    if (typeof mapData === 'string') { try { mapData = JSON.parse(mapData); } catch { mapData = null; } }
+    return {
+      ...(recovery || {}), ...row,
+      map_data: Array.isArray(mapData) && mapData.length > 0 ? mapData : (recovery?.map_data || []),
+      time_of_day: row?.time_of_day ?? recovery?.time_of_day,
+      world_slot: row?.world_slot ?? recovery?.world_slot ?? null,
+      world_x: row?.world_x ?? recovery?.world_x ?? null,
+      world_y: row?.world_y ?? recovery?.world_y ?? null,
+    } as LevelData;
+  });
+}
+
 export async function listLevels(): Promise<LevelData[]> {
   const { data, error } = await supabase
     .from('levels')
@@ -312,7 +328,7 @@ export async function listLevels(): Promise<LevelData[]> {
   // Se o banco estiver vazio ou temporariamente indisponível, preserva o jogo
   // usando os mapas recuperados, sem apagar nem substituir dados do Supabase.
   if (error || !data || data.length === 0) return RECOVERED_LEVELS;
-  return data as any as LevelData[];
+  return normalizeLevels(data as any[]);
 }
 
 export async function createLevel(input: LevelInput): Promise<LevelData> {
