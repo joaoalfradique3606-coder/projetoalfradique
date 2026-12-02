@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getMusicVolume, getSfxVolume, isMuted, isSfxMuted } from '../game/music';
-import rhythmTheme from '../assets/audio/rhythm-theme.mp3.asset.json';
+import { getSfxVolume, isSfxMuted } from '../game/music';
 import guitarStage from '../assets/portraits/theo-guitar-stage.png.asset.json';
 
 type Dir = 'left' | 'down' | 'up' | 'right';
@@ -34,7 +33,7 @@ function Arrow({ dir, size, dim }: { dir: Dir; size: number; dim?: boolean }) {
   );
 }
 
-/** Théo's special: a Guitar-Hero-style arrow minigame. Each hit becomes one musical-note shot. */
+/** ThÃ©o's special: a Guitar-Hero-style arrow minigame. Each hit becomes one musical-note shot. */
 export default function RhythmMinigame({ onFinish }: { onFinish: (hits: number) => void }) {
   const [started, setStarted] = useState(false);
   const [now, setNow] = useState(0);
@@ -44,7 +43,6 @@ export default function RhythmMinigame({ onFinish }: { onFinish: (hits: number) 
   const startRef = useRef(0);
   const acRef = useRef<AudioContext | null>(null);
   const doneRef = useRef(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const strum = useCallback((bad?: boolean) => {
     if (isSfxMuted()) return;
@@ -74,14 +72,8 @@ export default function RhythmMinigame({ onFinish }: { onFinish: (hits: number) 
     }));
     startRef.current = performance.now();
     setStarted(true);
-    const a = new Audio(rhythmTheme.url);
-    a.loop = true;
-    a.volume = isMuted() ? 0 : Math.min(1, getMusicVolume() * 0.5);
-    a.play().catch(() => {});
-    audioRef.current = a;
   };
 
-  useEffect(() => () => { try { audioRef.current?.pause(); } catch {} }, []);
 
   // Clock
   useEffect(() => {
@@ -96,7 +88,6 @@ export default function RhythmMinigame({ onFinish }: { onFinish: (hits: number) 
       const last = notesRef.current[TOTAL - 1];
       if (!doneRef.current && last && t > last.hitTime + WINDOW_MS + 900) {
         doneRef.current = true;
-        try { audioRef.current?.pause(); } catch {}
         onFinish(notesRef.current.filter(n => n.ok).length);
         return;
       }
@@ -146,7 +137,7 @@ export default function RhythmMinigame({ onFinish }: { onFinish: (hits: number) 
       {/* Big guitar under the spotlight */}
       <img
         src={guitarStage.url}
-        alt="Violão do Théo"
+        alt="ViolÃ£o do ThÃ©o"
         className="pointer-events-none absolute inset-0 h-full w-full object-contain opacity-90"
       />
       <div className="pointer-events-none absolute inset-0"
@@ -162,7 +153,7 @@ export default function RhythmMinigame({ onFinish }: { onFinish: (hits: number) 
               <span key={i} className="h-2 w-2 rounded-full bg-yellow-300 shadow-[0_0_8px_#fde047]" />
             ))}
           </div>
-          <span className="text-[10px] text-yellow-300">{hits}/{TOTAL}</span>
+          <span className="text-[10px] text-yellow-300">Acertos: {hits}/{TOTAL} Â· MuniÃ§Ãµes: {Math.floor(hits / 2)}</span>
         </div>
       )}
 
@@ -205,7 +196,7 @@ export default function RhythmMinigame({ onFinish }: { onFinish: (hits: number) 
       {!started && (
         <button onClick={begin}
           className="absolute left-1/2 top-[14%] -translate-x-1/2 -translate-y-1/2 rounded-lg border-2 border-yellow-400 bg-yellow-500/25 px-5 py-3 text-xs text-yellow-100 shadow-[0_0_30px_rgba(250,204,21,0.5)]">
-          TOCAR VIOLÃO 🎸
+          TOCAR VIOLÃO ð¸
         </button>
       )}
     </div>
