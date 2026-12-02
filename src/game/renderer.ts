@@ -449,14 +449,14 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       ctx.fillStyle = '#fff';
       for (let i = 1; i < 3; i++) ctx.fillRect(bx + (bwid * i) / 3 - 1.5, by - 3, 3, 20);
       ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
-      ctx.fillText('CHEFE ALIENÍGENA', bx + bwid / 2, by - 8);
+      ctx.fillText('CHEFE ALIENÃGENA', bx + bwid / 2, by - 8);
     }
 
     if (b.introTimer > 0) {
       ctx.fillStyle = '#fff';
       ctx.font = 'bold 22px monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('CHEFE ALIENÍGENA!', state.cameraX + CANVAS_WIDTH / 2, state.cameraY + 80);
+      ctx.fillText('CHEFE ALIENÃGENA!', state.cameraX + CANVAS_WIDTH / 2, state.cameraY + 80);
     }
   }
 
@@ -504,7 +504,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     }
   });
 
-  // Larissa: ceramic pet (vase) — 3-frame horizontal sheet: idle, walk, jump
+  // Larissa: ceramic pet (vase) â 3-frame horizontal sheet: idle, walk, jump
   if (state.ceramicPet) {
     const pet = state.ceramicPet;
     if (ceramicPetImg.complete && ceramicPetImg.naturalWidth > 0) {
@@ -669,7 +669,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     else if (Math.abs(pet.vx) > 0.4) idx = 1;
     const drawH = 52;
     const drawW = drawH * (frameW / frameH);
-    // pet.y is the feet anchor — align sprite feet to the ground.
+    // pet.y is the feet anchor â align sprite feet to the ground.
     const petDrawY = pet.y - drawH + 4;
     ctx.save();
     ctx.translate(pet.x, 0);
@@ -690,28 +690,30 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     }
   });
 
-  // Waffle drops (Sther)
+  // Panquecas (os arrays mantÃªm os IDs waffle para compatibilidade salva)
   state.waffleDrops.forEach(w => {
     if (w.collected) return;
-    if (waffleImg.complete && waffleImg.naturalWidth > 0) {
-      const sz = 26;
-      const bob = w.grounded ? Math.sin(Date.now() / 200 + w.x) * 3 : 0;
-      ctx.drawImage(waffleImg, w.x - sz / 2, w.y - sz / 2 + bob, sz, sz);
-    }
+    const sz = 26;
+    const bob = w.grounded ? Math.sin(Date.now() / 200 + w.x) * 3 : 0;
+    drawPancake(ctx, w.x, w.y + bob, sz, 0);
   });
 
-  // Waffle shots (Sther projectile)
   state.waffleShots.forEach(s => {
     if (!s.active) return;
-    if (waffleImg.complete && waffleImg.naturalWidth > 0) {
-      const sz = 26;
-      ctx.save();
-      ctx.translate(s.x, s.y);
-      ctx.rotate((Date.now() / 60) * 0.3);
-      ctx.drawImage(waffleImg, -sz / 2, -sz / 2, sz, sz);
-      ctx.restore();
-    }
+    drawPancake(ctx, s.x, s.y, 26, (Date.now() / 60) * 0.3);
   });
+
+function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, rotation: number) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rotation);
+  ctx.fillStyle = '#d99a52'; ctx.strokeStyle = '#7c3f16'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(0, 0, size * 0.48, size * 0.28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#f4c27a';
+  ctx.beginPath(); ctx.ellipse(0, -size * 0.12, size * 0.4, size * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#8b4513';
+  ctx.beginPath(); ctx.arc(-size * 0.16, -size * 0.08, 1.5, 0, Math.PI * 2); ctx.arc(size * 0.08, -size * 0.04, 1.5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
 
   // Sound rings (Davi Santos trombone)
   state.soundRings.forEach(r => {
@@ -745,7 +747,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     ctx.restore();
   });
 
-  // Calendário: rain while the storm special is active
+  // CalendÃ¡rio: rain while the storm special is active
   if (state.coffeeActive && state.player.power === 'storm') {
     ctx.save();
     ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
@@ -794,7 +796,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     ctx.restore();
   });
 
-  // João Miguel: sleeping Z's over every enemy
+  // JoÃ£o Miguel: sleeping Z's over every enemy
   if (state.coffeeActive && state.player.power === 'pajama') {
     const t = Date.now() / 400;
     state.enemies.forEach((e, i) => {
@@ -818,6 +820,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
 
   // Player
   drawPlayer(ctx, state);
+  drawSpecialHeadBars(ctx, state);
 
   // Remote player (multiplayer)
   if (remotePlayer && !remotePlayer.isDead) {
@@ -844,7 +847,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
 
   ctx.restore();
 
-  // João Paulo: frozen-time blue overlay
+  // JoÃ£o Paulo: frozen-time blue overlay
   if (state.teleportFrozen) {
     ctx.save();
     ctx.fillStyle = 'rgba(56,140,255,0.30)';
@@ -1020,7 +1023,7 @@ function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number, y: num
       ctx.font = `${TILE_SIZE * 0.7}px serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('💀', x + TILE_SIZE / 2, y + TILE_SIZE / 2);
+      ctx.fillText('ð', x + TILE_SIZE / 2, y + TILE_SIZE / 2);
       break;
   }
 }
@@ -1140,7 +1143,7 @@ function drawCar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
     const frameH = carEnemyImg.naturalHeight;
     const drawW = w * 1.6;
     const drawH = h * 1.6;
-    // Empty space below content ≈ 0.377 of frame height — subtract so wheels touch ground
+    // Empty space below content â 0.377 of frame height â subtract so wheels touch ground
     const footOffset = drawH * 0.377;
     const dx = x + w / 2 - drawW / 2;
     const dy = y + h - drawH + footOffset;
@@ -1159,6 +1162,22 @@ function drawCar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
   }
 }
 
+function drawSpecialHeadBars(ctx: CanvasRenderingContext2D, state: GameState) {
+  const p = state.player;
+  const isDavi = state.selectedCharacter === 'davi' && state.coffeeActive && p.power === 'bubble';
+  const isCalebe = state.selectedCharacter === 'calendario' && state.coffeeActive && p.power === 'storm';
+  if (!isDavi && !isCalebe) return;
+  const max = 180;
+  const remaining = isDavi ? Math.max(0, (state as any)._daviBubbleCd ?? 0) : Math.max(0, (state as any)._stormCd ?? 0);
+  const progress = Math.max(0, Math.min(1, 1 - remaining / max));
+  const w = 42, h = 5, x = p.x + p.width / 2 - w / 2, y = p.y - 14;
+  ctx.save();
+  ctx.fillStyle = '#111827'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.fillStyle = isDavi ? '#7dd3fc' : '#facc15'; ctx.fillRect(x, y, w * progress, h);
+  ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 1; ctx.strokeRect(x - 1, y - 1, w + 2, h + 2);
+  ctx.restore();
+}
+
 function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   const p = state.player;
 
@@ -1174,7 +1193,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     const isHenryTransform = state.selectedCharacter === 'henry' || state.selectedCharacter === 'jp';
     
     if (isHenryTransform) {
-      // Hennry & João: skip coffee ritual sheet and keep normal sprite
+      // Hennry & JoÃ£o: skip coffee ritual sheet and keep normal sprite
       // (don't return early - fall through to normal sprite drawing below)
     } else if (coffeeRitualSprite.complete && coffeeRitualSprite.naturalWidth > 0) {
       const frameW = coffeeRitualSprite.naturalWidth / 3;
@@ -1327,10 +1346,10 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
     return;
   }
 
-  // João Miguel / Bernardo / Jean / João Paulo / Wallace: shared 3-frame sheets.
+  // JoÃ£o Miguel / Bernardo / Jean / JoÃ£o Paulo / Wallace: shared 3-frame sheets.
   let newSheet = NEW_SHEETS[state.selectedCharacter];
   if (newSheet) {
-    // Super forms: João Miguel pajama, Jean writer (book + pencil)
+    // Super forms: JoÃ£o Miguel pajama, Jean writer (book + pencil)
     if (state.coffeeActive && p.power === 'pajama' && joaoMiguelPajamaImg.complete && joaoMiguelPajamaImg.naturalWidth > 0) newSheet = joaoMiguelPajamaImg;
     if (state.coffeeActive && p.power === 'writer' && jeanWriterImg.complete && jeanWriterImg.naturalWidth > 0) newSheet = jeanWriterImg;
     if (state.coffeeActive && p.power === 'guitar' && violonistaGuitarImg.complete && violonistaGuitarImg.naturalWidth > 0) newSheet = violonistaGuitarImg;
@@ -1426,7 +1445,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
     ctx.save();
 
-    // Subtle yellow aura during João's super (no coffee transformation sheet)
+    // Subtle yellow aura during JoÃ£o's super (no coffee transformation sheet)
     if (coffeeFormActive && !isCustomSprite) {
       const t = Date.now() / 140;
       const glowIntensity = 0.45 + 0.25 * Math.sin(t);
