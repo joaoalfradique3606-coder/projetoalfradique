@@ -7,7 +7,7 @@ import {
   FIREBALL_SPEED, CANVAS_WIDTH, CANVAS_HEIGHT, COINS_FOR_LIFE,
 } from './constants';
 import { playJumpSfx, playSpringSfx, playBlockHitSfx, playStompSfx, playCoinSfx, playAlienKillSfx, playDeathSfx, playDamageSfx } from './music';
-import { DAMAGE_FLASH_FRAMES, damagePlayerHeart, defeatEnemy, isEnemyOnScreen, isIndestructibleEnemy, rewardEnemyDefeat } from './combatRules';
+import { DAMAGE_FLASH_FRAMES, damagePlayerHeart, defeatEnemy, isEnemyOnScreen, isIndestructibleEnemy, killPlayerByPit, rewardEnemyDefeat } from './combatRules';
 
 function getTile(state: GameState, col: number, row: number): Tile {
   if (row < 0 || row >= state.levelHeight || col < 0 || col >= state.levelWidth) {
@@ -697,12 +697,13 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   p.isGrounded = false;
   resolveCollisionY(state);
 
-  // A fall costs one heart; the level only ends when all three are gone.
+  // Falling into a pit costs all 3 hearts instantly.
   if (p.y > state.levelHeight * TILE_SIZE + 100) {
-    p.invincibleFrames = 0;
-    hurtPlayer(state);
-    if (!p.isDead) state.needsReset = true;
-    else p.deathAnimFrame = 50;
+    if (killPlayerByPit(p)) {
+      state.lives = 0;
+      state.damageFlashFrames = DAMAGE_FLASH_FRAMES;
+      playDeathSfx();
+    }
   }
 
   // Invincibility timer
@@ -780,7 +781,9 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       addFloatingText(state, '+1🪙', coin.x, coin.y);
       addParticles(state, coin.x, coin.y, '#FFD700', 5);
       playCoinSfx();
-      state.coffeeCooldown = Math.max(0, state.coffeeCooldown - 60);
+      if (!state.coffeeActive && state.coffeeCooldown > 0) {
+        state.coffeeCooldown = Math.max(0, state.coffeeCooldown - 60);
+      }
       if (state.coinCount >= COINS_FOR_LIFE) {
         state.coinCount -= COINS_FOR_LIFE;
         state.lives = Math.min(3, state.lives + 1);
@@ -1820,21 +1823,20 @@ function updateCeramicShards(state: GameState) {
   });
 }
 
-function updateCeramicPet(state: GameState) {
+export function updateCeramicPet(state: GameState) {
   const pet = state.ceramicPet;
   if (!pet) return;
   const p = state.player;
   pet.timer--;
   if (pet.timer <= 0) { state.ceramicPet = null; return; }
 
-  pet.walkPhase += 0.2;
+  pet.walkPhase += 0.15;
 
-  // Horizontal follow: chase the player, staying behind them
-  const homeX = p.x + p.width / 2 - p.facing * 50;
+  // Follow behind Larissa smoothly on the ground, like Sther's dog
+  const homeX = p.x + p.width / 2 - p.facing * 45;
   const dx = homeX - pet.x;
-  const targetVx = Math.max(-3.5, Math.min(3.5, dx * 0.12));
+  const targetVx = Math.max(-3.2, Math.min(3.2, dx * 0.11));
   pet.vx = pet.vx * 0.7 + targetVx * 0.3;
-  // Face the direction we're actually moving (sprite faces RIGHT by default)
   if (Math.abs(pet.vx) > 0.2) {
     pet.facing = (pet.vx >= 0 ? 1 : -1) as 1 | -1;
   }
@@ -1843,35 +1845,49 @@ function updateCeramicPet(state: GameState) {
   pet.vy += GRAVITY;
   if (pet.vy > 14) pet.vy = 14;
 
-  // Move
-  pet.x += pet.vx;
-  pet.y += pet.vy;
+  const petW = 28;
+  const petH = 28;
 
-  // If the pet would drift off the platform, snap it back to the player's feet
-  // (so it stays on the ground next to Larissa — never flies away)
-  const petCol = Math.floor(pet.x / TILE_SIZE);
-  const groundProbeRow = Math.floor((pet.y + 4) / TILE_SIZE);
-  let supported = false;
-  for (let r = groundProbeRow; r < groundProbeRow + 4; r++) {
-    if (isSolid(getTile(state, petCol, r))) { supported = true; break; }
+  // Horizontal move + wall collision
+  pet.x += pet.vx;
+  const dir = pet.vx > 0 ? 1 : -1;
+  const probeX = pet.x + (dir > 0 ? petW / 2 : -petW / 2);
+  const midRow = Math.floor((pet.y - petH / 2) / TILE_SIZE);
+  const topRow = Math.floor((pet.y - petH + 2) / TILE_SIZE);
+  const col = Math.floor(probeX / TILE_SIZE);
+  let hitWall = false;
+  if (Math.abs(pet.vx) > 0.05 && (isSolid(getTile(state, col, midRow)) || isSolid(getTile(state, col, topRow)))) {
+    if (dir > 0) pet.x = col * TILE_SIZE - petW / 2 - 0.1;
+    else pet.x = (col + 1) * TILE_SIZE + petW / 2 + 0.1;
+    pet.vx = 0;
+    hitWall = true;
   }
-  if (!supported || pet.y > state.levelHeight + 50) {
+
+  // Vertical move + ground collision (pet.y is feet)
+  pet.y += pet.vy;
+  pet.isGrounded = false;
+  const footCol = Math.floor(pet.x / TILE_SIZE);
+  const footRow = Math.floor(pet.y / TILE_SIZE);
+  if (pet.vy >= 0 && isSolid(getTile(state, footCol, footRow))) {
+    pet.y = footRow * TILE_SIZE;
+    pet.vy = 0;
+    pet.isGrounded = true;
+  }
+
+  // Jump when Larissa jumps, hits a wall, or lags behind
+  const playerJumping = !p.isGrounded && p.vy < -1;
+  if (pet.isGrounded && (playerJumping || hitWall || Math.abs(dx) > 90)) {
+    pet.vy = -8;
+    pet.isGrounded = false;
+  }
+
+  // Only snap back if it falls out of the level or gets very far behind
+  const distToPlayer = Math.hypot(p.x - pet.x, p.y - pet.y);
+  if (pet.y > state.levelHeight * TILE_SIZE + 20 || distToPlayer > 380) {
     pet.x = p.x + p.width / 2 - p.facing * 30;
     pet.y = p.y + p.height;
     pet.vx = 0;
     pet.vy = 0;
-  }
-
-  // Vertical ground collision (pet.y is feet)
-  pet.isGrounded = false;
-  const footCol = Math.floor(pet.x / TILE_SIZE);
-  const footRow = Math.floor(pet.y / TILE_SIZE);
-  if (pet.vy >= 0) {
-    if (isSolid(getTile(state, footCol, footRow))) {
-      pet.y = footRow * TILE_SIZE;
-      pet.vy = 0;
-      pet.isGrounded = true;
-    }
   }
 
   // Shoot a seed every 3s. The 3rd shot (every cycle) is a guaranteed hit.

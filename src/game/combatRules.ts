@@ -2,6 +2,8 @@ import type { Enemy, Player } from './types';
 
 export const DAMAGE_FLASH_FRAMES = 60;
 export const DAMAGE_INVINCIBLE_FRAMES = 90;
+export const SPECIAL_DURATION_FRAMES = 1800;
+export const SPECIAL_COOLDOWN_FRAMES = 1800;
 
 export function isEnemyOnScreen(
   enemy: Pick<Enemy, 'x' | 'y' | 'width' | 'height'>,
@@ -52,4 +54,28 @@ export function damagePlayerHeart(player: Player, lives: number, sourceX = playe
     player.vy = -10;
   }
   return { lives: remaining, damaged: true };
+}
+
+export function killPlayerByPit(player: Player) {
+  if (player.isDead) return false;
+  player.isDead = true;
+  player.deathAnimFrame = 50;
+  player.invincibleFrames = 0;
+  player.vx = 0;
+  player.vy = 0;
+  return true;
+}
+
+export function getSpecialBarFill(
+  coffeeActive: boolean,
+  coffeeTimer: number,
+  coffeeCooldown: number,
+  maxTimer = SPECIAL_DURATION_FRAMES,
+  maxCooldown = SPECIAL_COOLDOWN_FRAMES,
+) {
+  if (coffeeActive) {
+    if (coffeeTimer > maxTimer) return 1;
+    return Math.max(0, Math.min(1, coffeeTimer / maxTimer));
+  }
+  return Math.max(0, Math.min(1, 1 - coffeeCooldown / maxCooldown));
 }

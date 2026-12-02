@@ -513,7 +513,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       let frameIdx = 0;
       if (!pet.isGrounded) frameIdx = 2;
       else if (Math.abs(pet.vx) > 0.4) frameIdx = 1;
-      const drawH = 58;
+      const drawH = 44;
       const drawW = drawH * (frameW / frameH);
       ctx.save();
       ctx.translate(pet.x, 0);
@@ -1164,6 +1164,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
   // All normalized v2/v3 character sheets share a 220x220 cell with feet at y=212 (8px bottom margin)
   const UNIFIED_DRAW_H = 76;
+  const LARISSA_DRAW_H = 86;
   const UNIFIED_FOOT_RATIO = 8 / 220;
   const FOOT_GROUND_OVERHANG = 4;
   const RITUAL_FOOT_MARGIN_RATIO = [42 / 623, 37 / 623, 37 / 623] as const;
@@ -1225,7 +1226,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   if (p.isDead) {
     // Pick the right sprite for the character so death doesn't turn them into JP
     let deathSheet: HTMLImageElement = sprite;
-    const deathH = UNIFIED_DRAW_H;
+    const deathH = isLarissa ? LARISSA_DRAW_H : UNIFIED_DRAW_H;
     if (state.selectedCharacter === 'sther') { deathSheet = stherSpriteImg; }
     if (state.selectedCharacter === 'pedro') { deathSheet = pedroSpriteImg; }
     else if (state.selectedCharacter === 'davisantos') { deathSheet = daviSantosSpriteImg; }
@@ -1417,7 +1418,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       frameIdx = 1;
     }
 
-    const drawH = UNIFIED_DRAW_H;
+    const drawH = isLarissa ? LARISSA_DRAW_H : UNIFIED_DRAW_H;
     const drawW = drawH * (frameW / sprite.naturalHeight);
     const drawX = p.x + p.width / 2 - drawW / 2;
     const playerFootOffset = drawH * UNIFIED_FOOT_RATIO + FOOT_GROUND_OVERHANG;

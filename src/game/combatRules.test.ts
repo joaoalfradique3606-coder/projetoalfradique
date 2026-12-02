@@ -6,9 +6,9 @@ vi.mock('./music', () => ({
   playDeathSfx: vi.fn(), playDamageSfx: vi.fn(), playTromboneSfx: vi.fn(),
 }));
 
-import { damagePlayerHeart, defeatEnemy, isEnemyOnScreen, rewardEnemyDefeat } from './combatRules';
+import { damagePlayerHeart, defeatEnemy, getSpecialBarFill, isEnemyOnScreen, rewardEnemyDefeat } from './combatRules';
 import { createInitialState } from './level';
-import { handleBlockHit, updateGame, updatePaperParrot } from './engine';
+import { handleBlockHit, updateCeramicPet, updateGame, updatePaperParrot } from './engine';
 import type { Enemy, EnemyType, InputState } from './types';
 
 const input: InputState = {
@@ -131,6 +131,54 @@ describe('game integration', () => {
     expect(state.coffeeTransforming).toBe(false);
     expect(state.player.power).toBe('coffee');
     expect(state.fireballs).toHaveLength(1);
+  });
+
+  it('falling into a pit instantly removes all 3 hearts and kills the player', () => {
+    const state = createInitialState();
+    state.lives = 3;
+    state.player.y = state.levelHeight * 32 + 150;
+    updateGame(state, input);
+    expect(state.lives).toBe(0);
+    expect(state.player.isDead).toBe(true);
+    expect(state.needsReset).toBe(false);
+  });
+
+  it('special bar charges when empty, drains while active, and cannot recharge until empty', () => {
+    expect(getSpecialBarFill(false, 0, 1800)).toBe(0);
+    expect(getSpecialBarFill(false, 0, 900)).toBeCloseTo(0.5);
+    expect(getSpecialBarFill(false, 0, 0)).toBe(1);
+    expect(getSpecialBarFill(true, 900, 0)).toBeCloseTo(0.5);
+    expect(getSpecialBarFill(true, 0, 0)).toBe(0);
+
+    const state = createInitialState();
+    state.coffeeActive = true;
+    state.coffeeTimer = 600;
+    state.coffeeCooldown = 0;
+    state.coins = [{ x: state.player.x + state.player.width / 2, y: state.player.y + state.player.height / 2, collected: false }];
+    updateGame(state, input);
+    expect(state.coffeeActive).toBe(true);
+    expect(state.coffeeTimer).toBe(599);
+    expect(state.coffeeCooldown).toBe(0);
+
+    state.coffeeTimer = 1;
+    updateGame(state, input);
+    expect(state.coffeeActive).toBe(false);
+    expect(state.coffeeCooldown).toBe(1800);
+  });
+
+  it('Larissa ceramic jar follows smoothly instead of snapping glued to her', () => {
+    const state = createInitialState();
+    state.selectedCharacter = 'larissa';
+    state.player.x = 260;
+    state.player.y = 320;
+    state.ceramicPet = {
+      x: 160, y: 352, vx: 0, vy: 0, facing: 1,
+      timer: 1800, shootCooldown: 180, walkPhase: 0, isGrounded: true, shotsFired: 0,
+    };
+    updateCeramicPet(state);
+    // Should move gradually toward Larissa, not teleport onto her back
+    expect(state.ceramicPet.x).toBeGreaterThan(160);
+    expect(state.ceramicPet.x).toBeLessThan(200);
   });
 });
 

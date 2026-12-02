@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import coffeeIconUrl from '../assets/coffee-button-icon.png';
+import { getSpecialBarFill } from '../game/combatRules';
 
 const NEW_ICONS: Record<string, string> = {
   joaomiguel: '😴', bernardo: '📱', jean: '📚', joaopaulo: '🌀', wallace: '💨', violonista: '🎸', calendario: '⚡',
@@ -68,8 +69,27 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
     : NEW_LABELS[selectedCharacter] ?? 'CAFÉ [S]';
   const newIcon = NEW_ICONS[selectedCharacter];
   const abilityMaxTimer = 1800;
-  const coffeeCooldownPercent = coffeeCooldown > 0 ? coffeeCooldown / 1800 : 0;
-  const coffeeTimerPercent = coffeeActive ? coffeeTimer / abilityMaxTimer : 0;
+  const specialFill = isLarissa
+    ? (coffeeActive ? Math.max(0, Math.min(1, ceramicPetTimer / abilityMaxTimer)) : Math.min(1, larissaShards / 3))
+    : isDaviSantos
+      ? Math.max(0, Math.min(1, daviBreath / 5))
+      : isSther
+        ? Math.max(0, Math.min(1, stherWaffles / 3))
+        : isPedro
+          ? (pedroAmmo > 0 ? Math.max(0, Math.min(1, pedroAmmo / 3)) : getSpecialBarFill(false, 0, coffeeCooldown, abilityMaxTimer, 1800))
+          : getSpecialBarFill(coffeeActive, coffeeTimer, coffeeCooldown, abilityMaxTimer, 1800);
+  const barSegments = 10;
+  const filledSegments = Math.round(specialFill * barSegments);
+  const barFillColor = coffeeActive
+    ? (isIsabella ? '#38bdf8' : '#f97316')
+    : coffeeReady
+      ? '#facc15'
+      : '#22d3ee';
+  const barHighlightColor = coffeeActive
+    ? (isIsabella ? '#bae6fd' : '#fed7aa')
+    : coffeeReady
+      ? '#fef08a'
+      : '#a5f3fc';
 
 
   return (
@@ -143,74 +163,44 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
               }}
             />
           )}
-          {/* Cooldown overlay */}
-          {coffeeCooldown > 0 && (
-            <div
-              className="absolute bottom-0 left-0 right-0 bg-black/60"
-              style={{ height: `${coffeeCooldownPercent * 100}%` }}
-            />
-          )}
           {/* Active timer ring */}
           {coffeeActive && (
             <div className={`absolute inset-0 rounded-lg border-2 animate-pulse ${isIsabella ? 'border-sky-400' : 'border-yellow-400'}`} />
           )}
         </button>
-        {coffeeActive && (
-          <span className="text-xs font-bold" style={{ color: isIsabella ? '#5BB4FF' : '#FFD700' }}>
-            {Math.ceil(coffeeTimer / 60)}s
-          </span>
-        )}
-        {coffeeCooldown > 0 && (
-          <span className="text-xs font-bold" style={{ color: '#888' }}>
-            {Math.ceil(coffeeCooldown / 60)}s
-          </span>
-        )}
-        {/* Larissa: Fragmentos counter (always visible) */}
-        {isLarissa && (
-          <div className="flex flex-col items-center gap-0.5 mt-1" style={{ width: 90 }}>
-            <span className="text-[9px] font-bold tracking-wider" style={{ color: '#d4b896' }}>
-              CACOS {Math.min(larissaShards, 3)}/3
-            </span>
-            <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: '#3a2a1a', border: '1px solid #a37b4f' }}>
+        {/* Pixel-art special charge / drain bar */}
+        <div
+          role="progressbar"
+          aria-label="Barra do especial"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(specialFill * 100)}
+          className="flex items-stretch gap-[2px] p-[3px] mt-1"
+          style={{
+            width: 96,
+            height: 16,
+            background: '#16121c',
+            border: '2px solid #000',
+            boxShadow: coffeeReady
+              ? '2px 2px 0 #000, 0 0 8px rgba(250, 204, 21, 0.7), inset 0 0 0 1px #4b5563'
+              : '2px 2px 0 #000, inset 0 0 0 1px #374151',
+            imageRendering: 'pixelated',
+          }}
+        >
+          {Array.from({ length: barSegments }).map((_, idx) => {
+            const lit = idx < filledSegments;
+            return (
               <div
-                className="h-full transition-all"
-                style={{ width: `${Math.min(1, larissaShards / 3) * 100}%`, background: 'linear-gradient(90deg, #a37b4f, #d4b896)' }}
+                key={idx}
+                className="flex-1 h-full"
+                style={{
+                  background: lit ? barFillColor : '#272330',
+                  boxShadow: lit ? `inset 0 2px 0 ${barHighlightColor}` : 'inset 0 2px 0 #1f1b28',
+                }}
               />
-            </div>
-            {larissaShards > 3 && (
-              <span className="text-[9px] font-bold" style={{ color: '#d4b896' }}>+{larissaShards - 3} extra</span>
-            )}
-            {coffeeActive && (
-              <span className="text-[9px] font-bold" style={{ color: '#f5e6d3' }}>
-                🏺 PET {Math.ceil(ceramicPetTimer / 60)}s
-              </span>
-            )}
-          </div>
-        )}
-        {isDaviSantos && (
-          <div className="flex flex-col items-center gap-0.5 mt-1" style={{ width: 90 }}>
-            <span className="text-[9px] font-bold tracking-wider" style={{ color: '#c4b5fd' }}>FÔLEGO {daviBreath}/5</span>
-            <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: '#1e1b4b', border: '1px solid #7c3aed' }}>
-              <div className="h-full transition-all" style={{ width: `${(daviBreath / 5) * 100}%`, background: 'linear-gradient(90deg, #7c3aed, #c4b5fd)' }} />
-            </div>
-          </div>
-        )}
-        {isPedro && (
-          <div className="flex flex-col items-center gap-0.5 mt-1" style={{ width: 90 }}>
-            <span className="text-[9px] font-bold tracking-wider" style={{ color: '#fca5a5' }}>MUNIÇÃO {pedroAmmo}/3</span>
-            <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: '#3a1a1a', border: '1px solid #ef4444' }}>
-              <div className="h-full transition-all" style={{ width: `${(pedroAmmo / 3) * 100}%`, background: 'linear-gradient(90deg, #dc2626, #fca5a5)' }} />
-            </div>
-          </div>
-        )}
-        {isSther && (
-          <div className="flex flex-col items-center gap-0.5 mt-1" style={{ width: 90 }}>
-            <span className="text-[9px] font-bold tracking-wider" style={{ color: '#fbbf24' }}>WAFFLES {stherWaffles}/3</span>
-            <div className="w-full h-2 rounded-full overflow-hidden" style={{ background: '#3a2a1a', border: '1px solid #f59e0b' }}>
-              <div className="h-full transition-all" style={{ width: `${(stherWaffles / 3) * 100}%`, background: 'linear-gradient(90deg, #f59e0b, #fbbf24)' }} />
-            </div>
-          </div>
-        )}
+            );
+          })}
+        </div>
       </div>
       )}
 
