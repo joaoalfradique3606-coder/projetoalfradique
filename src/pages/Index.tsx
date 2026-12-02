@@ -31,11 +31,14 @@ const Index = () => {
 
   // Auth listener
   useEffect(() => {
-    supabase.auth.onAuthStateChange((_e, session) => {
+    let alive = true;
+    const { data: listener } = supabase.auth.onAuthStateChange((_e, session) => {
+      if (!alive) return;
       if (!session) { setProfile(null); return; }
-      loadCurrentProfile().then(p => { if (p) { setProfile(p); setView(v => v === 'auth' ? 'menu' : v); } });
+      loadCurrentProfile().then(p => { if (alive && p) { setProfile(p); setView(v => v === 'auth' ? 'menu' : v); } });
     });
-    loadCurrentProfile().then(p => { if (p) { setProfile(p); setView(v => v === 'auth' ? 'menu' : v); } });
+    loadCurrentProfile().then(p => { if (alive && p) { setProfile(p); setView(v => v === 'auth' ? 'menu' : v); } });
+    return () => { alive = false; listener.subscription.unsubscribe(); };
   }, []);
 
   // Menu soundtrack for every non-game view
@@ -65,7 +68,7 @@ const Index = () => {
   }, [profile]);
 
 
-  if (view === 'auth' || !profile) return <EmailAuthScreen onAuthed={() => setView('menu')} onGuest={() => { setProfile(guestProfile()); setView('menu'); }} />;
+  if (view === 'auth' || !profile) return <EmailAuthScreen onAuthed={(localProfile) => { if (localProfile) setProfile(localProfile); setView('menu'); }} onGuest={() => { setProfile(guestProfile()); setView('menu'); }} />;
 
   if (view === 'menu') return (
     <MainMenu profile={profile}
