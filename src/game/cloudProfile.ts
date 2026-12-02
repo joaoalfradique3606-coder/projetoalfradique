@@ -1,12 +1,82 @@
 // Cloud-backed profile system built on Supabase Auth + `profiles` table.
+
+// Keeps a shape close to the legacy UserProfile so existing components keep working.
+
+import { supabase } from '@/integrations/supabase/client';
+
+import type { UserProfile } from './accounts';
+
+
+
+
+
+export function guestProfile(): CloudProfile {
+  
+  return rowToProfile({ id: 'guest', name: 'Convidado', coin_bank: 0, spins: 0, is_admin: false, characters_unlocked: {} }, null);
+  
+}
+
+
+
+export async function signInWithGoogle() {
+  
+  const { lovable } = await import('@/integrations/lovable/index');
+  
+  const r = await lovable.auth.signInWithOAuth('google', { redirect_uri: window.location.origin });
+  
+  return { error: r.error ?? null };
+  
+}
+
+
+
+export interface CloudProfile extends UserProfile {
+  
+  spins: number;
+  
+  isAdmin: boolean;
+  
+  daviUnlocked: boolean;
+  
+  emilyUnlocked: boolean;
+  
+  isabellaUnlocked: boolean;
+  
+  stherUnlocked: boolean;
+  
+  davisantosUnlocked: boolean;
+  
+  marianeUnlocked: boolean;
+  
+  pedroUnlocked: boolean;
+  
+  joaomiguelUnlocked: boolean;
+  
+  bernardoUnlocked: boolean;
+  
+  jeanUnlocked: boolean;
+  
+  joaopauloUnlocked: boolean;
+  
+  wallaceUnlocked: boolean;
+  
+  violonistaUnlocked: boolean;
+  
+  calendarioUnlocked: boolean;
+  
+  seenCharacters: string[];
+  
+  taxiPassUsed: boolean;
+  
+}
+
+
+
+type UnlockedMap = {
 // Keeps a shape close to the legacy UserProfile so existing components keep working.
 import { supabase } from '@/integrations/supabase/client';
 import type { UserProfile } from './accounts';
 
-export const ADMIN_EMAIL = 'admin@jp.local';
-export const ADMIN_PASSWORD = '1299';
-// Supabase Auth requires password length >= 6, so we pad the admin password internally.
-const ADMIN_AUTH_PW = 'admin-jp-127';
 
 export function guestProfile(): CloudProfile {
   return rowToProfile({ id: 'guest', name: 'Convidado', coin_bank: 0, spins: 0, is_admin: false, characters_unlocked: {} }, null);
@@ -80,9 +150,14 @@ export async function loadCurrentProfile(): Promise<CloudProfile | null> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
   const { data, error } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
-  if (error || !data) return null;
+  if (error) return null;
+  if (!data) {
+    // OAuth can create the auth session before the profile trigger finishes.
+    // Keep the player in the game instead of returning to the login screen.
+    return rowToProfile({ id: user.id, name: user.user_metadata?.name, coin_bank: 0, spins: 0, is_admin: false, characters_unlocked: {} }, user.email ?? null);
+  }
   const { data: isAdmin } = await supabase.rpc('has_role', { _user_id: user.id, _role: 'admin' });
-  return rowToProfile({ ...data, is_admin: isAdmin === true }, user.email ?? null);
+  return rowToProfile({ ...data, is_admin: isAdmin === true || data.is_admin === true }, user.email ?? null);
 }
 
 export async function signIn(email: string, password: string) {
@@ -105,30 +180,27 @@ export async function signOut() {
   await supabase.auth.signOut();
 }
 
-/** Ensures the reserved admin account exists and signs in as it. Called by the coroa 👑 button. */
+/** Ensures the reserved admin account exists and signs in as it. Called by the coroa ð button. */
+export const ADMIN_EMAIL = 'admin@jp.local';
+export const ADMIN_PASSWORD = '1299';
+const ADMIN_AUTH_PW = 'admin-jp-127';
+
+/** Login do ADMIN interno do jogo: libera todos os personagens. */
 export async function adminLogin(password: string) {
-  if (password !== ADMIN_PASSWORD) return { error: new Error('Senha incorreta') };
-  const first = await supabase.auth.signInWithPassword({ email: ADMIN_EMAIL, password: ADMIN_AUTH_PW });
-  if (!first.error) {
-    await ensureAdminFlag();
-    return { error: null };
-  }
-  const up = await supabase.auth.signUp({
-    email: ADMIN_EMAIL, password: ADMIN_AUTH_PW,
-    options: { emailRedirectTo: window.location.origin, data: { name: 'João' } },
-  });
-  if (up.error) return { error: up.error };
-  const again = await supabase.auth.signInWithPassword({ email: ADMIN_EMAIL, password: ADMIN_AUTH_PW });
-  if (!again.error) await ensureAdminFlag();
-  return { error: again.error };
+  if (password !== ADMIN_PASSWORD) return { error: new Error('Senha incorreta'), profile: null };
+  // O ADMIN interno Ã© local e entra sem depender do Supabase/rede.
+  return { error: null, profile: localAdminProfile() };
 }
 
 async function ensureAdminFlag() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
-  await supabase.from('profiles').update({ is_admin: true, name: 'João' }).eq('id', user.id);
+  await supabase.from('profiles').update({ is_admin: true, name: 'JoÃ£o' }).eq('id', user.id);
 }
 
+function localAdminProfile(): CloudProfile {
+  return rowToProfile({ id: 'local-admin', name: 'Administrador', coin_bank: 999999999, spins: 999999999, is_admin: true, characters_unlocked: {} }, null);
+}
 
 export async function addCoins(profile: CloudProfile, amount: number): Promise<CloudProfile> {
   if (profile.isAdmin || amount === 0) return profile;
