@@ -346,7 +346,9 @@ export async function listProgress(profileId: string): Promise<Set<string>> {
     .from('level_progress')
     .select('level_id')
     .eq('profile_id', profileId);
-  if (error) throw error;
+  // O progresso é opcional para abrir o mapa. Se a sessão/banco não permitir
+  // essa consulta, mantém as fases visíveis e jogáveis sem sobrescrever nada.
+  if (error) return new Set();
   return new Set((data || []).map((r: any) => r.level_id as string));
 }
 
