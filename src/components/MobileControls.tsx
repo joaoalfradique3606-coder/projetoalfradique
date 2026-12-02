@@ -12,23 +12,23 @@ interface MobileControlsProps {
 }
 
 const ABILITY_ICON: Record<string, string> = {
-  jp: '☕',
-  henry: '🎭',
-  andrey: '🦜',
-  larissa: '🏺',
-  davi: '🫧',
-  emily: '🎤',
-  isabella: '🥷',
-  sther: '🧇',
-  davisantos: '🎺',
-  mariane: '🃏',
-  pedro: '🚀',
-  joaomiguel: '😴',
-  bernardo: '📱',
-  jean: '📚',
-  joaopaulo: '🌀',
-  wallace: '💨',
-  calendario: '⚡',
+  jp: 'â',
+  henry: 'ð­',
+  andrey: 'ð¦',
+  larissa: 'ðº',
+  davi: 'ð«§',
+  emily: 'ð¤',
+  isabella: 'ð¥·',
+  sther: 'ð¥',
+  davisantos: 'ðº',
+  mariane: 'ð',
+  pedro: 'ð',
+  joaomiguel: 'ð´',
+  bernardo: 'ð±',
+  jean: 'ð',
+  joaopaulo: 'ð',
+  wallace: 'ð¨',
+  calendario: 'â¡',
 };
 
 export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeReady, coffeeActive, selectedCharacter = 'jp', showShoot = false, hideControls = false }: MobileControlsProps) {
@@ -47,7 +47,7 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
     WebkitTapHighlightColor: 'transparent',
   };
 
-  const abilityIcon = ABILITY_ICON[selectedCharacter] ?? '✨';
+  const abilityIcon = ABILITY_ICON[selectedCharacter] ?? 'â¨';
 
   if (hideControls) return null;
 
@@ -68,7 +68,7 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
           onTouchCancel={handleTouch('left', false)}
           onMouseDown={handleTouch('left', true)}
           onMouseUp={handleTouch('left', false)}
-        >◀</button>
+        >â</button>
         <button
           className="w-[72px] h-[72px] rounded-2xl bg-black/40 backdrop-blur-sm border-2 border-white/20 flex items-center justify-center text-white text-3xl font-bold active:scale-90 active:bg-white/20 transition-transform"
           style={noStyle}
@@ -78,7 +78,7 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
           onTouchCancel={handleTouch('right', false)}
           onMouseDown={handleTouch('right', true)}
           onMouseUp={handleTouch('right', false)}
-        >▶</button>
+        >â¶</button>
       </div>
 
       {/* Right side - Action buttons */}
@@ -112,7 +112,7 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
             onTouchCancel={handleTouch('shoot', false)}
             onMouseDown={handleTouch('shoot', true)}
             onMouseUp={handleTouch('shoot', false)}
-          >🔥</button>
+          >ð¥</button>
         )}
 
         {/* Jump - larger */}
@@ -125,7 +125,7 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
           onTouchCancel={handleTouch('jump', false)}
           onMouseDown={handleTouch('jump', true)}
           onMouseUp={handleTouch('jump', false)}
-        >▲</button>
+        >â²</button>
       </div>
     </div>
   );
