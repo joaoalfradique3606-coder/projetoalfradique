@@ -326,8 +326,16 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         ctx.drawImage(mi, 0, 0, MAP_W, MAP_H);
         // O carro do alto da cidade fazia parte da arte raster do mapa. Como
         // ele já não existe nos obstáculos, cobre somente essa pequena área
-        // usando um trecho limpo da mesma rua, preservando o restante da arte.
-        ctx.drawImage(mi, 466, 48, 28, 32, 488, 48, 28, 32);
+        // usando um trecho limpo da mesma rua. A origem é convertida da escala
+        // exibida (MAP_W/MAP_H) para o tamanho real do asset, evitando que a
+        // máscara fique deslocada quando a imagem tiver outra resolução.
+        const sxScale = mi.naturalWidth / MAP_W;
+        const syScale = mi.naturalHeight / MAP_H;
+        ctx.drawImage(
+          mi,
+          466 * sxScale, 48 * syScale, 28 * sxScale, 32 * syScale,
+          488, 48, 28, 32,
+        );
       }
 
       // level markers
