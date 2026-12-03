@@ -2,6 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getSfxVolume, isSfxMuted } from '../game/music';
 import guitarStage from '../assets/portraits/theo-guitar-stage.png.asset.json';
 
+// Start loading before the minigame is opened so the first frame is not blank.
+const guitarStagePreload = new Image();
+guitarStagePreload.src = guitarStage.url;
+
 type Dir = 'left' | 'down' | 'up' | 'right';
 const DIRS: Dir[] = ['left', 'down', 'up', 'right'];
 const ROT: Record<Dir, number> = { left: 180, down: 90, up: -90, right: 0 };

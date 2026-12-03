@@ -12,23 +12,9 @@ interface MobileControlsProps {
 }
 
 const ABILITY_ICON: Record<string, string> = {
-  jp: '☕',
-  henry: '🎭',
-  andrey: '🦜',
-  larissa: '🏺',
-  davi: '🫧',
-  emily: '🎤',
-  isabella: '🥷',
-  sther: '🧇',
-  davisantos: '🎺',
-  mariane: '🃏',
-  pedro: '🚀',
-  joaomiguel: '😴',
-  bernardo: '📱',
-  jean: '📚',
-  joaopaulo: '🌀',
-  wallace: '💨',
-  calendario: '⚡',
+  jp: 'S', henry: 'S', andrey: 'S', larissa: 'S', davi: 'S', emily: 'S',
+  isabella: 'S', sther: 'S', davisantos: 'S', mariane: 'S', pedro: 'S',
+  joaomiguel: 'S', bernardo: 'S', jean: 'S', joaopaulo: 'S', wallace: 'S', calendario: 'S',
 };
 
 export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeReady, coffeeActive, selectedCharacter = 'jp', showShoot = false, hideControls = false }: MobileControlsProps) {
@@ -47,7 +33,7 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
     WebkitTapHighlightColor: 'transparent',
   };
 
-  const abilityIcon = ABILITY_ICON[selectedCharacter] ?? '✨';
+  const abilityIcon = ABILITY_ICON[selectedCharacter] ?? 'S';
 
   if (hideControls) return null;
 
@@ -112,7 +98,7 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
             onTouchCancel={handleTouch('shoot', false)}
             onMouseDown={handleTouch('shoot', true)}
             onMouseUp={handleTouch('shoot', false)}
-          >🔥</button>
+          >F</button>
         )}
 
         {/* Jump - larger */}

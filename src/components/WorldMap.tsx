@@ -334,7 +334,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         drawWorldCharacter(ctx, spriteImages.current[r.id], r.id, r.dir, r.moving, r.clock, r.spot.x, r.spot.y, NPC_H);
         ctx.font = 'bold 8px system-ui'; ctx.textAlign = 'center';
         ctx.fillStyle = '#ffe9a8';
-        ctx.fillText(`${CHAR_LABELS[r.id] ?? r.id} ${CHAR_PRICES[r.id]}🪙`, r.spot.x, r.spot.y + 12);
+        ctx.fillText(`${CHAR_LABELS[r.id] ?? r.id} ${CHAR_PRICES[r.id]} MOEDAS`, r.spot.x, r.spot.y + 12);
       }
 
       // guiding arrow to next level
@@ -414,7 +414,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       onProfileChange(r.profile);
       flash(`${CHAR_LABELS[shopChar]} desbloqueado!`);
     } else {
-      flash(`Moedas insuficientes (${price}🪙)`);
+      flash(`Moedas insuficientes (${price} MOEDAS)`);
     }
     setShopChar(null);
   };
@@ -446,13 +446,30 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-2">
         <button onClick={onBack}
-          className="pointer-events-auto inline-flex items-center gap-1 rounded bg-[#0a1230]/90 px-2 py-1 text-[9px] shadow-md">
+          className="pointer-events-auto inline-flex items-center gap-1 rounded border-2 border-sky-400 bg-[#0a1230]/90 px-2 py-1 text-[9px]">
           <ArrowLeft className="h-3 w-3" /> MENU
         </button>
         <span className="rounded border-2 border-yellow-400/70 bg-[#0a1230]/90 px-2 py-1 text-[9px] text-yellow-300">
           <Coins className="mr-1 inline h-3 w-3" />{profile.coinBank}
         </span>
       </div>
+
+      {levels.length > 0 && (
+        <div className="pointer-events-auto absolute bottom-3 left-3 z-20 flex max-h-[42vh] max-w-[52vw] flex-col gap-1 overflow-y-auto rounded border-2 border-sky-400 bg-[#0a1230]/95 p-2 shadow-xl">
+          <span className="px-1 text-[8px] text-yellow-300">FASES RECUPERADAS</span>
+          {nodeLevels.map((lvl, i) => {
+            if (!lvl) return null;
+            const locked = nextLevelIndex >= 0 && i > nextLevelIndex;
+            return (
+              <button key={lvl.id} disabled={locked}
+                onClick={() => !locked && onEnterLevel(lvl, completed.has(lvl.id))}
+                className={`rounded border px-2 py-1 text-left text-[8px] ${locked ? 'border-slate-600 text-slate-500' : 'border-green-400 text-green-200'}`}>
+                {locked ? 'BLOQ' : 'JOGAR'} - FASE {i + 1} - {lvl.name}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {nearLevel && (
         <div className="absolute bottom-6 right-5 flex flex-col items-end gap-3">
@@ -467,7 +484,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
             }}
             className="animate-pulse rounded-xl border-4 border-green-400 bg-[#03260f] px-10 py-6 text-[22px] tracking-widest text-green-200 shadow-2xl active:translate-y-[2px]"
           >
-            {nextLevelIndex >= 0 && nearLevel.index > nextLevelIndex ? '🔒' : 'JOGAR'}
+            {nextLevelIndex >= 0 && nearLevel.index > nextLevelIndex ? 'BLOQUEADA' : 'JOGAR'}
           </button>
         </div>
       )}
@@ -510,7 +527,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
       {taxiOpen && (
         <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 bg-black/80 p-3">
-          <p className="text-[9px] text-yellow-300">TOQUE NA RUA DE DESTINO {profile.taxiPassUsed ? '(5 a 50 🪙)' : '(1ª VIAGEM GRÁTIS!)'}</p>
+          <p className="text-[9px] text-yellow-300">TOQUE NA RUA DE DESTINO {profile.taxiPassUsed ? '(5 a 50 MOEDAS)' : '(1a VIAGEM GRATIS!)'}</p>
           <div className="relative" style={{ maxWidth: '92vw', maxHeight: '78vh' }}>
             <img src={CITY_MAP_URL} alt="Mapa da cidade" className="block rounded" style={{ maxWidth: '92vw', maxHeight: '78vh', cursor: 'crosshair' }}
               onClick={async (e) => {
@@ -528,7 +545,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
                 boardRef.current = { t: 0, route: route! };
                 ridingRef.current = true;
                 setTaxiOpen(false);
-                flash(fare === 0 ? 'Passe grátis!' : `Corrida: ${fare} 🪙`);
+                flash(fare === 0 ? 'Passe gratis!' : `Corrida: ${fare} MOEDAS`);
               }} />
             {nodePos.map((n, i) => (
               <span key={i} className="pointer-events-none absolute flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white text-[6px]"

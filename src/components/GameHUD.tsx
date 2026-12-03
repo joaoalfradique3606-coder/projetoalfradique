@@ -1,13 +1,9 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import coffeeIconUrl from '../assets/coffee-button-icon.png';
 import { getSpecialBarFill } from '../game/combatRules';
 
-const NEW_ICONS: Record<string, string> = {
-  joaomiguel: '😴', bernardo: '📱', jean: '📚', joaopaulo: '🌀', wallace: '💨', violonista: '🎸', calendario: '⚡',
-};
 const NEW_LABELS: Record<string, string> = {
-  joaomiguel: 'PIJAMA 😴 [S]', bernardo: 'TELEFONES 📱 [S]', jean: 'ALFABETO 📚 [S]',
-  joaopaulo: 'TELEPORTE 🌀 [S]', wallace: 'VELOCIDADE 💨 [S]', violonista: 'TOCAR 🎸 [S]', calendario: 'TROVÃO ⚡ [S]',
+  joaomiguel: 'PIJAMA [S]', bernardo: 'TELEFONES [S]', jean: 'ALFABETO [S]',
+  joaopaulo: 'TELEPORTE [S]', wallace: 'VELOCIDADE [S]', violonista: 'TOCAR [S]', calendario: 'TROVAO [S]',
 };
 import { CharacterId } from '../game/types';
 
@@ -56,18 +52,17 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
     : isDaviSantos ? daviSantosReady
     : isSther ? stherReady
     : (!coffeeActive && coffeeCooldown <= 0 && !coffeeTransforming);
-  const abilityLabel = isHenry ? 'ATUAÇÃO [S]'
+  const abilityLabel = isHenry ? 'ATUACAO [S]'
     : isAndrey ? 'PAPAGAIO [S]'
-    : isLarissa ? 'POTE 🏺 [S]'
+    : isLarissa ? 'POTE [S]'
     : isDavi ? 'BOLHAS [S]'
     : isEmily ? 'CANTAR [S]'
-    : isIsabella ? 'NINJA ❄ [S]'
-    : isDaviSantos ? 'TROMBONE 🎺 [S]'
-    : isSther ? 'WAFFLE 🧇 [S]'
-    : isMariane ? 'BUFÃO 🃏 [S]'
-    : isPedro ? 'BAZUCA 🚀 [S]'
-    : NEW_LABELS[selectedCharacter] ?? 'CAFÉ [S]';
-  const newIcon = NEW_ICONS[selectedCharacter];
+    : isIsabella ? 'NINJA [S]'
+    : isDaviSantos ? 'TROMBONE [S]'
+    : isSther ? 'PANQUECA [S]'
+    : isMariane ? 'BUFAO [S]'
+    : isPedro ? 'BAZUCA [S]'
+    : NEW_LABELS[selectedCharacter] ?? 'CAFE [S]';
   const abilityMaxTimer = ({ henry: 600, andrey: 1200, larissa: 1200, isabella: 900, emily: 900, jean: 600, davi: 900, calendario: 1080, joaomiguel: 900, mariane: 900, wallace: 600, davisantos: 420 } as Record<string, number>)[selectedCharacter] ?? 900;
   const cooldownMaxTimer = ({ emily: 1200, bernardo: 900, wallace: 900, joaopaulo: 1200, pedro: 1500, calendario: 1500 } as Record<string, number>)[selectedCharacter] ?? 1800;
   const specialFill = isLarissa
@@ -99,109 +94,56 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
       <div className="flex flex-col gap-1">
         <div className="flex gap-1 text-3xl leading-none" aria-label={`${lives} vidas`}>
           {[0, 1, 2].map(i => (
-            <span key={i} style={{ filter: i < lives ? 'none' : 'grayscale(100%) brightness(0.5)' }}>❤️</span>
+            <span key={i} aria-hidden="true" style={{
+              display: 'inline-block', width: 22, height: 19, position: 'relative',
+              transform: 'rotate(-45deg) scale(0.78)',
+              background: i < lives ? '#ef4444' : '#374151',
+              borderRadius: '4px 0 4px 4px',
+              boxShadow: i < lives ? '1px 1px 0 #991b1b' : '1px 1px 0 #111827',
+            }}>
+              <i style={{ position: 'absolute', width: 19, height: 19, top: -9, left: 0, borderRadius: '50%', background: 'inherit' }} />
+              <i style={{ position: 'absolute', width: 19, height: 19, top: 0, left: 9, borderRadius: '50%', background: 'inherit' }} />
+            </span>
           ))}
         </div>
-        <span className="hud-value">🪙 ×{tempCoins.toString().padStart(2, '0')}</span>
+        <span className="hud-value">MOEDAS x{tempCoins.toString().padStart(2, '0')}</span>
       </div>
 
       {/* Coffee Button - only for JP */}
       {showCoffee && (
       <div className="flex flex-col gap-1 items-center pointer-events-auto">
-        <span className="hud-label">{abilityLabel}</span>
         <button
           onClick={onCoffeeClick}
           disabled={!coffeeReady}
-          className="relative w-20 h-20 rounded-xl border-2 transition-all duration-200 overflow-hidden"
+          className="relative flex w-56 flex-col items-center gap-1 rounded-xl border-0 bg-transparent p-0 transition-all duration-200"
           style={{
-            borderColor: coffeeActive
-              ? (isHenry ? '#888' : isAndrey ? '#5BA8FF' : isIsabella ? '#5BB4FF' : '#FFD700')
-              : coffeeReady
-                ? (isHenry ? '#333' : isAndrey ? '#2a4a8a' : isIsabella ? '#2a4a8a' : '#8B4513')
-                : '#555',
-            background: coffeeActive
-              ? (isHenry ? 'linear-gradient(135deg, #222, #444)' : isAndrey ? 'linear-gradient(135deg, #1e3a8a, #3b82f6)' : isIsabella ? 'linear-gradient(135deg, #1e3a8a, #5BB4FF)' : 'linear-gradient(135deg, #8B4513, #D2691E)')
-              : coffeeReady
-                ? (isHenry ? 'linear-gradient(135deg, #1a1a1a, #333)' : isAndrey ? 'linear-gradient(135deg, #0f1f4a, #1e3a8a)' : isIsabella ? 'linear-gradient(135deg, #0f1f4a, #1e3a8a)' : 'linear-gradient(135deg, #3a2010, #5a3520)')
-                : '#2a2a2a',
-            boxShadow: coffeeActive
-              ? (isHenry ? '0 0 15px rgba(200, 200, 200, 0.4)' : isAndrey ? '0 0 15px rgba(91, 168, 255, 0.6), inset 0 0 10px rgba(91, 168, 255, 0.3)' : isIsabella ? '0 0 15px rgba(91, 180, 255, 0.7), inset 0 0 10px rgba(91, 180, 255, 0.35)' : '0 0 15px rgba(255, 215, 0, 0.6), inset 0 0 10px rgba(255, 215, 0, 0.3)')
-              : coffeeReady
-                ? (isHenry ? '0 0 8px rgba(100, 100, 100, 0.4)' : isAndrey ? '0 0 8px rgba(91, 168, 255, 0.4)' : isIsabella ? '0 0 8px rgba(91, 180, 255, 0.4)' : '0 0 8px rgba(139, 69, 19, 0.4)')
-                : 'none',
             cursor: coffeeReady ? 'pointer' : 'not-allowed',
             opacity: coffeeReady || coffeeActive ? 1 : 0.6,
           }}
         >
-          {newIcon ? (
-            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>{newIcon}</span>
-          ) : isHenry ? (
-            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🎭</span>
-          ) : isAndrey ? (
-            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🦜</span>
-          ) : isLarissa ? (
-            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🏺</span>
-          ) : isDavi ? (
-            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🫧</span>
-          ) : isEmily ? (
-            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🎤</span>
-          ) : isIsabella ? (
-            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>❄️</span>
-          ) : isDaviSantos ? (
-            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady ? 'none' : 'grayscale(100%)' }}>🎺</span>
-          ) : isSther ? (
-            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady ? 'none' : 'grayscale(100%)' }}>🥞</span>
-          ) : isMariane ? (
-            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🃏</span>
-          ) : (
-            <img
-              src={coffeeIconUrl}
-              alt="Coffee Power"
-              className="w-14 h-14 mx-auto mt-1"
-              style={{
-                imageRendering: 'pixelated',
-                filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)',
-              }}
-            />
-          )}
-          {/* Active timer ring */}
-          {coffeeActive && (
-            <div className={`absolute inset-0 rounded-lg border-2 animate-pulse ${isIsabella ? 'border-sky-400' : 'border-yellow-400'}`} />
-          )}
+          <span className="hud-label text-center text-lg font-black tracking-wide" style={{ color: coffeeActive ? '#fde047' : '#fff' }}>{abilityLabel}</span>
+          <div
+            role="progressbar"
+            aria-label="Barra do especial"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(specialFill * 100)}
+            className="flex items-stretch gap-[3px] p-[4px]"
+            style={{
+              width: 216,
+              height: 24,
+              background: '#16121c',
+              border: '2px solid #000',
+              boxShadow: coffeeReady ? '2px 2px 0 #000, 0 0 8px rgba(250, 204, 21, 0.7)' : '2px 2px 0 #000',
+              imageRendering: 'pixelated',
+            }}
+          >
+            {Array.from({ length: barSegments }).map((_, idx) => {
+              const lit = idx < filledSegments;
+              return <div key={idx} className="flex-1 h-full" style={{ background: lit ? barFillColor : '#272330', boxShadow: lit ? `inset 0 2px 0 ${barHighlightColor}` : 'inset 0 2px 0 #1f1b28' }} />;
+            })}
+          </div>
         </button>
-        {/* Pixel-art special charge / drain bar */}
-        <div
-          role="progressbar"
-          aria-label="Barra do especial"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(specialFill * 100)}
-          className="flex items-stretch gap-[2px] p-[3px] mt-1"
-          style={{
-            width: 96,
-            height: 16,
-            background: '#16121c',
-            border: '2px solid #000',
-            boxShadow: coffeeReady
-              ? '2px 2px 0 #000, 0 0 8px rgba(250, 204, 21, 0.7), inset 0 0 0 1px #4b5563'
-              : '2px 2px 0 #000, inset 0 0 0 1px #374151',
-            imageRendering: 'pixelated',
-          }}
-        >
-          {Array.from({ length: barSegments }).map((_, idx) => {
-            const lit = idx < filledSegments;
-            return (
-              <div
-                key={idx}
-                className="flex-1 h-full"
-                style={{
-                  background: lit ? barFillColor : '#272330',
-                  boxShadow: lit ? `inset 0 2px 0 ${barHighlightColor}` : 'inset 0 2px 0 #1f1b28',
-                }}
-              />
-            );
-          })}
-        </div>
       </div>
       )}
 
