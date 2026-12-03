@@ -1045,6 +1045,7 @@ function updateSpecialCat(state: GameState, enemy: Enemy) {
 
   if (enemy.type === 'drill_cat') {
     enemy.vx = 0;
+    if ((enemy.drillImpactFrames || 0) > 0) enemy.drillImpactFrames = (enemy.drillImpactFrames || 0) - 1;
     if (!enemy.drillJumping) {
       enemy.vy = 0;
       enemy.drillTimer = (enemy.drillTimer || 0) + 1;
@@ -1069,12 +1070,13 @@ function updateSpecialCat(state: GameState, enemy: Enemy) {
     }
     if (landed) {
       enemy.drillJumping = false;
+      enemy.drillImpactFrames = 10;
       state.cameraShakeFrames = 10;
       const impactX = enemy.x + enemy.width / 2;
       const impactY = enemy.y + enemy.height;
       addParticles(state, impactX, impactY, '#c08457', 18);
       state.soundRings.push({ x: impactX, y: impactY, radius: 10, maxRadius: 84, life: 16, maxLife: 16, hitIds: [] });
-      if (p.isGrounded && Math.abs((p.x + p.width / 2) - impactX) < 130) {
+      if (p.isGrounded && isEnemyOnScreen(enemy, state.cameraX, state.cameraY, CANVAS_WIDTH, CANVAS_HEIGHT)) {
         const dir = p.x + p.width / 2 < impactX ? -1 : 1;
         p.vx = dir * 8;
         p.vy = -4;
@@ -1405,6 +1407,7 @@ function checkEnemyCollision(state: GameState) {
         p.vx = dir * 5;
         p.vy = -4;
         p.isJumping = true; p.isGrounded = false; p.invincibleFrames = 30;
+        enemy.blueHitFrames = 30;
         defeatEnemy(enemy, 30);
         addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, '#a855f7', 12);
         addFloatingText(state, '💥', enemy.x + enemy.width / 2, enemy.y);
@@ -1439,6 +1442,11 @@ function checkEnemyCollision(state: GameState) {
       }
       // Check if stomping (player falling and feet above enemy center)
       if (p.vy > 0 && p.y + p.height - enemy.y < TILE_SIZE / 2) {
+        if (enemy.type === 'drill_cat') {
+          p.vy = JUMP_IMPULSE * 0.45;
+          p.invincibleFrames = 20;
+          return;
+        }
         // AI enemy that can't be stomped → hurt player
         if (enemy.type === 'ai' && enemy.aiSpec && !enemy.aiSpec.killOnStomp) {
           if (!isDisguised) {

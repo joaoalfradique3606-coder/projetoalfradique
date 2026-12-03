@@ -89,6 +89,29 @@ const yellowCatImg = new Image(); yellowCatImg.src = yellowCatAsset.url;
 const robotCatImg = new Image(); robotCatImg.src = robotCatAsset.url;
 const greenCatUfoImg = new Image(); greenCatUfoImg.src = greenCatUfoUrl;
 const drillCatImg = new Image(); drillCatImg.src = drillCatUrl;
+const transparentSpriteCache = new Map<string, HTMLCanvasElement>();
+
+function drawTransparentSprite(ctx: CanvasRenderingContext2D, image: HTMLImageElement,
+  sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number) {
+  if (!image.complete || !image.naturalWidth) return false;
+  const key = `${image.src}:${sx}:${sy}:${sw}:${sh}`;
+  let prepared = transparentSpriteCache.get(key);
+  if (!prepared) {
+    prepared = document.createElement('canvas');
+    prepared.width = Math.max(1, Math.round(sw)); prepared.height = Math.max(1, Math.round(sh));
+    const pctx = prepared.getContext('2d');
+    if (!pctx) return false;
+    pctx.drawImage(image, sx, sy, sw, sh, 0, 0, prepared.width, prepared.height);
+    const pixels = pctx.getImageData(0, 0, prepared.width, prepared.height);
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      if (pixels.data[i] < 24 && pixels.data[i + 1] < 24 && pixels.data[i + 2] < 24) pixels.data[i + 3] = 0;
+    }
+    pctx.putImageData(pixels, 0, 0);
+    transparentSpriteCache.set(key, prepared);
+  }
+  ctx.drawImage(prepared, dx, dy, dw, dh);
+  return true;
+}
 
 function drawCatSprite(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number, faceRight: boolean, sourceFacesLeft = false) {
   if (!img.complete || img.naturalWidth === 0) return;
@@ -317,6 +340,14 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
   state.enemies.forEach(enemy => {
     if (enemy.isDead && enemy.deathTimer <= 0) return;
     if (enemy.isDead) {
+      if (enemy.type === 'blue_cat') {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, enemy.deathTimer / 30);
+        ctx.filter = 'grayscale(1) sepia(1) hue-rotate(235deg) saturate(7) brightness(1.15)';
+        drawCatSprite(ctx, enemyCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
+        ctx.restore();
+        return;
+      }
       // Squished
       ctx.globalAlpha = enemy.deathTimer / 30;
       ctx.fillStyle = COLORS.goomba;
@@ -340,9 +371,12 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       drawCatSprite(ctx, yellowCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
     } else if (enemy.type === 'drill_cat') {
       if (drillCatImg.complete && drillCatImg.naturalWidth > 0) {
+        const pose = enemy.drillJumping ? 1 : ((enemy.drillImpactFrames || 0) > 0 ? 2 : 0);
+        const sourceW = drillCatImg.naturalWidth / 3;
         const spriteW = enemy.width * 1.8;
         const spriteH = enemy.height * 1.8;
-        ctx.drawImage(drillCatImg, enemy.x + (enemy.width - spriteW) / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
+        drawTransparentSprite(ctx, drillCatImg, pose * sourceW, 0, sourceW, drillCatImg.naturalHeight,
+          enemy.x + (enemy.width - spriteW) / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
       } else {
         ctx.fillStyle = '#a85532'; ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
       }
@@ -362,7 +396,8 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       if (enemy.type === 'green_cat' && greenCatUfoImg.complete && greenCatUfoImg.naturalWidth > 0) {
         const spriteW = enemy.width * 1.9;
         const spriteH = enemy.height * 1.9;
-        ctx.drawImage(greenCatUfoImg, enemy.x + (enemy.width - spriteW) / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
+        drawTransparentSprite(ctx, greenCatUfoImg, 0, 0, greenCatUfoImg.naturalWidth, greenCatUfoImg.naturalHeight,
+          enemy.x + (enemy.width - spriteW) / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
         const cycle = enemy.laserTimer || 0;
         const progress = cycle < 180 ? cycle / 180 : cycle < 480 ? 1 : 0;
         const barW = enemy.width + 12;
@@ -372,7 +407,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
         ctx.strokeStyle = '#f0fdf4'; ctx.lineWidth = 1; ctx.strokeRect(enemy.x - 6, enemy.y - 12, barW, 5);
       } else {
         ctx.save();
-        ctx.filter = enemy.type === 'blue_cat' ? 'hue-rotate(190deg) saturate(2.2) brightness(1.05)'
+        ctx.filter = enemy.type === 'blue_cat' ? 'grayscale(1) sepia(1) hue-rotate(175deg) saturate(7) brightness(1.15)'
           : enemy.type === 'green_cat' ? 'hue-rotate(70deg) saturate(1.8) brightness(1.08)'
           : 'grayscale(1) brightness(1.8)';
         drawCatSprite(ctx, enemyCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
@@ -385,8 +420,17 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
         ctx.strokeStyle = '#bbf7d0'; ctx.lineWidth = 2; ctx.stroke();
         ctx.restore();
       } else if (enemy.type === 'white_cat') {
-        ctx.fillStyle = '#ef4444'; ctx.fillRect(enemy.x + enemy.width * 0.35, enemy.y - 9, 7, 12);
-        ctx.fillStyle = '#f8fafc'; ctx.fillRect(enemy.x + enemy.width * 0.29, enemy.y - 12, 18, 6);
+        // Três leituras visuais da mesma arte transparente: parado, voo/mira e queda.
+        ctx.save();
+        if (enemy.rocketPhase === 'launching' || enemy.rocketPhase === 'tracking' || enemy.rocketPhase === 'locked') {
+          ctx.filter = 'grayscale(1) brightness(2.1)';
+        } else if (enemy.rocketPhase === 'descending') {
+          ctx.filter = 'grayscale(1) brightness(1.45) sepia(0.2)';
+        } else {
+          ctx.filter = 'grayscale(1) brightness(1.8)';
+        }
+        drawCatSprite(ctx, enemyCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
+        ctx.restore();
         if (enemy.rocketPhase === 'tracking' || enemy.rocketPhase === 'locked') {
           drawTargetReticle(ctx, enemy.rocketTargetX ?? enemy.x, enemy.rocketTargetY ?? enemy.y, enemy.rocketPhase === 'locked');
         }

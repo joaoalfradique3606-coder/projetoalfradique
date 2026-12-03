@@ -83,6 +83,8 @@ export interface Enemy {
   rocketTargetY?: number;
   drillTimer?: number;
   drillJumping?: boolean;
+  drillImpactFrames?: number;
+  blueHitFrames?: number;
   coinAwarded?: boolean;  // exactly one coin per defeated destructible enemy
 }
 
