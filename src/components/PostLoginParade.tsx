@@ -179,7 +179,7 @@ export default function PostLoginParade({ onContinue }: Props) {
       ctx.fillStyle = '#2f6f35';
       ctx.fillRect(0, groundY, width, height - groundY);
       ctx.fillStyle = '#245a2b';
-      ctx.fillRect(0, groundY, width, 8);
+      ctx.fillRect(0, groundY, width, 18);
       // Draw the ground guide before the characters, so it stays below their feet.
       ctx.fillStyle = 'rgba(5,35,58,0.68)';
       ctx.fillRect(0, groundY + 16, width, 2);
