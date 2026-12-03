@@ -86,7 +86,10 @@ export default function PostLoginParade({ onContinue }: Props) {
 
   const installApp = async () => {
     const prompt = installPromptRef.current;
-    if (!prompt) return;
+    if (!prompt) {
+      window.alert('Para instalar, abra o menu do navegador e escolha “Adicionar à tela inicial” ou “Instalar aplicativo”.');
+      return;
+    }
     await prompt.prompt();
     await prompt.userChoice;
     installPromptRef.current = null;
