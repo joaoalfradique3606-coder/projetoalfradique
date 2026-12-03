@@ -277,7 +277,6 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       state.coffeeTransformPhase = Math.min(2, Math.floor(state.coffeeTransformFrame / PHASE_DURATION));
       
       p.vx = 0;
-      p.vy = 0;
       
       if (state.coffeeTransformFrame >= PHASE_DURATION * 3) {
         state.coffeeTransforming = false;
@@ -481,7 +480,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       state.pendingTeleport = null;
       state.teleportFrozen = true;
       state.coffeeTimer = 99999; // frozen until the player taps
-      p.vx = 0; p.vy = 0;
+      p.vx = 0;
       addFloatingText(state, 'Toque para teleportar', p.x + p.width / 2, p.y - 12);
     } else if (c === 'calendario') {
       p.power = 'storm';
@@ -554,7 +553,6 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       } else {
         state.coffeeTransforming = true;
         p.vx = 0;
-        p.vy = 0;
         return state;
       }
     }
