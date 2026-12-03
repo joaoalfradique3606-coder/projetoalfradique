@@ -41,7 +41,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   const syncIntervalRef = useRef<number>(0);
   const [hudState, setHudState] = useState({
     score: 0, coins: 0, time: 400, lives: 3, attempts: 1,
-    levelComplete: false, gameOver: false,
+    levelComplete: false, gameOver: false, paused: false,
     coffeeActive: false, coffeeTimer: 0, coffeeCooldown: 900, coffeeTransforming: false,
     tempCoins: 0, playerPower: 'small' as string, damageFlashFrames: 0,
     phoneCount: 0, parcela: 0, parcelaFills: 0,
@@ -137,6 +137,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     s.tromboneChargedBreath = 0; s.pedroAmmo = 0;
     s.cameraX = 0; s.cameraY = 0; s.time = 400; s.timeAccumulator = 0;
     s.needsReset = false;
+    s.paused = false;
     s.coffeeActive = false; s.coffeeTimer = 0; s.coffeeCooldown = 900;
     s.coffeeTransforming = false; s.coffeeTransformFrame = 0; s.coffeeTransformPhase = 0;
     s.attempts++;
@@ -158,6 +159,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     const state = createInitialState();
     state.selectedCharacter = selectedCharacter;
     stateRef.current = state;
+    setHudState(prev => ({ ...prev, paused: false }));
     lastTimeRef.current = 0;
     accumRef.current = 0;
   }, [selectedCharacter]);
@@ -201,6 +203,14 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     return () => window.removeEventListener('keydown', onKey);
   }, [isTheo, openRhythm]);
   const handleTouchChange = useCallback((key: string, pressed: boolean) => { inputRef.current.setTouchKey(key, pressed); }, []);
+
+  const togglePause = useCallback(() => {
+    const st = stateRef.current;
+    if (!st || rhythmOpen || st.gameOver || st.levelComplete) return;
+    st.paused = !st.paused;
+    inputRef.current.clearTouchKeys?.();
+    setHudState(prev => ({ ...prev, paused: st.paused }));
+  }, [rhythmOpen]);
 
   // João Paulo: when the world freezes (or unfreezes) the D-pad unmounts, so any
   // held touch key would stay stuck and make him walk by himself. Clear them.
@@ -292,7 +302,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
       setHudState({
         score: state.score, coins: state.coinCount,
         time: state.time, lives: state.lives, attempts: state.attempts,
-        levelComplete: state.levelComplete, gameOver: state.gameOver,
+        levelComplete: state.levelComplete, gameOver: state.gameOver, paused: state.paused,
         coffeeActive: state.coffeeActive, coffeeTimer: state.coffeeTimer,
         coffeeCooldown: state.coffeeCooldown, coffeeTransforming: state.coffeeTransforming,
         tempCoins: state.tempCoins, playerPower: state.player.power,
@@ -452,6 +462,28 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
           />
         )}
 
+
+        {/* Controles da fase: pausa fica sempre acessível no canto; voltar mantém o comportamento existente. */}
+        <div className="absolute top-2 left-2 z-50 flex gap-2 pointer-events-auto">
+          <button
+            onClick={togglePause}
+            disabled={hudState.gameOver || hudState.levelComplete || rhythmOpen}
+            className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all hover:brightness-125 disabled:opacity-50 disabled:cursor-not-allowed"
+            style={{ background: 'rgba(0,0,0,0.62)', color: '#fff', border: '1px solid rgba(255,255,255,0.25)', backdropFilter: 'blur(4px)' }}
+            aria-label={hudState.paused ? 'Continuar fase' : 'Pausar fase'}
+          >
+            {hudState.paused ? '▶ CONTINUAR' : 'Ⅱ PAUSAR'}
+          </button>
+        </div>
+
+        {hudState.paused && !rhythmOpen && !hudState.gameOver && !hudState.levelComplete && (
+          <div className="absolute inset-0 z-40 flex items-center justify-center pointer-events-none">
+            <div className="rounded-2xl px-8 py-5 text-center" style={{ background: 'rgba(0,0,0,0.72)', color: '#fff', border: '2px solid rgba(255,255,255,0.35)', boxShadow: '0 8px 30px rgba(0,0,0,0.35)' }}>
+              <div className="text-2xl font-black tracking-widest">PAUSADO</div>
+              <div className="mt-1 text-xs opacity-80">Toque em CONTINUAR para retomar</div>
+            </div>
+          </div>
+        )}
 
         {/* These utility buttons appear only after death, not when a phase starts. */}
         {showMobileControls && hudState.gameOver && (

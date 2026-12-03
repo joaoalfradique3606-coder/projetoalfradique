@@ -31,7 +31,7 @@ interface Props {
 
 const ZOOM = 2.6;
 const PLAYER_H = 30;
-const NPC_H = 26;
+const NPC_H = PLAYER_H;
 
 const unlockedKey = (p: CloudProfile, id: CharacterId) => {
   if (id === 'jp') return true;
