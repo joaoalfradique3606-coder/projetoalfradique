@@ -344,6 +344,27 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       ctx.arc(enemy.x + enemy.width / 2 + (enemy.walkDir === 1 ? 8 : -8), enemy.y + enemy.height * 0.3, 3 + 3 * t, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
+    } else if (enemy.type === 'blue_cat' || enemy.type === 'green_cat' || enemy.type === 'white_cat') {
+      // Reaproveita o sprite alienígena, com uma paleta própria para cada novo gato.
+      ctx.save();
+      ctx.filter = enemy.type === 'blue_cat' ? 'hue-rotate(145deg) saturate(1.7) brightness(1.05)'
+        : enemy.type === 'green_cat' ? 'hue-rotate(70deg) saturate(1.8) brightness(1.08)'
+        : 'grayscale(1) brightness(1.8)';
+      drawCatSprite(ctx, enemyCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
+      ctx.restore();
+      if (enemy.type === 'green_cat') {
+        ctx.save();
+        ctx.fillStyle = '#64748b'; ctx.fillRect(enemy.x - 10, enemy.y + enemy.height - 2, enemy.width + 20, 7);
+        ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.ellipse(enemy.x + enemy.width / 2, enemy.y + enemy.height + 3, enemy.width * 0.85, 7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#bbf7d0'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.restore();
+      } else if (enemy.type === 'white_cat') {
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(enemy.x + enemy.width * 0.35, enemy.y - 9, 7, 12);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(enemy.x + enemy.width * 0.29, enemy.y - 12, 18, 6);
+        if (enemy.rocketPhase === 'tracking' || enemy.rocketPhase === 'locked') {
+          drawTargetReticle(ctx, enemy.rocketTargetX ?? enemy.x, enemy.rocketTargetY ?? enemy.y, enemy.rocketPhase === 'locked');
+        }
+      }
     } else if (enemy.type === 'ai' && enemy.aiSpriteUrl) {
       const img = getAISprite(enemy.aiSpriteUrl);
       const flip = enemy.walkDir === -1;
@@ -383,8 +404,13 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     ctx.save();
     ctx.shadowColor = '#22d3ee';
     ctx.shadowBlur = 10;
-    ctx.fillStyle = '#a5f3fc';
-    ctx.fillRect(l.x - (l.vx > 0 ? 18 : 0), l.y - 2, 18, 4);
+    ctx.fillStyle = l.beam ? '#86efac' : '#a5f3fc';
+    if (l.beam) {
+      ctx.fillRect(l.x - (l.width || 10) / 2, l.y, l.width || 10, l.height || 200);
+      ctx.globalAlpha = 0.35; ctx.fillRect(l.x - (l.width || 10), l.y, (l.width || 10) * 2, l.height || 200);
+    } else {
+      ctx.fillRect(l.x - (l.vx > 0 ? 18 : 0), l.y - 2, 18, 4);
+    }
     ctx.restore();
   });
 

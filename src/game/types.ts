@@ -29,10 +29,13 @@ export interface Tile {
   broken?: boolean;
 }
 
-export type EnemyType = 'goomba' | 'koopa' | 'car' | 'alien_cat' | 'ai' | 'red_cat' | 'yellow_cat' | 'robot_cat';
+export type EnemyType = 'goomba' | 'koopa' | 'car' | 'alien_cat' | 'ai' | 'red_cat' | 'yellow_cat' | 'robot_cat' | 'blue_cat' | 'green_cat' | 'white_cat';
 
 export interface Laser {
   x: number; y: number; vx: number; vy: number; active: boolean; life: number;
+  beam?: boolean;
+  width?: number;
+  height?: number;
 }
 
 export type TimeOfDay = 'day' | 'sunset' | 'night' | 'green_sky';
@@ -74,6 +77,10 @@ export interface Enemy {
   isHopping?: boolean;
   flyPhase?: number;      // yellow cat bobbing
   laserTimer?: number;    // robot cat laser cooldown
+  rocketPhase?: 'idle' | 'launching' | 'tracking' | 'locked' | 'descending';
+  rocketTimer?: number;
+  rocketTargetX?: number;
+  rocketTargetY?: number;
   coinAwarded?: boolean;  // exactly one coin per defeated destructible enemy
 }
 

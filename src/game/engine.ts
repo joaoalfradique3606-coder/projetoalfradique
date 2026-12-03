@@ -1017,6 +1017,34 @@ function updateSpecialCat(state: GameState, enemy: Enemy) {
     return;
   }
 
+  if (enemy.type === 'blue_cat') {
+    enemy.vy += GRAVITY;
+    if (enemy.vy > 8) enemy.vy = 8;
+    enemy.y += enemy.vy;
+    const blueBot = Math.floor((enemy.y + enemy.height) / TILE_SIZE);
+    for (let c = Math.floor(enemy.x / TILE_SIZE); c <= Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE); c++) {
+      if (isSolid(getTile(state, c, blueBot))) { enemy.y = blueBot * TILE_SIZE - enemy.height; enemy.vy = 0; }
+    }
+    enemy.x += enemy.vx;
+    enemy.walkDir = enemy.vx >= 0 ? 1 : -1;
+    return;
+  }
+
+  if (enemy.type === 'green_cat') {
+    enemy.vx = 0; enemy.vy = 0;
+    enemy.laserTimer = (enemy.laserTimer || 0) + 1;
+    if (enemy.laserTimer >= 180) {
+      enemy.laserTimer = 0;
+      state.lasers.push({ x: ecx, y: enemy.y + enemy.height, vx: 0, vy: 0, active: true, life: 300, beam: true, width: 10, height: Math.max(80, state.levelHeight * TILE_SIZE - enemy.y) });
+    }
+    return;
+  }
+
+  if (enemy.type === 'white_cat') {
+    updateWhiteRocketCat(state, enemy);
+    return;
+  }
+
   // Red cat: sits, then hops forward towards the player
   enemy.vy += GRAVITY;
   if (enemy.vy > 8) enemy.vy = 8;
@@ -1056,6 +1084,44 @@ function updateSpecialCat(state: GameState, enemy: Enemy) {
   if (enemy.vx !== 0) enemy.walkDir = enemy.vx > 0 ? 1 : -1;
 }
 
+function updateWhiteRocketCat(state: GameState, enemy: Enemy) {
+  const p = state.player;
+  const phase = enemy.rocketPhase || 'idle';
+  enemy.rocketTimer = (enemy.rocketTimer || 0) + 1;
+  if (phase === 'idle' && (enemy.rocketTimer || 0) >= 120) {
+    enemy.rocketPhase = 'launching'; enemy.rocketTimer = 0;
+    enemy.rocketTargetX = p.x + p.width / 2; enemy.rocketTargetY = p.y + p.height / 2;
+    return;
+  }
+  if (phase === 'launching') {
+    enemy.y -= 12;
+    if ((enemy.rocketTimer || 0) >= 45) { enemy.rocketPhase = 'tracking'; enemy.rocketTimer = 0; }
+    return;
+  }
+  if (phase === 'tracking') {
+    enemy.rocketTargetX = p.x + p.width / 2; enemy.rocketTargetY = p.y + p.height / 2;
+    if ((enemy.rocketTimer || 0) >= 300) { enemy.rocketPhase = 'locked'; enemy.rocketTimer = 0; }
+    return;
+  }
+  if (phase === 'locked') {
+    if ((enemy.rocketTimer || 0) >= 120) { enemy.rocketPhase = 'descending'; enemy.rocketTimer = 0; }
+    return;
+  }
+  if (phase === 'descending') {
+    const tx = (enemy.rocketTargetX ?? p.x + p.width / 2) - enemy.width / 2;
+    const ty = (enemy.rocketTargetY ?? p.y + p.height / 2) - enemy.height / 2;
+    enemy.x += Math.max(-8, Math.min(8, tx - enemy.x));
+    enemy.y += Math.max(6, Math.min(12, ty - enemy.y));
+    if (enemy.y >= ty - 2) {
+      const ex = enemy.x + enemy.width / 2, ey = enemy.y + enemy.height / 2;
+      addParticles(state, ex, ey, '#f8fafc', 18);
+      state.soundRings.push({ x: ex, y: ey, radius: 10, maxRadius: 64, life: 18, maxLife: 18, hitIds: [] });
+      if (Math.hypot(p.x + p.width / 2 - ex, p.y + p.height / 2 - ey) < 78) hurtPlayer(state, ex);
+      enemy.isDead = true; enemy.deathTimer = 30;
+    }
+  }
+}
+
 function updateLasers(state: GameState) {
   if (!state.lasers) { state.lasers = []; return; }
   const p = state.player;
@@ -1063,14 +1129,16 @@ function updateLasers(state: GameState) {
     if (!l.active) return false;
     l.x += l.vx; l.y += l.vy; l.life--;
     if (l.life <= 0) return false;
-    if (isSolid(getTile(state, Math.floor(l.x / TILE_SIZE), Math.floor(l.y / TILE_SIZE)))) {
+    if (!l.beam && isSolid(getTile(state, Math.floor(l.x / TILE_SIZE), Math.floor(l.y / TILE_SIZE)))) {
       addParticles(state, l.x, l.y, '#22d3ee', 4);
       return false;
     }
     if (l.x < state.cameraX - 120 || l.x > state.cameraX + CANVAS_WIDTH + 120) return false;
     const isDisguised = state.coffeeActive && p.power === 'acting';
-    if (!p.isDead && !isDisguised && p.invincibleFrames <= 0 &&
-        l.x > p.x && l.x < p.x + p.width && l.y > p.y && l.y < p.y + p.height) {
+    const laserHit = l.beam
+      ? p.x < l.x + (l.width || 10) / 2 && p.x + p.width > l.x - (l.width || 10) / 2 && p.y + p.height > l.y
+      : l.x > p.x && l.x < p.x + p.width && l.y > p.y && l.y < p.y + p.height;
+    if (!p.isDead && !isDisguised && p.invincibleFrames <= 0 && laserHit) {
       hurtPlayer(state, l.x);
       addParticles(state, l.x, l.y, '#22d3ee', 8);
       return false;
@@ -1088,7 +1156,8 @@ function updateEnemies(state: GameState) {
       return;
     }
     // Off-screen enemies are completely dormant: no walking, chasing, timers or shots.
-    if (!isEnemyOnScreen(enemy, state.cameraX, state.cameraY, CANVAS_WIDTH, CANVAS_HEIGHT)) return;
+    if (!isEnemyOnScreen(enemy, state.cameraX, state.cameraY, CANVAS_WIDTH, CANVAS_HEIGHT)
+        && !(enemy.type === 'white_cat' && enemy.rocketPhase && enemy.rocketPhase !== 'idle')) return;
     if (sleeping) {
       if (enemy.savedVx === undefined) enemy.savedVx = enemy.vx;
       enemy.vx = 0;
@@ -1124,7 +1193,7 @@ function updateEnemies(state: GameState) {
     }
 
     // --- New alien cats ---
-    if (enemy.type === 'red_cat' || enemy.type === 'yellow_cat' || enemy.type === 'robot_cat') {
+    if (enemy.type === 'red_cat' || enemy.type === 'yellow_cat' || enemy.type === 'robot_cat' || enemy.type === 'blue_cat' || enemy.type === 'green_cat' || enemy.type === 'white_cat') {
       updateSpecialCat(state, enemy);
       return;
     }
@@ -1277,6 +1346,16 @@ function checkEnemyCollision(state: GameState) {
     ) {
       // Acting is purely defensive: Hennry must never defeat an enemy, including by stomping.
       if (isDisguised) return;
+      if (enemy.type === 'blue_cat') {
+        const dir = p.x + p.width / 2 < enemy.x + enemy.width / 2 ? -1 : 1;
+        p.vx = dir * 5;
+        p.vy = -4;
+        p.isJumping = true; p.isGrounded = false; p.invincibleFrames = 30;
+        defeatEnemy(enemy, 30);
+        addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, '#a855f7', 12);
+        addFloatingText(state, '💥', enemy.x + enemy.width / 2, enemy.y);
+        return;
+      }
       // CAR: never kills, always knocks player away
       if (enemy.type === 'car') {
         if (isDisguised) return;
@@ -2086,15 +2165,23 @@ function updateIceShots(state: GameState) {
 }
 
 // ============= PEDRO: HOMING STAR ROCKETS =============
+function explodeTheoNote(state: GameState, x: number, y: number) {
+  const radius = 72;
+  state.soundRings.push({ x, y, radius: 14, maxRadius: radius, life: 22, maxLife: 22, hitIds: [] });
+  addParticles(state, x, y, '#fbbf24', 14);
+  for (const e of state.enemies) {
+    if (e.isDead || isIndestructibleEnemy(e)) continue;
+    const d = Math.hypot(e.x + e.width / 2 - x, e.y + e.height / 2 - y);
+    if (d <= radius) { defeatEnemy(e, 30); state.score += 200; }
+  }
+}
+
 function updateStarShots(state: GameState) {
   state.starShots = state.starShots.filter(s => {
     if (!s.active) return false;
     s.life--; s.spin += 0.4;
     if (s.life <= 0) {
-      if (s.note) {
-        state.soundRings.push({ x: s.x, y: s.y, radius: 14, maxRadius: 72, life: 22, maxLife: 22, hitIds: [] });
-        addParticles(state, s.x, s.y, '#fbbf24', 10);
-      }
+      if (s.note) explodeTheoNote(state, s.x, s.y);
       return false;
     }
     // Only Pedro's stars home. Theo's musical notes always stay on a straight line.
@@ -2123,17 +2210,16 @@ function updateStarShots(state: GameState) {
       }
     }
     s.x += s.vx; s.y += s.vy;
+    if (s.note && state.enemies.some(e => !e.isDead && Math.hypot(e.x + e.width / 2 - s.x, e.y + e.height / 2 - s.y) <= 60)) {
+      explodeTheoNote(state, s.x, s.y);
+      return false;
+    }
     for (const e of state.enemies) {
       if (e.isDead) continue;
       if (s.x > e.x && s.x < e.x + e.width && s.y > e.y && s.y < e.y + e.height) {
         defeatEnemy(e); e.deathTimer = 30;
         if (e.type === 'alien_cat') playAlienKillSfx();
-        if (s.note) {
-          state.soundRings.push({
-            x: s.x, y: s.y, radius: 14, maxRadius: 72,
-            life: 22, maxLife: 22, hitIds: [],
-          });
-        }
+        if (s.note) explodeTheoNote(state, s.x, s.y);
         state.score += 200;
         addParticles(state, e.x + e.width / 2, e.y + e.height / 2, '#fbbf24', 14);
         addFloatingText(state, '200', e.x + e.width / 2, e.y);

@@ -163,6 +163,31 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
             isDead: false, deathTimer: 0, walkDir: -1, laserTimer: 0,
           });
           break;
+        case 'U': // Gato azul (empurra e muda para roxo ao ser atingido)
+          tiles[r][c] = { type: 'empty' };
+          enemies.push({
+            type: 'blue_cat', x: c * TILE_SIZE, y: r * TILE_SIZE,
+            vx: -1.2, vy: 0, width: TILE_SIZE - 6, height: TILE_SIZE - 6,
+            isDead: false, deathTimer: 0, walkDir: -1,
+          });
+          break;
+        case 'D': // Gato verde sobre disco voador, feixe vertical
+          tiles[r][c] = { type: 'empty' };
+          enemies.push({
+            type: 'green_cat', x: c * TILE_SIZE, y: r * TILE_SIZE,
+            vx: 0, vy: 0, width: TILE_SIZE - 6, height: TILE_SIZE - 6,
+            isDead: false, deathTimer: 0, walkDir: 1, laserTimer: 0,
+          });
+          break;
+        case 'W': // Gato branco com foguete e mira
+          tiles[r][c] = { type: 'empty' };
+          enemies.push({
+            type: 'white_cat', x: c * TILE_SIZE, y: r * TILE_SIZE,
+            vx: 0, vy: 0, width: TILE_SIZE - 6, height: TILE_SIZE - 6,
+            isDead: false, deathTimer: 0, walkDir: -1,
+            rocketPhase: 'idle', rocketTimer: 0,
+          });
+          break;
         case 'k':
           tiles[r][c] = { type: 'empty' };
           enemies.push({
