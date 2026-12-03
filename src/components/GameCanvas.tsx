@@ -180,7 +180,8 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     st.paused = false;
     if (hitCount > 0) {
       st.coffeeActive = true;
-      st.coffeeTimer = 7 * 60;
+      // Theo fica com os ataques disponíveis por 20 segundos.
+      st.coffeeTimer = 20 * 60;
       st.player.power = 'guitar';
       st.theoNotes = Math.floor(hitCount / 2);
     } else {

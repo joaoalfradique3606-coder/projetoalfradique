@@ -92,18 +92,9 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
     <div className="absolute inset-x-0 top-0 flex items-start justify-between p-4 pointer-events-none select-none">
       {/* Hearts + coins */}
       <div className="flex flex-col gap-1">
-        <div className="flex gap-2 rounded-lg bg-black/45 px-2 py-1 text-3xl leading-none shadow-[0_2px_0_rgba(0,0,0,0.8),0_0_10px_rgba(239,68,68,0.35)]" aria-label={`${lives} vidas`}>
+        <div className="flex items-center gap-1 rounded-lg bg-black/55 px-2 py-1 shadow-[0_2px_0_rgba(0,0,0,0.85),0_0_12px_rgba(239,68,68,0.45)]" aria-label={`${lives} vidas`}>
           {[0, 1, 2].map(i => (
-            <span key={i} aria-hidden="true" style={{
-              display: 'inline-block', width: 24, height: 21, position: 'relative',
-              transform: 'rotate(-45deg) scale(0.86)',
-              background: i < lives ? '#ef4444' : '#374151',
-              borderRadius: '4px 0 4px 4px',
-              boxShadow: i < lives ? '1px 1px 0 #991b1b' : '1px 1px 0 #111827',
-            }}>
-              <i style={{ position: 'absolute', width: 19, height: 19, top: -9, left: 0, borderRadius: '50%', background: 'inherit' }} />
-              <i style={{ position: 'absolute', width: 19, height: 19, top: 0, left: 9, borderRadius: '50%', background: 'inherit' }} />
-            </span>
+            <span key={i} aria-hidden="true" style={{ color: i < lives ? '#ff3b4f' : '#4b5563', fontSize: 29, lineHeight: 1, textShadow: i < lives ? '0 2px 0 #8f172a, 0 0 6px rgba(255,59,79,0.7)' : '0 2px 0 #111827' }}>♥</span>
           ))}
         </div>
         <span className="hud-value rounded-md bg-black/55 px-2 py-1 text-yellow-300 shadow-[0_2px_0_rgba(0,0,0,0.8)]" aria-label={`${tempCoins} moedas`}>🪙 x{tempCoins.toString().padStart(2, '0')}</span>
