@@ -7,11 +7,12 @@ export function stepStageCamera(current: number, playerY: number, levelHeight: n
   const maxY = Math.max(0, levelHeight - viewHeight);
   const camera = Math.max(0, Math.min(maxY, current));
   const screenY = playerY - camera;
-  const top = viewHeight * 0.25;
-  const bottom = viewHeight * 0.75;
+  // Keep the player in the upper-middle area so lower platforms enter view sooner.
+  const top = viewHeight * 0.32;
+  const bottom = viewHeight * 0.62;
   const target = screenY < top ? playerY - top : screenY > bottom ? playerY - bottom : camera;
   const bounded = Math.max(0, Math.min(maxY, target));
-  return Math.max(0, Math.min(maxY, camera + (bounded - camera) * 0.08));
+  return Math.max(0, Math.min(maxY, camera + (bounded - camera) * 0.16));
 }
 
 export function cityCamera(x: number, y: number, width: number, height: number, mapWidth: number, mapHeight: number, preferredZoom: number) {
