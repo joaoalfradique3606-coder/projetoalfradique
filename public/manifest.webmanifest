@@ -1,0 +1,14 @@
+{
+  "name": "JP e seus amigos contra gatos alienígenas",
+  "short_name": "JP e Amigos",
+  "description": "JP e seus amigos contra gatos alienígenas",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#58c9f4",
+  "theme_color": "#0a1230",
+  "icons": [
+    { "src": "/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
