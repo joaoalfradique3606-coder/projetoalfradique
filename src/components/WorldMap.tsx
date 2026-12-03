@@ -322,7 +322,13 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       ctx.translate(-camX, -camY);
 
       const mi = mapImg.current;
-      if (mi?.complete && mi.naturalWidth > 0) ctx.drawImage(mi, 0, 0, MAP_W, MAP_H);
+      if (mi?.complete && mi.naturalWidth > 0) {
+        ctx.drawImage(mi, 0, 0, MAP_W, MAP_H);
+        // O carro do alto da cidade fazia parte da arte raster do mapa. Como
+        // ele já não existe nos obstáculos, cobre somente essa pequena área
+        // usando um trecho limpo da mesma rua, preservando o restante da arte.
+        ctx.drawImage(mi, 466, 48, 28, 32, 488, 48, 28, 32);
+      }
 
       // level markers
       const time = performance.now() / 1000;
