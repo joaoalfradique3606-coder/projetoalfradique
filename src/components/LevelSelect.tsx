@@ -29,6 +29,8 @@ export default function LevelSelect({ currentProfile, onSelect, onBack }: Props)
   }, [currentProfile.id]);
 
   const isUnlocked = (idx: number): boolean => {
+    // O ADMIN pode testar qualquer fase sem alterar o progresso salvo.
+    if ((currentProfile as any).isAdmin === true) return true;
     if (idx === 0) return true;
     const prev = levels[idx - 1];
     return prev ? completed.has(prev.id) : false;
@@ -63,7 +65,7 @@ export default function LevelSelect({ currentProfile, onSelect, onBack }: Props)
               style={{
                 padding: 14, borderRadius: 10,
                 background: done ? 'linear-gradient(180deg, #16a34a, #15803d)' : unlocked ? 'linear-gradient(180deg, #2563eb, #1d4ed8)' : '#1f2937',
-                border: unlocked ? '2px solid #FFD700' : '2px solid #374151',
+                border: unlocked ? '2px solid #FFD700' : '2px solid transparent',
                 color: '#fff', cursor: unlocked ? 'pointer' : 'not-allowed', opacity: unlocked ? 1 : 0.5,
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
               }}

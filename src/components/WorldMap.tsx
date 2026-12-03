@@ -149,6 +149,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     });
 
   const nextLevelIndex = (() => {
+    if (profile.isAdmin) return -1;
     for (let i = 0; i < nodeLevels.length; i++) {
       const l = nodeLevels[i];
       if (l && !completed.has(l.id)) return i;
@@ -462,12 +463,12 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
           <button
             onClick={() => {
               const next = nextRef.current;
-              if (next >= 0 && nearLevel.index > next) { flash(`Fase bloqueada! Complete a fase ${next + 1} primeiro`); return; }
+              if (!profile.isAdmin && next >= 0 && nearLevel.index > next) { flash(`Fase bloqueada! Complete a fase ${next + 1} primeiro`); return; }
               onEnterLevel(nearLevel.level, completed.has(nearLevel.level.id));
             }}
             className="animate-pulse rounded-xl border-4 border-green-400 bg-[#03260f] px-10 py-6 text-[22px] tracking-widest text-green-200 shadow-2xl active:translate-y-[2px]"
           >
-            {nextLevelIndex >= 0 && nearLevel.index > nextLevelIndex ? 'BLOQUEADA' : 'JOGAR'}
+            {!profile.isAdmin && nextLevelIndex >= 0 && nearLevel.index > nextLevelIndex ? 'BLOQUEADA' : 'JOGAR'}
           </button>
         </div>
       )}
@@ -531,8 +532,8 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
                 flash(fare === 0 ? 'Passe gratis!' : `Corrida: ${fare} MOEDAS`);
               }} />
             {nodePos.map((n, i) => (
-              <span key={i} className="pointer-events-none absolute flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white text-[6px]"
-                style={{ left: `${n.x / MAP_W * 100}%`, top: `${n.y / MAP_H * 100}%`, background: completed.has(nodeLevels[i]?.id ?? '') ? '#2f7fd0' : i === nextLevelIndex ? '#e0392b' : '#777' }}>{i + 1}</span>
+              <span key={i} className="pointer-events-none absolute flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-[6px]"
+                style={{ left: `${n.x / MAP_W * 100}%`, top: `${n.y / MAP_H * 100}%`, background: completed.has(nodeLevels[i]?.id ?? '') ? '#2f7fd0' : i === nextLevelIndex ? '#e0392b' : '#2563eb', boxShadow: '0 0 0 2px rgba(255,255,255,0.35), 0 0 8px rgba(37,99,235,0.65)' }}>{i + 1}</span>
             ))}
             {roaming.map(r => (
               <img key={r.id} src={WORLD_SPRITE_URLS[r.id]} alt="" className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 object-cover object-left-top"

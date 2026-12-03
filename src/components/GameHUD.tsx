@@ -92,11 +92,11 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
     <div className="absolute inset-x-0 top-0 flex items-start justify-between p-4 pointer-events-none select-none">
       {/* Hearts + coins */}
       <div className="flex flex-col gap-1">
-        <div className="flex gap-1 text-3xl leading-none" aria-label={`${lives} vidas`}>
+        <div className="flex gap-2 rounded-lg bg-black/45 px-2 py-1 text-3xl leading-none shadow-[0_2px_0_rgba(0,0,0,0.8),0_0_10px_rgba(239,68,68,0.35)]" aria-label={`${lives} vidas`}>
           {[0, 1, 2].map(i => (
             <span key={i} aria-hidden="true" style={{
-              display: 'inline-block', width: 22, height: 19, position: 'relative',
-              transform: 'rotate(-45deg) scale(0.78)',
+              display: 'inline-block', width: 24, height: 21, position: 'relative',
+              transform: 'rotate(-45deg) scale(0.86)',
               background: i < lives ? '#ef4444' : '#374151',
               borderRadius: '4px 0 4px 4px',
               boxShadow: i < lives ? '1px 1px 0 #991b1b' : '1px 1px 0 #111827',
@@ -106,7 +106,7 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
             </span>
           ))}
         </div>
-        <span className="hud-value">MOEDAS x{tempCoins.toString().padStart(2, '0')}</span>
+        <span className="hud-value rounded-md bg-black/55 px-2 py-1 text-yellow-300 shadow-[0_2px_0_rgba(0,0,0,0.8)]" aria-label={`${tempCoins} moedas`}>🪙 x{tempCoins.toString().padStart(2, '0')}</span>
       </div>
 
       {/* Coffee Button - only for JP */}
