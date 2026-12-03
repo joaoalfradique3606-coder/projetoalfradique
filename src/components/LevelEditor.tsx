@@ -75,7 +75,8 @@ export default function LevelEditor({ onBack }: Props) {
   const [msg, setMsg] = useState('');
   const [paintMode, setPaintMode] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [cellSize, setCellSize] = useState(20);
+  const [baseCellSize, setBaseCellSize] = useState(20);
+  const [zoom, setZoom] = useState(1);
   const [showAI, setShowAI] = useState(false);
   const [aiEnemies, setAiEnemies] = useState<AIEnemyDef[]>([]);
   useEffect(() => { setAiEnemies(listAIEnemies()); }, [showAI]);
@@ -91,7 +92,7 @@ export default function LevelEditor({ onBack }: Props) {
   useEffect(() => {
     const calc = () => {
       const w = containerRef.current?.clientWidth || 600;
-      setCellSize(Math.max(12, Math.min(28, Math.floor((w - 20) / map[0].length))));
+      setBaseCellSize(Math.max(12, Math.min(28, Math.floor((w - 20) / map[0].length))));
     };
     calc();
     window.addEventListener('resize', calc);
@@ -172,6 +173,14 @@ export default function LevelEditor({ onBack }: Props) {
     setMap(next);
   }
 
+  const cellSize = Math.max(8, Math.round(baseCellSize * zoom));
+
+  function startPainting(r: number, c: number, e?: React.PointerEvent) {
+    e?.preventDefault();
+    setPaintMode(true);
+    paint(r, c);
+  }
+
   return (
     <div style={{ minHeight: '100vh', width: '100%', maxWidth: '100vw', boxSizing: 'border-box', overflowX: 'hidden', background: 'linear-gradient(180deg, #0a0e1a, #1a2040)', color: '#fff', padding: '12px 8px', fontFamily: '"Public Sans", sans-serif' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
@@ -227,7 +236,7 @@ export default function LevelEditor({ onBack }: Props) {
       </div>
 
       {/* Palette */}
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginBottom: 10, padding: 6, background: 'rgba(0,0,0,0.3)', borderRadius: 8, maxWidth: '100%' }}>
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'nowrap', overflowX: 'auto', marginBottom: 10, padding: 6, background: 'rgba(0,0,0,0.3)', borderRadius: 8, maxWidth: '100%', WebkitOverflowScrolling: 'touch', touchAction: 'pan-x' }}>
 
         {TOOLS.map(t => (
           <button key={t.id} onClick={() => setTool(t.id)} title={t.label} style={{
@@ -247,6 +256,17 @@ export default function LevelEditor({ onBack }: Props) {
             [{e.char}] {e.spec.name}
           </button>
         ))}
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap', marginBottom: 8, padding: '6px 8px', borderRadius: 8, background: 'rgba(15,23,42,0.9)' }}>
+        <span style={{ fontSize: 12, color: '#cbd5e1' }}>Zoom: {Math.round(zoom * 100)}%</span>
+        <div style={{ display: 'flex', gap: 5 }}>
+          <button onClick={() => setZoom(z => Math.max(0.5, Number((z - 0.25).toFixed(2))))} style={btn('#475569')}>−</button>
+          <button onClick={() => setZoom(1)} style={btn('#475569')}>100%</button>
+          <button onClick={() => setZoom(z => Math.min(2.5, Number((z + 0.25).toFixed(2))))} style={btn('#475569')}>+</button>
+          <button onClick={() => containerRef.current?.scrollTo({ left: 0, top: 0, behavior: 'smooth' })} style={btn('#0ea5e9')}>⌂ Início</button>
+        </div>
+        <span style={{ fontSize: 10, color: '#94a3b8' }}>Segure e arraste para pintar</span>
       </div>
 
       {showAI && <AIEnemyCreator onClose={() => setShowAI(false)} />}
@@ -304,10 +324,10 @@ export default function LevelEditor({ onBack }: Props) {
       )}
 
       {/* Grid */}
-      <div ref={containerRef} style={{ overflow: 'auto', maxWidth: '100%', background: 'linear-gradient(180deg, #1e293b, #334155)', padding: 6, borderRadius: 8 }}
-        onMouseDown={() => setPaintMode(true)}
-        onMouseUp={() => setPaintMode(false)}
-        onMouseLeave={() => setPaintMode(false)}
+      <div ref={containerRef} style={{ overflow: 'auto', width: '100%', maxWidth: '100%', height: 'min(58vh, 520px)', overscrollBehavior: 'contain', background: 'linear-gradient(180deg, #1e293b, #334155)', padding: 6, borderRadius: 8, touchAction: 'none', WebkitUserSelect: 'none', userSelect: 'none' }}
+        onPointerUp={() => setPaintMode(false)}
+        onPointerCancel={() => setPaintMode(false)}
+        onPointerLeave={() => setPaintMode(false)}
       >
         <div style={{ display: 'inline-block' }}>
           {map.map((row, r) => (
@@ -317,9 +337,8 @@ export default function LevelEditor({ onBack }: Props) {
                 const ai = aiEnemies.find(e => e.char === ch);
                 return (
                   <div key={c}
-                    onMouseDown={() => paint(r, c)}
-                    onMouseEnter={() => { if (paintMode) paint(r, c); }}
-                    onTouchStart={(e) => { e.preventDefault(); paint(r, c); }}
+                    onPointerDown={(e) => startPainting(r, c, e)}
+                    onPointerEnter={(e) => { if (paintMode) { e.preventDefault(); paint(r, c); } }}
                     style={{
                       width: cellSize, height: cellSize,
                       border: '1px solid rgba(255,255,255,0.06)',
