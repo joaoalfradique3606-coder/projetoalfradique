@@ -130,7 +130,12 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     s.tiles = level.tiles; s.enemies = level.enemies;
     s.coins = level.coins; s.fireballs = []; s.particles = [];
     s.powerUps = []; s.floatingTexts = []; s.lasers = [];
-    s.cameraX = 0; s.time = 400; s.timeAccumulator = 0;
+    s.ceramicShards = []; s.ceramicPet = null; s.seeds = []; s.flowers = [];
+    s.soapBubbles = []; s.musicDrops = []; s.soundRings = []; s.waffleDrops = [];
+    s.waffleShots = []; s.pomPet = null; s.starShots = []; s.theoNotes = 0;
+    s.larissaShards = 0; s.stherWaffles = 0; s.daviBreath = 0;
+    s.tromboneChargedBreath = 0; s.pedroAmmo = 0;
+    s.cameraX = 0; s.cameraY = 0; s.time = 400; s.timeAccumulator = 0;
     s.needsReset = false;
     s.coffeeActive = false; s.coffeeTimer = 0; s.coffeeCooldown = 900;
     s.coffeeTransforming = false; s.coffeeTransformFrame = 0; s.coffeeTransformPhase = 0;
@@ -175,9 +180,9 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     st.paused = false;
     if (hitCount > 0) {
       st.coffeeActive = true;
-      st.coffeeTimer = 99999;
+      st.coffeeTimer = 7 * 60;
       st.player.power = 'guitar';
-      st.theoNotes = hitCount;
+      st.theoNotes = Math.floor(hitCount / 2);
     } else {
       st.coffeeCooldown = 300;
     }
@@ -399,7 +404,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             maxWidth: '100%', maxHeight: '100%',
             width: '100%',
             height: '100%',
-            objectFit: 'fill',
+            objectFit: showMobileControls ? 'contain' : 'fill',
           }}
         />
 
@@ -447,30 +452,14 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         )}
 
 
-        {/* Back button - always visible */}
-        <button
-          onClick={handleBack}
-          className="absolute top-2 left-2 px-3 py-1.5 rounded-lg text-xs font-bold z-50 pointer-events-auto transition-all hover:brightness-125"
-          style={{
-            background: 'rgba(0,0,0,0.5)',
-            color: '#fff',
-            backdropFilter: 'blur(4px)',
-          }}
-        >
-          ← VOLTAR
-        </button>
-
-        <div className="absolute top-2 left-24 z-50 pointer-events-auto">
-          <MusicToggle />
-        </div>
-
-        {/* Fullscreen toggle */}
-        {showMobileControls && (
+        {/* These utility buttons appear only after death, not when a phase starts. */}
+        {showMobileControls && hudState.gameOver && (
           <button
-            onClick={toggleFullscreen}
-            className="absolute top-2 right-2 w-10 h-10 rounded-lg bg-black/40 backdrop-blur-sm border border-white/20 flex items-center justify-center text-white text-lg z-50 pointer-events-auto"
+            onClick={handleBack}
+            className="absolute top-2 left-2 px-3 py-1.5 rounded-lg text-xs font-bold z-50 pointer-events-auto transition-all hover:brightness-125"
+            style={{ background: 'rgba(0,0,0,0.5)', color: '#fff', border: '1px solid rgba(255,255,255,0.2)', backdropFilter: 'blur(4px)' }}
           >
-            {isFullscreen ? '⊠' : '⛶'}
+            ← VOLTAR
           </button>
         )}
 

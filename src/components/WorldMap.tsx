@@ -454,23 +454,6 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         </span>
       </div>
 
-      {levels.length > 0 && (
-        <div className="pointer-events-auto absolute bottom-3 left-3 z-20 flex max-h-[42vh] max-w-[52vw] flex-col gap-1 overflow-y-auto rounded border-2 border-sky-400 bg-[#0a1230]/95 p-2 shadow-xl">
-          <span className="px-1 text-[8px] text-yellow-300">FASES RECUPERADAS</span>
-          {nodeLevels.map((lvl, i) => {
-            if (!lvl) return null;
-            const locked = nextLevelIndex >= 0 && i > nextLevelIndex;
-            return (
-              <button key={lvl.id} disabled={locked}
-                onClick={() => !locked && onEnterLevel(lvl, completed.has(lvl.id))}
-                className={`rounded border px-2 py-1 text-left text-[8px] ${locked ? 'border-slate-600 text-slate-500' : 'border-green-400 text-green-200'}`}>
-                {locked ? 'BLOQ' : 'JOGAR'} - FASE {i + 1} - {lvl.name}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
       {nearLevel && (
         <div className="absolute bottom-6 right-5 flex flex-col items-end gap-3">
           <span className="pointer-events-none rounded-lg border-4 border-orange-400 bg-[#0a1230]/95 px-5 py-3 text-[14px] leading-5 text-orange-200 shadow-xl">
