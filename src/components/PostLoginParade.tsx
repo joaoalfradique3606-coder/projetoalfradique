@@ -172,13 +172,11 @@ export default function PostLoginParade({ onContinue }: Props) {
         ctx.fillStyle = 'rgba(35,113,151,0.28)';
       }
 
-      // Flat stage: no platforms, enemies or obstacles.
-      ctx.fillStyle = '#65b84f';
+      // Flat stage: no platforms, enemies, obstacles or street markings.
+      ctx.fillStyle = '#2f6f35';
       ctx.fillRect(0, groundY, width, height - groundY);
-      ctx.fillStyle = '#338038';
+      ctx.fillStyle = '#245a2b';
       ctx.fillRect(0, groundY, width, 8);
-      ctx.fillStyle = 'rgba(255,255,255,0.16)';
-      for (let x = -40; x < width + 40; x += 32) ctx.fillRect(x, groundY + 22, 16, 3);
       // Draw the ground guide before the characters, so it stays below their feet.
       ctx.fillStyle = 'rgba(5,35,58,0.68)';
       ctx.fillRect(0, groundY + 16, width, 2);
