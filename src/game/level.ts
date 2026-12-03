@@ -188,6 +188,14 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
             rocketPhase: 'idle', rocketTimer: 0,
           });
           break;
+        case 'Q': // Gato perfurador: pula e causa impacto no chão
+          tiles[r][c] = { type: 'empty' };
+          enemies.push({
+            type: 'drill_cat', x: c * TILE_SIZE, y: r * TILE_SIZE,
+            vx: 0, vy: 0, width: TILE_SIZE - 6, height: TILE_SIZE - 6,
+            isDead: false, deathTimer: 0, walkDir: 1, drillTimer: 0, drillJumping: false,
+          });
+          break;
         case 'k':
           tiles[r][c] = { type: 'empty' };
           enemies.push({

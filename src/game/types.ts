@@ -29,7 +29,7 @@ export interface Tile {
   broken?: boolean;
 }
 
-export type EnemyType = 'goomba' | 'koopa' | 'car' | 'alien_cat' | 'ai' | 'red_cat' | 'yellow_cat' | 'robot_cat' | 'blue_cat' | 'green_cat' | 'white_cat';
+export type EnemyType = 'goomba' | 'koopa' | 'car' | 'alien_cat' | 'ai' | 'red_cat' | 'yellow_cat' | 'robot_cat' | 'blue_cat' | 'green_cat' | 'white_cat' | 'drill_cat';
 
 export interface Laser {
   x: number; y: number; vx: number; vy: number; active: boolean; life: number;
@@ -81,6 +81,8 @@ export interface Enemy {
   rocketTimer?: number;
   rocketTargetX?: number;
   rocketTargetY?: number;
+  drillTimer?: number;
+  drillJumping?: boolean;
   coinAwarded?: boolean;  // exactly one coin per defeated destructible enemy
 }
 
@@ -304,6 +306,7 @@ export interface GameState {
   teleportFrozen: boolean;          // João Paulo: world frozen waiting for a tap
   lasers: Laser[];                  // robot cat eye lasers
   damageFlashFrames: number;        // one-second red damage overlay
+  cameraShakeFrames?: number;       // short impact shake from heavy enemies
 
 }
 

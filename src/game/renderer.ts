@@ -79,12 +79,16 @@ import redCatSitAsset from '../assets/enemies/red-cat-sit-v2.png.asset.json';
 import redCatJumpAsset from '../assets/enemies/red-cat-jump-v2.png.asset.json';
 import yellowCatAsset from '../assets/enemies/yellow-cat-v2.png.asset.json';
 import robotCatAsset from '../assets/enemies/robot-cat-v2.png.asset.json';
+import greenCatUfoUrl from '../assets/enemies/green-cat-ufo.png';
+import drillCatUrl from '../assets/enemies/drill-cat.png';
 import { getActiveLevelTime } from './level';
 
 const redCatSitImg = new Image(); redCatSitImg.src = redCatSitAsset.url;
 const redCatJumpImg = new Image(); redCatJumpImg.src = redCatJumpAsset.url;
 const yellowCatImg = new Image(); yellowCatImg.src = yellowCatAsset.url;
 const robotCatImg = new Image(); robotCatImg.src = robotCatAsset.url;
+const greenCatUfoImg = new Image(); greenCatUfoImg.src = greenCatUfoUrl;
+const drillCatImg = new Image(); drillCatImg.src = drillCatUrl;
 
 function drawCatSprite(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number, faceRight: boolean, sourceFacesLeft = false) {
   if (!img.complete || img.naturalWidth === 0) return;
@@ -218,8 +222,9 @@ const violonistaGuitarImg = new Image(); violonistaGuitarImg.src = violonistaGui
 
 
 export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remotePlayer?: PlayerSyncData | null, remoteCharacter?: string) {
-  const camX = state.cameraX;
-  const camY = state.cameraY;
+  const shake = state.cameraShakeFrames && state.cameraShakeFrames > 0 ? 3 : 0;
+  const camX = state.cameraX + (shake ? (Math.random() - 0.5) * shake * 2 : 0);
+  const camY = state.cameraY + (shake ? (Math.random() - 0.5) * shake * 2 : 0);
 
   // Clear canvas fully first
   ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
@@ -333,6 +338,14 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       drawCatSprite(ctx, hopping ? redCatJumpImg : redCatSitImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, hopping);
     } else if (enemy.type === 'yellow_cat') {
       drawCatSprite(ctx, yellowCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
+    } else if (enemy.type === 'drill_cat') {
+      if (drillCatImg.complete && drillCatImg.naturalWidth > 0) {
+        const spriteW = enemy.width * 1.8;
+        const spriteH = enemy.height * 1.8;
+        ctx.drawImage(drillCatImg, enemy.x + (enemy.width - spriteW) / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
+      } else {
+        ctx.fillStyle = '#a85532'; ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+      }
     } else if (enemy.type === 'robot_cat') {
       drawCatSprite(ctx, robotCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
 
@@ -346,13 +359,26 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       ctx.globalAlpha = 1;
     } else if (enemy.type === 'blue_cat' || enemy.type === 'green_cat' || enemy.type === 'white_cat') {
       // Reaproveita o sprite alienígena, com uma paleta própria para cada novo gato.
-      ctx.save();
-      ctx.filter = enemy.type === 'blue_cat' ? 'hue-rotate(145deg) saturate(1.7) brightness(1.05)'
-        : enemy.type === 'green_cat' ? 'hue-rotate(70deg) saturate(1.8) brightness(1.08)'
-        : 'grayscale(1) brightness(1.8)';
-      drawCatSprite(ctx, enemyCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
-      ctx.restore();
-      if (enemy.type === 'green_cat') {
+      if (enemy.type === 'green_cat' && greenCatUfoImg.complete && greenCatUfoImg.naturalWidth > 0) {
+        const spriteW = enemy.width * 1.9;
+        const spriteH = enemy.height * 1.9;
+        ctx.drawImage(greenCatUfoImg, enemy.x + (enemy.width - spriteW) / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
+        const cycle = enemy.laserTimer || 0;
+        const progress = cycle < 180 ? cycle / 180 : cycle < 480 ? 1 : 0;
+        const barW = enemy.width + 12;
+        ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(enemy.x - 6, enemy.y - 12, barW, 5);
+        ctx.fillStyle = cycle >= 180 && cycle < 480 ? '#facc15' : '#4ade80';
+        ctx.fillRect(enemy.x - 6, enemy.y - 12, barW * progress, 5);
+        ctx.strokeStyle = '#f0fdf4'; ctx.lineWidth = 1; ctx.strokeRect(enemy.x - 6, enemy.y - 12, barW, 5);
+      } else {
+        ctx.save();
+        ctx.filter = enemy.type === 'blue_cat' ? 'hue-rotate(190deg) saturate(2.2) brightness(1.05)'
+          : enemy.type === 'green_cat' ? 'hue-rotate(70deg) saturate(1.8) brightness(1.08)'
+          : 'grayscale(1) brightness(1.8)';
+        drawCatSprite(ctx, enemyCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
+        ctx.restore();
+      }
+      if (enemy.type === 'green_cat' && !(greenCatUfoImg.complete && greenCatUfoImg.naturalWidth > 0)) {
         ctx.save();
         ctx.fillStyle = '#64748b'; ctx.fillRect(enemy.x - 10, enemy.y + enemy.height - 2, enemy.width + 20, 7);
         ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.ellipse(enemy.x + enemy.width / 2, enemy.y + enemy.height + 3, enemy.width * 0.85, 7, 0, 0, Math.PI * 2); ctx.fill();

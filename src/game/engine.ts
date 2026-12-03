@@ -133,6 +133,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   }
   if (state.levelComplete || state.gameOver || state.paused) return state;
   if (state.damageFlashFrames > 0) state.damageFlashFrames--;
+  if (state.cameraShakeFrames && state.cameraShakeFrames > 0) state.cameraShakeFrames--;
 
   const p = state.player;
 
@@ -1033,9 +1034,54 @@ function updateSpecialCat(state: GameState, enemy: Enemy) {
   if (enemy.type === 'green_cat') {
     enemy.vx = 0; enemy.vy = 0;
     enemy.laserTimer = (enemy.laserTimer || 0) + 1;
-    if (enemy.laserTimer >= 180) {
-      enemy.laserTimer = 0;
+    // 3 s parado/carregando, depois 5 s de feixe vertical contínuo.
+    if (enemy.laserTimer === 180) {
       state.lasers.push({ x: ecx, y: enemy.y + enemy.height, vx: 0, vy: 0, active: true, life: 300, beam: true, width: 10, height: Math.max(80, state.levelHeight * TILE_SIZE - enemy.y) });
+    } else if (enemy.laserTimer >= 480) {
+      enemy.laserTimer = 0;
+    }
+    return;
+  }
+
+  if (enemy.type === 'drill_cat') {
+    enemy.vx = 0;
+    if (!enemy.drillJumping) {
+      enemy.vy = 0;
+      enemy.drillTimer = (enemy.drillTimer || 0) + 1;
+      if ((enemy.drillTimer || 0) >= 120) {
+        enemy.drillTimer = 0;
+        enemy.drillJumping = true;
+        enemy.vy = -8.5;
+      }
+      return;
+    }
+    enemy.vy += GRAVITY;
+    enemy.y += enemy.vy;
+    const drillBottom = Math.floor((enemy.y + enemy.height) / TILE_SIZE);
+    let landed = false;
+    for (let c = Math.floor(enemy.x / TILE_SIZE); c <= Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE); c++) {
+      if (isSolid(getTile(state, c, drillBottom))) {
+        enemy.y = drillBottom * TILE_SIZE - enemy.height;
+        enemy.vy = 0;
+        landed = true;
+        break;
+      }
+    }
+    if (landed) {
+      enemy.drillJumping = false;
+      state.cameraShakeFrames = 10;
+      const impactX = enemy.x + enemy.width / 2;
+      const impactY = enemy.y + enemy.height;
+      addParticles(state, impactX, impactY, '#c08457', 18);
+      state.soundRings.push({ x: impactX, y: impactY, radius: 10, maxRadius: 84, life: 16, maxLife: 16, hitIds: [] });
+      if (p.isGrounded && Math.abs((p.x + p.width / 2) - impactX) < 130) {
+        const dir = p.x + p.width / 2 < impactX ? -1 : 1;
+        p.vx = dir * 8;
+        p.vy = -4;
+        p.isJumping = true;
+        p.isGrounded = false;
+        p.invincibleFrames = Math.max(p.invincibleFrames, 30);
+      }
     }
     return;
   }
@@ -1104,19 +1150,27 @@ function updateWhiteRocketCat(state: GameState, enemy: Enemy) {
     return;
   }
   if (phase === 'locked') {
-    if ((enemy.rocketTimer || 0) >= 120) { enemy.rocketPhase = 'descending'; enemy.rocketTimer = 0; }
+    // A mira fica parada por exatamente 1 segundo antes da queda.
+    if ((enemy.rocketTimer || 0) >= 60) {
+      enemy.rocketPhase = 'descending';
+      enemy.rocketTimer = 0;
+      // Reposiciona o gato acima da área visível, mantendo o X travado.
+      enemy.x = (enemy.rocketTargetX ?? p.x + p.width / 2) - enemy.width / 2;
+      enemy.y = state.cameraY - enemy.height - 24;
+      enemy.vy = 12;
+    }
     return;
   }
   if (phase === 'descending') {
-    const tx = (enemy.rocketTargetX ?? p.x + p.width / 2) - enemy.width / 2;
     const ty = (enemy.rocketTargetY ?? p.y + p.height / 2) - enemy.height / 2;
-    enemy.x += Math.max(-8, Math.min(8, tx - enemy.x));
-    enemy.y += Math.max(6, Math.min(12, ty - enemy.y));
+    // Queda reta: o alvo horizontal foi travado pela mira e não é atualizado.
+    enemy.y += enemy.vy || 12;
     if (enemy.y >= ty - 2) {
       const ex = enemy.x + enemy.width / 2, ey = enemy.y + enemy.height / 2;
-      addParticles(state, ex, ey, '#f8fafc', 18);
-      state.soundRings.push({ x: ex, y: ey, radius: 10, maxRadius: 64, life: 18, maxLife: 18, hitIds: [] });
-      if (Math.hypot(p.x + p.width / 2 - ex, p.y + p.height / 2 - ey) < 78) hurtPlayer(state, ex);
+      const blastRadius = 100;
+      addParticles(state, ex, ey, '#f8fafc', 26);
+      state.soundRings.push({ x: ex, y: ey, radius: 12, maxRadius: blastRadius, life: 24, maxLife: 24, hitIds: [] });
+      if (Math.hypot(p.x + p.width / 2 - ex, p.y + p.height / 2 - ey) < blastRadius) hurtPlayer(state, ex);
       enemy.isDead = true; enemy.deathTimer = 30;
     }
   }
@@ -1193,7 +1247,7 @@ function updateEnemies(state: GameState) {
     }
 
     // --- New alien cats ---
-    if (enemy.type === 'red_cat' || enemy.type === 'yellow_cat' || enemy.type === 'robot_cat' || enemy.type === 'blue_cat' || enemy.type === 'green_cat' || enemy.type === 'white_cat') {
+    if (enemy.type === 'red_cat' || enemy.type === 'yellow_cat' || enemy.type === 'robot_cat' || enemy.type === 'blue_cat' || enemy.type === 'green_cat' || enemy.type === 'white_cat' || enemy.type === 'drill_cat') {
       updateSpecialCat(state, enemy);
       return;
     }
