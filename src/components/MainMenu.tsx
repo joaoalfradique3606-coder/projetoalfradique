@@ -1,4 +1,4 @@
-import { BookOpen, LogOut, Crown } from 'lucide-react';
+import { Users, Settings, LogOut, Crown } from 'lucide-react';
 import { CloudProfile } from '../game/cloudProfile';
 
 interface Props {
@@ -13,7 +13,8 @@ type Tile = { id: string; label: string; color: string; icon: JSX.Element; onCli
 
 export default function MainMenu({ profile, onSelectCharacter, onStory, onSettings, onLogout }: Props) {
   const tiles: Tile[] = [
-    { id: 'story', label: 'MODO\nHISTÓRIA', color: '#15803d', icon: <BookOpen className="h-16 w-16" />, onClick: onStory },
+    { id: 'chars', label: 'PERSONAGENS', color: '#2563eb', icon: <Users className="h-16 w-16" />, onClick: onSelectCharacter },
+    { id: 'settings', label: 'CONFIGURAÇÕES', color: '#7c3aed', icon: <Settings className="h-16 w-16" />, onClick: onSettings },
   ];
 
 
