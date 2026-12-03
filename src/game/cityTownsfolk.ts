@@ -5,8 +5,8 @@ import { RoamingCharacter, SPAWN_SPOTS, snapToRoad, LEVEL_NODES, Dir } from './w
 const sheets = import.meta.glob('../assets/world/npcs/*.asset.json', { eager: true, import: 'default' }) as Record<string, { url: string }>;
 export const TOWNSFOLK_URLS: string[] = Object.keys(sheets).sort().map(k => sheets[k].url);
 
-// Each sheet: 4 cells of 64x96 in order down, up, left, right.
-const DIR_INDEX: Record<Dir, number> = { down: 0, up: 1, left: 2, right: 3 };
+// As folhas dos moradores usam a ordem visual: frente, esquerda, direita, costas.
+const DIR_INDEX: Record<Dir, number> = { down: 0, left: 1, right: 2, up: 3 };
 
 const SPREAD = [
   { x: 250, y: 200 }, { x: 700, y: 160 }, { x: 1150, y: 200 }, { x: 400, y: 420 }, { x: 900, y: 420 },
@@ -16,9 +16,22 @@ const SPREAD = [
 ];
 
 export function createTownsfolk(): RoamingCharacter[] {
+  const used: { x: number; y: number }[] = [];
   return TOWNSFOLK_URLS.map((_, i) => {
-    const s = SPREAD[i % SPREAD.length] ?? SPAWN_SPOTS[i % SPAWN_SPOTS.length];
-    return { id: `npc${i}` as CharacterId, spot: snapToRoad(s.x, s.y, 40) ?? { ...LEVEL_NODES[i % LEVEL_NODES.length] },
+    // Procura a rua mais próxima e evita reutilizar o mesmo ponto quando a
+    // máscara da cidade desloca um marcador para uma área caminhável.
+    let spot: { x: number; y: number } | null = null;
+    for (let n = 0; n < SPREAD.length; n++) {
+      const candidate = SPREAD[(i + n) % SPREAD.length];
+      const snapped = snapToRoad(candidate.x, candidate.y, 100);
+      if (snapped && used.every(u => Math.hypot(u.x - snapped.x, u.y - snapped.y) > 70)) {
+        spot = snapped;
+        break;
+      }
+    }
+    spot ??= snapToRoad(SPAWN_SPOTS[i % SPAWN_SPOTS.length], 100) ?? { ...LEVEL_NODES[i % LEVEL_NODES.length] };
+    used.push(spot);
+    return { id: `npc${i}` as CharacterId, spot,
       dir: 'down', path: [], wait: Math.random() * 3, clock: Math.random() * 5, moving: false };
   });
 }

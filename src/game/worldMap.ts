@@ -160,8 +160,9 @@ export interface RoamingCharacter {
 }
 
 export function createRoamer(id: CharacterId): RoamingCharacter {
-  const spawn = SPAWN_SPOTS[(Math.max(0, CHIBI_ORDER.indexOf(id)) * 5 + 2) % SPAWN_SPOTS.length];
-  return { id, spot: snapToRoad(spawn.x, spawn.y, 40) ?? { ...LEVEL_NODES[0] },
+  const index = Math.max(0, CHIBI_ORDER.indexOf(id));
+  const spawn = SPAWN_SPOTS[(index * 3 + 2) % SPAWN_SPOTS.length];
+  return { id, spot: snapToRoad(spawn.x, spawn.y, 100) ?? { ...LEVEL_NODES[index % LEVEL_NODES.length] },
     dir: 'down', path: [], wait: 0, clock: 0, moving: false };
 }
 
