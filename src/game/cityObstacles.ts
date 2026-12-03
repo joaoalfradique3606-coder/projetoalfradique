@@ -2,7 +2,7 @@ export interface CityPoint { x: number; y: number }
 export interface CityCar { x: number; y: number; w: number; h: number }
 // Car bodies traced against the city image, not the street mask. Reference image is 954×768.
 const bodies = [
-  [496,64,9,17], [344,95,24,12], [372,95,25,12], [430,109,25,12],
+  [344,95,24,12], [372,95,25,12], [430,109,25,12],
   [530,96,26,12], [562,96,25,12], [594,96,26,12], [617,138,10,23], [629,164,10,22],
   [395,198,25,12], [427,198,25,12], [123,344,10,27], [150,366,25,12],
   [219,354,25,12], [318,354,25,12], [417,354,24,12], [593,365,10,22],

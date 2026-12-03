@@ -20,7 +20,7 @@ describe('city street and car collisions', () => {
     for (const car of CITY_CARS) expect(walkableAt(car.x, car.y)).toBe(false);
   });
   it('detects contact, moves back slightly, and never crosses a car', () => {
-    const car = CITY_CARS[9];
+    const car = CITY_CARS[8];
     const start = { x: car.x - car.w / 2 - 6, y: car.y };
     expect(walkableAt(start.x, start.y)).toBe(true);
     const hit = collisionMove(start, 50, 0);
