@@ -303,14 +303,40 @@ export interface LevelInput {
   world_y?: number | null;
 }
 
+const LOCAL_LEVELS_KEY = 'jp-friends-custom-levels-v1';
+
+function readLocalLevels(): LevelData[] {
+  try {
+    const raw = localStorage.getItem(LOCAL_LEVELS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalLevels(levels: LevelData[]) {
+  try { localStorage.setItem(LOCAL_LEVELS_KEY, JSON.stringify(levels)); } catch { /* storage unavailable */ }
+}
+
+function withLocalLevels(levels: LevelData[]): LevelData[] {
+  const merged = new Map<string, LevelData>();
+  [...levels, ...readLocalLevels()].forEach(level => merged.set(level.id, level));
+  return [...merged.values()].sort((a, b) => a.order_index - b.order_index);
+}
 
 function normalizeLevels(rows: any[]): LevelData[] {
   return rows.map((row, index) => {
-    const recovery = RECOVERED_LEVELS.find(r => r.id === row?.id || r.name === row?.name || r.order_index === row?.order_index) || RECOVERED_LEVELS[index];
+    const recovery = RECOVERED_LEVELS.find(r =>
+      r.id === row?.id || r.name === row?.name || r.order_index === row?.order_index
+    ) || RECOVERED_LEVELS[index];
     let mapData = row?.map_data;
-    if (typeof mapData === 'string') { try { mapData = JSON.parse(mapData); } catch { mapData = null; } }
+    if (typeof mapData === 'string') {
+      try { mapData = JSON.parse(mapData); } catch { mapData = null; }
+    }
     return {
-      ...(recovery || {}), ...row,
+      ...(recovery || {}),
+      ...row,
       map_data: Array.isArray(mapData) && mapData.length > 0 ? mapData : (recovery?.map_data || []),
       time_of_day: row?.time_of_day ?? recovery?.time_of_day,
       world_slot: row?.world_slot ?? recovery?.world_slot ?? null,
@@ -320,6 +346,7 @@ function normalizeLevels(rows: any[]): LevelData[] {
   });
 }
 
+
 export async function listLevels(): Promise<LevelData[]> {
   const { data, error } = await supabase
     .from('levels')
@@ -327,8 +354,8 @@ export async function listLevels(): Promise<LevelData[]> {
     .order('order_index', { ascending: true });
   // Se o banco estiver vazio ou temporariamente indisponível, preserva o jogo
   // usando os mapas recuperados, sem apagar nem substituir dados do Supabase.
-  if (error || !data || data.length === 0) return RECOVERED_LEVELS;
-  return normalizeLevels(data as any[]);
+  if (error || !data || data.length === 0) return withLocalLevels(RECOVERED_LEVELS);
+  return withLocalLevels(normalizeLevels(data as any[]));
 }
 
 export async function createLevel(input: LevelInput): Promise<LevelData> {
@@ -337,8 +364,15 @@ export async function createLevel(input: LevelInput): Promise<LevelData> {
     .insert([{ ...input, author: input.author || 'joao' }])
     .select()
     .single();
-  if (error) throw error;
-  return data as any as LevelData;
+  if (!error && data) return data as any as LevelData;
+  const local: LevelData = {
+    ...input,
+    id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    author: input.author || 'joao',
+    created_at: new Date().toISOString(),
+  };
+  writeLocalLevels([...readLocalLevels(), local]);
+  return local;
 }
 
 export async function updateLevel(id: string, patch: Partial<LevelInput>): Promise<LevelData> {
@@ -348,13 +382,21 @@ export async function updateLevel(id: string, patch: Partial<LevelInput>): Promi
     .eq('id', id)
     .select()
     .single();
-  if (error) throw error;
-  return data as any as LevelData;
+  if (!error && data) return data as any as LevelData;
+  const existing = [...readLocalLevels(), ...RECOVERED_LEVELS].find(level => level.id === id);
+  if (!existing) throw error || new Error('Fase não encontrada');
+  const updated = { ...existing, ...patch, id } as LevelData;
+  writeLocalLevels(readLocalLevels().filter(level => level.id !== id).concat(updated));
+  return updated;
 }
 
 export async function deleteLevel(id: string): Promise<void> {
   const { error } = await supabase.from('levels').delete().eq('id', id);
-  if (error) throw error;
+  if (error) {
+    writeLocalLevels(readLocalLevels().filter(level => level.id !== id));
+    return;
+  }
+  writeLocalLevels(readLocalLevels().filter(level => level.id !== id));
 }
 
 export async function listProgress(profileId: string): Promise<Set<string>> {
