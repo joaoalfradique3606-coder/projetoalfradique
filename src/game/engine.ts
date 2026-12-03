@@ -1277,6 +1277,8 @@ function checkEnemyCollision(state: GameState) {
       p.y < enemy.y + enemy.height &&
       p.y + p.height > enemy.y
     ) {
+      // Acting is purely defensive: Hennry must never defeat an enemy, including by stomping.
+      if (isDisguised) return;
       // CAR: never kills, always knocks player away
       if (enemy.type === 'car') {
         if (isDisguised) return;
@@ -1323,8 +1325,6 @@ function checkEnemyCollision(state: GameState) {
       } else {
         // Frozen enemies don't damage on side touch
         if (enemy.frozenFrames && enemy.frozenFrames > 0) return;
-        // Hennry's acting disguise does not defeat enemies on contact.
-        if (isDisguised) return;
         // Every hit costs one heart, including during a special.
         hurtPlayer(state, enemy.x + enemy.width / 2);
       }
@@ -2092,7 +2092,13 @@ function updateStarShots(state: GameState) {
   state.starShots = state.starShots.filter(s => {
     if (!s.active) return false;
     s.life--; s.spin += 0.4;
-    if (s.life <= 0) return false;
+    if (s.life <= 0) {
+      if (s.note) {
+        state.soundRings.push({ x: s.x, y: s.y, radius: 14, maxRadius: 72, life: 22, maxLife: 22, hitIds: [] });
+        addParticles(state, s.x, s.y, '#fbbf24', 10);
+      }
+      return false;
+    }
     // Only Pedro's stars home. Theo's musical notes always stay on a straight line.
     if (!s.note) {
       const t = s.targetIndex != null ? state.enemies[s.targetIndex] : null;
