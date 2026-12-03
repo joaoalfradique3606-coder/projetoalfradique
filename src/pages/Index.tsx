@@ -17,8 +17,9 @@ import WorldMap from '../components/WorldMap';
 import StoryMode from '../components/StoryMode';
 import RewardScreen from '../components/RewardScreen';
 import IntroCutscene from '../components/IntroCutscene';
+import PostLoginParade from '../components/PostLoginParade';
 
-type View = 'title' | 'auth' | 'menu' | 'chars' | 'levels' | 'world' | 'game' | 'editor' | 'roleta' | 'settings' | 'story' | 'reward' | 'intro';
+type View = 'title' | 'auth' | 'menu' | 'chars' | 'levels' | 'world' | 'game' | 'editor' | 'roleta' | 'settings' | 'story' | 'reward' | 'intro' | 'postLoginParade';
 
 
 const INTRO_SEEN_KEY = 'gato_intro_seen_v1';
@@ -35,15 +36,15 @@ const Index = () => {
     const { data: listener } = supabase.auth.onAuthStateChange((_e, session) => {
       if (!alive) return;
       if (!session) { setProfile(null); return; }
-      loadCurrentProfile().then(p => { if (alive && p) { setProfile(p); setView(v => v === 'auth' ? 'story' : v); } });
+      loadCurrentProfile().then(p => { if (alive && p) { setProfile(p); setView(v => v === 'auth' ? 'postLoginParade' : v); } });
     });
-    loadCurrentProfile().then(p => { if (alive && p) { setProfile(p); setView(v => v === 'auth' ? 'story' : v); } });
+    loadCurrentProfile().then(p => { if (alive && p) { setProfile(p); setView(v => v === 'auth' ? 'postLoginParade' : v); } });
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, []);
 
   // Menu soundtrack for every non-game view
   useEffect(() => {
-    if (view === 'game' || view === 'world' || view === 'intro') return; // those views own their soundtrack
+    if (view === 'game' || view === 'world' || view === 'intro' || view === 'postLoginParade') return; // those views own their soundtrack
     if (view === 'title') return; // title waits for first user interaction (autoplay policies)
     playTrack('menu');
   }, [view]);
@@ -75,7 +76,9 @@ const Index = () => {
   }, [profile]);
 
 
-  if (view === 'auth' || !profile) return <EmailAuthScreen onAuthed={(localProfile) => { if (localProfile) setProfile(localProfile); setView('story'); }} onGuest={() => { setProfile(guestProfile()); setView('story'); }} />;
+  if (view === 'auth' || !profile) return <EmailAuthScreen onAuthed={(localProfile) => { if (localProfile) setProfile(localProfile); setView('postLoginParade'); }} onGuest={() => { setProfile(guestProfile()); setView('postLoginParade'); }} />;
+
+  if (view === 'postLoginParade') return <PostLoginParade onContinue={() => setView('story')} />;
 
   if (view === 'menu') return (
     <MainMenu profile={profile}
