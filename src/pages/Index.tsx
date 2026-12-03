@@ -82,6 +82,7 @@ const Index = () => {
       onSelectCharacter={() => setView('chars')}
       onStory={() => setView('story')}
       onSettings={() => setView('settings')}
+      onContinue={() => setView('world')}
       onLogout={handleLogout}
     />
   );
