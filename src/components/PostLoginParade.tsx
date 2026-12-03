@@ -1,8 +1,25 @@
 import { useEffect, useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { CITY_MAP_URL, WORLD_CHARACTERS } from '../game/worldMap';
-import { WORLD_SPRITE_URLS, drawWorldCharacter } from '../game/worldSprites';
 import type { CharacterId } from '../game/types';
+import joao from '../assets/sprites/joao-v3.png.asset.json';
+import henry from '../assets/sprites/hennry-base-v3.png.asset.json';
+import andrey from '../assets/sprites/andrey-base-v3.png.asset.json';
+import larissa from '../assets/sprites/larissa-v2.png.asset.json';
+import davi from '../assets/sprites/davi-v2.png.asset.json';
+import emily from '../assets/sprites/emily-v2.png.asset.json';
+import isabella from '../assets/sprites/isabella-v3.png.asset.json';
+import sther from '../assets/sprites/sther-v2.png.asset.json';
+import daviSantos from '../assets/sprites/davi-santos-v2.png.asset.json';
+import pedro from '../assets/sprites/pedro-v2.png.asset.json';
+import joaoMiguel from '../assets/sprites/joao-miguel-v2.png.asset.json';
+import bernardo from '../assets/sprites/bernardo-v3.png.asset.json';
+import jean from '../assets/sprites/jean-v3.png.asset.json';
+import joaoPaulo from '../assets/sprites/joaopaulo-v2.png.asset.json';
+import wallace from '../assets/sprites/wallace-v3.png.asset.json';
+import calendario from '../assets/sprites/calebe-v2.png.asset.json';
+import theo from '../assets/sprites/theo-v2.png.asset.json';
+import mariane from '../assets/sprites/mariane-v2.png.asset.json';
 
 interface Props {
   onContinue: () => void;
@@ -12,6 +29,34 @@ const BLOCK_SIZE = 16;
 const FIVE_BLOCKS = BLOCK_SIZE * 5;
 const WALK_SPEED = 28;
 const CHARACTER_HEIGHT = 76;
+const PHASE_SPRITE_URLS: Partial<Record<CharacterId, string>> = {
+  jp: joao.url, henry: henry.url, andrey: andrey.url, larissa: larissa.url,
+  isabella: isabella.url, emily: emily.url, jean: jean.url, bernardo: bernardo.url,
+  wallace: wallace.url, joaopaulo: joaoPaulo.url, davi: davi.url, davisantos: daviSantos.url,
+  sther: sther.url, pedro: pedro.url, calendario: calendario.url, violonista: theo.url,
+  joaomiguel: joaoMiguel.url, mariane: mariane.url,
+};
+
+function drawPhaseWalker(ctx: CanvasRenderingContext2D, image: HTMLImageElement | undefined,
+  id: CharacterId, clock: number, x: number, baseline: number) {
+  if (!image?.complete || image.naturalWidth === 0) return;
+  const frameW = image.naturalWidth / 3;
+  const frame = Math.floor(clock / 0.18) % 2 === 1 ? 1 : 0;
+  const drawW = CHARACTER_HEIGHT * (frameW / image.naturalHeight);
+  const footOffset = CHARACTER_HEIGHT * (8 / 220) + 4;
+  const drawY = baseline - CHARACTER_HEIGHT + footOffset;
+  // The phase sheets face right, except Larissa's sheet, which is authored facing left.
+  const flip = id === 'larissa';
+  ctx.save();
+  if (flip) {
+    ctx.translate(x, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(image, frame * frameW, 0, frameW, image.naturalHeight, -drawW / 2, drawY, drawW, CHARACTER_HEIGHT);
+  } else {
+    ctx.drawImage(image, frame * frameW, 0, frameW, image.naturalHeight, x - drawW / 2, drawY, drawW, CHARACTER_HEIGHT);
+  }
+  ctx.restore();
+}
 
 /**
  * A short, non-interactive flat stage shown immediately after authentication.
@@ -28,7 +73,7 @@ export default function PostLoginParade({ onContinue }: Props) {
     backgroundRef.current = background;
 
     for (const id of WORLD_CHARACTERS) {
-      const url = WORLD_SPRITE_URLS[id];
+      const url = PHASE_SPRITE_URLS[id];
       if (!url) continue;
       const image = new Image();
       image.src = url;
@@ -109,17 +154,17 @@ export default function PostLoginParade({ onContinue }: Props) {
       ctx.fillRect(0, groundY, width, 8);
       ctx.fillStyle = 'rgba(255,255,255,0.16)';
       for (let x = -40; x < width + 40; x += 32) ctx.fillRect(x, groundY + 22, 16, 3);
+      // Draw the ground guide before the characters, so it stays below their feet.
+      ctx.fillStyle = 'rgba(5,35,58,0.68)';
+      ctx.fillRect(0, groundY + 16, width, 2);
 
       // The phase is wider than the screen. Characters stay five blocks apart and loop forever.
       WORLD_CHARACTERS.forEach((id, index) => {
         let x = index * FIVE_BLOCKS - travel + width * 0.72;
         while (x < -FIVE_BLOCKS) x += trackWidth;
         while (x > width + FIVE_BLOCKS) x -= trackWidth;
-        drawWorldCharacter(ctx, spritesRef.current[id], id, 'right', true, elapsed + index * 0.08, x, groundY + 4, CHARACTER_HEIGHT);
+        drawPhaseWalker(ctx, spritesRef.current[id], id, elapsed + index * 0.08, x, groundY + 8);
       });
-
-      ctx.fillStyle = 'rgba(5,35,58,0.68)';
-      ctx.fillRect(0, groundY - 2, width, 2);
       animationFrame = requestAnimationFrame(draw);
     };
 
