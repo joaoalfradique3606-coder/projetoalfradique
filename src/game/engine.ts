@@ -1323,15 +1323,8 @@ function checkEnemyCollision(state: GameState) {
       } else {
         // Frozen enemies don't damage on side touch
         if (enemy.frozenFrames && enemy.frozenFrames > 0) return;
-        // Hennry's acting disguise defeats ordinary enemies on contact while
-        // preserving the special indestructible car/robot rules.
-        if (isDisguised) {
-          if (!isIndestructibleEnemy(enemy) && defeatEnemy(enemy, 30)) {
-            state.score += 100;
-            addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, '#e5e7eb', 8);
-          }
-          return;
-        }
+        // Hennry's acting disguise does not defeat enemies on contact.
+        if (isDisguised) return;
         // Every hit costs one heart, including during a special.
         hurtPlayer(state, enemy.x + enemy.width / 2);
       }
@@ -2100,28 +2093,30 @@ function updateStarShots(state: GameState) {
     if (!s.active) return false;
     s.life--; s.spin += 0.4;
     if (s.life <= 0) return false;
-    // Re-target if current target died
-    const t = s.targetIndex != null ? state.enemies[s.targetIndex] : null;
-    if (!t || t.isDead) {
-      let best: number | null = null; let bestD = Infinity;
-      state.enemies.forEach((e, i) => {
-        if (e.isDead || isIndestructibleEnemy(e)) return;
-        const d = Math.hypot(e.x - s.x, e.y - s.y);
-        if (d < bestD && d < 600) { bestD = d; best = i; }
-      });
-      s.targetIndex = best;
-    }
-    const tgt = s.targetIndex != null ? state.enemies[s.targetIndex] : null;
-    if (tgt && !tgt.isDead) {
-      const dx = tgt.x + tgt.width / 2 - s.x;
-      const dy = tgt.y + tgt.height / 2 - s.y;
-      const len = Math.hypot(dx, dy) || 1;
-      const SPD = 10;
-      s.vx += (dx / len) * SPD * 0.25;
-      s.vy += (dy / len) * SPD * 0.25;
-      const cur = Math.hypot(s.vx, s.vy) || 1;
-      s.vx = (s.vx / cur) * SPD;
-      s.vy = (s.vy / cur) * SPD;
+    // Only Pedro's stars home. Theo's musical notes always stay on a straight line.
+    if (!s.note) {
+      const t = s.targetIndex != null ? state.enemies[s.targetIndex] : null;
+      if (!t || t.isDead) {
+        let best: number | null = null; let bestD = Infinity;
+        state.enemies.forEach((e, i) => {
+          if (e.isDead || isIndestructibleEnemy(e)) return;
+          const d = Math.hypot(e.x - s.x, e.y - s.y);
+          if (d < bestD && d < 600) { bestD = d; best = i; }
+        });
+        s.targetIndex = best;
+      }
+      const tgt = s.targetIndex != null ? state.enemies[s.targetIndex] : null;
+      if (tgt && !tgt.isDead) {
+        const dx = tgt.x + tgt.width / 2 - s.x;
+        const dy = tgt.y + tgt.height / 2 - s.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const SPD = 10;
+        s.vx += (dx / len) * SPD * 0.25;
+        s.vy += (dy / len) * SPD * 0.25;
+        const cur = Math.hypot(s.vx, s.vy) || 1;
+        s.vx = (s.vx / cur) * SPD;
+        s.vy = (s.vy / cur) * SPD;
+      }
     }
     s.x += s.vx; s.y += s.vy;
     for (const e of state.enemies) {
@@ -2169,9 +2164,9 @@ function updateSoapBubbles(state: GameState) {
         }
       }
     }
-    // Davi can BOUNCE on the bubble: any contact pops it and launches him upward.
-    if (p.x + p.width > b.x + 4 && p.x < b.x + b.width - 4 &&
-        p.y + p.height > b.y && p.y < b.y + b.height) {
+    // Davi only bounces when falling onto the top of a bubble; side contact does not launch him.
+    if (p.vy > 0 && p.x + p.width > b.x + 4 && p.x < b.x + b.width - 4 &&
+        p.y + p.height >= b.y && p.y + p.height <= b.y + 16) {
       // Trampoline impulse
       p.vy = JUMP_IMPULSE * 1.25;
       p.isJumping = true;
@@ -2413,9 +2408,9 @@ function updateWaffleShots(state: GameState) {
     for (const e of state.enemies) {
       if (e.isDead) continue;
       if (e.type !== 'goomba' && e.type !== 'alien_cat' && e.type !== 'ai') continue;
-      const hitPadding = 10;
+      const hitPadding = 18;
       if (s.x > e.x - hitPadding && s.x < e.x + e.width + hitPadding &&
-          s.y > e.y - hitPadding && s.y < e.y + e.height + hitPadding) {
+          s.y > e.y - 24 && s.y < e.y + e.height + 24) {
         (e as any)._killedByWaffle = true;
         defeatEnemy(e);
         e.deathTimer = 20;

@@ -1457,7 +1457,9 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.shadowBlur = 18 + 6 * Math.sin(t * 1.3);
     }
 
-    if (p.facing === -1) {
+    // The Larissa sheet is authored facing left, unlike the other sheets.
+    const shouldFlip = isLarissa ? p.facing === 1 : p.facing === -1;
+    if (shouldFlip) {
       ctx.translate(p.x + p.width / 2, 0);
       ctx.scale(-1, 1);
       ctx.drawImage(sprite, frameIdx * frameW, 0, frameW, sprite.naturalHeight, -drawW / 2, drawY, drawW, drawH);
