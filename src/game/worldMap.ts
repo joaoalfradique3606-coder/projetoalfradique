@@ -57,7 +57,7 @@ export const CHAR_PRICES: Partial<Record<CharacterId, number>> =
 
 export const CHAR_LABELS: Partial<Record<CharacterId, string>> = {
   jp: 'João', henry: 'Hennry', andrey: 'Andrey', larissa: 'Larissa',
-  davi: 'Davi', emily: 'Emily', isabella: 'Isabella', sther: 'Esther', davisantos: 'Davi Santos',
+  davi: 'Davi', emily: 'Emily', isabella: 'Ivan', sther: 'Esther', davisantos: 'Davi Santos',
   mariane: 'Mariane', pedro: 'Pedro', joaomiguel: 'João Miguel', bernardo: 'Bernardo', jean: 'Jean',
   joaopaulo: 'João Paulo', wallace: 'Wallace', violonista: 'Théo', calendario: 'Calebe',
 } as any;
@@ -83,6 +83,8 @@ export const LEVEL_NODES: { x: number; y: number }[] = [
 export const SPAWN_SPOTS: { x: number; y: number }[] = [
   { x: 499, y: 169 }, { x: 901, y: 169 }, { x: 500, y: 320 }, { x: 903, y: 319 },
   { x: 849, y: 504 }, { x: 479, y: 572 }, { x: 276, y: 685 }, { x: 590, y: 735 },
+  { x: 1120, y: 350 }, { x: 1180, y: 760 }, { x: 820, y: 820 }, { x: 330, y: 850 },
+  { x: 1060, y: 980 }, { x: 150, y: 560 }, { x: 720, y: 300 }, { x: 1320, y: 520 },
 ];
 
 export function walkableAt(x: number, y: number) {
