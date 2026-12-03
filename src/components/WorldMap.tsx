@@ -4,7 +4,7 @@ import { CharacterId } from '../game/types';
 import { cityCamera } from '../game/camera';
 import { Button } from '@/components/ui/button';
 import { LevelData, listLevels, listProgress } from '../game/levels';
-import { CloudProfile, buyCharacter, payTaxi, saveSeenCharacters } from '../game/cloudProfile';
+import { CloudProfile, addCoins, buyCharacter, payTaxi, saveSeenCharacters } from '../game/cloudProfile';
 import { createTaxi, loadTaxiStop, startTaxi, stepTaxi, taxiFare, TaxiState } from '../game/cityTransit';
 import taxiDown from '../assets/world/taxi_down.png.asset.json';
 import taxiUp from '../assets/world/taxi_up.png.asset.json';
@@ -46,6 +46,10 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const [msg, setMsg] = useState<string | null>(null);
   const [shopChar, setShopChar] = useState<CharacterId | null>(null);
   const [nearLevel, setNearLevel] = useState<{ index: number; level: LevelData } | null>(null);
+  const [rouletteOpen, setRouletteOpen] = useState(false);
+  const [roulettePos, setRoulettePos] = useState<{ x: number; y: number } | null>(null);
+  const [rouletteResult, setRouletteResult] = useState<number | null>(null);
+  const [rouletteClaimedAt, setRouletteClaimedAt] = useState(0);
   const [loaded, setLoaded] = useState(false);
 
   const supported = WORLD_CHARACTERS.includes(character);
@@ -73,6 +77,8 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const taxiTouchRef = useRef(false);
   const [taxiOpen, setTaxiOpen] = useState(false);
   const taxiOpenRef = useRef(false); taxiOpenRef.current = taxiOpen;
+  const rouletteOpenRef = useRef(false); rouletteOpenRef.current = rouletteOpen;
+  const rouletteTouchRef = useRef(false);
   useEffect(() => { if (!taxiOpen) return; const id = setInterval(() => setMapTick(t => t + 1), 150); return () => clearInterval(id); }, [taxiOpen]);
   const profileRef = useRef(profile); profileRef.current = profile;
   const impactRef = useRef({ soundAt: 0, recoilUntil: 0, flashUntil: 0 });
@@ -90,6 +96,11 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       try { taxiRef.current = createTaxi(await loadTaxiStop()); } catch { taxiRef.current = createTaxi({ x: 715, y: 155 }); }
     })();
   }, [profile.id]);
+
+  useEffect(() => {
+    try { const raw = localStorage.getItem('jp-roulette-pos'); if (raw) setRoulettePos(JSON.parse(raw)); } catch {}
+    try { setRouletteClaimedAt(Number(localStorage.getItem('jp-roulette-claimed-at') || 0)); } catch {}
+  }, []);
 
   // saved position
   useEffect(() => {
@@ -224,7 +235,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
       const k = keysRef.current;
       const b = buttonKeysRef.current;
-      const blocked = shopRef.current || ridingRef.current || taxiOpenRef.current;
+      const blocked = shopRef.current || ridingRef.current || taxiOpenRef.current || rouletteOpenRef.current;
       const ix = blocked ? 0 : (k['arrowright'] || k['d'] || b['arrowright'] ? 1 : 0) - (k['arrowleft'] || k['a'] || b['arrowleft'] ? 1 : 0);
       const iy = blocked ? 0 : (k['arrowdown'] || k['s'] || b['arrowdown'] ? 1 : 0) - (k['arrowup'] || k['w'] || b['arrowup'] ? 1 : 0);
       const mag = Math.hypot(ix, iy);
@@ -274,6 +285,15 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         }
       }
 
+      if (roulettePos) {
+        const nearRoulette = Math.hypot(roulettePos.x - p.x, roulettePos.y - p.y) < 24;
+        if (nearRoulette && !rouletteTouchRef.current && !shopRef.current && !taxiOpenRef.current) {
+          rouletteTouchRef.current = true;
+          buttonKeysRef.current = {}; setHeldDirections({}); setRouletteResult(null); setRouletteOpen(true);
+        }
+        if (!nearRoulette) rouletteTouchRef.current = false;
+      }
+
       for (const npc of roamingRef.current) {
         stepRoamer(npc, dt, shopRef.current !== null);
       }
@@ -302,6 +322,13 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
       // level markers
       const time = performance.now() / 1000;
+      if (roulettePos) {
+        const pulse = 1 + Math.sin(time * 4) * 0.08;
+        ctx.beginPath(); ctx.arc(roulettePos.x, roulettePos.y, 14 * pulse, 0, Math.PI * 2);
+        ctx.fillStyle = '#8b2be2'; ctx.fill(); ctx.strokeStyle = '#f0abfc'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 17px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', roulettePos.x, roulettePos.y + 1);
+        ctx.font = 'bold 8px system-ui'; ctx.fillStyle = '#f0abfc'; ctx.fillText('ROLETA', roulettePos.x, roulettePos.y - 23);
+      }
       for (let i = 0; i < nodesRef.current.length; i++) {
         const lvl = levelsRef.current[i];
         const n = nodesRef.current[i];
@@ -390,7 +417,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     };
     loop();
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
-  }, [character, supported, onEnterLevel]);
+  }, [character, supported, onEnterLevel, roulettePos]);
 
   // nearby label
   useEffect(() => {
@@ -470,6 +497,32 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
           >
             {!profile.isAdmin && nextLevelIndex >= 0 && nearLevel.index > nextLevelIndex ? 'BLOQUEADA' : 'JOGAR'}
           </button>
+        </div>
+      )}
+
+      {rouletteOpen && (
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#12051d]/90 p-4">
+          <div className="w-full max-w-md rounded-2xl border-4 border-fuchsia-400 bg-[#26103c] p-5 text-center shadow-2xl">
+            <div className="mx-auto mb-3 flex h-24 w-24 items-center justify-center rounded-full border-8 border-yellow-300 bg-purple-700 text-5xl font-black text-white shadow-[0_0_30px_#d946ef]">?</div>
+            <h2 className="mb-2 text-xl font-black text-fuchsia-200">ÁREA DA ROLETA</h2>
+            <p className="mb-4 text-xs leading-5 text-purple-100">Vença 3 fases para liberar um giro. Prêmios maiores são mais raros.</p>
+            <p className="mb-4 text-sm text-yellow-300">Vitórias: {Math.min(3, Math.max(0, completed.size - rouletteClaimedAt))} / 3</p>
+            {rouletteResult !== null && <p className="mb-4 text-2xl font-black text-green-300">+{rouletteResult} MOEDAS!</p>}
+            <div className="flex justify-center gap-3">
+              <button disabled={completed.size - rouletteClaimedAt < 3 || rouletteResult !== null} onClick={async () => {
+                const prizes = [30, 60, 100, 150, 220, 300];
+                const weights = [35, 28, 18, 10, 6, 3];
+                let roll = Math.random() * weights.reduce((a, b) => a + b, 0), index = 0;
+                while (roll >= weights[index] && index < weights.length - 1) roll -= weights[index++];
+                const prize = prizes[index];
+                const updated = await addCoins(profileRef.current, prize);
+                onProfileChange(updated); setRouletteResult(prize); setRouletteClaimedAt(completed.size);
+                try { localStorage.setItem('jp-roulette-claimed-at', String(completed.size)); } catch {}
+                playCoinSfx();
+              }} className="rounded-xl border-4 border-yellow-300 bg-fuchsia-600 px-6 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-40">GIRAR</button>
+              <button onClick={() => setRouletteOpen(false)} className="rounded-xl border-2 border-slate-400 bg-slate-700 px-5 py-3 text-sm font-bold text-white">FECHAR</button>
+            </div>
+          </div>
         </div>
       )}
 

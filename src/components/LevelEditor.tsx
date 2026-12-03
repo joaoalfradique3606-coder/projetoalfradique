@@ -65,7 +65,9 @@ export default function LevelEditor({ onBack }: Props) {
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>('day');
   const [worldSlot, setWorldSlot] = useState<number | null>(null);
   const [worldPos, setWorldPos] = useState<{ x: number; y: number } | null>(null);
+  const [roulettePos, setRoulettePos] = useState<{ x: number; y: number } | null>(null);
   const [taxiMode, setTaxiMode] = useState(false);
+  const [rouletteMode, setRouletteMode] = useState(false);
   const [showMapPicker, setShowMapPicker] = useState(false);
   const [tool, setTool] = useState<Tool>('G');
   const [saving, setSaving] = useState(false);
@@ -79,6 +81,12 @@ export default function LevelEditor({ onBack }: Props) {
 
 
   useEffect(() => { refresh(); }, []);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('jp-roulette-pos');
+      if (raw) setRoulettePos(JSON.parse(raw));
+    } catch { /* storage unavailable */ }
+  }, []);
   useEffect(() => {
     const calc = () => {
       const w = containerRef.current?.clientWidth || 600;
@@ -250,7 +258,8 @@ export default function LevelEditor({ onBack }: Props) {
             <input type="number" min={1} value={worldSlot ?? ''} placeholder="Nº" aria-label="Número da fase"
               onChange={e => setWorldSlot(e.target.value ? Math.max(1, parseInt(e.target.value)) : null)}
               style={{ width: 56, padding: '5px 6px', borderRadius: 6, fontSize: 12 }} />
-            <button onClick={() => setTaxiMode(m => !m)} style={btn(taxiMode ? '#ca8a04' : '#854d0e')}>🚕 {taxiMode ? 'Toque p/ táxi' : 'Posicionar táxi'}</button>
+            <button onClick={() => { setTaxiMode(m => !m); setRouletteMode(false); }} style={btn(taxiMode ? '#ca8a04' : '#854d0e')}>🚕 {taxiMode ? 'Toque p/ táxi' : 'Posicionar táxi'}</button>
+            <button onClick={() => { setRouletteMode(m => !m); setTaxiMode(false); }} style={btn(rouletteMode ? '#a855f7' : '#6b21a8')}>❓ {rouletteMode ? 'Toque p/ roleta' : 'Posicionar roleta'}</button>
             <button onClick={() => setShowMapPicker(false)} style={btn('#16a34a')}>OK</button>
           </div>
           <div style={{ position: 'relative', maxWidth: '95vw', maxHeight: '80vh' }}>
@@ -260,6 +269,14 @@ export default function LevelEditor({ onBack }: Props) {
               const y = ((e.clientY - r.top) / r.height) * MAP_H;
               if (taxiMode) {
                 saveTaxiStop({ x, y }).then(() => { setMsg('Táxi posicionado ✓'); setTaxiMode(false); }).catch((err: any) => setMsg(err.message));
+                return;
+              }
+              if (rouletteMode) {
+                const point = { x, y };
+                setRoulettePos(point);
+                try { localStorage.setItem('jp-roulette-pos', JSON.stringify(point)); } catch {}
+                setRouletteMode(false);
+                setMsg('Roleta posicionada ✓');
                 return;
               }
               setWorldPos({ x, y });
@@ -272,6 +289,14 @@ export default function LevelEditor({ onBack }: Props) {
                 background: '#e0392b', border: '3px solid #fff', color: '#fff', fontSize: 12, fontWeight: 800,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none',
               }}>{worldSlot ?? 1}</div>
+            )}
+            {roulettePos && (
+              <div style={{
+                position: 'absolute', left: `${(roulettePos.x / MAP_W) * 100}%`, top: `${(roulettePos.y / MAP_H) * 100}%`,
+                transform: 'translate(-50%,-50%)', width: 30, height: 30, borderRadius: 8,
+                background: '#8b2be2', border: '3px solid #f0abfc', color: '#fff', fontSize: 17, fontWeight: 900,
+                display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none',
+              }}>?</div>
             )}
           </div>
         </div>
