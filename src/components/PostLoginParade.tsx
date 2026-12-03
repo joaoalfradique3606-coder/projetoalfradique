@@ -41,12 +41,14 @@ function drawPhaseWalker(ctx: CanvasRenderingContext2D, image: HTMLImageElement 
   id: CharacterId, clock: number, x: number, baseline: number) {
   if (!image?.complete || image.naturalWidth === 0) return;
   const frameW = image.naturalWidth / 3;
-  const frame = Math.floor(clock / 0.18) % 2 === 1 ? 1 : 0;
+  // Keep the running pose fixed; only the character's position is animated.
+  const frame = 1;
   const drawW = CHARACTER_HEIGHT * (frameW / image.naturalHeight);
   const footOffset = CHARACTER_HEIGHT * (8 / 220) + 4;
   const drawY = baseline - CHARACTER_HEIGHT + footOffset;
-  // The phase sheets face right, except Larissa's sheet, which is authored facing left.
-  const flip = id === 'larissa';
+  // Walk to the opposite side. The phase sheets face right, except Larissa's
+  // sheet, which is authored facing left, so only the other characters flip.
+  const flip = id !== 'larissa';
   ctx.save();
   if (flip) {
     ctx.translate(x, 0);
@@ -160,7 +162,7 @@ export default function PostLoginParade({ onContinue }: Props) {
 
       // The phase is wider than the screen. Characters stay five blocks apart and loop forever.
       WORLD_CHARACTERS.forEach((id, index) => {
-        let x = index * FIVE_BLOCKS - travel + width * 0.72;
+        let x = index * FIVE_BLOCKS + travel - width * 0.28;
         while (x < -FIVE_BLOCKS) x += trackWidth;
         while (x > width + FIVE_BLOCKS) x -= trackWidth;
         drawPhaseWalker(ctx, spritesRef.current[id], id, elapsed + index * 0.08, x, groundY + 8);
