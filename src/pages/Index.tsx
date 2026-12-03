@@ -35,9 +35,9 @@ const Index = () => {
     const { data: listener } = supabase.auth.onAuthStateChange((_e, session) => {
       if (!alive) return;
       if (!session) { setProfile(null); return; }
-      loadCurrentProfile().then(p => { if (alive && p) { setProfile(p); setView(v => v === 'auth' ? 'menu' : v); } });
+      loadCurrentProfile().then(p => { if (alive && p) { setProfile(p); setView(v => v === 'auth' ? 'story' : v); } });
     });
-    loadCurrentProfile().then(p => { if (alive && p) { setProfile(p); setView(v => v === 'auth' ? 'menu' : v); } });
+    loadCurrentProfile().then(p => { if (alive && p) { setProfile(p); setView(v => v === 'auth' ? 'story' : v); } });
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, []);
 
@@ -58,6 +58,13 @@ const Index = () => {
   const firstWin = useRef(false);
 
   const handleGameEnd = useCallback(async (tempCoins: number, gotStar: boolean) => {
+    if (gotStar) {
+      try {
+        const key = `jp-roulette-wins-v1:${profile?.id ?? 'guest'}`;
+        const wins = Number(localStorage.getItem(key) || 0);
+        localStorage.setItem(key, String(Math.max(0, wins) + 1));
+      } catch {}
+    }
     if (gotStar && firstWin.current) rewardPending.current = true;
     if (gotStar) firstWin.current = false;
     if (!profile) return;
@@ -68,7 +75,7 @@ const Index = () => {
   }, [profile]);
 
 
-  if (view === 'auth' || !profile) return <EmailAuthScreen onAuthed={(localProfile) => { if (localProfile) setProfile(localProfile); setView('menu'); }} onGuest={() => { setProfile(guestProfile()); setView('menu'); }} />;
+  if (view === 'auth' || !profile) return <EmailAuthScreen onAuthed={(localProfile) => { if (localProfile) setProfile(localProfile); setView('story'); }} onGuest={() => { setProfile(guestProfile()); setView('story'); }} />;
 
   if (view === 'menu') return (
     <MainMenu profile={profile}
