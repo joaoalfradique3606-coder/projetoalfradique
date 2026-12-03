@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Coins } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Coins, Menu } from 'lucide-react';
 import { CharacterId } from '../game/types';
 import { cityCamera } from '../game/camera';
 import { Button } from '@/components/ui/button';
@@ -49,7 +49,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const [rouletteOpen, setRouletteOpen] = useState(false);
   const [roulettePos, setRoulettePos] = useState<{ x: number; y: number } | null>(null);
   const [rouletteResult, setRouletteResult] = useState<number | null>(null);
-  const [rouletteClaimedAt, setRouletteClaimedAt] = useState(0);
+  const [rouletteWins, setRouletteWins] = useState(0);
   const [loaded, setLoaded] = useState(false);
 
   const supported = WORLD_CHARACTERS.includes(character);
@@ -82,6 +82,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   useEffect(() => { if (!taxiOpen) return; const id = setInterval(() => setMapTick(t => t + 1), 150); return () => clearInterval(id); }, [taxiOpen]);
   const profileRef = useRef(profile); profileRef.current = profile;
   const impactRef = useRef({ soundAt: 0, recoilUntil: 0, flashUntil: 0 });
+  const rouletteWinsKey = `jp-roulette-wins-v1:${profile.id}`;
 
   const flash = (t: string) => { setMsg(t); window.setTimeout(() => setMsg(m => (m === t ? null : m)), 1800); };
 
@@ -99,8 +100,11 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
   useEffect(() => {
     try { const raw = localStorage.getItem('jp-roulette-pos'); if (raw) setRoulettePos(JSON.parse(raw)); } catch {}
-    try { setRouletteClaimedAt(Number(localStorage.getItem('jp-roulette-claimed-at') || 0)); } catch {}
-  }, []);
+    try {
+      const saved = Number(localStorage.getItem(rouletteWinsKey) || 0);
+      setRouletteWins(Number.isFinite(saved) ? Math.max(0, saved) : 0);
+    } catch { setRouletteWins(0); }
+  }, [profile.id, rouletteWinsKey]);
 
   // saved position
   useEffect(() => {
@@ -506,18 +510,23 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
             <div className="mx-auto mb-3 flex h-24 w-24 items-center justify-center rounded-full border-8 border-yellow-300 bg-purple-700 text-5xl font-black text-white shadow-[0_0_30px_#d946ef]">?</div>
             <h2 className="mb-2 text-xl font-black text-fuchsia-200">ÁREA DA ROLETA</h2>
             <p className="mb-4 text-xs leading-5 text-purple-100">Vença 3 fases para liberar um giro. Prêmios maiores são mais raros.</p>
-            <p className="mb-4 text-sm text-yellow-300">Vitórias: {Math.min(3, Math.max(0, completed.size - rouletteClaimedAt))} / 3</p>
+            <p className="mb-4 text-sm text-yellow-300">Vitórias: {Math.min(3, rouletteWins)} / 3</p>
             {rouletteResult !== null && <p className="mb-4 text-2xl font-black text-green-300">+{rouletteResult} MOEDAS!</p>}
             <div className="flex justify-center gap-3">
-              <button disabled={completed.size - rouletteClaimedAt < 3 || rouletteResult !== null} onClick={async () => {
+              <button disabled={rouletteWins < 3 || rouletteResult !== null} onClick={async () => {
                 const prizes = [30, 60, 100, 150, 220, 300];
                 const weights = [35, 28, 18, 10, 6, 3];
                 let roll = Math.random() * weights.reduce((a, b) => a + b, 0), index = 0;
                 while (roll >= weights[index] && index < weights.length - 1) roll -= weights[index++];
                 const prize = prizes[index];
                 const updated = await addCoins(profileRef.current, prize);
-                onProfileChange(updated); setRouletteResult(prize); setRouletteClaimedAt(completed.size);
-                try { localStorage.setItem('jp-roulette-claimed-at', String(completed.size)); } catch {}
+                onProfileChange(updated); setRouletteResult(prize);
+                const remainingWins = Math.max(0, rouletteWins - 3);
+                setRouletteWins(remainingWins);
+                try {
+                  localStorage.setItem(rouletteWinsKey, String(remainingWins));
+                  localStorage.setItem(`jp-roulette-claimed-at:${profileRef.current.id}`, String(completed.size));
+                } catch {}
                 playCoinSfx();
               }} className="rounded-xl border-4 border-yellow-300 bg-fuchsia-600 px-6 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-40">GIRAR</button>
               <button onClick={() => setRouletteOpen(false)} className="rounded-xl border-2 border-slate-400 bg-slate-700 px-5 py-3 text-sm font-bold text-white">FECHAR</button>
