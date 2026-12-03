@@ -136,6 +136,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     s.larissaShards = 0; s.stherWaffles = 0; s.daviBreath = 0;
     s.tromboneChargedBreath = 0; s.pedroAmmo = 0;
     s.cameraX = 0; s.cameraY = 0; s.time = 400; s.timeAccumulator = 0;
+    s.cameraShakeFrames = 0;
     s.needsReset = false;
     s.paused = false;
     s.coffeeActive = false; s.coffeeTimer = 0; s.coffeeCooldown = 900;
@@ -230,14 +231,6 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     if (!hudState.levelComplete) victoryPlayed.current = false;
   }, [hudState.levelComplete]);
 
-  // After a win, go straight to the clickable reward screen (PC and mobile)
-  useEffect(() => {
-    if (!hudState.levelComplete) return;
-    const t = setTimeout(() => handleBackRef.current?.(), 1800);
-    return () => clearTimeout(t);
-  }, [hudState.levelComplete]);
-  const handleBackRef = useRef<(() => void) | null>(null);
-
   const handleBack = useCallback(() => {
     const s = stateRef.current;
     if (s && (s.levelComplete || s.gameOver)) {
@@ -248,8 +241,6 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     }
     onBackToSelect();
   }, [onBackToSelect, onGameEnd, currentProfileId, activeLevelId]);
-  handleBackRef.current = handleBack;
-
   // Fixed timestep game loop (60fps physics)
   const FIXED_DT = 1000 / 60;
 
@@ -477,40 +468,33 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         </div>
 
         {hudState.paused && !rhythmOpen && !hudState.gameOver && !hudState.levelComplete && (
-          <div className="absolute inset-0 z-40 flex items-center justify-center pointer-events-none">
+          <div className="absolute inset-0 z-40 flex items-center justify-center pointer-events-auto">
             <div className="rounded-2xl px-8 py-5 text-center" style={{ background: 'rgba(0,0,0,0.72)', color: '#fff', border: '2px solid rgba(255,255,255,0.35)', boxShadow: '0 8px 30px rgba(0,0,0,0.35)' }}>
               <div className="text-2xl font-black tracking-widest">PAUSADO</div>
               <div className="mt-1 text-xs opacity-80">Toque em CONTINUAR para retomar</div>
+              <button onClick={handleBack} className="mt-4 rounded-xl border-2 border-sky-300 bg-sky-600/80 px-6 py-2 text-sm font-bold text-white hover:brightness-125">
+                ← VOLTAR
+              </button>
             </div>
           </div>
         )}
 
-        {/* These utility buttons appear only after death, not when a phase starts. */}
-        {showMobileControls && hudState.gameOver && (
-          <button
-            onClick={handleBack}
-            className="absolute top-2 left-2 px-3 py-1.5 rounded-lg text-xs font-bold z-50 pointer-events-auto transition-all hover:brightness-125"
-            style={{ background: 'rgba(0,0,0,0.5)', color: '#fff', border: '1px solid rgba(255,255,255,0.2)', backdropFilter: 'blur(4px)' }}
-          >
-            ← VOLTAR
-          </button>
-        )}
-
-        {/* Game Over / Level Complete overlay for mobile */}
-        {showMobileControls && hudState.gameOver && (
+        {/* Final da fase: disponível em PC e mobile, sem retorno automático. */}
+        {(hudState.gameOver || hudState.levelComplete) && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 z-40 pointer-events-auto">
-            <button
+            <div className="rounded-xl bg-black/70 px-6 py-3 text-center text-xl font-black text-white">
+              {hudState.levelComplete ? 'FASE CONCLUÍDA!' : 'FIM DE JOGO'}
+            </div>
+            {hudState.gameOver && <button
               onClick={restartGame}
               className="px-8 py-3 rounded-xl bg-yellow-500/80 backdrop-blur-sm border-2 border-yellow-400 text-black font-bold text-lg active:scale-95 transition-transform"
-            >
-              REINICIAR
-            </button>
+            >REINICIAR</button>}
             <button
               onClick={handleBack}
               className="px-6 py-2 rounded-xl backdrop-blur-sm border-2 font-bold text-sm active:scale-95 transition-transform"
               style={{ background: 'rgba(74,138,238,0.6)', borderColor: 'rgba(74,138,238,0.8)', color: '#fff' }}
             >
-              SELEÇÃO DE PERSONAGENS
+              ← VOLTAR
             </button>
           </div>
         )}

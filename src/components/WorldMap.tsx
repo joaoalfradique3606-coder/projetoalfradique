@@ -478,8 +478,9 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-2">
         <button onClick={onBack}
-          className="pointer-events-auto inline-flex items-center gap-1 rounded border-2 border-sky-400 bg-[#0a1230]/90 px-2 py-1 text-[9px]">
-          <ArrowLeft className="h-3 w-3" /> MENU
+          className="pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded border-2 border-yellow-300 bg-[#0a1230]/95 text-yellow-200 shadow-lg"
+          aria-label="Abrir menu principal" title="Abrir menu principal">
+          <Menu className="h-5 w-5" />
         </button>
         <span className="rounded border-2 border-yellow-400/70 bg-[#0a1230]/90 px-2 py-1 text-[9px] text-yellow-300">
           <Coins className="mr-1 inline h-3 w-3" />{profile.coinBank}
