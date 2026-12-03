@@ -407,7 +407,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       y: p.y + p.height / 2,
       vx: p.facing * 8, vy: 0, active: true, life: 180,
     });
-    addFloatingText(state, '🥞', p.x + p.width / 2, p.y - 10);
+    addFloatingText(state, '🧇', p.x + p.width / 2, p.y - 10);
     return state;
   }
 
@@ -2379,7 +2379,7 @@ function updateWaffleDrops(state: GameState) {
         Math.abs(p.x + p.width / 2 - w.x) < 26 &&
         Math.abs(p.y + p.height / 2 - w.y) < 30) {
       state.stherWaffles += 1;
-      addFloatingText(state, `🥞 ${state.stherWaffles}/3`, w.x, w.y - 8);
+      addFloatingText(state, `🧇 ${state.stherWaffles}/3`, w.x, w.y - 8);
       addParticles(state, w.x, w.y, '#f59e0b', 6);
       return false;
     }

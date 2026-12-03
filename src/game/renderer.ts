@@ -513,11 +513,11 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       let frameIdx = 0;
       if (!pet.isGrounded) frameIdx = 2;
       else if (Math.abs(pet.vx) > 0.4) frameIdx = 1;
-      const drawH = 44;
+      const drawH = 36;
       const drawW = drawH * (frameW / frameH);
       ctx.save();
       ctx.translate(pet.x, 0);
-      if (pet.facing === 1) ctx.scale(-1, 1);
+      if (pet.facing === -1) ctx.scale(-1, 1);
       // pet.y is the feet anchor; small overhang so the base sinks onto the brown ground line
       const petFootOverhang = drawH * (8 / 220) + 4;
       ctx.drawImage(ceramicPetImg, frameIdx * frameW, 0, frameW, frameH,
@@ -690,30 +690,28 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     }
   });
 
-  // Panquecas (os arrays mantêm os IDs waffle para compatibilidade salva)
+  // Waffle drops (Sther)
   state.waffleDrops.forEach(w => {
     if (w.collected) return;
-    const sz = 26;
-    const bob = w.grounded ? Math.sin(Date.now() / 200 + w.x) * 3 : 0;
-    drawPancake(ctx, w.x, w.y + bob, sz, 0);
+    if (waffleImg.complete && waffleImg.naturalWidth > 0) {
+      const sz = 26;
+      const bob = w.grounded ? Math.sin(Date.now() / 200 + w.x) * 3 : 0;
+      ctx.drawImage(waffleImg, w.x - sz / 2, w.y - sz / 2 + bob, sz, sz);
+    }
   });
 
+  // Waffle shots (Sther projectile)
   state.waffleShots.forEach(s => {
     if (!s.active) return;
-    drawPancake(ctx, s.x, s.y, 26, (Date.now() / 60) * 0.3);
+    if (waffleImg.complete && waffleImg.naturalWidth > 0) {
+      const sz = 26;
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate((Date.now() / 60) * 0.3);
+      ctx.drawImage(waffleImg, -sz / 2, -sz / 2, sz, sz);
+      ctx.restore();
+    }
   });
-
-function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, rotation: number) {
-  ctx.save();
-  ctx.translate(x, y); ctx.rotate(rotation);
-  ctx.fillStyle = '#d99a52'; ctx.strokeStyle = '#7c3f16'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.ellipse(0, 0, size * 0.48, size * 0.28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#f4c27a';
-  ctx.beginPath(); ctx.ellipse(0, -size * 0.12, size * 0.4, size * 0.22, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#8b4513';
-  ctx.beginPath(); ctx.arc(-size * 0.16, -size * 0.08, 1.5, 0, Math.PI * 2); ctx.arc(size * 0.08, -size * 0.04, 1.5, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-}
 
   // Sound rings (Davi Santos trombone)
   state.soundRings.forEach(r => {
@@ -1183,7 +1181,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
   // All normalized v2/v3 character sheets share a 220x220 cell with feet at y=212 (8px bottom margin)
   const UNIFIED_DRAW_H = 76;
-  const LARISSA_DRAW_H = 86;
+  const LARISSA_DRAW_H = 90;
   const UNIFIED_FOOT_RATIO = 8 / 220;
   const FOOT_GROUND_OVERHANG = 4;
   const RITUAL_FOOT_MARGIN_RATIO = [42 / 623, 37 / 623, 37 / 623] as const;

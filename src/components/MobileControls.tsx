@@ -19,7 +19,7 @@ const ABILITY_ICON: Record<string, string> = {
   davi: '🫧',
   emily: '🎤',
   isabella: '🥷',
-  sther: '🥞',
+  sther: '🧇',
   davisantos: '🎺',
   mariane: '🃏',
   pedro: '🚀',

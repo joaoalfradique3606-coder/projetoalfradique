@@ -28,3 +28,6 @@
 - [x] Textos e ícones corrompidos removidos de todas as telas e efeitos do jogo.
 - [x] Bordas externas azuis/cinzas e painel “Fases recuperadas” removidos da cidade.
 - [x] Testes da barra do especial e da queda no precipício concluídos; 64 testes e prévia autenticada aprovados.
+- [ ] Prioridade: corrigir a direção do jarro, diminuí-lo e aumentar um pouco a Larissa.
+- [ ] Corrigir o quadro de pulo do Jean com o caderno sem cortar a cabeça.
+- [ ] Restaurar os waffles antigos da Sther nos tiros, coletas e ícones.

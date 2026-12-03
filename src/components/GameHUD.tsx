@@ -63,7 +63,7 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
     : isEmily ? 'CANTAR [S]'
     : isIsabella ? 'NINJA ❄ [S]'
     : isDaviSantos ? 'TROMBONE 🎺 [S]'
-    : isSther ? 'PANQUECA 🥞 [S]'
+    : isSther ? 'WAFFLE 🧇 [S]'
     : isMariane ? 'BUFÃO 🃏 [S]'
     : isPedro ? 'BAZUCA 🚀 [S]'
     : NEW_LABELS[selectedCharacter] ?? 'CAFÉ [S]';
