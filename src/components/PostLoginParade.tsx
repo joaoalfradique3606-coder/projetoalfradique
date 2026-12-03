@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Download } from 'lucide-react';
 import { CITY_MAP_URL, WORLD_CHARACTERS } from '../game/worldMap';
 import type { CharacterId } from '../game/types';
 import joao from '../assets/sprites/joao-v3.png.asset.json';
@@ -25,9 +25,14 @@ interface Props {
   onContinue: () => void;
 }
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
 const BLOCK_SIZE = 16;
 const FIVE_BLOCKS = BLOCK_SIZE * 5;
-const WALK_SPEED = 28;
+const WALK_SPEED = 34;
 const CHARACTER_HEIGHT = 76;
 const PHASE_SPRITE_URLS: Partial<Record<CharacterId, string>> = {
   jp: joao.url, henry: henry.url, andrey: andrey.url, larissa: larissa.url,
@@ -48,7 +53,7 @@ function drawPhaseWalker(ctx: CanvasRenderingContext2D, image: HTMLImageElement 
   const drawY = baseline - CHARACTER_HEIGHT + footOffset;
   // Walk to the opposite side. The phase sheets face right, except Larissa's
   // sheet, which is authored facing left, so only the other characters flip.
-  const flip = id !== 'larissa';
+  const flip = false;
   ctx.save();
   if (flip) {
     ctx.translate(x, 0);
@@ -68,6 +73,24 @@ export default function PostLoginParade({ onContinue }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const backgroundRef = useRef<HTMLImageElement | null>(null);
   const spritesRef = useRef<Partial<Record<CharacterId, HTMLImageElement>>>({});
+  const installPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
+
+  useEffect(() => {
+    const onInstallAvailable = (event: Event) => {
+      event.preventDefault();
+      installPromptRef.current = event as BeforeInstallPromptEvent;
+    };
+    window.addEventListener('beforeinstallprompt', onInstallAvailable);
+    return () => window.removeEventListener('beforeinstallprompt', onInstallAvailable);
+  }, []);
+
+  const installApp = async () => {
+    const prompt = installPromptRef.current;
+    if (!prompt) return;
+    await prompt.prompt();
+    await prompt.userChoice;
+    installPromptRef.current = null;
+  };
 
   useEffect(() => {
     const background = new Image();
@@ -180,19 +203,24 @@ export default function PostLoginParade({ onContinue }: Props) {
   return (
     <main className="fixed inset-0 overflow-hidden bg-sky-300 text-white select-none" aria-label="Fase de chegada à cidade">
       <canvas ref={canvasRef} className="absolute inset-0 block" />
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center gap-2 px-4 pt-5 text-center">
-        <h1 className="text-xl font-black tracking-[0.18em] text-white drop-shadow-[2px_2px_0_#20506a] sm:text-3xl">UM NOVO DIA NA CIDADE</h1>
-        <p className="rounded-full bg-black/35 px-4 py-2 text-[10px] font-bold tracking-wide text-white sm:text-xs">
-          Todos estão chegando — cinco blocos de distância entre cada personagem
-        </p>
+      <div className="absolute bottom-5 right-5 z-10 flex items-center gap-3 sm:bottom-8 sm:right-8">
+        <button
+          type="button"
+          onClick={installApp}
+          aria-label="Instalar jogo"
+          className="inline-flex h-12 w-12 items-center justify-center rounded-xl border-2 border-sky-100 bg-sky-500 text-white shadow-[0_4px_0_#174b78] transition-transform active:translate-y-1 active:shadow-none"
+        >
+          <Download size={22} strokeWidth={3} />
+        </button>
+        <button
+          type="button"
+          onClick={onContinue}
+          aria-label="Continuar"
+          className="inline-flex h-12 w-12 items-center justify-center rounded-xl border-2 border-yellow-200 bg-yellow-400 text-slate-900 shadow-[0_4px_0_#9a6b05] transition-transform active:translate-y-1 active:shadow-none"
+        >
+          <ArrowRight size={22} strokeWidth={3} />
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={onContinue}
-        className="absolute bottom-5 right-5 z-10 inline-flex items-center gap-2 rounded-xl border-2 border-yellow-200 bg-yellow-400 px-4 py-3 text-xs font-black text-slate-900 shadow-[0_4px_0_#9a6b05] transition-transform active:translate-y-1 active:shadow-none sm:bottom-8 sm:right-8 sm:px-6 sm:text-sm"
-      >
-        CONTINUAR <ArrowRight size={18} strokeWidth={3} />
-      </button>
     </main>
   );
 }
