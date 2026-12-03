@@ -1,7 +1,7 @@
 {
-  "name": "JP e seus amigos contra gatos alienígenas",
-  "short_name": "JP e Amigos",
-  "description": "JP e seus amigos contra gatos alienígenas",
+  "name": "Jogo do João",
+  "short_name": "Jogo do João",
+  "description": "Jogo do João",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
