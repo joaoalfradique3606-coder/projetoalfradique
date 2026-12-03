@@ -407,7 +407,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       y: p.y + p.height / 2,
       vx: p.facing * 8, vy: 0, active: true, life: 180,
     });
-    addFloatingText(state, '🧇', p.x + p.width / 2, p.y - 10);
+    addFloatingText(state, '🥞', p.x + p.width / 2, p.y - 10);
     return state;
   }
 
@@ -1244,10 +1244,16 @@ function updateEnemies(state: GameState) {
       if (state.selectedCharacter === 'davisantos' && (enemy.type === 'goomba' || enemy.type === 'alien_cat')) {
         spawnMusicDrop(state, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2);
       }
-      // Sther: pet drops a pancake (unless the kill was from Sther's own waffle shot)
-      if (state.selectedCharacter === 'sther' && (enemy.type === 'goomba' || enemy.type === 'alien_cat')
-          && !(enemy as any)._killedByWaffle && state.pomPet && state.stherWaffles < 3) {
-        spawnWaffleDrop(state, state.pomPet.x, state.pomPet.y - 20);
+      // Larissa and Sther receive their item from every destructible enemy.
+      // The item is dropped at the defeated enemy, not copied from the player's movement.
+      const dropX = enemy.x + enemy.width / 2;
+      const dropY = enemy.y + enemy.height / 2;
+      if (state.selectedCharacter === 'larissa') {
+        dropCeramicShard(state, dropX, dropY);
+      }
+      if (state.selectedCharacter === 'sther' && !(enemy as any)._killedByWaffle
+          && state.stherWaffles < 3) {
+        spawnWaffleDrop(state, dropX, dropY);
       }
     }
   }
@@ -1314,15 +1320,18 @@ function checkEnemyCollision(state: GameState) {
         state.score += 100;
         playStompSfx();
         if (enemy.type === 'alien_cat') playAlienKillSfx();
-        // Larissa: dropped ceramic shards
-        if (state.selectedCharacter === 'larissa' && !isIndestructibleEnemy(enemy)) {
-          dropCeramicShard(state, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2);
-        }
       } else {
         // Frozen enemies don't damage on side touch
         if (enemy.frozenFrames && enemy.frozenFrames > 0) return;
-        // Hennry's acting disguise makes enemies ignore him on contact
-        if (isDisguised) return;
+        // Hennry's acting disguise defeats ordinary enemies on contact while
+        // preserving the special indestructible car/robot rules.
+        if (isDisguised) {
+          if (!isIndestructibleEnemy(enemy) && defeatEnemy(enemy, 30)) {
+            state.score += 100;
+            addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, '#e5e7eb', 8);
+          }
+          return;
+        }
         // Every hit costs one heart, including during a special.
         hurtPlayer(state, enemy.x + enemy.width / 2);
       }
@@ -2122,7 +2131,7 @@ function updateStarShots(state: GameState) {
         if (e.type === 'alien_cat') playAlienKillSfx();
         if (s.note) {
           state.soundRings.push({
-            x: s.x, y: s.y, radius: 20, maxRadius: 120,
+            x: s.x, y: s.y, radius: 14, maxRadius: 72,
             life: 22, maxLife: 22, hitIds: [],
           });
         }
@@ -2379,7 +2388,7 @@ function updateWaffleDrops(state: GameState) {
         Math.abs(p.x + p.width / 2 - w.x) < 26 &&
         Math.abs(p.y + p.height / 2 - w.y) < 30) {
       state.stherWaffles += 1;
-      addFloatingText(state, `🧇 ${state.stherWaffles}/3`, w.x, w.y - 8);
+      addFloatingText(state, `🥞 ${state.stherWaffles}/3`, w.x, w.y - 8);
       addParticles(state, w.x, w.y, '#f59e0b', 6);
       return false;
     }
@@ -2404,7 +2413,9 @@ function updateWaffleShots(state: GameState) {
     for (const e of state.enemies) {
       if (e.isDead) continue;
       if (e.type !== 'goomba' && e.type !== 'alien_cat' && e.type !== 'ai') continue;
-      if (s.x > e.x && s.x < e.x + e.width && s.y > e.y && s.y < e.y + e.height) {
+      const hitPadding = 10;
+      if (s.x > e.x - hitPadding && s.x < e.x + e.width + hitPadding &&
+          s.y > e.y - hitPadding && s.y < e.y + e.height + hitPadding) {
         (e as any)._killedByWaffle = true;
         defeatEnemy(e);
         e.deathTimer = 20;
@@ -2499,7 +2510,7 @@ function updateStorm(state: GameState) {
   if (s._stormCd > 0) return;
   s._stormCd = 180;
   const vis = state.enemies.filter(e => !e.isDead && !isIndestructibleEnemy(e) && isEnemyOnScreen(e, state.cameraX, state.cameraY, CANVAS_WIDTH, CANVAS_HEIGHT));
-  if (!vis.length) return;
+  if (!vis.length) { s._stormCd = 0; return; }
   const t = vis[Math.floor(Math.random() * vis.length)];
   const cx = t.x + t.width / 2, cy = t.y + t.height / 2, R = 110;
   (s._bolts ||= []).push({ x: cx, y: cy, t: 18 });

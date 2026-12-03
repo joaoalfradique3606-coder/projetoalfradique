@@ -50,7 +50,6 @@ import seedUrl from '../assets/seed.png';
 import daviBubbleAsset from '../assets/sprites/davi-bubble-v2.png.asset.json';
 import isabellaNinjaAsset from '../assets/sprites/isabella-ninja-v3.png.asset.json';
 import emilyMicAsset from '../assets/sprites/emily-mic-v2.png.asset.json';
-import bubbleFxAsset from '../assets/bubble-fx.png.asset.json';
 import snowflakeFxAsset from '../assets/snowflake-fx.png.asset.json';
 import musicNoteAsset from '../assets/music-note.png.asset.json';
 import stherPortraitAsset from '../assets/portraits/sther.png.asset.json';
@@ -183,7 +182,6 @@ seedImg.src = seedUrl;
 const daviBubbleSprite = new Image(); daviBubbleSprite.src = daviBubbleAsset.url;
 const isabellaNinjaSprite = new Image(); isabellaNinjaSprite.src = isabellaNinjaAsset.url;
 const emilyMicSprite = new Image(); emilyMicSprite.src = emilyMicAsset.url;
-const bubbleFxImg = new Image(); bubbleFxImg.src = bubbleFxAsset.url;
 const snowflakeFxImg = new Image(); snowflakeFxImg.src = snowflakeFxAsset.url;
 const musicNoteImg = new Image(); musicNoteImg.src = musicNoteAsset.url;
 const stherPortraitImg = new Image(); stherPortraitImg.src = stherPortraitAsset.url;
@@ -513,11 +511,11 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       let frameIdx = 0;
       if (!pet.isGrounded) frameIdx = 2;
       else if (Math.abs(pet.vx) > 0.4) frameIdx = 1;
-      const drawH = 36;
+      const drawH = 44;
       const drawW = drawH * (frameW / frameH);
       ctx.save();
       ctx.translate(pet.x, 0);
-      if (pet.facing === -1) ctx.scale(-1, 1);
+      if (pet.facing === 1) ctx.scale(-1, 1);
       // pet.y is the feet anchor; small overhang so the base sinks onto the brown ground line
       const petFootOverhang = drawH * (8 / 220) + 4;
       ctx.drawImage(ceramicPetImg, frameIdx * frameW, 0, frameW, frameH,
@@ -533,16 +531,16 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
   state.soapBubbles.forEach(b => {
     const cx = b.x + b.width / 2;
     const cy = b.y + b.height / 2;
-    if (bubbleFxImg.complete && bubbleFxImg.naturalWidth > 0) {
-      ctx.globalAlpha = b.captured ? 0.95 : 0.85;
-      // Slight padding so the bubble sprite isn't visually clipped at the edges
-      const pad = 6;
-      ctx.drawImage(bubbleFxImg, b.x - pad, b.y - pad, b.width + pad * 2, b.height + pad * 2);
-      ctx.globalAlpha = 1;
-    } else {
-      ctx.strokeStyle = '#7ec3ff'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(cx, cy, b.width / 2, 0, Math.PI * 2); ctx.stroke();
-    }
+    const radius = Math.max(8, Math.min(b.width, b.height) * 0.48);
+    ctx.save();
+    ctx.globalAlpha = b.captured ? 0.95 : 0.82;
+    ctx.strokeStyle = b.captured ? '#fde047' : '#bae6fd';
+    ctx.lineWidth = 2.5;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0)';
+    ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath(); ctx.arc(cx - radius * 0.35, cy - radius * 0.38, Math.max(2, radius * 0.16), 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
     if (b.captured) {
       // Coin inside
       ctx.fillStyle = '#FFD700';
@@ -690,28 +688,30 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     }
   });
 
-  // Waffle drops (Sther)
+  // Panquecas (os arrays mantêm os IDs waffle para compatibilidade salva)
   state.waffleDrops.forEach(w => {
     if (w.collected) return;
-    if (waffleImg.complete && waffleImg.naturalWidth > 0) {
-      const sz = 26;
-      const bob = w.grounded ? Math.sin(Date.now() / 200 + w.x) * 3 : 0;
-      ctx.drawImage(waffleImg, w.x - sz / 2, w.y - sz / 2 + bob, sz, sz);
-    }
+    const sz = 26;
+    const bob = w.grounded ? Math.sin(Date.now() / 200 + w.x) * 3 : 0;
+    drawPancake(ctx, w.x, w.y + bob, sz, 0);
   });
 
-  // Waffle shots (Sther projectile)
   state.waffleShots.forEach(s => {
     if (!s.active) return;
-    if (waffleImg.complete && waffleImg.naturalWidth > 0) {
-      const sz = 26;
-      ctx.save();
-      ctx.translate(s.x, s.y);
-      ctx.rotate((Date.now() / 60) * 0.3);
-      ctx.drawImage(waffleImg, -sz / 2, -sz / 2, sz, sz);
-      ctx.restore();
-    }
+    drawPancake(ctx, s.x, s.y, 26, (Date.now() / 60) * 0.3);
   });
+
+function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, rotation: number) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rotation);
+  ctx.fillStyle = '#d99a52'; ctx.strokeStyle = '#7c3f16'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(0, 0, size * 0.48, size * 0.28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#f4c27a';
+  ctx.beginPath(); ctx.ellipse(0, -size * 0.12, size * 0.4, size * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#8b4513';
+  ctx.beginPath(); ctx.arc(-size * 0.16, -size * 0.08, 1.5, 0, Math.PI * 2); ctx.arc(size * 0.08, -size * 0.04, 1.5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
 
   // Sound rings (Davi Santos trombone)
   state.soundRings.forEach(r => {
@@ -1168,7 +1168,7 @@ function drawSpecialHeadBars(ctx: CanvasRenderingContext2D, state: GameState) {
   const max = 180;
   const remaining = isDavi ? Math.max(0, (state as any)._daviBubbleCd ?? 0) : Math.max(0, (state as any)._stormCd ?? 0);
   const progress = Math.max(0, Math.min(1, 1 - remaining / max));
-  const w = 42, h = 5, x = p.x + p.width / 2 - w / 2, y = p.y - 14;
+  const w = 58, h = 6, x = p.x + p.width / 2 - w / 2, y = p.y - 4;
   ctx.save();
   ctx.fillStyle = '#111827'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
   ctx.fillStyle = isDavi ? '#7dd3fc' : '#facc15'; ctx.fillRect(x, y, w * progress, h);
@@ -1181,7 +1181,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
   // All normalized v2/v3 character sheets share a 220x220 cell with feet at y=212 (8px bottom margin)
   const UNIFIED_DRAW_H = 76;
-  const LARISSA_DRAW_H = 90;
+  const LARISSA_DRAW_H = 86;
   const UNIFIED_FOOT_RATIO = 8 / 220;
   const FOOT_GROUND_OVERHANG = 4;
   const RITUAL_FOOT_MARGIN_RATIO = [42 / 623, 37 / 623, 37 / 623] as const;
@@ -1346,7 +1346,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 
   // João Miguel / Bernardo / Jean / João Paulo / Wallace: shared 3-frame sheets.
   let newSheet = NEW_SHEETS[state.selectedCharacter];
-  if (newSheet) {
+    if (newSheet) {
     // Super forms: João Miguel pajama, Jean writer (book + pencil)
     if (state.coffeeActive && p.power === 'pajama' && joaoMiguelPajamaImg.complete && joaoMiguelPajamaImg.naturalWidth > 0) newSheet = joaoMiguelPajamaImg;
     if (state.coffeeActive && p.power === 'writer' && jeanWriterImg.complete && jeanWriterImg.naturalWidth > 0) newSheet = jeanWriterImg;
@@ -1358,7 +1358,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
       let frameIdx = 0;
       if (!p.isGrounded) frameIdx = 2;
       else if (Math.abs(p.vx) > 0.5) frameIdx = 1;
-      const drawH = UNIFIED_DRAW_H;
+      const drawH = state.coffeeActive && p.power === 'writer' ? 72 : UNIFIED_DRAW_H;
       const drawW = drawH * (frameW / newSheet.naturalHeight);
       const footOffset = drawH * UNIFIED_FOOT_RATIO + FOOT_GROUND_OVERHANG;
 
