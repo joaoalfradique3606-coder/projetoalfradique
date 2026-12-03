@@ -182,7 +182,7 @@ export default function LevelEditor({ onBack }: Props) {
   }
 
   return (
-    <div style={{ minHeight: '100vh', width: '100%', maxWidth: '100vw', boxSizing: 'border-box', overflowX: 'hidden', background: 'linear-gradient(180deg, #0a0e1a, #1a2040)', color: '#fff', padding: '12px 8px', fontFamily: '"Public Sans", sans-serif' }}>
+    <div style={{ height: '100dvh', minHeight: '100vh', width: '100%', maxWidth: '100vw', boxSizing: 'border-box', overflowX: 'hidden', overflowY: 'auto', overscrollBehaviorY: 'auto', WebkitOverflowScrolling: 'touch', background: 'linear-gradient(180deg, #0a0e1a, #1a2040)', color: '#fff', padding: '12px 8px 80px', fontFamily: '"Public Sans", sans-serif' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
         <button onClick={onBack} style={btn('#374151')}>← Voltar</button>
         <h1 style={{ fontSize: 18, fontWeight: 800, color: '#FFD700' }}>EDITOR DE FASES</h1>
