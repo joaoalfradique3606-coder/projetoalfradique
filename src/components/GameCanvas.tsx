@@ -399,7 +399,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             maxWidth: '100%', maxHeight: '100%',
             width: '100%',
             height: '100%',
-            objectFit: showMobileControls ? 'contain' : 'fill',
+            objectFit: 'fill',
           }}
         />
 
@@ -454,7 +454,6 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
           style={{
             background: 'rgba(0,0,0,0.5)',
             color: '#fff',
-            border: '1px solid rgba(255,255,255,0.2)',
             backdropFilter: 'blur(4px)',
           }}
         >

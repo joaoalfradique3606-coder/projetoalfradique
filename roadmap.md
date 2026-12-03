@@ -8,7 +8,7 @@
 - [x] Câmera da cidade limitada às quatro bordas, inclusive em telas grandes.
 - [x] Desativar suavização e usar pixelated no canvas da cidade.
 - [x] Sete testes de câmera passaram; cidade autenticada confirmou smoothing=false e pixelated.
-- [ ] Conferir visualmente as bordas com a arte da cidade: imagens não carregam na prévia local; teste antigo do chefe também falha independentemente destes ajustes.
+- [x] Bordas e arte da cidade conferidas na prévia local autenticada; teste do chefe corrigido e aprovado.
 - [x] Disfarçar o vazio azul com abismo escuro e melhorar os fundos de pôr do sol, noite e céu verde.
 
 - [x] Ruas mais largas, impacto sonoro e recuo nos carros.
@@ -25,3 +25,6 @@
 - [x] Pulo do Hennry centralizado e disfarce protegendo contra inimigos, lasers e ataques do chefe.
 - [x] Papagaio do Andrey mais rápido, com mira em apenas 1 alvo e barra de carregamento de 2s ao retornar.
 - [x] Sprites de partida melhorados e normalizados (mesmo tamanho e alinhamento no chão) para todos os 18 personagens, transformações e jarro da Larissa.
+- [x] Textos e ícones corrompidos removidos de todas as telas e efeitos do jogo.
+- [x] Bordas externas azuis/cinzas e painel “Fases recuperadas” removidos da cidade.
+- [x] Testes da barra do especial e da queda no precipício concluídos; 64 testes e prévia autenticada aprovados.

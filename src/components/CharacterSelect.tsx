@@ -53,36 +53,36 @@ type CardDef = {
 const ICON_CLS = "h-3 w-3 sm:h-3.5 sm:w-3.5";
 
 const PAGE_1: CardDef[] = [
-  { id: 'jp',      name: 'JOÃO',      subtitle: 'Poder do CafÃ©',     portrait: jpPortrait.url,      icons: [<Coffee key="c" className={ICON_CLS} />, <Flame key="f" className={ICON_CLS} />] },
-  { id: 'henry',   name: 'HENNRY',  subtitle: 'Mestre da AtuaÃ§Ã£o', portrait: henryPortrait.url,   icons: [<Drama key="d" className={ICON_CLS} />] },
+  { id: 'jp',      name: 'JOÃO',      subtitle: 'Poder do Café',     portrait: jpPortrait.url,      icons: [<Coffee key="c" className={ICON_CLS} />, <Flame key="f" className={ICON_CLS} />] },
+  { id: 'henry',   name: 'HENNRY',  subtitle: 'Mestre da Atuação', portrait: henryPortrait.url,   icons: [<Drama key="d" className={ICON_CLS} />] },
   { id: 'andrey',  name: 'ANDREY',  subtitle: 'Papagaio de Tinta', portrait: andreyPortrait.url,  icons: [<Bird key="b" className={ICON_CLS} />] },
   { id: 'larissa', name: 'LARISSA', subtitle: 'Mestra em Argila',  portrait: larissaPortrait.url, icons: [<Palette key="p" className={ICON_CLS} />] },
 ];
 
 const PAGE_2: (CardDef | null)[] = [
-  { id: 'davi',       name: 'DAVI',       subtitle: 'Bolhas de SabÃ£o', portrait: daviPortrait.url,       icons: [<Sparkles key="s" className={ICON_CLS} />] },
+  { id: 'davi',       name: 'DAVI',       subtitle: 'Bolhas de Sabão', portrait: daviPortrait.url,       icons: [<Sparkles key="s" className={ICON_CLS} />] },
   { id: 'emily',      name: 'EMILY',      subtitle: 'Cantora',         portrait: emilyPortrait.url,      icons: [<Music key="m" className={ICON_CLS} />] },
   { id: 'isabella',   name: 'IVAN',   subtitle: 'Ninja do Gelo',   portrait: isabellaPortrait.url,   icons: [<Snowflake key="n" className={ICON_CLS} />] },
-  { id: 'sther',      name: 'STHER',      subtitle: 'Nova heroÃ­na',    portrait: stherPortrait.url,      icons: [<Star key="st" className={ICON_CLS} />] },
+  { id: 'sther',      name: 'STHER',      subtitle: 'Nova heroína',    portrait: stherPortrait.url,      icons: [<Star key="st" className={ICON_CLS} />] },
 ];
 
 const PAGE_3: (CardDef | null)[] = [
   { id: 'davisantos', name: 'DAVI SANTOS', subtitle: 'Craque',       portrait: daviSantosPortrait.url, icons: [<Star key="ds" className={ICON_CLS} />] },
-  { id: 'mariane',    name: 'MARIANE',     subtitle: 'Nova heroÃ­na', portrait: marianePortrait.url,    icons: [<Star key="mr" className={ICON_CLS} />] },
+  { id: 'mariane',    name: 'MARIANE',     subtitle: 'Nova heroína', portrait: marianePortrait.url,    icons: [<Star key="mr" className={ICON_CLS} />] },
   { id: 'pedro',      name: 'PEDRO',       subtitle: 'Bazuca Teleguiada', portrait: pedroPortrait.url, icons: [<Star key="pd" className={ICON_CLS} />] },
-  { id: 'joaomiguel' as CharacterId, name: 'JOÃO MIGUEL', subtitle: 'Novo herÃ³i', portrait: joaoMiguelPortrait.url, icons: [<Star key="jm" className={ICON_CLS} />] },
+  { id: 'joaomiguel' as CharacterId, name: 'JOÃO MIGUEL', subtitle: 'Novo herói', portrait: joaoMiguelPortrait.url, icons: [<Star key="jm" className={ICON_CLS} />] },
 ];
 
 const PAGE_4: (CardDef | null)[] = [
-  { id: 'bernardo' as CharacterId,   name: 'BERNARDO',    subtitle: 'Novo herÃ³i', portrait: bernardoPortrait.url,   icons: [<Star key="bn" className={ICON_CLS} />] },
-  { id: 'jean' as CharacterId,       name: 'JEAN',        subtitle: 'Novo herÃ³i', portrait: jeanPortrait.url,       icons: [<Star key="jn" className={ICON_CLS} />] },
-  { id: 'joaopaulo' as CharacterId,  name: 'JOÃO PAULO',  subtitle: 'Novo herÃ³i', portrait: joaoPauloPortrait.url,  icons: [<Star key="jp2" className={ICON_CLS} />] },
-  { id: 'wallace' as CharacterId,    name: 'WALLACE',     subtitle: 'Novo herÃ³i', portrait: wallacePortrait.url,    icons: [<Star key="wl" className={ICON_CLS} />] },
+  { id: 'bernardo' as CharacterId,   name: 'BERNARDO',    subtitle: 'Novo herói', portrait: bernardoPortrait.url,   icons: [<Star key="bn" className={ICON_CLS} />] },
+  { id: 'jean' as CharacterId,       name: 'JEAN',        subtitle: 'Novo herói', portrait: jeanPortrait.url,       icons: [<Star key="jn" className={ICON_CLS} />] },
+  { id: 'joaopaulo' as CharacterId,  name: 'JOÃO PAULO',  subtitle: 'Novo herói', portrait: joaoPauloPortrait.url,  icons: [<Star key="jp2" className={ICON_CLS} />] },
+  { id: 'wallace' as CharacterId,    name: 'WALLACE',     subtitle: 'Novo herói', portrait: wallacePortrait.url,    icons: [<Star key="wl" className={ICON_CLS} />] },
 ];
 
 const PAGE_5: (CardDef | null)[] = [
-  { id: 'violonista' as CharacterId, name: 'THÃO', subtitle: 'HerÃ³i do ViolÃ£o', portrait: violonistaPortrait.url, icons: [<Music key="vl" className={ICON_CLS} />] },
-  { id: 'calendario' as CharacterId, name: 'CALEBE', subtitle: 'Guitarra do TrovÃ£o', portrait: calendarioPortrait.url, icons: [<Music key="cv" className={ICON_CLS} />] },
+  { id: 'violonista' as CharacterId, name: 'THÉO', subtitle: 'Herói do Violão', portrait: violonistaPortrait.url, icons: [<Music key="vl" className={ICON_CLS} />] },
+  { id: 'calendario' as CharacterId, name: 'CALEBE', subtitle: 'Guitarra do Trovão', portrait: calendarioPortrait.url, icons: [<Music key="cv" className={ICON_CLS} />] },
   null, null,
 ];
 
@@ -96,7 +96,7 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
 
   useEffect(() => {
     playTrack('menu');
-    // Keep menu music playing across menu views â don't stop on unmount.
+    // Keep menu music playing across menu views — don't stop on unmount.
   }, []);
 
   const isGuest = !currentProfile || currentProfile.id === 'guest';
@@ -128,20 +128,20 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
   // Purchases happen only in the city.
   void buyCharacter;
   const _unusedTryBuy = async (id: CharacterId) => {
-    if (!currentProfile || isGuest) { flash('FaÃ§a login para desbloquear'); return; }
+    if (!currentProfile || isGuest) { flash('Faça login para desbloquear'); return; }
     const price = PRICES[id] ?? 100;
     const r = await buyCharacter(currentProfile as CloudProfile, id as any, price);
     onProfileChange(r.profile as any);
-    flash(r.success ? 'â Desbloqueado!' : `Moedas insuficientes (${price}ðª)`);
+    flash(r.success ? '✓ Desbloqueado!' : `Moedas insuficientes (${price}🪙)`);
   };
 
   const handleCardClick = (c: CardDef) => {
     if (c.comingSoon) {
       const when = c.releaseInfo === 'SET' ? 'setembro' : c.releaseInfo === 'AGO' ? 'agosto' : 'em breve';
-      flash(`${c.name} â lanÃ§amento em ${when}`);
+      flash(`${c.name} — lançamento em ${when}`);
       return;
     }
-    if (isLocked(c.id)) { flash('Encontre este personagem andando pela cidade para comprÃ¡-lo'); return; }
+    if (isLocked(c.id)) { flash('Encontre este personagem andando pela cidade para comprá-lo'); return; }
     setSelected(c.id);
     if (pickerMode) onPick?.(c.id);
   };
@@ -157,9 +157,9 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
         <div className="selection-account">
           <Users aria-hidden="true" />
           <span>{(currentProfile?.name || 'CONVIDADO').toUpperCase()}</span>
-          {!isGuest && <span className="selection-coins">{currentProfile?.coinBank.toLocaleString()} ðª</span>}
+          {!isGuest && <span className="selection-coins">{currentProfile?.coinBank.toLocaleString()} 🪙</span>}
         </div>
-        <h1 className="selection-title"><span>SELEÃÃO DE</span>PERSONAGEM</h1>
+        <h1 className="selection-title"><span>SELEÇÃO DE</span>PERSONAGEM</h1>
         <div className="selection-actions">
           <MusicToggle className="selection-sound" />
           <Button variant="ghost" onClick={onLogout} className="selection-exit"><LogOut /> SAIR</Button>
@@ -183,10 +183,10 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
             })}
           </div>
         </div>
-        <Button variant="ghost" size="icon" aria-label="PrÃ³ximo" className="selection-arrow" onClick={() => setPage(p => (p + 1) % 2)}><ChevronRight /></Button>
+        <Button variant="ghost" size="icon" aria-label="Próximo" className="selection-arrow" onClick={() => setPage(p => (p + 1) % 2)}><ChevronRight /></Button>
       </main>
       <div className="selection-pages">
-        {[0, 1].map(i => <Button key={i} variant="ghost" aria-label={`PÃ¡gina ${i + 1}`} aria-pressed={page === i} className={`selection-dot ${page === i ? 'is-active' : ''}`} onClick={() => setPage(i)} />)}
+        {[0, 1].map(i => <Button key={i} variant="ghost" aria-label={`Página ${i + 1}`} aria-pressed={page === i} className={`selection-dot ${page === i ? 'is-active' : ''}`} onClick={() => setPage(i)} />)}
       </div>
       {!pickerMode && <footer className="selection-footer">
         {onMultiplayer && <Button variant="outline" onClick={onMultiplayer}><Users /> MULTIJOGADOR</Button>}

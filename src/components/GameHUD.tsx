@@ -3,11 +3,11 @@ import coffeeIconUrl from '../assets/coffee-button-icon.png';
 import { getSpecialBarFill } from '../game/combatRules';
 
 const NEW_ICONS: Record<string, string> = {
-  joaomiguel: 'ð´', bernardo: 'ð±', jean: 'ð', joaopaulo: 'ð', wallace: 'ð¨', violonista: 'ð¸', calendario: 'â¡',
+  joaomiguel: '😴', bernardo: '📱', jean: '📚', joaopaulo: '🌀', wallace: '💨', violonista: '🎸', calendario: '⚡',
 };
 const NEW_LABELS: Record<string, string> = {
-  joaomiguel: 'PIJAMA ð´ [S]', bernardo: 'TELEFONES ð± [S]', jean: 'ALFABETO ð [S]',
-  joaopaulo: 'TELEPORTE ð [S]', wallace: 'VELOCIDADE ð¨ [S]', violonista: 'TOCAR ð¸ [S]', calendario: 'TROVÃO â¡ [S]',
+  joaomiguel: 'PIJAMA 😴 [S]', bernardo: 'TELEFONES 📱 [S]', jean: 'ALFABETO 📚 [S]',
+  joaopaulo: 'TELEPORTE 🌀 [S]', wallace: 'VELOCIDADE 💨 [S]', violonista: 'TOCAR 🎸 [S]', calendario: 'TROVÃO ⚡ [S]',
 };
 import { CharacterId } from '../game/types';
 
@@ -56,17 +56,17 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
     : isDaviSantos ? daviSantosReady
     : isSther ? stherReady
     : (!coffeeActive && coffeeCooldown <= 0 && !coffeeTransforming);
-  const abilityLabel = isHenry ? 'ATUAÃÃO [S]'
+  const abilityLabel = isHenry ? 'ATUAÇÃO [S]'
     : isAndrey ? 'PAPAGAIO [S]'
-    : isLarissa ? 'POTE ðº [S]'
+    : isLarissa ? 'POTE 🏺 [S]'
     : isDavi ? 'BOLHAS [S]'
     : isEmily ? 'CANTAR [S]'
-    : isIsabella ? 'NINJA â [S]'
-    : isDaviSantos ? 'TROMBONE ðº [S]'
-    : isSther ? 'PANQUECA ð¥ [S]'
-    : isMariane ? 'BUFÃO ð [S]'
-    : isPedro ? 'BAZUCA ð [S]'
-    : NEW_LABELS[selectedCharacter] ?? 'CAFÃ [S]';
+    : isIsabella ? 'NINJA ❄ [S]'
+    : isDaviSantos ? 'TROMBONE 🎺 [S]'
+    : isSther ? 'PANQUECA 🥞 [S]'
+    : isMariane ? 'BUFÃO 🃏 [S]'
+    : isPedro ? 'BAZUCA 🚀 [S]'
+    : NEW_LABELS[selectedCharacter] ?? 'CAFÉ [S]';
   const newIcon = NEW_ICONS[selectedCharacter];
   const abilityMaxTimer = ({ henry: 600, andrey: 1200, larissa: 1200, isabella: 900, emily: 900, jean: 600, davi: 900, calendario: 1080, joaomiguel: 900, mariane: 900, wallace: 600, davisantos: 420 } as Record<string, number>)[selectedCharacter] ?? 900;
   const cooldownMaxTimer = ({ emily: 1200, bernardo: 900, wallace: 900, joaopaulo: 1200, pedro: 1500, calendario: 1500 } as Record<string, number>)[selectedCharacter] ?? 1800;
@@ -99,10 +99,10 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
       <div className="flex flex-col gap-1">
         <div className="flex gap-1 text-3xl leading-none" aria-label={`${lives} vidas`}>
           {[0, 1, 2].map(i => (
-            <span key={i} style={{ filter: i < lives ? 'none' : 'grayscale(100%) brightness(0.5)' }}>â¤ï¸</span>
+            <span key={i} style={{ filter: i < lives ? 'none' : 'grayscale(100%) brightness(0.5)' }}>❤️</span>
           ))}
         </div>
-        <span className="hud-value">ðª Ã{tempCoins.toString().padStart(2, '0')}</span>
+        <span className="hud-value">🪙 ×{tempCoins.toString().padStart(2, '0')}</span>
       </div>
 
       {/* Coffee Button - only for JP */}
@@ -136,23 +136,23 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
           {newIcon ? (
             <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>{newIcon}</span>
           ) : isHenry ? (
-            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>ð­</span>
+            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🎭</span>
           ) : isAndrey ? (
-            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>ð¦</span>
+            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🦜</span>
           ) : isLarissa ? (
-            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>ðº</span>
+            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🏺</span>
           ) : isDavi ? (
-            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>ð«§</span>
+            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🫧</span>
           ) : isEmily ? (
-            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>ð¤</span>
+            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🎤</span>
           ) : isIsabella ? (
-            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>âï¸</span>
+            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>❄️</span>
           ) : isDaviSantos ? (
-            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady ? 'none' : 'grayscale(100%)' }}>ðº</span>
+            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady ? 'none' : 'grayscale(100%)' }}>🎺</span>
           ) : isSther ? (
-            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady ? 'none' : 'grayscale(100%)' }}>ð¥</span>
+            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady ? 'none' : 'grayscale(100%)' }}>🥞</span>
           ) : isMariane ? (
-            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>ð</span>
+            <span className="text-4xl block text-center mt-2" style={{ filter: coffeeReady || coffeeActive ? 'none' : 'grayscale(100%)' }}>🃏</span>
           ) : (
             <img
               src={coffeeIconUrl}

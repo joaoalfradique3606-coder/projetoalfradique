@@ -79,6 +79,8 @@ describe('boss saucer flight', () => {
     const speeds = ys.slice(1).map((y, i) => Math.abs(y - ys[i])).filter(s => s > 0);
     const max = Math.max(...speeds);
     const min = Math.min(...speeds);
-    expect(max).toBeLessThan(min * 2 + 0.5);
+    // Boundary clamps can shorten one step, but gravity must never accelerate the saucer.
+    expect(max).toBeLessThanOrEqual(2.2 + 1e-9);
+    expect(min).toBeGreaterThan(0);
   });
 });

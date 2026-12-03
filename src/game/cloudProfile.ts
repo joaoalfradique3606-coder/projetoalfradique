@@ -106,7 +106,7 @@ export async function signOut() {
   await supabase.auth.signOut();
 }
 
-/** Ensures the reserved admin account exists and signs in as it. Called by the coroa ð button. */
+/** Ensures the reserved admin account exists and signs in as it. Called by the coroa 👑 button. */
 export const ADMIN_EMAIL = 'admin@jp.local';
 export const ADMIN_PASSWORD = '1299';
 const ADMIN_AUTH_PW = 'admin-jp-127';
@@ -114,14 +114,14 @@ const ADMIN_AUTH_PW = 'admin-jp-127';
 /** Login do ADMIN interno do jogo: libera todos os personagens. */
 export async function adminLogin(password: string) {
   if (password !== ADMIN_PASSWORD) return { error: new Error('Senha incorreta'), profile: null };
-  // O ADMIN interno Ã© local e entra sem depender do Supabase/rede.
+  // O ADMIN interno é local e entra sem depender do Supabase/rede.
   return { error: null, profile: localAdminProfile() };
 }
 
 async function ensureAdminFlag() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
-  await supabase.from('profiles').update({ is_admin: true, name: 'JoÃ£o' }).eq('id', user.id);
+  await supabase.from('profiles').update({ is_admin: true, name: 'João' }).eq('id', user.id);
 }
 
 function localAdminProfile(): CloudProfile {

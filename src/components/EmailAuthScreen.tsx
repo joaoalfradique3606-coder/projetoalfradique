@@ -19,10 +19,10 @@ export default function EmailAuthScreen({ onAuthed, onGuest }: Props) {
     setLoading(true); setError('');
     try {
       const r = mode === 'signin' ? await signIn(email.trim(), password) : await signUp(email.trim(), password, name || undefined);
-      if (r.error) { setError(r.error.message || 'NÃ£o foi possÃ­vel entrar.'); return; }
+      if (r.error) { setError(r.error.message || 'Não foi possível entrar.'); return; }
       onAuthed();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'NÃ£o foi possÃ­vel conectar ao serviÃ§o de login.');
+      setError(e instanceof Error ? e.message : 'Não foi possível conectar ao serviço de login.');
     } finally { setLoading(false); }
   };
 
@@ -33,7 +33,7 @@ export default function EmailAuthScreen({ onAuthed, onGuest }: Props) {
       if (r.error) { setError('Senha do administrador incorreta'); return; }
       onAuthed(r.profile ?? undefined);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'NÃ£o foi possÃ­vel abrir o ADMIN.');
+      setError(e instanceof Error ? e.message : 'Não foi possível abrir o ADMIN.');
     } finally { setLoading(false); }
   };
 
@@ -63,7 +63,7 @@ export default function EmailAuthScreen({ onAuthed, onGuest }: Props) {
               onChange={e => setCrownPw(e.target.value)}
               onKeyDown={e => e.key === 'Enter' && submitCrown()}
               className="rounded bg-black/40 px-3 py-2 text-center text-lg tracking-widest text-white outline-none"
-              placeholder="â¢â¢â¢"
+              placeholder="•••"
             />
             <button onClick={submitCrown} disabled={loading}
               className="rounded bg-gradient-to-b from-yellow-400 to-amber-600 px-4 py-2 text-xs text-white disabled:opacity-50">
@@ -79,7 +79,7 @@ export default function EmailAuthScreen({ onAuthed, onGuest }: Props) {
             <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email"
               className="rounded bg-black/40 px-3 py-2 text-xs text-white outline-none" />
             <input type="password" value={password} onChange={e => setPassword(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && submit()} placeholder="Senha (mÃ­n. 6)"
+              onKeyDown={e => e.key === 'Enter' && submit()} placeholder="Senha (mín. 6)"
               className="rounded bg-black/40 px-3 py-2 text-xs text-white outline-none" />
             <button onClick={submit} disabled={loading || !email || password.length < 6}
               className="rounded bg-gradient-to-b from-sky-400 to-sky-700 px-4 py-2 text-xs text-white disabled:opacity-50">
@@ -94,9 +94,9 @@ export default function EmailAuthScreen({ onAuthed, onGuest }: Props) {
               setLoading(true); setError('');
               try {
                 const { error } = await signInWithGoogle();
-                if (error) setError(error.message || 'NÃ£o foi possÃ­vel entrar com Google.');
+                if (error) setError(error.message || 'Não foi possível entrar com Google.');
               } catch (e) {
-                setError(e instanceof Error ? e.message : 'NÃ£o foi possÃ­vel entrar com Google.');
+                setError(e instanceof Error ? e.message : 'Não foi possível entrar com Google.');
               } finally { setLoading(false); }
             }} disabled={loading}
               className="flex items-center justify-center gap-2 rounded bg-white px-4 py-2 text-[10px] text-[#1f1f1f] disabled:opacity-60">
@@ -114,10 +114,10 @@ export default function EmailAuthScreen({ onAuthed, onGuest }: Props) {
                 JOGAR SEM CONTA
               </button>
             )}
-            <span className="text-center text-[7px] leading-3 text-sky-400/70">Sem conta, nada Ã© salvo</span>
+            <span className="text-center text-[7px] leading-3 text-sky-400/70">Sem conta, nada é salvo</span>
             <button onClick={() => { setMode(m => m === 'signin' ? 'signup' : 'signin'); setError(''); }}
               className="text-[9px] text-sky-300 hover:text-yellow-300">
-              {mode === 'signin' ? 'NÃ£o tem conta? Criar uma' : 'JÃ¡ tem conta? Entrar'}
+              {mode === 'signin' ? 'Não tem conta? Criar uma' : 'Já tem conta? Entrar'}
             </button>
           </div>
         )}

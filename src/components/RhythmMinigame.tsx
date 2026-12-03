@@ -33,7 +33,7 @@ function Arrow({ dir, size, dim }: { dir: Dir; size: number; dim?: boolean }) {
   );
 }
 
-/** ThÃ©o's special: a Guitar-Hero-style arrow minigame. Each hit becomes one musical-note shot. */
+/** Théo's special: a Guitar-Hero-style arrow minigame. Each hit becomes one musical-note shot. */
 export default function RhythmMinigame({ onFinish }: { onFinish: (hits: number) => void }) {
   const [started, setStarted] = useState(false);
   const [now, setNow] = useState(0);
@@ -137,7 +137,7 @@ export default function RhythmMinigame({ onFinish }: { onFinish: (hits: number) 
       {/* Big guitar under the spotlight */}
       <img
         src={guitarStage.url}
-        alt="ViolÃ£o do ThÃ©o"
+        alt="Violão do Théo"
         className="pointer-events-none absolute inset-0 h-full w-full object-contain opacity-90"
       />
       <div className="pointer-events-none absolute inset-0"
@@ -153,7 +153,7 @@ export default function RhythmMinigame({ onFinish }: { onFinish: (hits: number) 
               <span key={i} className="h-2 w-2 rounded-full bg-yellow-300 shadow-[0_0_8px_#fde047]" />
             ))}
           </div>
-          <span className="text-[10px] text-yellow-300">Acertos: {hits}/{TOTAL} Â· MuniÃ§Ãµes: {Math.floor(hits / 2)}</span>
+          <span className="text-[10px] text-yellow-300">Acertos: {hits}/{TOTAL} · Munições: {Math.floor(hits / 2)}</span>
         </div>
       )}
 
@@ -196,7 +196,7 @@ export default function RhythmMinigame({ onFinish }: { onFinish: (hits: number) 
       {!started && (
         <button onClick={begin}
           className="absolute left-1/2 top-[14%] -translate-x-1/2 -translate-y-1/2 rounded-lg border-2 border-yellow-400 bg-yellow-500/25 px-5 py-3 text-xs text-yellow-100 shadow-[0_0_30px_rgba(250,204,21,0.5)]">
-          TOCAR VIOLÃO ð¸
+          TOCAR VIOLÃO 🎸
         </button>
       )}
     </div>

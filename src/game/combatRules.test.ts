@@ -6,7 +6,8 @@ vi.mock('./music', () => ({
   playDeathSfx: vi.fn(), playDamageSfx: vi.fn(), playTromboneSfx: vi.fn(),
 }));
 
-import { damagePlayerHeart, defeatEnemy, getSpecialBarFill, isEnemyOnScreen, rewardEnemyDefeat } from './combatRules';
+import { damagePlayerHeart, defeatEnemy, getSpecialBarFill, isEnemyOnScreen, rewardEnemyDefeat, SPECIAL_COOLDOWN_FRAMES } from './combatRules';
+import { TILE_SIZE } from './constants';
 import { createInitialState } from './level';
 import { handleBlockHit, updateCeramicPet, updateGame, updatePaperParrot } from './engine';
 import type { Enemy, EnemyType, InputState } from './types';
@@ -136,11 +137,11 @@ describe('game integration', () => {
   it('falling into a pit instantly removes all 3 hearts and kills the player', () => {
     const state = createInitialState();
     state.lives = 3;
-    state.player.y = state.levelHeight * 32 + 150;
+    state.player.y = state.levelHeight * TILE_SIZE + 150;
     updateGame(state, input);
     expect(state.lives).toBe(0);
     expect(state.player.isDead).toBe(true);
-    expect(state.needsReset).toBe(false);
+    expect(state.needsReset).toBeFalsy();
   });
 
   it('special bar charges when empty, drains while active, and cannot recharge until empty', () => {
@@ -163,7 +164,7 @@ describe('game integration', () => {
     state.coffeeTimer = 1;
     updateGame(state, input);
     expect(state.coffeeActive).toBe(false);
-    expect(state.coffeeCooldown).toBe(1800);
+    expect(state.coffeeCooldown).toBe(SPECIAL_COOLDOWN_FRAMES - 1);
   });
 
   it('Larissa ceramic jar follows smoothly instead of snapping glued to her', () => {

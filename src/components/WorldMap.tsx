@@ -446,26 +446,13 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-2">
         <button onClick={onBack}
-          className="pointer-events-auto inline-flex items-center gap-1 rounded border-2 border-sky-400 bg-[#0a1230]/90 px-2 py-1 text-[9px]">
+          className="pointer-events-auto inline-flex items-center gap-1 rounded bg-[#0a1230]/90 px-2 py-1 text-[9px] shadow-md">
           <ArrowLeft className="h-3 w-3" /> MENU
         </button>
         <span className="rounded border-2 border-yellow-400/70 bg-[#0a1230]/90 px-2 py-1 text-[9px] text-yellow-300">
           <Coins className="mr-1 inline h-3 w-3" />{profile.coinBank}
         </span>
       </div>
-
-      {levels.length > 0 && (
-        <div className="pointer-events-auto absolute bottom-3 left-3 z-20 flex max-h-[42vh] max-w-[52vw] flex-col gap-1 overflow-y-auto rounded border-2 border-sky-400 bg-[#0a1230]/95 p-2 shadow-xl">
-          <span className="px-1 text-[8px] text-yellow-300">FASES RECUPERADAS</span>
-          {nodeLevels.map((lvl, i) => {
-            if (!lvl) return null;
-            const locked = nextLevelIndex >= 0 && i > nextLevelIndex;
-            return <button key={lvl.id} disabled={locked} onClick={() => !locked && onEnterLevel(lvl, completed.has(lvl.id))} className={`rounded border px-2 py-1 text-left text-[8px] ${locked ? 'border-slate-600 text-slate-500' : 'border-green-400 text-green-200'}`}>
-              {locked ? '🔒' : '▶'} FASE {i + 1} — {lvl.name}
-            </button>;
-          })}
-        </div>
-      )}
 
       {nearLevel && (
         <div className="absolute bottom-6 right-5 flex flex-col items-end gap-3">
