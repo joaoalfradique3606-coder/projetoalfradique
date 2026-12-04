@@ -5,8 +5,9 @@ import { RoamingCharacter, SPAWN_SPOTS, snapToRoad, LEVEL_NODES, Dir } from './w
 const sheets = import.meta.glob('../assets/world/npcs/*.asset.json', { eager: true, import: 'default' }) as Record<string, { url: string }>;
 export const TOWNSFOLK_URLS: string[] = Object.keys(sheets).sort().map(k => sheets[k].url);
 
-// As folhas dos moradores usam a ordem visual: frente, esquerda, direita, costas.
-const DIR_INDEX: Record<Dir, number> = { down: 0, left: 1, right: 2, up: 3 };
+// Ordem visual verificada nas oito folhas: frente, costas, esquerda, direita.
+const DIR_INDEX: Record<Dir, number> = { down: 0, up: 1, left: 2, right: 3 };
+export const townspersonDirectionIndex = (dir: Dir) => DIR_INDEX[dir];
 
 const SPREAD = [
   { x: 250, y: 200 }, { x: 700, y: 160 }, { x: 1150, y: 200 }, { x: 400, y: 420 }, { x: 900, y: 420 },
@@ -29,7 +30,8 @@ export function createTownsfolk(): RoamingCharacter[] {
         break;
       }
     }
-    spot ??= snapToRoad(SPAWN_SPOTS[i % SPAWN_SPOTS.length], 100) ?? { ...LEVEL_NODES[i % LEVEL_NODES.length] };
+    const fallback = SPAWN_SPOTS[i % SPAWN_SPOTS.length];
+    spot ??= snapToRoad(fallback.x, fallback.y, 100) ?? { ...LEVEL_NODES[i % LEVEL_NODES.length] };
     used.push(spot);
     return { id: `npc${i}` as CharacterId, spot,
       dir: 'down', path: [], wait: Math.random() * 3, clock: Math.random() * 5, moving: false };
@@ -40,10 +42,5 @@ export function drawTownsperson(ctx: CanvasRenderingContext2D, img: HTMLImageEle
   if (!img?.complete || !img.naturalWidth) return;
   const w = h * 64 / 96;
   const bob = r.moving ? Math.abs(Math.sin(r.clock * 10)) * 1.5 : 0;
-  // Dona Sol tem os dois quadros laterais trocados na própria folha.
-  const isDonaSol = img.src.includes('npc_01_dona_sol');
-  const direction = isDonaSol && (r.dir === 'left' || r.dir === 'right')
-    ? (r.dir === 'left' ? 'right' : 'left')
-    : r.dir;
-  ctx.drawImage(img, DIR_INDEX[direction] * 64, 0, 64, 96, r.spot.x - w / 2, r.spot.y - h + 4 - bob, w, h);
+  ctx.drawImage(img, townspersonDirectionIndex(r.dir) * 64, 0, 64, 96, r.spot.x - w / 2, r.spot.y - h + 4 - bob, w, h);
 }

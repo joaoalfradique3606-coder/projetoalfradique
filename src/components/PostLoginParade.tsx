@@ -30,6 +30,15 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+// Capture o evento assim que a página abre: ele costuma disparar antes desta tela aparecer.
+let deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    deferredInstallPrompt = event as BeforeInstallPromptEvent;
+  });
+}
+
 const BLOCK_SIZE = 16;
 const FIVE_BLOCKS = BLOCK_SIZE * 5;
 const WALK_SPEED = 34;
@@ -73,26 +82,23 @@ export default function PostLoginParade({ onContinue }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const backgroundRef = useRef<HTMLImageElement | null>(null);
   const spritesRef = useRef<Partial<Record<CharacterId, HTMLImageElement>>>({});
-  const installPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
-
-  useEffect(() => {
-    const onInstallAvailable = (event: Event) => {
-      event.preventDefault();
-      installPromptRef.current = event as BeforeInstallPromptEvent;
-    };
-    window.addEventListener('beforeinstallprompt', onInstallAvailable);
-    return () => window.removeEventListener('beforeinstallprompt', onInstallAvailable);
-  }, []);
 
   const installApp = async () => {
-    const prompt = installPromptRef.current;
-    if (!prompt) {
-      window.alert('Para instalar, abra o menu do navegador e escolha “Adicionar à tela inicial” ou “Instalar aplicativo”.');
+    if (window.matchMedia('(display-mode: standalone)').matches) {
+      window.alert('O jogo já está instalado neste aparelho.');
       return;
     }
-    await prompt.prompt();
-    await prompt.userChoice;
-    installPromptRef.current = null;
+    const prompt = deferredInstallPrompt;
+    if (prompt) {
+      deferredInstallPrompt = null;
+      await prompt.prompt();
+      await prompt.userChoice;
+      return;
+    }
+    const iphone = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    window.alert(iphone
+      ? 'Para baixar: toque em Compartilhar no Safari e depois em “Adicionar à Tela de Início”.'
+      : 'Para baixar: abra o menu do navegador e toque em “Instalar aplicativo” ou “Adicionar à tela inicial”.');
   };
 
   useEffect(() => {
@@ -175,14 +181,18 @@ export default function PostLoginParade({ onContinue }: Props) {
         ctx.fillStyle = 'rgba(35,113,151,0.28)';
       }
 
-      // Flat stage: no platforms, enemies, obstacles or street markings.
-      ctx.fillStyle = '#2f6f35';
-      ctx.fillRect(0, groundY, width, height - groundY);
-      ctx.fillStyle = '#245a2b';
-      ctx.fillRect(0, groundY, width, 18);
-      // Draw the ground guide before the characters, so it stays below their feet.
-      ctx.fillStyle = 'rgba(5,35,58,0.68)';
-      ctx.fillRect(0, groundY + 16, width, 2);
+      // Os mesmos blocos marrons usados no chão das fases, sem grama verde.
+      for (let y = groundY; y < height; y += BLOCK_SIZE) {
+        for (let x = 0; x < width; x += BLOCK_SIZE) {
+          ctx.fillStyle = '#8B6530';
+          ctx.fillRect(x, y, BLOCK_SIZE, BLOCK_SIZE);
+          ctx.fillStyle = '#6B4520';
+          ctx.fillRect(x, y, BLOCK_SIZE, 4);
+          ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x + 0.5, y + 0.5, BLOCK_SIZE - 1, BLOCK_SIZE - 1);
+        }
+      }
 
       // The phase is wider than the screen. Characters stay five blocks apart and loop forever.
       WORLD_CHARACTERS.forEach((id, index) => {

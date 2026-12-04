@@ -31,3 +31,7 @@
 - [ ] Prioridade: corrigir a direção do jarro, diminuí-lo e aumentar um pouco a Larissa.
 - [ ] Corrigir o quadro de pulo do Jean com o caderno sem cortar a cabeça.
 - [ ] Restaurar os waffles antigos da Sther nos tiros, coletas e ícones.
+- [x] Corrigir somente as direções esquerda/direita dos NPCs ambientais da cidade.
+- [x] Fazer o botão de baixar instalar o jogo e usar a arte enviada como ícone.
+- [x] Trocar o chão verde da tela de chegada pelos blocos marrons das fases.
+- [x] Dez testes de direção passaram; instalação acionada, ícone, chão e cidade conferidos na prévia autenticada.
