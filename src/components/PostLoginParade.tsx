@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { ArrowRight, Download } from 'lucide-react';
 import { CITY_MAP_URL, WORLD_CHARACTERS } from '../game/worldMap';
 import type { CharacterId } from '../game/types';
 import joao from '../assets/sprites/joao-v3.png.asset.json';
@@ -175,6 +174,12 @@ export default function PostLoginParade({ onContinue }: Props) {
         ctx.fillStyle = 'rgba(35,113,151,0.28)';
       }
 
+      // Faixa lateral preta no lado oposto ao exemplo: ela fica na camada de
+      // fundo, portanto o chão e os personagens continuam passando por cima.
+      const sidePanelWidth = Math.min(420, Math.max(220, width * 0.22));
+      ctx.fillStyle = '#000';
+      ctx.fillRect(width - sidePanelWidth, 0, sidePanelWidth, groundY);
+
       // Flat stage: no platforms, enemies, obstacles or street markings.
       ctx.fillStyle = '#2f6f35';
       ctx.fillRect(0, groundY, width, height - groundY);
@@ -217,22 +222,22 @@ export default function PostLoginParade({ onContinue }: Props) {
   return (
     <main className="fixed inset-0 overflow-hidden bg-sky-300 text-white select-none" aria-label="Fase de chegada à cidade">
       <canvas ref={canvasRef} className="absolute inset-0 block" />
-      <div className="absolute bottom-5 right-5 z-10 flex items-center gap-3 sm:bottom-8 sm:right-8">
-        <button
-          type="button"
-          onClick={installApp}
-          aria-label="Instalar jogo"
-          className="inline-flex h-12 w-12 items-center justify-center rounded-xl border-2 border-sky-100 bg-sky-500 text-white shadow-[0_4px_0_#174b78] transition-transform active:translate-y-1 active:shadow-none"
-        >
-          <Download size={22} strokeWidth={3} />
-        </button>
+      <div className="absolute right-0 top-0 z-10 flex h-[76%] w-[22vw] min-w-[220px] max-w-[420px] flex-col items-center gap-8 px-4 pt-[30%]">
         <button
           type="button"
           onClick={onContinue}
-          aria-label="Continuar"
-          className="inline-flex h-12 w-12 items-center justify-center rounded-xl border-2 border-yellow-200 bg-yellow-400 text-slate-900 shadow-[0_4px_0_#9a6b05] transition-transform active:translate-y-1 active:shadow-none"
+          aria-label="Jogar"
+          className="w-full border-2 border-green-300 bg-[#58bf52] px-3 py-3 text-center text-base font-black tracking-wide text-white shadow-[0_4px_0_#27752c] transition-transform active:translate-y-1 active:shadow-none sm:text-xl"
         >
-          <ArrowRight size={22} strokeWidth={3} />
+          JOGAR
+        </button>
+        <button
+          type="button"
+          onClick={installApp}
+          aria-label="Baixar jogo"
+          className="w-full border-2 border-red-300 bg-[#ef4b4b] px-3 py-3 text-center text-base font-black tracking-wide text-white shadow-[0_4px_0_#9c2525] transition-transform active:translate-y-1 active:shadow-none sm:text-xl"
+        >
+          BAIXAR JOGO
         </button>
       </div>
     </main>
