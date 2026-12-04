@@ -965,6 +965,51 @@ export function handleBlockHit(state: GameState, col: number, row: number) {
   }
 }
 
+export function updateDrillCat(state: GameState, enemy: Enemy) {
+  if (!isEnemyOnScreen(enemy, state.cameraX, state.cameraY, CANVAS_WIDTH, CANVAS_HEIGHT)) return;
+  enemy.vx = 0;
+  enemy.drillImpactFrames = Math.max(0, (enemy.drillImpactFrames || 0) - 1);
+  enemy.drillTimer = (enemy.drillTimer || 0) + 1;
+  const previousFeet = enemy.y + enemy.height;
+  enemy.vy = Math.min(12, enemy.vy + GRAVITY);
+  const nextFeet = previousFeet + enemy.vy;
+  let landed = false;
+  // Only descending feet can land; sweep every crossed row to avoid tunneling.
+  if (enemy.vy >= 0) {
+    for (let row = Math.floor(previousFeet / TILE_SIZE); row <= Math.floor(nextFeet / TILE_SIZE); row++) {
+      if (row * TILE_SIZE < previousFeet - 0.01) continue;
+      for (let col = Math.floor(enemy.x / TILE_SIZE); col <= Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE); col++) {
+        if (!isSolid(getTile(state, col, row))) continue;
+        enemy.y = row * TILE_SIZE - enemy.height;
+        enemy.vy = 0;
+        landed = true;
+        break;
+      }
+      if (landed) break;
+    }
+  }
+  if (!landed) enemy.y += enemy.vy;
+  if (landed && enemy.drillJumping) {
+    enemy.drillJumping = false;
+    enemy.drillImpactFrames = 18;
+    state.cameraShakeFrames = 18;
+    const impactX = enemy.x + enemy.width / 2;
+    addParticles(state, impactX, enemy.y + enemy.height, '#c08457', 18);
+    const p = state.player;
+    if (p.isGrounded && !p.isDead) {
+      p.vx = (p.x + p.width / 2 < impactX ? -1 : 1) * 8;
+      p.vy = -4;
+      p.isJumping = true;
+      p.isGrounded = false;
+    }
+  }
+  if (landed && !enemy.drillJumping && enemy.drillTimer >= 180) {
+    enemy.drillTimer = 0;
+    enemy.drillJumping = true;
+    enemy.vy = -10;
+  }
+}
+
 function updateSpecialCat(state: GameState, enemy: Enemy) {
   const p = state.player;
   const pcx = p.x + p.width / 2;
@@ -1044,47 +1089,7 @@ function updateSpecialCat(state: GameState, enemy: Enemy) {
   }
 
   if (enemy.type === 'drill_cat') {
-    enemy.vx = 0;
-    if ((enemy.drillImpactFrames || 0) > 0) enemy.drillImpactFrames = (enemy.drillImpactFrames || 0) - 1;
-    if (!enemy.drillJumping) {
-      enemy.vy = 0;
-      enemy.drillTimer = (enemy.drillTimer || 0) + 1;
-      if ((enemy.drillTimer || 0) >= 120) {
-        enemy.drillTimer = 0;
-        enemy.drillJumping = true;
-        enemy.vy = -8.5;
-      }
-      return;
-    }
-    enemy.vy += GRAVITY;
-    enemy.y += enemy.vy;
-    const drillBottom = Math.floor((enemy.y + enemy.height) / TILE_SIZE);
-    let landed = false;
-    for (let c = Math.floor(enemy.x / TILE_SIZE); c <= Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE); c++) {
-      if (isSolid(getTile(state, c, drillBottom))) {
-        enemy.y = drillBottom * TILE_SIZE - enemy.height;
-        enemy.vy = 0;
-        landed = true;
-        break;
-      }
-    }
-    if (landed) {
-      enemy.drillJumping = false;
-      enemy.drillImpactFrames = 10;
-      state.cameraShakeFrames = 10;
-      const impactX = enemy.x + enemy.width / 2;
-      const impactY = enemy.y + enemy.height;
-      addParticles(state, impactX, impactY, '#c08457', 18);
-      state.soundRings.push({ x: impactX, y: impactY, radius: 10, maxRadius: 84, life: 16, maxLife: 16, hitIds: [] });
-      if (p.isGrounded && isEnemyOnScreen(enemy, state.cameraX, state.cameraY, CANVAS_WIDTH, CANVAS_HEIGHT)) {
-        const dir = p.x + p.width / 2 < impactX ? -1 : 1;
-        p.vx = dir * 8;
-        p.vy = -4;
-        p.isJumping = true;
-        p.isGrounded = false;
-        p.invincibleFrames = Math.max(p.invincibleFrames, 30);
-      }
-    }
+    updateDrillCat(state, enemy);
     return;
   }
 

@@ -80,7 +80,8 @@ import redCatJumpAsset from '../assets/enemies/red-cat-jump-v2.png.asset.json';
 import yellowCatAsset from '../assets/enemies/yellow-cat-v2.png.asset.json';
 import robotCatAsset from '../assets/enemies/robot-cat-v2.png.asset.json';
 import greenCatUfoUrl from '../assets/enemies/green-cat-ufo.png';
-import drillCatUrl from '../assets/enemies/drill-cat.png';
+import drillCatIdleAsset from '../assets/enemies/drill-cat-idle.png.asset.json';
+import drillCatFallAsset from '../assets/enemies/drill-cat-fall.png.asset.json';
 import { getActiveLevelTime } from './level';
 
 const redCatSitImg = new Image(); redCatSitImg.src = redCatSitAsset.url;
@@ -88,7 +89,8 @@ const redCatJumpImg = new Image(); redCatJumpImg.src = redCatJumpAsset.url;
 const yellowCatImg = new Image(); yellowCatImg.src = yellowCatAsset.url;
 const robotCatImg = new Image(); robotCatImg.src = robotCatAsset.url;
 const greenCatUfoImg = new Image(); greenCatUfoImg.src = greenCatUfoUrl;
-const drillCatImg = new Image(); drillCatImg.src = drillCatUrl;
+const drillCatIdleImg = new Image(); drillCatIdleImg.src = drillCatIdleAsset.url;
+const drillCatFallImg = new Image(); drillCatFallImg.src = drillCatFallAsset.url;
 const transparentSpriteCache = new Map<string, HTMLCanvasElement>();
 
 function drawTransparentSprite(ctx: CanvasRenderingContext2D, image: HTMLImageElement,
@@ -370,13 +372,12 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     } else if (enemy.type === 'yellow_cat') {
       drawCatSprite(ctx, yellowCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
     } else if (enemy.type === 'drill_cat') {
+      const drillCatImg = enemy.drillJumping && enemy.vy >= 0 ? drillCatFallImg : drillCatIdleImg;
       if (drillCatImg.complete && drillCatImg.naturalWidth > 0) {
-        const pose = enemy.drillJumping ? 1 : ((enemy.drillImpactFrames || 0) > 0 ? 2 : 0);
-        const sourceW = drillCatImg.naturalWidth / 3;
-        const spriteW = enemy.width * 1.8;
-        const spriteH = enemy.height * 1.8;
-        drawTransparentSprite(ctx, drillCatImg, pose * sourceW, 0, sourceW, drillCatImg.naturalHeight,
-          enemy.x + (enemy.width - spriteW) / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
+        const spriteH = enemy.height * 1.35;
+        const spriteW = spriteH * drillCatImg.naturalWidth / drillCatImg.naturalHeight;
+        ctx.drawImage(drillCatImg, enemy.x + (enemy.width - spriteW) / 2,
+          enemy.y + enemy.height - spriteH, spriteW, spriteH);
       } else {
         ctx.fillStyle = '#a85532'; ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
       }
