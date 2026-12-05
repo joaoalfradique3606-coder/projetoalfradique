@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Entrada: faixa estreita afastada da borda direita, título e botões como a referência espelhada; conferidos no PC e celular em paisagem.
+- [x] Personagens da entrada um pouco mais rápidos, com os pés alinhados pela borda visível de cada sprite à primeira linha do chão.
+
 - [x] Corrigir João: bolas de fogo somente com o especial ativo.
 - [x] Corrigir Davi Santos: onda imediata e liberar movimento ao terminar o trombone.
 - [x] Entrada: mesmos blocos das fases e dois botões na faixa preta direita, atrás do chão e personagens; conferida após login no PC e celular em paisagem, com Jogar e Baixar acionados.

@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { Button } from './ui/button';
-import { Download, Play } from 'lucide-react';
 import { CANVAS_HEIGHT, TILE_SIZE } from '../game/constants';
 import { drawTile } from '../game/renderer';
 import { CITY_MAP_URL, WORLD_CHARACTERS } from '../game/worldMap';
@@ -35,8 +34,9 @@ interface BeforeInstallPromptEvent extends Event {
 
 const BLOCK_SIZE = 16;
 const FIVE_BLOCKS = BLOCK_SIZE * 5;
-const WALK_SPEED = 34;
+const WALK_SPEED = 44;
 const CHARACTER_HEIGHT = 76;
+const WALK_FRAME_BOTTOM = new WeakMap<HTMLImageElement, number>();
 const PHASE_SPRITE_URLS: Partial<Record<CharacterId, string>> = {
   jp: joao.url, henry: henry.url, andrey: andrey.url, larissa: larissa.url,
   isabella: isabella.url, emily: emily.url, jean: jean.url, bernardo: bernardo.url,
@@ -52,8 +52,27 @@ function drawPhaseWalker(ctx: CanvasRenderingContext2D, image: HTMLImageElement 
   // Keep the running pose fixed; only the character's position is animated.
   const frame = 1;
   const drawW = CHARACTER_HEIGHT * (frameW / image.naturalHeight);
-  const footOffset = CHARACTER_HEIGHT * (8 / 220) + 4;
-  const drawY = baseline - CHARACTER_HEIGHT + footOffset;
+  let footBottom = WALK_FRAME_BOTTOM.get(image);
+  if (footBottom === undefined) {
+    const sample = document.createElement('canvas');
+    sample.width = frameW;
+    sample.height = image.naturalHeight;
+    const sampleCtx = sample.getContext('2d', { willReadFrequently: true });
+    if (!sampleCtx) return;
+    sampleCtx.drawImage(image, frame * frameW, 0, frameW, image.naturalHeight, 0, 0, frameW, image.naturalHeight);
+    const pixels = sampleCtx.getImageData(0, 0, sample.width, sample.height).data;
+    footBottom = image.naturalHeight;
+    outer: for (let y = sample.height - 1; y >= 0; y--) {
+      for (let column = 0; column < sample.width; column++) {
+        if (pixels[(y * sample.width + column) * 4 + 3] > 16) {
+          footBottom = y + 1;
+          break outer;
+        }
+      }
+    }
+    WALK_FRAME_BOTTOM.set(image, footBottom);
+  }
+  const drawY = baseline - footBottom * (CHARACTER_HEIGHT / image.naturalHeight);
   // Walk to the opposite side. The phase sheets face right, except Larissa's
   // sheet, which is authored facing left, so only the other characters flip.
   const flip = false;
@@ -181,9 +200,9 @@ export default function PostLoginParade({ onContinue }: Props) {
 
       // Faixa lateral preta no lado oposto ao exemplo: ela fica na camada de
       // fundo, portanto o chão e os personagens continuam passando por cima.
-      const sidePanelWidth = Math.min(280, Math.max(128, width * 0.22));
+      const sidePanelWidth = width * (249 / 1366);
       ctx.fillStyle = `hsl(${panelColor})`;
-      ctx.fillRect(width - sidePanelWidth, 0, sidePanelWidth, height);
+      ctx.fillRect(width - width * (119 / 1366) - sidePanelWidth, 0, sidePanelWidth, height);
 
       // Same square tiles and vertical scale as the platformer, above the panel.
       const stageScale = height / CANVAS_HEIGHT;
@@ -202,7 +221,7 @@ export default function PostLoginParade({ onContinue }: Props) {
         let x = index * FIVE_BLOCKS + travel - width * 0.28;
         while (x < -FIVE_BLOCKS) x += trackWidth;
         while (x > width + FIVE_BLOCKS) x -= trackWidth;
-        drawPhaseWalker(ctx, spritesRef.current[id], id, elapsed + index * 0.08, x, groundY + 8);
+        drawPhaseWalker(ctx, spritesRef.current[id], id, elapsed + index * 0.08, x, groundY);
       });
       animationFrame = requestAnimationFrame(draw);
     };
@@ -218,13 +237,13 @@ export default function PostLoginParade({ onContinue }: Props) {
     <main className="fixed inset-0 overflow-hidden bg-background text-foreground select-none" aria-label="Fase de chegada à cidade">
       <canvas ref={canvasRef} className="absolute inset-0 block" />
       <div className="intro-actions">
+        <h1 className="intro-title"><span>JOGO DO</span><strong>JOÃO</strong></h1>
         <Button
           type="button"
           onClick={onContinue}
           aria-label="Jogar"
           className="intro-action intro-play"
         >
-          <Play aria-hidden="true" />
           JOGAR
         </Button>
         <Button
@@ -233,7 +252,6 @@ export default function PostLoginParade({ onContinue }: Props) {
           aria-label="Baixar jogo"
           className="intro-action intro-download"
         >
-          <Download aria-hidden="true" />
           BAIXAR JOGO
         </Button>
       </div>
