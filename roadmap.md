@@ -1,5 +1,9 @@
 # Roadmap
 
+- [ ] Corrigir João: bolas de fogo somente com o especial ativo.
+- [ ] Corrigir Davi Santos: onda imediata e liberar movimento ao terminar o trombone.
+- [ ] Entrada: mesmos blocos das fases e dois botões na faixa preta direita, atrás do chão e personagens.
+
 - [x] Proteger progresso por conta: leitura e ataques entre contas verificados; quatro testes passaram.
 - [x] Criar, editar e excluir fases limitado ao administrador por autorização protegida.
 - [x] Oito testes passaram; jogador conectado não cria, altera, exclui nem atribui cargos. Administrador existente consta na autorização protegida.

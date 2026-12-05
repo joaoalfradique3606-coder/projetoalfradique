@@ -1007,7 +1007,7 @@ function drawCloud(ctx: CanvasRenderingContext2D, x: number, y: number) {
   ctx.fill();
 }
 
-function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number, y: number) {
+export function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number, y: number) {
   switch (type) {
     case 'ground':
       ctx.fillStyle = COLORS.ground;

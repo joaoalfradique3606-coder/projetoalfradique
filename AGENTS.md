@@ -9,3 +9,4 @@
 - Keep stage background alignment and bounded camera calculations in the shared camera module so rendering and movement use tested limits independently of sprite art.
 - Scope level progress policies to the authenticated account ID stored as text in profile_id; this protects legacy records without changing their format.
 - Authorize level management through protected user_roles and has_role, not the mutable profile admin flag; load UI permissions from the same server check.
+- Reuse the platformer tile renderer in the post-login parade so floor art and square proportions stay consistent with stages.

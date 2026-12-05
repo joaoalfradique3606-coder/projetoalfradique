@@ -134,6 +134,48 @@ describe('game integration', () => {
     expect(state.fireballs).toHaveLength(1);
   });
 
+  it('João cannot shoot before activating his special or after it ends', () => {
+    const state = createInitialState();
+    state.enemies = [];
+    updateGame(state, { ...input, shootPressed: true });
+    expect(state.fireballs).toHaveLength(0);
+    state.player.power = 'coffee';
+    state.coffeeActive = true;
+    state.coffeeTimer = 1;
+    updateGame(state, { ...input, shootPressed: true });
+    expect(state.coffeeActive).toBe(false);
+    expect(state.fireballs).toHaveLength(0);
+  });
+
+  it('Davi Santos emits immediately, stays still during the wave and can move when it ends', () => {
+    const state = createInitialState();
+    state.selectedCharacter = 'davisantos';
+    state.daviBreath = 3;
+    state.enemies = [];
+    state.coins = [];
+    const x = state.player.x;
+    updateGame(state, { ...input, coffeePressed: true, right: true });
+    expect(state.soundRings).toHaveLength(1);
+    expect(state.soundRings[0].maxRadius).toBe(225);
+    expect(state.daviBreath).toBe(0);
+    expect(state.player.x).toBe(x);
+    for (let frame = 1; frame < 108; frame++) updateGame(state, { ...input, right: true });
+    expect(state.tromboneAnimFrame).toBe(0);
+    expect(state.soundRings).toHaveLength(0);
+    expect(state.coffeeActive).toBe(false);
+    expect(state.player.x).toBe(x);
+    updateGame(state, { ...input, right: true });
+    expect(state.player.x).toBeGreaterThan(x);
+  });
+
+  it('Davi Santos does not get stuck playing without any breath', () => {
+    const state = createInitialState();
+    state.selectedCharacter = 'davisantos';
+    updateGame(state, { ...input, coffeePressed: true });
+    expect(state.tromboneAnimFrame).toBe(0);
+    expect(state.soundRings).toHaveLength(0);
+  });
+
   it('falling into a pit instantly removes all 3 hearts and kills the player', () => {
     const state = createInitialState();
     state.lives = 3;

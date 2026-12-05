@@ -134,7 +134,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     s.soapBubbles = []; s.musicDrops = []; s.soundRings = []; s.waffleDrops = [];
     s.waffleShots = []; s.pomPet = null; s.starShots = []; s.theoNotes = 0;
     s.larissaShards = 0; s.stherWaffles = 0; s.daviBreath = 0;
-    s.tromboneChargedBreath = 0; s.pedroAmmo = 0;
+    s.tromboneChargedBreath = 0; s.tromboneAnimFrame = 0; s.pedroAmmo = 0;
     s.cameraX = 0; s.cameraY = 0; s.time = 400; s.timeAccumulator = 0;
     s.cameraShakeFrames = 0;
     s.needsReset = false;

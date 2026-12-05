@@ -1,4 +1,8 @@
 import { useEffect, useRef } from 'react';
+import { Button } from './ui/button';
+import { Download, Play } from 'lucide-react';
+import { CANVAS_HEIGHT, TILE_SIZE } from '../game/constants';
+import { drawTile } from '../game/renderer';
 import { CITY_MAP_URL, WORLD_CHARACTERS } from '../game/worldMap';
 import type { CharacterId } from '../game/types';
 import joao from '../assets/sprites/joao-v3.png.asset.json';
@@ -113,6 +117,7 @@ export default function PostLoginParade({ onContinue }: Props) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    const panelColor = getComputedStyle(document.documentElement).getPropertyValue('--intro-panel').trim();
 
     let animationFrame = 0;
     const startedAt = performance.now();
@@ -176,31 +181,21 @@ export default function PostLoginParade({ onContinue }: Props) {
 
       // Faixa lateral preta no lado oposto ao exemplo: ela fica na camada de
       // fundo, portanto o chão e os personagens continuam passando por cima.
-      const sidePanelWidth = Math.min(420, Math.max(220, width * 0.22));
-      ctx.fillStyle = '#000';
-      ctx.fillRect(width - sidePanelWidth, 0, sidePanelWidth, groundY);
+      const sidePanelWidth = Math.min(280, Math.max(128, width * 0.22));
+      ctx.fillStyle = `hsl(${panelColor})`;
+      ctx.fillRect(width - sidePanelWidth, 0, sidePanelWidth, height);
 
-      // Flat stage: no platforms, enemies, obstacles or street markings.
-      ctx.fillStyle = '#2f6f35';
-      ctx.fillRect(0, groundY, width, height - groundY);
-      ctx.fillStyle = '#245a2b';
-      ctx.fillRect(0, groundY, width, 18);
-      // Large floor blocks, matching the readable scale of the intro gameplay
-      // instead of the tiny grid that made the arrival scene look noisy.
-      const floorBlockW = 128;
-      const floorBlockH = 84;
-      ctx.fillStyle = 'rgba(8,45,20,0.24)';
-      ctx.strokeStyle = 'rgba(5,35,18,0.42)';
-      ctx.lineWidth = 2;
-      for (let rowY = groundY + 18; rowY < height; rowY += floorBlockH) {
-        for (let x = 0; x < width; x += floorBlockW) {
-          ctx.fillRect(x, rowY, floorBlockW, floorBlockH);
-          ctx.strokeRect(x + 1, rowY + 1, floorBlockW - 2, floorBlockH - 2);
+      // Same square tiles and vertical scale as the platformer, above the panel.
+      const stageScale = height / CANVAS_HEIGHT;
+      ctx.save();
+      ctx.translate(0, groundY);
+      ctx.scale(stageScale, stageScale);
+      for (let rowY = 0; rowY < (height - groundY) / stageScale; rowY += TILE_SIZE) {
+        for (let x = 0; x < width / stageScale; x += TILE_SIZE) {
+          drawTile(ctx, 'ground', x, rowY);
         }
       }
-      // Draw the ground guide before the characters, so it stays below their feet.
-      ctx.fillStyle = 'rgba(5,35,58,0.68)';
-      ctx.fillRect(0, groundY + 16, width, 2);
+      ctx.restore();
 
       // The phase is wider than the screen. Characters stay five blocks apart and loop forever.
       WORLD_CHARACTERS.forEach((id, index) => {
@@ -220,25 +215,27 @@ export default function PostLoginParade({ onContinue }: Props) {
   }, []);
 
   return (
-    <main className="fixed inset-0 overflow-hidden bg-sky-300 text-white select-none" aria-label="Fase de chegada à cidade">
+    <main className="fixed inset-0 overflow-hidden bg-background text-foreground select-none" aria-label="Fase de chegada à cidade">
       <canvas ref={canvasRef} className="absolute inset-0 block" />
-      <div className="absolute right-0 top-0 z-10 flex h-[76%] w-[22vw] min-w-[220px] max-w-[420px] flex-col items-center gap-8 px-4 pt-[30%]">
-        <button
+      <div className="intro-actions">
+        <Button
           type="button"
           onClick={onContinue}
           aria-label="Jogar"
-          className="w-full border-2 border-green-300 bg-[#58bf52] px-3 py-3 text-center text-base font-black tracking-wide text-white shadow-[0_4px_0_#27752c] transition-transform active:translate-y-1 active:shadow-none sm:text-xl"
+          className="intro-action intro-play"
         >
+          <Play aria-hidden="true" />
           JOGAR
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={installApp}
           aria-label="Baixar jogo"
-          className="w-full border-2 border-red-300 bg-[#ef4b4b] px-3 py-3 text-center text-base font-black tracking-wide text-white shadow-[0_4px_0_#9c2525] transition-transform active:translate-y-1 active:shadow-none sm:text-xl"
+          className="intro-action intro-download"
         >
+          <Download aria-hidden="true" />
           BAIXAR JOGO
-        </button>
+        </Button>
       </div>
     </main>
   );

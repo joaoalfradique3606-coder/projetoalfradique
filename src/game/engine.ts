@@ -6,7 +6,7 @@ import {
   JUMP_HOLD_GRAVITY_FACTOR, JUMP_HOLD_MAX_FRAMES,
   FIREBALL_SPEED, CANVAS_WIDTH, CANVAS_HEIGHT, COINS_FOR_LIFE,
 } from './constants';
-import { playJumpSfx, playSpringSfx, playBlockHitSfx, playStompSfx, playCoinSfx, playAlienKillSfx, playDeathSfx, playDamageSfx } from './music';
+import { playJumpSfx, playSpringSfx, playBlockHitSfx, playStompSfx, playCoinSfx, playAlienKillSfx, playDeathSfx, playDamageSfx, playTromboneSfx } from './music';
 import { DAMAGE_FLASH_FRAMES, damagePlayerHeart, defeatEnemy, isEnemyOnScreen, isIndestructibleEnemy, killPlayerByPit, rewardEnemyDefeat } from './combatRules';
 
 const FPS = 60;
@@ -380,15 +380,23 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     state.pomPet = null;
   }
 
-  // Davi Santos: play trombone with S key (single sprite + long sound + invulnerable + immobile)
+  // Davi Santos: emit immediately and keep the playing pose only while the wave travels.
   if (input.coffeePressed && state.selectedCharacter === 'davisantos' &&
-      state.tromboneAnimFrame <= 0) {
-    state.tromboneAnimFrame = 7 * FPS; // 7s conforme especificação
+      state.tromboneAnimFrame <= 0 && state.daviBreath > 0) {
+    state.tromboneAnimFrame = 108;
+    state.coffeeActive = true;
+    state.coffeeTimer = 108;
     state.tromboneChargedBreath = state.daviBreath;
     state.daviBreath = 0;
     p.vx = 0;
-    try { import('./music').then(m => m.playTromboneSfx()); } catch {}
-    return state;
+    const breath = state.tromboneChargedBreath;
+    state.soundRings.push({
+      x: p.x + p.width / 2, y: p.y + p.height / 2,
+      radius: 20, maxRadius: breath >= 5 ? CANVAS_WIDTH * 1.1 : 60 + breath * 55,
+      life: 108, maxLife: 108, hitIds: [],
+    });
+    addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#fbbf24', 12);
+    playTromboneSfx();
   }
 
   // While trombone is playing: freeze horizontal movement; damage still applies.
@@ -588,9 +596,12 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   }
 
   // Horizontal movement
+  const playingTrombone = state.selectedCharacter === 'davisantos' && state.tromboneAnimFrame > 0;
   const speedBoost = (state.coffeeActive && p.power === 'speedster') ? 1.75 : 1;
   const maxSpeed = (input.run ? RUN_SPEED : WALK_SPEED) * speedBoost;
-  if (input.left) {
+  if (playingTrombone) {
+    p.vx = 0;
+  } else if (input.left) {
     p.vx = Math.max(p.vx - ACCELERATION, -maxSpeed);
     p.facing = -1;
   } else if (input.right) {
@@ -605,7 +616,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   }
 
   // Jump
-  if (input.jumpPressed && p.isGrounded) {
+  if (input.jumpPressed && p.isGrounded && !playingTrombone) {
     p.vy = JUMP_IMPULSE;
     p.isJumping = true;
     p.isGrounded = false;
@@ -697,8 +708,8 @@ function updateGameStep(state: GameState, input: InputState): GameState {
         vx: p.facing * (FIREBALL_SPEED - 1),
         vy: 0, active: true, life: 180,
       });
-    } else if (state.selectedCharacter === 'jp' && state.fireballs.length < 2) {
-      // Only JP can throw fireballs.
+    } else if (state.selectedCharacter === 'jp' && state.coffeeActive && p.power === 'coffee' && state.fireballs.length < 2) {
+      // João can throw fireballs only during his active special.
       state.fireballs.push({
         x: p.x + (p.facing === 1 ? p.width : 0),
         y: p.y + p.height / 2,
@@ -2403,17 +2414,10 @@ function updateMusicDrops(state: GameState) {
 function updateTromboneAnim(state: GameState) {
   if (state.tromboneAnimFrame <= 0) return;
   state.tromboneAnimFrame--;
-  // Emit the sound ring near the start so it has time to travel while he plays
-  if (state.tromboneAnimFrame === 108) {
-    const p = state.player;
-    const breath = Math.max(1, state.tromboneChargedBreath);
-    const maxR = breath >= 5 ? CANVAS_WIDTH * 1.1 : 60 + breath * 55;
-    state.soundRings.push({
-      x: p.x + p.width / 2, y: p.y + p.height / 2,
-      radius: 20, maxRadius: maxR,
-      life: 108, maxLife: 108, hitIds: [], // slower expansion, longer life
-    });
-    addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#fbbf24', 12);
+  if (state.tromboneAnimFrame === 0) {
+    state.coffeeActive = false;
+    state.coffeeTimer = 0;
+    state.tromboneChargedBreath = 0;
   }
 }
 
