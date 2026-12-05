@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { CITY_MAP_URL, WORLD_CHARACTERS } from '../game/worldMap';
 import type { CharacterId } from '../game/types';
-import { playTrack, stop as stopMusic } from '../game/music';
 import joao from '../assets/sprites/joao-v3.png.asset.json';
 import henry from '../assets/sprites/hennry-base-v3.png.asset.json';
 import andrey from '../assets/sprites/andrey-base-v3.png.asset.json';
@@ -74,16 +73,6 @@ export default function PostLoginParade({ onContinue }: Props) {
   const backgroundRef = useRef<HTMLImageElement | null>(null);
   const spritesRef = useRef<Partial<Record<CharacterId, HTMLImageElement>>>({});
   const installPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
-  const [blackFade, setBlackFade] = useState(1);
-
-  useEffect(() => {
-    playTrack('title');
-    const reveal = window.setTimeout(() => setBlackFade(0), 80);
-    return () => {
-      window.clearTimeout(reveal);
-      stopMusic();
-    };
-  }, []);
 
   useEffect(() => {
     const onInstallAvailable = (event: Event) => {
@@ -262,11 +251,6 @@ export default function PostLoginParade({ onContinue }: Props) {
           BAIXAR JOGO
         </button>
       </div>
-      <div
-        className="pointer-events-none absolute inset-0 z-20 bg-black transition-opacity duration-[1200ms] ease-out"
-        style={{ opacity: blackFade }}
-        aria-hidden="true"
-      />
     </main>
   );
 }
