@@ -1,8 +1,8 @@
 # Roadmap
 
-- [ ] Corrigir João: bolas de fogo somente com o especial ativo.
-- [ ] Corrigir Davi Santos: onda imediata e liberar movimento ao terminar o trombone.
-- [ ] Entrada: mesmos blocos das fases e dois botões na faixa preta direita, atrás do chão e personagens.
+- [x] Corrigir João: bolas de fogo somente com o especial ativo.
+- [x] Corrigir Davi Santos: onda imediata e liberar movimento ao terminar o trombone.
+- [x] Entrada: mesmos blocos das fases e dois botões na faixa preta direita, atrás do chão e personagens; conferida após login no PC e celular em paisagem, com Jogar e Baixar acionados.
 
 - [x] Proteger progresso por conta: leitura e ataques entre contas verificados; quatro testes passaram.
 - [x] Criar, editar e excluir fases limitado ao administrador por autorização protegida.

@@ -84,11 +84,12 @@ describe('enemy rules and rewards', () => {
 
   it('off-screen enemies neither walk nor fall', () => {
     const state = createInitialState();
-    const cat = enemy('goomba', 2000, 0);
+    const cat = enemy('goomba', 2000, 200);
+    state.player.y = 200;
     state.enemies = [cat];
     updateGame(state, input);
     expect(cat.x).toBe(2000);
-    expect(cat.y).toBe(0);
+    expect(cat.y).toBe(200);
     state.cameraX = 1500;
     updateGame(state, input);
     expect(cat.x).toBeLessThan(2000);
