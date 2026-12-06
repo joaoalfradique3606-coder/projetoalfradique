@@ -39,10 +39,10 @@ describe('white, blue, green and robot cat mechanics', () => {
     expect(cat.vy).toBe(24);
     for (let i = 0; i < 40 && !cat.isDead; i++) updateWhiteRocketCat(state, cat);
     expect(cat.isDead).toBe(true);
-    expect(state.soundRings[0]?.maxRadius).toBe(56);
+    expect(state.soundRings[0]?.maxRadius).toBe(88);
   });
 
-  it('blue cat throws the player far away on stomp and turns into a purple alien cat', () => {
+  it('blue cat gives a much weaker push on stomp and turns into a purple alien cat', () => {
     const state = makeFlatState();
     const blue: Enemy = { type: 'blue_cat', x: 200, y: 9 * TILE_SIZE - 42, width: 42, height: 42, vx: -1, vy: 0, walkDir: -1, isDead: false, deathTimer: 0 };
     state.enemies = [blue];
@@ -51,8 +51,20 @@ describe('white, blue, green and robot cat mechanics', () => {
     updateGame(state, IDLE_INPUT);
     expect(blue.type).toBe('alien_cat');
     expect(blue.isDead).toBe(false);
-    expect(Math.abs(state.player.vx)).toBeGreaterThanOrEqual(12);
-    expect(state.player.vy).toBeLessThanOrEqual(-8);
+    expect(Math.abs(state.player.vx)).toBe(4);
+    expect(state.player.vy).toBe(-4.5);
+  });
+
+  it('keeps green and redirected robot beams alive long enough to update and render', () => {
+    const state = makeFlatState();
+    const green: Enemy = { type: 'green_cat', x: 300, y: 120, width: 42, height: 42, vx: 0, vy: 0, isDead: false, deathTimer: 0 };
+    const robot: Enemy = { type: 'robot_cat', x: 300, y: 9 * TILE_SIZE - 42, width: 42, height: 42, vx: 0, vy: 0, walkDir: -1, isDead: false, deathTimer: 0 };
+    state.enemies = [green, robot];
+    updateGreenCat(state, green);
+    expect(state.lasers).toHaveLength(2);
+    updateLasers(state);
+    expect(state.lasers.some(l => l.beam && !l.horizontal && l.solid)).toBe(true);
+    expect(state.lasers.some(l => l.beam && l.horizontal && l.pushOnly)).toBe(true);
   });
 
   it('green cat fires an impassable barrier for 5s (300 frames) and pauses for 3s (180 frames)', () => {
@@ -82,7 +94,7 @@ describe('white, blue, green and robot cat mechanics', () => {
     expect(robot.poweredByGreenBeam).toBe(true);
     const hBeam = state.lasers.find(l => l.beam && l.horizontal);
     expect(hBeam).toBeDefined();
-    expect(hBeam?.height).toBe(4);
+    expect(hBeam?.height).toBe(6);
     expect(hBeam?.pushOnly).toBe(true);
     expect(state.particles.length).toBeGreaterThan(0);
     // Hitting the redirected horizontal beam pushes the player without dealing damage

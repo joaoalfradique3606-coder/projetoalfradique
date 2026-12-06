@@ -42,3 +42,7 @@
 - [x] Fazer o botão de baixar instalar o jogo e usar a arte enviada como ícone.
 - [x] Trocar o chão verde da tela de chegada pelos blocos marrons das fases.
 - [x] Dez testes de direção passaram; instalação acionada, ícone, chão e cidade conferidos na prévia autenticada.
+- [ ] Gato branco: mira mais visível e à frente do personagem; explosão maior.
+- [ ] Gato verde menor, barra acima da cabeça e lasers verticais/horizontais visíveis e funcionais; robô brilha ao receber energia.
+- [ ] Gato azul: empurrão do pisão muito mais fraco.
+- [ ] Cidade: liberar o túnel, remover o carro à frente e criar a chegada do João com duas mensagens somente na primeira visita.

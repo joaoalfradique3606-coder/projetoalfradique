@@ -391,10 +391,16 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
         ctx.fillStyle = '#a85532'; ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
       }
     } else if (enemy.type === 'robot_cat') {
+      ctx.save();
+      if (enemy.poweredByGreenBeam) {
+        ctx.shadowColor = '#67e8f9';
+        ctx.shadowBlur = 22;
+      }
       drawCatSprite(ctx, robotCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
+      ctx.restore();
 
-      // glowing eyes charge
-      const t = (enemy.laserTimer || 0) / 110;
+      // Olhos brilham durante a carga e com a energia recebida do gato verde.
+      const t = enemy.poweredByGreenBeam ? 1 : (enemy.laserTimer || 0) / 110;
       ctx.globalAlpha = 0.4 + 0.6 * t;
       ctx.fillStyle = '#22d3ee';
       ctx.beginPath();
@@ -405,25 +411,27 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       drawCatSprite(ctx, blueCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
     } else if (enemy.type === 'green_cat') {
       if (greenCatUfoImg.complete && greenCatUfoImg.naturalWidth > 0) {
-        const spriteH = enemy.height * 1.7;
+        const spriteH = enemy.height * 1.25;
         const spriteW = spriteH * greenCatUfoImg.naturalWidth / greenCatUfoImg.naturalHeight;
-        ctx.drawImage(greenCatUfoImg, enemy.x + (enemy.width - spriteW) / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
+        const spriteX = enemy.x + (enemy.width - spriteW) / 2;
+        const spriteY = enemy.y + enemy.height - spriteH;
+        ctx.drawImage(greenCatUfoImg, spriteX, spriteY, spriteW, spriteH);
         const cycle = enemy.laserTimer || 0;
         const firing = cycle < 300;
         const progress = firing ? 1 - cycle / 300 : (cycle - 300) / 180;
-        const barW = enemy.width + 12;
-        ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(enemy.x - 6, enemy.y - 12, barW, 5);
+        const barW = Math.min(spriteW, enemy.width + 8);
+        const barX = enemy.x + enemy.width / 2 - barW / 2;
+        const barY = spriteY - 10;
+        ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(barX, barY, barW, 5);
         ctx.fillStyle = firing ? '#facc15' : '#4ade80';
-        ctx.fillRect(enemy.x - 6, enemy.y - 12, barW * progress, 5);
-        ctx.strokeStyle = '#f0fdf4'; ctx.lineWidth = 1; ctx.strokeRect(enemy.x - 6, enemy.y - 12, barW, 5);
+        ctx.fillRect(barX, barY, barW * progress, 5);
+        ctx.strokeStyle = '#f0fdf4'; ctx.lineWidth = 1; ctx.strokeRect(barX, barY, barW, 5);
       } else {
         ctx.fillStyle = '#22c55e'; ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
       }
     } else if (enemy.type === 'white_cat') {
       const phase = enemy.rocketPhase || 'idle';
-      if (phase === 'tracking' || phase === 'locked') {
-        drawTargetReticle(ctx, enemy.rocketTargetX ?? enemy.x, enemy.rocketTargetY ?? enemy.y, phase === 'locked');
-      } else {
+      if (phase !== 'tracking' && phase !== 'locked') {
         const img = phase === 'launching' ? whiteCatLaunchImg : phase === 'descending' ? whiteCatFallImg : whiteCatIdleImg;
         if (img.complete && img.naturalWidth > 0) {
           const scale = phase === 'idle' ? 1.45 : 2.15;
@@ -468,8 +476,9 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     }
   });
 
-  // Robot cat lasers
-  (state.lasers || []).forEach(l => {
+  // O feixe vertical do gato verde fica atrás do laser horizontal do robô.
+  const visibleLasers = [...(state.lasers || [])].sort((a, b) => Number(!!a.horizontal) - Number(!!b.horizontal));
+  visibleLasers.forEach(l => {
     ctx.save();
     ctx.shadowColor = '#22d3ee';
     ctx.shadowBlur = 10;
@@ -921,6 +930,13 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
   // Player
   drawPlayer(ctx, state);
   drawSpecialHeadBars(ctx, state);
+
+  // A mira do gato branco fica sobre o personagem, nunca escondida atrás dele.
+  state.enemies.forEach(enemy => {
+    if (enemy.type !== 'white_cat' || enemy.isDead) return;
+    if (enemy.rocketPhase !== 'tracking' && enemy.rocketPhase !== 'locked') return;
+    drawTargetReticle(ctx, enemy.rocketTargetX ?? enemy.x, enemy.rocketTargetY ?? enemy.y, enemy.rocketPhase === 'locked', true);
+  });
 
   // Remote player (multiplayer)
   if (remotePlayer && !remotePlayer.isDead) {
@@ -1629,24 +1645,35 @@ function drawRemotePlayer(ctx: CanvasRenderingContext2D, remote: PlayerSyncData,
   ctx.restore();
 }
 
-function drawTargetReticle(ctx: CanvasRenderingContext2D, cx: number, cy: number, isActive: boolean) {
+function drawTargetReticle(ctx: CanvasRenderingContext2D, cx: number, cy: number, isActive: boolean, emphatic = false) {
   const t = Date.now() / 200;
-  const pulse = 0.7 + 0.3 * Math.sin(t * 2);
-  const r = (isActive ? 22 : 18) * pulse;
+  const pulse = emphatic ? 0.88 + 0.12 * Math.sin(t * 2) : 0.7 + 0.3 * Math.sin(t * 2);
+  const r = (emphatic ? (isActive ? 32 : 27) : (isActive ? 22 : 18)) * pulse;
   ctx.save();
-  ctx.strokeStyle = isActive ? '#ff3333' : '#ff7777';
-  ctx.lineWidth = isActive ? 2.5 : 1.5;
-  ctx.globalAlpha = 0.9;
+  if (emphatic) {
+    ctx.shadowColor = '#ff2020';
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.strokeStyle = isActive ? '#ff2020' : '#ff5252';
+  ctx.lineWidth = emphatic ? 4 : isActive ? 2.5 : 1.5;
+  ctx.globalAlpha = 1;
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.stroke();
   // Crosshair
   ctx.beginPath();
-  ctx.moveTo(cx - r - 4, cy); ctx.lineTo(cx - r + 4, cy);
-  ctx.moveTo(cx + r - 4, cy); ctx.lineTo(cx + r + 4, cy);
-  ctx.moveTo(cx, cy - r - 4); ctx.lineTo(cx, cy - r + 4);
-  ctx.moveTo(cx, cy + r - 4); ctx.lineTo(cx, cy + r + 4);
+  ctx.moveTo(cx - r - 7, cy); ctx.lineTo(cx - r + 7, cy);
+  ctx.moveTo(cx + r - 7, cy); ctx.lineTo(cx + r + 7, cy);
+  ctx.moveTo(cx, cy - r - 7); ctx.lineTo(cx, cy - r + 7);
+  ctx.moveTo(cx, cy + r - 7); ctx.lineTo(cx, cy + r + 7);
   ctx.stroke();
+  if (emphatic) {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(cx - 2, cy - 2, 4, 4);
+  }
   ctx.restore();
 }
 

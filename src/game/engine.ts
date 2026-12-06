@@ -1167,8 +1167,8 @@ export function updateGreenCat(state: GameState, enemy: Enemy) {
 
   if (!state.lasers) state.lasers = [];
   state.lasers.push({
-    x: ecx, y: beamTop, vx: 0, vy: 0, active: true, life: 1,
-    beam: true, solid: true, width: 12, height: Math.max(12, beamBottom - beamTop),
+    x: ecx, y: beamTop, vx: 0, vy: 0, active: true, life: 2,
+    beam: true, solid: true, width: 14, height: Math.max(12, beamBottom - beamTop),
   });
 
   if (hitRobot) {
@@ -1191,8 +1191,8 @@ export function updateGreenCat(state: GameState, enemy: Enemy) {
     const leftX = Math.min(originX, endX);
     const spanW = Math.max(18, Math.abs(endX - originX));
     state.lasers.push({
-      x: leftX, y: originY, vx: 0, vy: 0, active: true, life: 1,
-      beam: true, horizontal: true, pushOnly: true, pushDir: dir, width: spanW, height: 4,
+      x: leftX, y: originY, vx: 0, vy: 0, active: true, life: 2,
+      beam: true, horizontal: true, pushOnly: true, pushDir: dir, width: spanW, height: 6,
     });
     if (cycle % 4 === 0) {
       addParticles(state, originX, originY, '#22d3ee', 3);
@@ -1248,9 +1248,10 @@ export function updateWhiteRocketCat(state: GameState, enemy: Enemy) {
     enemy.y += enemy.vy || 24;
     if (enemy.y >= ty - 2) {
       const ex = enemy.x + enemy.width / 2, ey = enemy.y + enemy.height / 2;
-      const blastRadius = 56;
-      addParticles(state, ex, ey, '#f8fafc', 26);
-      state.soundRings.push({ x: ex, y: ey, radius: 12, maxRadius: blastRadius, life: 24, maxLife: 24, hitIds: [] });
+      const blastRadius = 88;
+      state.cameraShakeFrames = 14;
+      addParticles(state, ex, ey, '#f8fafc', 42);
+      state.soundRings.push({ x: ex, y: ey, radius: 16, maxRadius: blastRadius, life: 30, maxLife: 30, hitIds: [] });
       if (Math.hypot(p.x + p.width / 2 - ex, p.y + p.height / 2 - ey) < blastRadius) hurtPlayer(state, ex);
       enemy.isDead = true; enemy.deathTimer = 30;
     }
@@ -1522,8 +1523,8 @@ function checkEnemyCollision(state: GameState) {
       if (enemy.type === 'blue_cat') {
         const dir = p.x + p.width / 2 < enemy.x + enemy.width / 2 ? -1 : 1;
         if (p.vy > 0 && p.y + p.height - enemy.y < TILE_SIZE / 2) {
-          p.vx = dir * 13;
-          p.vy = -8.5;
+          p.vx = dir * 4;
+          p.vy = -4.5;
           p.isJumping = true; p.isGrounded = false; p.invincibleFrames = 35;
           enemy.type = 'alien_cat';
           enemy.vx = (enemy.walkDir || -1) * ENEMY_SPEED;

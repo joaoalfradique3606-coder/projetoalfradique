@@ -19,7 +19,10 @@ function getBits(): Uint8Array {
 
 // Asphalt bands traced on the displayed 954×768 reference. Unlike blanket
 // dilation, these open the full street without expanding into nearby buildings.
+export const TUNNEL_ROAD = [477, 0, 505, 90] as const;
+
 const STREETS = [
+  TUNNEL_ROAD,
   [328, 90, 638, 113], [469, 0, 511, 214], [330, 110, 353, 195],
   [599, 110, 637, 195], [328, 195, 801, 219], [354, 218, 383, 347],
   [568, 216, 598, 505], [776, 216, 801, 306], [598, 301, 954, 337],

@@ -20,6 +20,10 @@ import {
 } from '../game/worldMap';
 import { WORLD_SPRITE_URLS, drawWorldCharacter } from '../game/worldSprites';
 import { TOWNSFOLK_URLS, createTownsfolk, drawTownsperson } from '../game/cityTownsfolk';
+import {
+  CITY_ARRIVAL_MESSAGES, CITY_TUNNEL_EXIT_SECONDS, CITY_TUNNEL_START,
+  CityArrivalPhase, cityArrivalPosition, markCityArrivalSeen, shouldShowCityArrival,
+} from '../game/cityArrival';
 
 interface Props {
   profile: CloudProfile;
@@ -51,6 +55,12 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const [rouletteResult, setRouletteResult] = useState<number | null>(null);
   const [rouletteWins, setRouletteWins] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const loadedRef = useRef(false); loadedRef.current = loaded;
+  const [arrivalPhase, setArrivalPhase] = useState<CityArrivalPhase | null>(() =>
+    shouldShowCityArrival(profile.id) ? 'exiting' : null);
+  const arrivalPhaseRef = useRef<CityArrivalPhase | null>(arrivalPhase);
+  arrivalPhaseRef.current = arrivalPhase;
+  const arrivalElapsedRef = useRef(0);
 
   const supported = WORLD_CHARACTERS.includes(character);
 
@@ -106,8 +116,12 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     } catch { setRouletteWins(0); }
   }, [profile.id, rouletteWinsKey]);
 
-  // saved position
+  // A primeira visita sempre começa dentro do túnel; as demais retomam a posição salva.
   useEffect(() => {
+    if (arrivalPhaseRef.current) {
+      posRef.current = { ...CITY_TUNNEL_START };
+      return;
+    }
     try {
       const raw = localStorage.getItem('world.pos');
       if (raw) {
@@ -236,10 +250,21 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       const dt = Math.min(0.05, (now - previousTime) / 1000); previousTime = now;
       const p = posRef.current;
       let moving = false;
+      const arrival = arrivalPhaseRef.current;
+      if (arrival) {
+        if (loadedRef.current && arrival === 'exiting') {
+          arrivalElapsedRef.current += dt;
+          if (arrivalElapsedRef.current >= CITY_TUNNEL_EXIT_SECONDS) setArrivalPhase('message1');
+        }
+        Object.assign(p, cityArrivalPosition(arrivalElapsedRef.current));
+        dirRef.current = 'down';
+        moving = arrival === 'exiting';
+        bobRef.current += dt * 15;
+      }
 
       const k = keysRef.current;
       const b = buttonKeysRef.current;
-      const blocked = shopRef.current || ridingRef.current || taxiOpenRef.current || rouletteOpenRef.current;
+      const blocked = !!arrival || shopRef.current || ridingRef.current || taxiOpenRef.current || rouletteOpenRef.current;
       const ix = blocked ? 0 : (k['arrowright'] || k['d'] || b['arrowright'] ? 1 : 0) - (k['arrowleft'] || k['a'] || b['arrowleft'] ? 1 : 0);
       const iy = blocked ? 0 : (k['arrowdown'] || k['s'] || b['arrowdown'] ? 1 : 0) - (k['arrowup'] || k['w'] || b['arrowup'] ? 1 : 0);
       const mag = Math.hypot(ix, iy);
@@ -264,8 +289,9 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         try { localStorage.setItem('world.pos', JSON.stringify(p)); } catch {}
       }
 
-      // taxi
       const taxi = taxiRef.current;
+      if (!arrival) {
+      // taxi
       if (taxi && boardRef.current) {
         boardRef.current.t += dt;
         if (boardRef.current.t >= 0.9) { startTaxi(taxi, boardRef.current.route as any); boardRef.current = null; }
@@ -309,6 +335,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         buttonKeysRef.current = {}; setHeldDirections({});
         setShopChar(closeNpc.id); shopRef.current = closeNpc.id;
       }
+      }
 
       // camera
       const camera = cityCamera(p.x, p.y, cv.width, cv.height, MAP_W, MAP_H, ZOOM);
@@ -324,20 +351,23 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       const mi = mapImg.current;
       if (mi?.complete && mi.naturalWidth > 0) {
         ctx.drawImage(mi, 0, 0, MAP_W, MAP_H);
-        // O carro do alto da cidade fazia parte da arte raster do mapa. Como
-        // ele já não existe nos obstáculos, cobre somente essa pequena área
-        // usando um trecho limpo da mesma rua. A origem é convertida da escala
-        // exibida (MAP_W/MAP_H) para o tamanho real do asset, evitando que a
-        // máscara fique deslocada quando a imagem tiver outra resolução.
+        // Remove o carro rasterizado diante do túnel, clonando o asfalto escuro
+        // da própria entrada. As coordenadas de origem/destino usam a referência
+        // 954×768 e são convertidas para o tamanho real da imagem e do mundo.
         const sxScale = mi.naturalWidth / MAP_W;
         const syScale = mi.naturalHeight / MAP_H;
+        const refToWorldX = MAP_W / 954;
+        const refToWorldY = MAP_H / 768;
         ctx.drawImage(
           mi,
-          466 * sxScale, 48 * syScale, 28 * sxScale, 32 * syScale,
-          488, 48, 28, 32,
+          480 * refToWorldX * sxScale, 32 * refToWorldY * syScale,
+          26 * refToWorldX * sxScale, 24 * refToWorldY * syScale,
+          486 * refToWorldX, 50 * refToWorldY,
+          26 * refToWorldX, 24 * refToWorldY,
         );
       }
 
+      if (!arrival) {
       // level markers
       const time = performance.now() / 1000;
       if (roulettePos) {
@@ -424,11 +454,14 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         }
       }
 
-      // player
+      }
+
+      // player — durante a chegada, somente o João aparece saindo do túnel.
       if (ridingRef.current) { ctx.restore(); return; }
       ctx.save();
       if (now < impactRef.current.flashUntil) ctx.globalAlpha = Math.floor(now / 80) % 2 ? 0.35 : 1;
-      drawWorldCharacter(ctx, spriteImages.current[character], character, dirRef.current, moving, bobRef.current / 15, p.x, p.y, PLAYER_H);
+      const visibleCharacter = arrival ? 'jp' : character;
+      drawWorldCharacter(ctx, spriteImages.current[visibleCharacter], visibleCharacter, dirRef.current, moving, bobRef.current / 15, p.x, p.y, PLAYER_H);
       ctx.restore();
       ctx.restore();
       return;
@@ -442,6 +475,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     const id = window.setInterval(() => {
       const p = posRef.current;
       let found: { index: number; level: LevelData } | null = null;
+      if (arrivalPhaseRef.current) { setNearLevel(null); return; }
       levelsRef.current.forEach((l, i) => {
         const n = nodesRef.current[i];
         if (l && n && !ridingRef.current && Math.hypot(n.x - p.x, n.y - p.y) < 46) found = { index: i, level: l };
@@ -464,6 +498,29 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     }
     setShopChar(null);
   };
+
+  const continueArrival = () => {
+    if (arrivalPhase === 'message1') {
+      setArrivalPhase('message2');
+      return;
+    }
+    if (arrivalPhase !== 'message2') return;
+    markCityArrivalSeen(profile.id);
+    arrivalElapsedRef.current = 0;
+    setArrivalPhase(null);
+    try { localStorage.setItem('world.pos', JSON.stringify(posRef.current)); } catch {}
+  };
+
+  useEffect(() => {
+    if (!arrivalPhase || arrivalPhase === 'exiting') return;
+    const advance = (event: KeyboardEvent) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      continueArrival();
+    };
+    window.addEventListener('keydown', advance);
+    return () => window.removeEventListener('keydown', advance);
+  }, [arrivalPhase]);
 
   if (!supported) {
     return (
@@ -490,7 +547,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         onContextMenu={(e) => e.preventDefault()}
       />
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-2">
+      {!arrivalPhase && <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-2">
         <button onClick={onBack}
           className="pointer-events-auto inline-flex h-9 w-9 items-center justify-center rounded border-2 border-yellow-300 bg-[#0a1230]/95 text-yellow-200 shadow-lg"
           aria-label="Abrir menu principal" title="Abrir menu principal">
@@ -499,9 +556,9 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         <span className="rounded border-2 border-yellow-400/70 bg-[#0a1230]/90 px-2 py-1 text-[9px] text-yellow-300">
           <Coins className="mr-1 inline h-3 w-3" />{profile.coinBank}
         </span>
-      </div>
+      </div>}
 
-      {nearLevel && (
+      {nearLevel && !arrivalPhase && (
         <div className="absolute bottom-6 right-5 flex flex-col items-end gap-3">
           <span className="pointer-events-none rounded-lg border-4 border-orange-400 bg-[#0a1230]/95 px-5 py-3 text-[14px] leading-5 text-orange-200 shadow-xl">
             FASE {nearLevel.index + 1} - {nearLevel.level.name}
@@ -551,7 +608,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       )}
 
 
-      <div role="group" aria-label="Movimento na cidade" className="world-dpad">
+      {!arrivalPhase && <div role="group" aria-label="Movimento na cidade" className="world-dpad">
         {[
           { key: 'arrowup', label: 'Andar para cima', Icon: ArrowUp },
           { key: 'arrowleft', label: 'Andar para esquerda', Icon: ArrowLeft },
@@ -572,7 +629,21 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
             <Icon />
           </Button>
         ))}
-      </div>
+      </div>}
+
+      {arrivalPhase && arrivalPhase !== 'exiting' && (
+        <div className="absolute inset-x-0 bottom-8 z-50 flex justify-center px-4">
+          <div role="dialog" aria-label="Chegada à cidade" className="w-full max-w-xl border-4 border-yellow-300 bg-[#071126]/95 p-5 text-center shadow-[0_0_24px_rgba(0,0,0,0.75)]">
+            <p className="text-[11px] leading-6 text-yellow-100">
+              {CITY_ARRIVAL_MESSAGES[arrivalPhase]}
+            </p>
+            <button onClick={continueArrival}
+              className="mt-4 border-2 border-green-300 bg-[#123a1d] px-5 py-3 text-[9px] text-green-100 active:translate-y-[2px]">
+              {arrivalPhase === 'message1' ? 'CONTINUAR' : 'EXPLORAR A CIDADE'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {msg && (
         <div className="pointer-events-none absolute inset-x-0 top-16 flex justify-center">
