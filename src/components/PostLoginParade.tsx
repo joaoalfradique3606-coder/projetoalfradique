@@ -1,4 +1,7 @@
 import { useEffect, useRef } from 'react';
+import { Button } from './ui/button';
+import { CANVAS_HEIGHT, TILE_SIZE } from '../game/constants';
+import { drawTile } from '../game/renderer';
 import { CITY_MAP_URL, WORLD_CHARACTERS } from '../game/worldMap';
 import type { CharacterId } from '../game/types';
 import joao from '../assets/sprites/joao-v3.png.asset.json';
@@ -31,8 +34,9 @@ interface BeforeInstallPromptEvent extends Event {
 
 const BLOCK_SIZE = 16;
 const FIVE_BLOCKS = BLOCK_SIZE * 5;
-const WALK_SPEED = 34;
+const WALK_SPEED = 44;
 const CHARACTER_HEIGHT = 76;
+const WALK_FRAME_BOTTOM = new WeakMap<HTMLImageElement, number>();
 const PHASE_SPRITE_URLS: Partial<Record<CharacterId, string>> = {
   jp: joao.url, henry: henry.url, andrey: andrey.url, larissa: larissa.url,
   isabella: isabella.url, emily: emily.url, jean: jean.url, bernardo: bernardo.url,
@@ -48,8 +52,27 @@ function drawPhaseWalker(ctx: CanvasRenderingContext2D, image: HTMLImageElement 
   // Keep the running pose fixed; only the character's position is animated.
   const frame = 1;
   const drawW = CHARACTER_HEIGHT * (frameW / image.naturalHeight);
-  const footOffset = CHARACTER_HEIGHT * (8 / 220) + 4;
-  const drawY = baseline - CHARACTER_HEIGHT + footOffset;
+  let footBottom = WALK_FRAME_BOTTOM.get(image);
+  if (footBottom === undefined) {
+    const sample = document.createElement('canvas');
+    sample.width = frameW;
+    sample.height = image.naturalHeight;
+    const sampleCtx = sample.getContext('2d', { willReadFrequently: true });
+    if (!sampleCtx) return;
+    sampleCtx.drawImage(image, frame * frameW, 0, frameW, image.naturalHeight, 0, 0, frameW, image.naturalHeight);
+    const pixels = sampleCtx.getImageData(0, 0, sample.width, sample.height).data;
+    footBottom = image.naturalHeight;
+    outer: for (let y = sample.height - 1; y >= 0; y--) {
+      for (let column = 0; column < sample.width; column++) {
+        if (pixels[(y * sample.width + column) * 4 + 3] > 16) {
+          footBottom = y + 1;
+          break outer;
+        }
+      }
+    }
+    WALK_FRAME_BOTTOM.set(image, footBottom);
+  }
+  const drawY = baseline - footBottom * (CHARACTER_HEIGHT / image.naturalHeight);
   // Walk to the opposite side. The phase sheets face right, except Larissa's
   // sheet, which is authored facing left, so only the other characters flip.
   const flip = false;
@@ -113,6 +136,7 @@ export default function PostLoginParade({ onContinue }: Props) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+    const panelColor = getComputedStyle(document.documentElement).getPropertyValue('--intro-panel').trim();
 
     let animationFrame = 0;
     const startedAt = performance.now();
@@ -176,38 +200,28 @@ export default function PostLoginParade({ onContinue }: Props) {
 
       // Faixa lateral preta no lado oposto ao exemplo: ela fica na camada de
       // fundo, portanto o chão e os personagens continuam passando por cima.
-      const sidePanelWidth = Math.min(420, Math.max(220, width * 0.22));
-      ctx.fillStyle = '#000';
-      ctx.fillRect(width - sidePanelWidth, 0, sidePanelWidth, groundY);
+      const sidePanelWidth = width * (249 / 1366);
+      ctx.fillStyle = `hsl(${panelColor})`;
+      ctx.fillRect(width - width * (119 / 1366) - sidePanelWidth, 0, sidePanelWidth, height);
 
-      // Flat stage: no platforms, enemies, obstacles or street markings.
-      ctx.fillStyle = '#2f6f35';
-      ctx.fillRect(0, groundY, width, height - groundY);
-      ctx.fillStyle = '#245a2b';
-      ctx.fillRect(0, groundY, width, 18);
-      // Large floor blocks, matching the readable scale of the intro gameplay
-      // instead of the tiny grid that made the arrival scene look noisy.
-      const floorBlockW = 128;
-      const floorBlockH = 84;
-      ctx.fillStyle = 'rgba(8,45,20,0.24)';
-      ctx.strokeStyle = 'rgba(5,35,18,0.42)';
-      ctx.lineWidth = 2;
-      for (let rowY = groundY + 18; rowY < height; rowY += floorBlockH) {
-        for (let x = 0; x < width; x += floorBlockW) {
-          ctx.fillRect(x, rowY, floorBlockW, floorBlockH);
-          ctx.strokeRect(x + 1, rowY + 1, floorBlockW - 2, floorBlockH - 2);
+      // Same square tiles and vertical scale as the platformer, above the panel.
+      const stageScale = height / CANVAS_HEIGHT;
+      ctx.save();
+      ctx.translate(0, groundY);
+      ctx.scale(stageScale, stageScale);
+      for (let rowY = 0; rowY < (height - groundY) / stageScale; rowY += TILE_SIZE) {
+        for (let x = 0; x < width / stageScale; x += TILE_SIZE) {
+          drawTile(ctx, 'ground', x, rowY);
         }
       }
-      // Draw the ground guide before the characters, so it stays below their feet.
-      ctx.fillStyle = 'rgba(5,35,58,0.68)';
-      ctx.fillRect(0, groundY + 16, width, 2);
+      ctx.restore();
 
       // The phase is wider than the screen. Characters stay five blocks apart and loop forever.
       WORLD_CHARACTERS.forEach((id, index) => {
         let x = index * FIVE_BLOCKS + travel - width * 0.28;
         while (x < -FIVE_BLOCKS) x += trackWidth;
         while (x > width + FIVE_BLOCKS) x -= trackWidth;
-        drawPhaseWalker(ctx, spritesRef.current[id], id, elapsed + index * 0.08, x, groundY + 8);
+        drawPhaseWalker(ctx, spritesRef.current[id], id, elapsed + index * 0.08, x, groundY);
       });
       animationFrame = requestAnimationFrame(draw);
     };
@@ -220,36 +234,26 @@ export default function PostLoginParade({ onContinue }: Props) {
   }, []);
 
   return (
-    <main className="fixed inset-0 overflow-hidden bg-sky-300 text-white select-none" aria-label="Fase de chegada à cidade">
+    <main className="fixed inset-0 overflow-hidden bg-background text-foreground select-none" aria-label="Fase de chegada à cidade">
       <canvas ref={canvasRef} className="absolute inset-0 block" />
-      <div className="absolute right-0 top-0 z-10 flex h-[76%] w-[22vw] min-w-[220px] max-w-[420px] flex-col items-center gap-6 px-4 pt-[8%]">
-        <h1
-          className="flex flex-col text-center text-2xl font-black uppercase leading-[0.92] tracking-tight text-[#ffd21f] sm:text-4xl"
-          style={{
-            fontFamily: '"Press Start 2P", "Arial Black", sans-serif',
-            textShadow: '4px 4px 0 #b45a08, 0 0 2px #fff2a0',
-          }}
-          aria-label="Jogo do João"
-        >
-          <span>JOGO DO</span>
-          <span>JOÃO</span>
-        </h1>
-        <button
+      <div className="intro-actions">
+        <h1 className="intro-title"><span>JOGO DO</span><strong>JOÃO</strong></h1>
+        <Button
           type="button"
           onClick={onContinue}
           aria-label="Jogar"
-          className="w-full border-2 border-green-300 bg-[#58bf52] px-3 py-3 text-center text-base font-black tracking-wide text-white shadow-[0_4px_0_#27752c] transition-transform active:translate-y-1 active:shadow-none sm:text-xl"
+          className="intro-action intro-play"
         >
           JOGAR
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={installApp}
           aria-label="Baixar jogo"
-          className="w-full border-2 border-red-300 bg-[#ef4b4b] px-3 py-3 text-center text-base font-black tracking-wide text-white shadow-[0_4px_0_#9c2525] transition-transform active:translate-y-1 active:shadow-none sm:text-xl"
+          className="intro-action intro-download"
         >
           BAIXAR JOGO
-        </button>
+        </Button>
       </div>
     </main>
   );

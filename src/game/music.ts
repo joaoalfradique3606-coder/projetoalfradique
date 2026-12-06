@@ -3,7 +3,7 @@
 
 import { RECORDED_TRACKS, RECORDED_EFFECTS } from './audioCatalog';
 
-type TrackId = 'title' | 'menu' | 'level1' | 'day' | 'sunset' | 'night' | 'green_sky' | 'world' | 'boss';
+type TrackId = 'menu' | 'level1' | 'day' | 'sunset' | 'night' | 'green_sky' | 'world' | 'boss';
 
 const MUSIC_MUTED_KEY = 'game.music.muted';
 const SFX_MUTED_KEY = 'game.sfx.muted';
@@ -250,7 +250,7 @@ export function playTrack(track: TrackId) {
   if (currentTrack === track && stopFn) return;
   stop();
 
-  if (RECORDED_TRACKS[track]) {
+  if (track !== 'world') {
     currentTrack = track;
     const audio = new Audio(RECORDED_TRACKS[track]);
     menuAudio = audio;
@@ -273,6 +273,35 @@ export function playTrack(track: TrackId) {
     });
     return;
   }
+  const ac = ensureCtx();
+  if (!ac || !musicGain) { armGestureResume(() => playTrack(track)); return; }
+  if (ac.state !== 'running') {
+    // Don't schedule into a suspended context (notes would elapse silently).
+    ac.resume().then(() => { currentTrack = null; playTrack(track); }).catch(() => {});
+    armGestureResume(() => { currentTrack = null; playTrack(track); });
+    return;
+  }
+  currentTrack = track;
+
+  const tg = ac.createGain();
+  tg.gain.value = 1;
+  tg.connect(musicGain);
+  trackGain = tg;
+
+  const secPerBeat = 60 / 76;
+
+  let cancelled = false;
+  const loopOnce = () => {
+    if (cancelled || !ac || !tg) return;
+    const start = ac.currentTime + 0.05;
+    const endLead = scheduleVoice(ac, tg, WORLD_LEAD, start, secPerBeat, 'sine', 0.09);
+    const endBass = scheduleVoice(ac, tg, WORLD_BASS, start, secPerBeat, 'sawtooth', 0.05);
+    const loopEnd = Math.max(endLead, endBass);
+    const wait = (loopEnd - ac.currentTime) * 1000 - 40;
+    const id = window.setTimeout(loopOnce, Math.max(200, wait));
+    stopFn = () => { cancelled = true; window.clearTimeout(id); };
+  };
+  loopOnce();
 }
 
 export function stop() {
