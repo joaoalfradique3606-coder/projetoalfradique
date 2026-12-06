@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { Button } from './ui/button';
 import { CANVAS_HEIGHT, TILE_SIZE } from '../game/constants';
 import { drawTile } from '../game/renderer';
 import { CITY_MAP_URL, WORLD_CHARACTERS } from '../game/worldMap';
@@ -241,22 +240,22 @@ export default function PostLoginParade({ onContinue }: Props) {
         <h1 className="intro-title">
           <img src={introLogo.url} alt="Jogo do João" className="intro-logo" draggable={false} />
         </h1>
-        <Button
+        <button
           type="button"
           onClick={onContinue}
           aria-label="Jogar"
           className="intro-action intro-play"
         >
           JOGAR
-        </Button>
-        <Button
+        </button>
+        <button
           type="button"
           onClick={installApp}
           aria-label="Baixar jogo"
           className="intro-action intro-download"
         >
           BAIXAR JOGO
-        </Button>
+        </button>
       </div>
     </main>
   );

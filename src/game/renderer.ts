@@ -372,9 +372,10 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     } else if (enemy.type === 'yellow_cat') {
       drawCatSprite(ctx, yellowCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
     } else if (enemy.type === 'drill_cat') {
-      const drillCatImg = enemy.drillJumping && enemy.vy >= 0 ? drillCatFallImg : drillCatIdleImg;
+      const falling = !!(enemy.drillJumping && enemy.vy >= 0);
+      const drillCatImg = falling ? drillCatFallImg : drillCatIdleImg;
       if (drillCatImg.complete && drillCatImg.naturalWidth > 0) {
-        const spriteH = enemy.height * 1.35;
+        const spriteH = enemy.height * (falling ? 1.75 : 1.35);
         const spriteW = spriteH * drillCatImg.naturalWidth / drillCatImg.naturalHeight;
         ctx.drawImage(drillCatImg, enemy.x + (enemy.width - spriteW) / 2,
           enemy.y + enemy.height - spriteH, spriteW, spriteH);

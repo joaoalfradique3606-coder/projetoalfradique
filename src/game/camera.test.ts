@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { cityCamera, stageBackgroundY, stepStageCamera } from './camera';
+import { cityCamera, stageBackgroundY, stepStageCamera, stepStageCameraX } from './camera';
 
 describe('camera boundaries', () => {
   it('keeps the panorama at a fixed height', () => {
     expect(stageBackgroundY(480)).toBe(-48);
+  });
+  it('follows the player both forward and backward within horizontal stage bounds', () => {
+    expect(stepStageCameraX(100, 3000, 960)).toBe(0);
+    expect(stepStageCameraX(1200, 3000, 960)).toBe(880);
+    expect(stepStageCameraX(600, 3000, 960)).toBe(280);
+    expect(stepStageCameraX(2900, 3000, 960)).toBe(2040);
   });
   it('does not follow jumps within the vertical dead zone', () => {
     expect(stepStageCamera(384, 650, 960, 480)).toBe(384);

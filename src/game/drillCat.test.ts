@@ -16,27 +16,28 @@ function setup() {
 }
 
 describe('stationary impact cat', () => {
-  it('jumps every 3 seconds (180 frames), never moving horizontally', () => {
+  it('jumps immediately on appearing and then every 2 seconds (120 frames), never moving horizontally', () => {
     const { state, cat } = setup();
-    for (let i = 0; i < 179; i++) updateDrillCat(state, cat);
-    expect(cat.drillJumping).toBeFalsy();
     updateDrillCat(state, cat);
     expect(cat.drillJumping).toBe(true);
     expect(cat.vy).toBe(-10);
-    for (let i = 0; i < 180; i++) updateDrillCat(state, cat);
+    for (let i = 0; i < 119; i++) updateDrillCat(state, cat);
+    expect(cat.drillJumping).toBe(false);
+    updateDrillCat(state, cat);
     expect(cat.drillTimer).toBe(0);
     expect(cat.drillJumping).toBe(true);
     expect(cat.x).toBe(300);
   });
-  it('lands on the original floor, shakes once and pushes a grounded player away', () => {
+  it('lands on the original floor, shakes once and pushes a grounded player away and higher', () => {
     const { state, cat } = setup();
-    cat.drillTimer = 179;
+    cat.drillTimer = 119;
     updateDrillCat(state, cat);
     for (let i = 0; i < 100 && cat.drillJumping; i++) updateDrillCat(state, cat);
     expect(cat.y).toBe(10 * TILE_SIZE - 42);
     expect(cat.drillJumping).toBe(false);
     expect(state.cameraShakeFrames).toBe(18);
     expect(state.player.vx).toBe(-8);
+    expect(state.player.vy).toBe(-7.5);
     expect(state.player.isGrounded).toBe(false);
     state.cameraShakeFrames = 0;
     updateDrillCat(state, cat);
@@ -53,9 +54,9 @@ describe('stationary impact cat', () => {
   });
   it('does not jump, advance time, move or cause impacts outside the screen', () => {
     const { state, cat } = setup();
-    cat.x = 2000; cat.drillTimer = 179; cat.drillJumping = true; cat.vy = 8;
-    for (let i = 0; i < 180; i++) updateDrillCat(state, cat);
-    expect(cat.drillTimer).toBe(179);
+    cat.x = 2000; cat.drillTimer = 119; cat.drillJumping = true; cat.vy = 8;
+    for (let i = 0; i < 120; i++) updateDrillCat(state, cat);
+    expect(cat.drillTimer).toBe(119);
     expect(cat.y).toBe(10 * TILE_SIZE - 42);
     expect(state.cameraShakeFrames || 0).toBe(0);
     expect(state.player.isGrounded).toBe(true);

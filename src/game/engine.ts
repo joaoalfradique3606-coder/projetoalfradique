@@ -1,5 +1,5 @@
 import { GameState, InputState, Tile, Enemy, PowerUp } from './types';
-import { stepStageCamera } from './camera';
+import { stepStageCamera, stepStageCameraX } from './camera';
 import {
   TILE_SIZE, GRAVITY, WALK_SPEED, RUN_SPEED,
   ACCELERATION, FRICTION, JUMP_IMPULSE,
@@ -724,7 +724,6 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   // Move X
   p.x += p.vx;
   if (p.x < 0) { p.x = 0; p.vx = 0; }
-  if (p.x < state.cameraX) { p.x = state.cameraX; p.vx = 0; }
 
   // Collision X
   resolveCollisionX(state);
@@ -748,13 +747,12 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   // Invincibility timer
   if (p.invincibleFrames > 0) p.invincibleFrames--;
 
-  // Camera X - follows player, never goes back.
+  // Camera X - follows player forward and backward within the stage bounds.
   // During the boss fight the screen is frozen on the arena.
   if (state.boss && state.boss.active) {
     state.cameraX = state.boss.arenaLeftPx;
   } else {
-    const targetCamX = p.x - CANVAS_WIDTH / 3;
-    state.cameraX = Math.max(state.cameraX, Math.max(0, targetCamX));
+    state.cameraX = stepStageCameraX(p.x, state.levelWidth * TILE_SIZE, CANVAS_WIDTH);
   }
 
   // Ordinary jumps stay inside a dead zone; climbing stops at the sky ceiling.
@@ -980,7 +978,7 @@ export function updateDrillCat(state: GameState, enemy: Enemy) {
   if (!isEnemyOnScreen(enemy, state.cameraX, state.cameraY, CANVAS_WIDTH, CANVAS_HEIGHT)) return;
   enemy.vx = 0;
   enemy.drillImpactFrames = Math.max(0, (enemy.drillImpactFrames || 0) - 1);
-  enemy.drillTimer = (enemy.drillTimer || 0) + 1;
+  enemy.drillTimer = (enemy.drillTimer ?? 119) + 1;
   const previousFeet = enemy.y + enemy.height;
   enemy.vy = Math.min(12, enemy.vy + GRAVITY);
   const nextFeet = previousFeet + enemy.vy;
@@ -1009,12 +1007,12 @@ export function updateDrillCat(state: GameState, enemy: Enemy) {
     const p = state.player;
     if (p.isGrounded && !p.isDead) {
       p.vx = (p.x + p.width / 2 < impactX ? -1 : 1) * 8;
-      p.vy = -4;
+      p.vy = -7.5;
       p.isJumping = true;
       p.isGrounded = false;
     }
   }
-  if (landed && !enemy.drillJumping && enemy.drillTimer >= 180) {
+  if (landed && !enemy.drillJumping && enemy.drillTimer >= 120) {
     enemy.drillTimer = 0;
     enemy.drillJumping = true;
     enemy.vy = -10;

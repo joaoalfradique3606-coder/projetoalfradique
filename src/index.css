@@ -50,7 +50,7 @@
 
     --radius: 0.25rem;
     --intro-panel: 0 0% 0%;
-    --intro-play: 113 43% 52%;
+    --intro-play: 116 55% 47%;
     --intro-play-edge: 125 50% 31%;
     --intro-download: 1 71% 55%;
     --intro-download-edge: 0 61% 38%;
@@ -216,7 +216,7 @@
 .intro-actions { position: absolute; right: 8.802%; top: 0; width: 18.073%; height: 100%; font-family: 'Press Start 2P', monospace; pointer-events: none; }
 .intro-title { position: absolute; top: 14.26%; left: 5.2%; width: 89.6%; margin: 0; }
 .intro-logo { display: block; width: 100%; height: auto; image-rendering: pixelated; }
-.intro-action { position: absolute; left: 7.5%; width: 85%; padding: 0 4px; border: 0; border-radius: 0; font-weight: 700; white-space: nowrap; color: hsl(var(--primary-foreground)); pointer-events: auto; letter-spacing: 0.02em; }
+.intro-action { position: absolute; left: 7.5%; width: 85%; display: inline-flex; align-items: center; justify-content: center; padding: 0 4px; border: 0; border-radius: 0; font-weight: 700; white-space: nowrap; color: hsl(var(--primary-foreground)); pointer-events: auto; cursor: pointer; letter-spacing: 0.02em; }
 .intro-play { top: 36.3%; height: 7.22%; font-size: clamp(9px, 1.35vw, 24px); }
 .intro-download { top: 47.7%; height: 7.5%; font-size: clamp(7px, 0.96vw, 17px); }
 .intro-play, .intro-play:hover { background: hsl(var(--intro-play)); }

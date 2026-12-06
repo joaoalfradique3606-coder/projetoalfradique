@@ -3,6 +3,11 @@ export function stageBackgroundY(viewHeight: number): number {
   return -Math.round(viewHeight * 0.1);
 }
 
+export function stepStageCameraX(playerX: number, levelWidth: number, viewWidth: number): number {
+  const maxX = Math.max(0, levelWidth - viewWidth);
+  return Math.max(0, Math.min(maxX, playerX - viewWidth / 3));
+}
+
 export function stepStageCamera(current: number, playerY: number, levelHeight: number, viewHeight: number): number {
   const maxY = Math.max(0, levelHeight - viewHeight);
   const camera = Math.max(0, Math.min(maxY, current));
