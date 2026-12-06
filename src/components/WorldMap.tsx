@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Coins, Menu } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Coins, Menu, Pause, Play, LogOut } from 'lucide-react';
 import { CharacterId } from '../game/types';
 import { cityCamera } from '../game/camera';
 import { Button } from '@/components/ui/button';
@@ -31,6 +31,7 @@ interface Props {
   onEnterLevel: (lvl: LevelData, alreadyDone: boolean) => void;
   onProfileChange: (p: CloudProfile) => void;
   onBack: () => void;
+  onLogout: () => void;
 }
 
 const ZOOM = 2.6;
@@ -43,7 +44,7 @@ const unlockedKey = (p: CloudProfile, id: CharacterId) => {
   return !!(p as any)[k];
 };
 
-export default function WorldMap({ profile, character, onEnterLevel, onProfileChange, onBack }: Props) {
+export default function WorldMap({ profile, character, onEnterLevel, onProfileChange, onBack, onLogout }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [levels, setLevels] = useState<LevelData[]>([]);
   const [completed, setCompleted] = useState<Set<string>>(new Set());
@@ -55,6 +56,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const [rouletteResult, setRouletteResult] = useState<number | null>(null);
   const [rouletteWins, setRouletteWins] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const [paused, setPaused] = useState(false);
   const loadedRef = useRef(false); loadedRef.current = loaded;
   const [arrivalPhase, setArrivalPhase] = useState<CityArrivalPhase | null>(() =>
     shouldShowCityArrival(profile.id) ? 'exiting' : null);
@@ -89,6 +91,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const taxiOpenRef = useRef(false); taxiOpenRef.current = taxiOpen;
   const rouletteOpenRef = useRef(false); rouletteOpenRef.current = rouletteOpen;
   const rouletteTouchRef = useRef(false);
+  const pausedRef = useRef(false); pausedRef.current = paused;
   useEffect(() => { if (!taxiOpen) return; const id = setInterval(() => setMapTick(t => t + 1), 150); return () => clearInterval(id); }, [taxiOpen]);
   const profileRef = useRef(profile); profileRef.current = profile;
   const impactRef = useRef({ soundAt: 0, recoilUntil: 0, flashUntil: 0 });
@@ -252,19 +255,19 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       let moving = false;
       const arrival = arrivalPhaseRef.current;
       if (arrival) {
-        if (loadedRef.current && arrival === 'exiting') {
+        if (!pausedRef.current && loadedRef.current && arrival === 'exiting') {
           arrivalElapsedRef.current += dt;
           if (arrivalElapsedRef.current >= CITY_TUNNEL_EXIT_SECONDS) setArrivalPhase('message1');
         }
         Object.assign(p, cityArrivalPosition(arrivalElapsedRef.current));
         dirRef.current = 'down';
         moving = arrival === 'exiting';
-        bobRef.current += dt * 15;
+        if (!pausedRef.current) bobRef.current += dt * 15;
       }
 
       const k = keysRef.current;
       const b = buttonKeysRef.current;
-      const blocked = !!arrival || shopRef.current || ridingRef.current || taxiOpenRef.current || rouletteOpenRef.current;
+      const blocked = pausedRef.current || !!arrival || shopRef.current || ridingRef.current || taxiOpenRef.current || rouletteOpenRef.current;
       const ix = blocked ? 0 : (k['arrowright'] || k['d'] || b['arrowright'] ? 1 : 0) - (k['arrowleft'] || k['a'] || b['arrowleft'] ? 1 : 0);
       const iy = blocked ? 0 : (k['arrowdown'] || k['s'] || b['arrowdown'] ? 1 : 0) - (k['arrowup'] || k['w'] || b['arrowup'] ? 1 : 0);
       const mag = Math.hypot(ix, iy);
@@ -290,7 +293,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       }
 
       const taxi = taxiRef.current;
-      if (!arrival) {
+      if (!pausedRef.current && !arrival) {
       // taxi
       if (taxi && boardRef.current) {
         boardRef.current.t += dt;
@@ -351,20 +354,22 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       const mi = mapImg.current;
       if (mi?.complete && mi.naturalWidth > 0) {
         ctx.drawImage(mi, 0, 0, MAP_W, MAP_H);
-        // Remove o carro rasterizado diante do túnel, clonando o asfalto escuro
-        // da própria entrada. As coordenadas de origem/destino usam a referência
-        // 954×768 e são convertidas para o tamanho real da imagem e do mundo.
+        // Disfarça o carro rasterizado diante do túnel com uma faixa mais ampla
+        // de pavimento da própria entrada, sem criar um retângulo contrastante.
         const sxScale = mi.naturalWidth / MAP_W;
         const syScale = mi.naturalHeight / MAP_H;
         const refToWorldX = MAP_W / 954;
         const refToWorldY = MAP_H / 768;
+        ctx.save();
+        ctx.globalAlpha = 0.9;
         ctx.drawImage(
           mi,
-          480 * refToWorldX * sxScale, 32 * refToWorldY * syScale,
-          26 * refToWorldX * sxScale, 24 * refToWorldY * syScale,
-          486 * refToWorldX, 50 * refToWorldY,
-          26 * refToWorldX, 24 * refToWorldY,
+          462 * refToWorldX * sxScale, 28 * refToWorldY * syScale,
+          44 * refToWorldX * sxScale, 36 * refToWorldY * syScale,
+          478 * refToWorldX, 44 * refToWorldY,
+          44 * refToWorldX, 36 * refToWorldY,
         );
+        ctx.restore();
       }
 
       if (!arrival) {
@@ -546,6 +551,11 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         className="absolute inset-0 h-full w-full touch-none"
         onContextMenu={(e) => e.preventDefault()}
       />
+      {paused && !arrivalPhase && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/25">
+          <span className="rounded-xl border-4 border-sky-300 bg-[#0a1230]/95 px-6 py-4 text-lg text-sky-100 shadow-2xl">PAUSADO</span>
+        </div>
+      )}
 
       {!arrivalPhase && <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-2">
         <button onClick={onBack}
@@ -553,9 +563,22 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
           aria-label="Abrir menu principal" title="Abrir menu principal">
           <Menu className="h-5 w-5" />
         </button>
-        <span className="rounded border-2 border-yellow-400/70 bg-[#0a1230]/90 px-2 py-1 text-[9px] text-yellow-300">
-          <Coins className="mr-1 inline h-3 w-3" />{profile.coinBank}
-        </span>
+        <div className="pointer-events-auto flex flex-col items-end gap-2">
+          <span className="rounded border-2 border-yellow-400/70 bg-[#0a1230]/90 px-2 py-1 text-[9px] text-yellow-300">
+            <Coins className="mr-1 inline h-3 w-3" />{profile.coinBank}
+          </span>
+          <button onClick={() => setPaused(value => !value)}
+            className="inline-flex h-9 items-center gap-1 rounded border-2 border-sky-300 bg-[#0a1230]/95 px-2 text-[8px] text-sky-100 shadow-lg"
+            aria-label={paused ? 'Continuar jogo' : 'Pausar jogo'} title={paused ? 'Continuar' : 'Pausar'}>
+            {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
+            {paused ? 'CONTINUAR' : 'PAUSAR'}
+          </button>
+          <button onClick={onLogout}
+            className="inline-flex h-8 items-center gap-1 rounded border-2 border-red-300 bg-[#350b16]/95 px-2 text-[8px] text-red-100 shadow-lg"
+            aria-label="Sair da conta" title="Sair da conta">
+            <LogOut className="h-3.5 w-3.5" /> SAIR DA CONTA
+          </button>
+        </div>
       </div>}
 
       {nearLevel && !arrivalPhase && (

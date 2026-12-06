@@ -141,6 +141,7 @@ const Index = () => {
       onProfileChange={setProfile}
       onEnterLevel={(lvl, done) => { firstWin.current = !done; setActiveLevel(lvl); setActiveLevelMap(lvl.map_data); setActiveLevelTime((lvl as any).time_of_day); setView('game'); }}
       onBack={() => setView('menu')}
+      onLogout={handleLogout}
     />
   );
 
