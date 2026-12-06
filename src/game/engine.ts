@@ -4,7 +4,7 @@ import {
   TILE_SIZE, GRAVITY, WALK_SPEED, RUN_SPEED,
   ACCELERATION, FRICTION, JUMP_IMPULSE,
   JUMP_HOLD_GRAVITY_FACTOR, JUMP_HOLD_MAX_FRAMES,
-  FIREBALL_SPEED, CANVAS_WIDTH, CANVAS_HEIGHT, COINS_FOR_LIFE,
+  FIREBALL_SPEED, ENEMY_SPEED, CANVAS_WIDTH, CANVAS_HEIGHT, COINS_FOR_LIFE,
 } from './constants';
 import { playJumpSfx, playSpringSfx, playBlockHitSfx, playStompSfx, playCoinSfx, playAlienKillSfx, playDeathSfx, playDamageSfx, playTromboneSfx } from './music';
 import { DAMAGE_FLASH_FRAMES, damagePlayerHeart, defeatEnemy, isEnemyOnScreen, isIndestructibleEnemy, killPlayerByPit, rewardEnemyDefeat } from './combatRules';
@@ -1059,6 +1059,10 @@ function updateSpecialCat(state: GameState, enemy: Enemy) {
       if (isSolid(getTile(state, c, bot))) { enemy.y = bot * TILE_SIZE - enemy.height; enemy.vy = 0; }
     }
     enemy.walkDir = pcx >= ecx ? 1 : -1;
+    if (enemy.poweredByGreenBeam) {
+      enemy.laserTimer = 0;
+      return;
+    }
     enemy.laserTimer = (enemy.laserTimer || 0) + 1;
     if (enemy.laserTimer >= 110) {
       enemy.laserTimer = 0;
@@ -1086,14 +1090,7 @@ function updateSpecialCat(state: GameState, enemy: Enemy) {
   }
 
   if (enemy.type === 'green_cat') {
-    enemy.vx = 0; enemy.vy = 0;
-    enemy.laserTimer = (enemy.laserTimer || 0) + 1;
-    // 3 s parado/carregando, depois 5 s de feixe vertical contínuo.
-    if (enemy.laserTimer === 180) {
-      state.lasers.push({ x: ecx, y: enemy.y + enemy.height, vx: 0, vy: 0, active: true, life: 300, beam: true, width: 10, height: Math.max(80, state.levelHeight * TILE_SIZE - enemy.y) });
-    } else if (enemy.laserTimer >= 480) {
-      enemy.laserTimer = 0;
-    }
+    updateGreenCat(state, enemy);
     return;
   }
 
@@ -1146,23 +1143,91 @@ function updateSpecialCat(state: GameState, enemy: Enemy) {
   if (enemy.vx !== 0) enemy.walkDir = enemy.vx > 0 ? 1 : -1;
 }
 
-function updateWhiteRocketCat(state: GameState, enemy: Enemy) {
+export function updateGreenCat(state: GameState, enemy: Enemy) {
+  enemy.vx = 0; enemy.vy = 0;
+  const cycle = enemy.laserTimer || 0;
+  const firing = cycle < 300; // 5 s soltando laser, 3 s sem (total 480 frames)
+  enemy.laserTimer = (cycle + 1) % 480;
+  if (!firing) return;
+
+  const ecx = enemy.x + enemy.width / 2;
+  const beamTop = enemy.y + enemy.height;
+  let beamBottom = state.levelHeight * TILE_SIZE;
+
+  // Check if a robot_cat sits directly underneath this green_cat
+  let hitRobot: Enemy | null = null;
+  for (const other of state.enemies) {
+    if (other.isDead || other.type !== 'robot_cat') continue;
+    const rcx = other.x + other.width / 2;
+    if (Math.abs(rcx - ecx) < TILE_SIZE * 0.9 && other.y >= enemy.y + enemy.height - 8 && other.y < beamBottom) {
+      beamBottom = other.y + other.height * 0.32;
+      hitRobot = other;
+    }
+  }
+
+  if (!state.lasers) state.lasers = [];
+  state.lasers.push({
+    x: ecx, y: beamTop, vx: 0, vy: 0, active: true, life: 1,
+    beam: true, solid: true, width: 12, height: Math.max(12, beamBottom - beamTop),
+  });
+
+  if (hitRobot) {
+    hitRobot.poweredByGreenBeam = true;
+    const dir: 1 | -1 = (hitRobot.walkDir || (state.player.x + state.player.width / 2 >= hitRobot.x + hitRobot.width / 2 ? 1 : -1)) as 1 | -1;
+    const originX = hitRobot.x + hitRobot.width / 2 + dir * (hitRobot.width / 2);
+    const originY = hitRobot.y + hitRobot.height * 0.32;
+    const maxLen = CANVAS_WIDTH;
+    let endX = originX + dir * maxLen;
+    const step = TILE_SIZE / 2;
+    const row = Math.floor(originY / TILE_SIZE);
+    for (let dist = step; dist <= maxLen; dist += step) {
+      const tx = originX + dir * dist;
+      const col = Math.floor(tx / TILE_SIZE);
+      if (isSolid(getTile(state, col, row))) {
+        endX = dir > 0 ? col * TILE_SIZE : (col + 1) * TILE_SIZE;
+        break;
+      }
+    }
+    const leftX = Math.min(originX, endX);
+    const spanW = Math.max(18, Math.abs(endX - originX));
+    state.lasers.push({
+      x: leftX, y: originY, vx: 0, vy: 0, active: true, life: 1,
+      beam: true, horizontal: true, pushOnly: true, pushDir: dir, width: spanW, height: 4,
+    });
+    if (cycle % 4 === 0) {
+      addParticles(state, originX, originY, '#22d3ee', 3);
+    }
+  }
+}
+
+export function updateWhiteRocketCat(state: GameState, enemy: Enemy) {
   const p = state.player;
   const phase = enemy.rocketPhase || 'idle';
   enemy.rocketTimer = (enemy.rocketTimer || 0) + 1;
+  if (phase === 'idle') {
+    enemy.vx = 0;
+    enemy.vy = Math.min(8, enemy.vy + GRAVITY);
+    enemy.y += enemy.vy;
+    const bot = Math.floor((enemy.y + enemy.height) / TILE_SIZE);
+    for (let c = Math.floor(enemy.x / TILE_SIZE); c <= Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE); c++) {
+      if (isSolid(getTile(state, c, bot))) { enemy.y = bot * TILE_SIZE - enemy.height; enemy.vy = 0; }
+    }
+  }
   if (phase === 'idle' && (enemy.rocketTimer || 0) >= 120) {
     enemy.rocketPhase = 'launching'; enemy.rocketTimer = 0;
     enemy.rocketTargetX = p.x + p.width / 2; enemy.rocketTargetY = p.y + p.height / 2;
     return;
   }
   if (phase === 'launching') {
-    enemy.y -= 12;
-    if ((enemy.rocketTimer || 0) >= 45) { enemy.rocketPhase = 'tracking'; enemy.rocketTimer = 0; }
+    enemy.y -= 14;
+    if (enemy.y + enemy.height < state.cameraY - 20 || (enemy.rocketTimer || 0) >= 45) {
+      enemy.rocketPhase = 'tracking'; enemy.rocketTimer = 0;
+    }
     return;
   }
   if (phase === 'tracking') {
     enemy.rocketTargetX = p.x + p.width / 2; enemy.rocketTargetY = p.y + p.height / 2;
-    if ((enemy.rocketTimer || 0) >= 300) { enemy.rocketPhase = 'locked'; enemy.rocketTimer = 0; }
+    if ((enemy.rocketTimer || 0) >= 180) { enemy.rocketPhase = 'locked'; enemy.rocketTimer = 0; }
     return;
   }
   if (phase === 'locked') {
@@ -1173,17 +1238,17 @@ function updateWhiteRocketCat(state: GameState, enemy: Enemy) {
       // Reposiciona o gato acima da área visível, mantendo o X travado.
       enemy.x = (enemy.rocketTargetX ?? p.x + p.width / 2) - enemy.width / 2;
       enemy.y = state.cameraY - enemy.height - 24;
-      enemy.vy = 12;
+      enemy.vy = 24;
     }
     return;
   }
   if (phase === 'descending') {
     const ty = (enemy.rocketTargetY ?? p.y + p.height / 2) - enemy.height / 2;
     // Queda reta: o alvo horizontal foi travado pela mira e não é atualizado.
-    enemy.y += enemy.vy || 12;
+    enemy.y += enemy.vy || 24;
     if (enemy.y >= ty - 2) {
       const ex = enemy.x + enemy.width / 2, ey = enemy.y + enemy.height / 2;
-      const blastRadius = 100;
+      const blastRadius = 56;
       addParticles(state, ex, ey, '#f8fafc', 26);
       state.soundRings.push({ x: ex, y: ey, radius: 12, maxRadius: blastRadius, life: 24, maxLife: 24, hitIds: [] });
       if (Math.hypot(p.x + p.width / 2 - ex, p.y + p.height / 2 - ey) < blastRadius) hurtPlayer(state, ex);
@@ -1192,7 +1257,7 @@ function updateWhiteRocketCat(state: GameState, enemy: Enemy) {
   }
 }
 
-function updateLasers(state: GameState) {
+export function updateLasers(state: GameState) {
   if (!state.lasers) { state.lasers = []; return; }
   const p = state.player;
   state.lasers = state.lasers.filter(l => {
@@ -1203,11 +1268,41 @@ function updateLasers(state: GameState) {
       addParticles(state, l.x, l.y, '#22d3ee', 4);
       return false;
     }
-    if (l.x < state.cameraX - 120 || l.x > state.cameraX + CANVAS_WIDTH + 120) return false;
+    if (!l.beam && (l.x < state.cameraX - 120 || l.x > state.cameraX + CANVAS_WIDTH + 120)) return false;
     const isDisguised = state.coffeeActive && p.power === 'acting';
-    const laserHit = l.beam
-      ? p.x < l.x + (l.width || 10) / 2 && p.x + p.width > l.x - (l.width || 10) / 2 && p.y + p.height > l.y
-      : l.x > p.x && l.x < p.x + p.width && l.y > p.y && l.y < p.y + p.height;
+    if (l.beam && !l.horizontal) {
+      const halfW = (l.width || 12) / 2;
+      const beamH = l.height || 200;
+      const overlaps = p.x < l.x + halfW && p.x + p.width > l.x - halfW && p.y + p.height > l.y && p.y < l.y + beamH;
+      if (overlaps) {
+        if (l.solid) {
+          if (p.x + p.width / 2 < l.x) { p.x = l.x - halfW - p.width; if (p.vx > 0) p.vx = 0; }
+          else { p.x = l.x + halfW; if (p.vx < 0) p.vx = 0; }
+        }
+        if (!p.isDead && !isDisguised && p.invincibleFrames <= 0) {
+          hurtPlayer(state, l.x);
+          addParticles(state, l.x, p.y + p.height / 2, '#86efac', 8);
+        }
+      }
+      return true;
+    }
+    if (l.beam && l.horizontal) {
+      const beamW = l.width || 18;
+      const beamH = l.height || 4;
+      const overlaps = p.x < l.x + beamW && p.x + p.width > l.x && p.y + p.height > l.y - beamH / 2 && p.y < l.y + beamH / 2;
+      if (overlaps && !p.isDead) {
+        const dir = l.pushDir || (p.x + p.width / 2 < l.x + beamW / 2 ? -1 : 1);
+        p.vx = dir * 7;
+        if (l.pushOnly) {
+          addParticles(state, p.x + p.width / 2, l.y, '#22d3ee', 2);
+        } else if (!isDisguised && p.invincibleFrames <= 0) {
+          hurtPlayer(state, l.x);
+          addParticles(state, p.x + p.width / 2, l.y, '#22d3ee', 8);
+        }
+      }
+      return true;
+    }
+    const laserHit = l.x > p.x && l.x < p.x + p.width && l.y > p.y && l.y < p.y + p.height;
     if (!p.isDead && !isDisguised && p.invincibleFrames <= 0 && laserHit) {
       hurtPlayer(state, l.x);
       addParticles(state, l.x, l.y, '#22d3ee', 8);
@@ -1220,7 +1315,15 @@ function updateLasers(state: GameState) {
 function updateEnemies(state: GameState) {
   // João Miguel's pajama power puts every enemy to sleep (they still damage on touch)
   const sleeping = state.coffeeActive && state.player.power === 'pajama';
+  state.enemies.forEach(e => { e.poweredByGreenBeam = false; });
+  state.lasers = (state.lasers || []).filter(l => !l.beam);
   state.enemies.forEach(enemy => {
+    if (enemy.isDead || enemy.type !== 'green_cat') return;
+    if (!isEnemyOnScreen(enemy, state.cameraX, state.cameraY, CANVAS_WIDTH, CANVAS_HEIGHT)) return;
+    if (!sleeping && !(enemy.frozenFrames && enemy.frozenFrames > 0)) updateGreenCat(state, enemy);
+  });
+  state.enemies.forEach(enemy => {
+    if (enemy.type === 'green_cat') return;
     if (enemy.isDead) {
       enemy.deathTimer--;
       return;
@@ -1263,7 +1366,7 @@ function updateEnemies(state: GameState) {
     }
 
     // --- New alien cats ---
-    if (enemy.type === 'red_cat' || enemy.type === 'yellow_cat' || enemy.type === 'robot_cat' || enemy.type === 'blue_cat' || enemy.type === 'green_cat' || enemy.type === 'white_cat' || enemy.type === 'drill_cat') {
+    if (enemy.type === 'red_cat' || enemy.type === 'yellow_cat' || enemy.type === 'robot_cat' || enemy.type === 'blue_cat' || enemy.type === 'white_cat' || enemy.type === 'drill_cat') {
       updateSpecialCat(state, enemy);
       return;
     }
@@ -1418,13 +1521,18 @@ function checkEnemyCollision(state: GameState) {
       if (isDisguised) return;
       if (enemy.type === 'blue_cat') {
         const dir = p.x + p.width / 2 < enemy.x + enemy.width / 2 ? -1 : 1;
-        p.vx = dir * 5;
-        p.vy = -4;
-        p.isJumping = true; p.isGrounded = false; p.invincibleFrames = 30;
-        enemy.blueHitFrames = 30;
-        defeatEnemy(enemy, 30);
-        addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, '#a855f7', 12);
-        addFloatingText(state, '💥', enemy.x + enemy.width / 2, enemy.y);
+        if (p.vy > 0 && p.y + p.height - enemy.y < TILE_SIZE / 2) {
+          p.vx = dir * 13;
+          p.vy = -8.5;
+          p.isJumping = true; p.isGrounded = false; p.invincibleFrames = 35;
+          enemy.type = 'alien_cat';
+          enemy.vx = (enemy.walkDir || -1) * ENEMY_SPEED;
+          enemy.isDead = false;
+          enemy.deathTimer = 0;
+          addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height / 2, '#a855f7', 14);
+        } else {
+          hurtPlayer(state, enemy.x + enemy.width / 2);
+        }
         return;
       }
       // CAR: never kills, always knocks player away

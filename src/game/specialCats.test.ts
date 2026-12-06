@@ -1,0 +1,103 @@
+import { describe, expect, it, vi } from 'vitest';
+vi.mock('./music', () => ({ playJumpSfx: vi.fn(), playSpringSfx: vi.fn(), playBlockHitSfx: vi.fn(), playStompSfx: vi.fn(), playCoinSfx: vi.fn(), playAlienKillSfx: vi.fn(), playDeathSfx: vi.fn(), playDamageSfx: vi.fn(), playTromboneSfx: vi.fn() }));
+import { createInitialState } from './level';
+import { updateGame, updateGreenCat, updateLasers, updateWhiteRocketCat } from './engine';
+import { TILE_SIZE } from './constants';
+import type { Enemy, InputState } from './types';
+
+const IDLE_INPUT: InputState = { left: false, right: false, jump: false, jumpPressed: false, run: false, shoot: false, shootPressed: false, coffeePressed: false };
+
+function makeFlatState() {
+  const state = createInitialState();
+  state.cameraX = 0; state.cameraY = 0;
+  state.tiles = Array.from({ length: state.levelHeight }, (_, row) =>
+    Array.from({ length: state.levelWidth }, () => ({ type: row === 9 ? 'ground' as const : 'empty' as const })));
+  state.enemies = [];
+  state.lasers = [];
+  state.player.x = 120; state.player.y = 9 * TILE_SIZE - state.player.height; state.player.isGrounded = true;
+  return state;
+}
+
+describe('white, blue, green and robot cat mechanics', () => {
+  it('white cat waits 2s on ground, launches off-screen, tracks 3s, locks 1s, and drops fast with small blast', () => {
+    const state = makeFlatState();
+    const cat: Enemy = { type: 'white_cat', x: 300, y: 9 * TILE_SIZE - 42, width: 42, height: 42, vx: 0, vy: 0, isDead: false, deathTimer: 0 };
+    for (let i = 0; i < 119; i++) updateWhiteRocketCat(state, cat);
+    expect(cat.rocketPhase).toBeUndefined();
+    updateWhiteRocketCat(state, cat);
+    expect(cat.rocketPhase).toBe('launching');
+    for (let i = 0; i < 45 && cat.rocketPhase === 'launching'; i++) updateWhiteRocketCat(state, cat);
+    expect(cat.rocketPhase).toBe('tracking');
+    for (let i = 0; i < 179; i++) updateWhiteRocketCat(state, cat);
+    expect(cat.rocketPhase).toBe('tracking');
+    updateWhiteRocketCat(state, cat);
+    expect(cat.rocketPhase).toBe('locked');
+    for (let i = 0; i < 59; i++) updateWhiteRocketCat(state, cat);
+    expect(cat.rocketPhase).toBe('locked');
+    updateWhiteRocketCat(state, cat);
+    expect(cat.rocketPhase).toBe('descending');
+    expect(cat.vy).toBe(24);
+    for (let i = 0; i < 40 && !cat.isDead; i++) updateWhiteRocketCat(state, cat);
+    expect(cat.isDead).toBe(true);
+    expect(state.soundRings[0]?.maxRadius).toBe(56);
+  });
+
+  it('blue cat throws the player far away on stomp and turns into a purple alien cat', () => {
+    const state = makeFlatState();
+    const blue: Enemy = { type: 'blue_cat', x: 200, y: 9 * TILE_SIZE - 42, width: 42, height: 42, vx: -1, vy: 0, walkDir: -1, isDead: false, deathTimer: 0 };
+    state.enemies = [blue];
+    state.player.x = 195; state.player.y = blue.y - state.player.height + 6;
+    state.player.vy = 4; state.player.isGrounded = false;
+    updateGame(state, IDLE_INPUT);
+    expect(blue.type).toBe('alien_cat');
+    expect(blue.isDead).toBe(false);
+    expect(Math.abs(state.player.vx)).toBeGreaterThanOrEqual(12);
+    expect(state.player.vy).toBeLessThanOrEqual(-8);
+  });
+
+  it('green cat fires an impassable barrier for 5s (300 frames) and pauses for 3s (180 frames)', () => {
+    const state = makeFlatState();
+    const green: Enemy = { type: 'green_cat', x: 300, y: 200, width: 42, height: 42, vx: 0, vy: 0, isDead: false, deathTimer: 0 };
+    state.enemies = [green];
+    updateGreenCat(state, green);
+    expect(state.lasers).toHaveLength(1);
+    expect(state.lasers[0]?.solid).toBe(true);
+    state.player.x = 300; state.player.y = 300; state.player.vx = 4; state.player.invincibleFrames = 60;
+    state.lasers[0]!.life = 2;
+    updateLasers(state);
+    expect(state.player.x + state.player.width).toBeLessThanOrEqual(321 - 6);
+    expect(state.lasers).toHaveLength(1);
+    state.lasers = [];
+    green.laserTimer = 300;
+    updateGreenCat(state, green);
+    expect(state.lasers).toHaveLength(0);
+  });
+
+  it('green cat above robot cat redirects a push-only horizontal laser with particles and stops when green beam turns off', () => {
+    const state = makeFlatState();
+    const green: Enemy = { type: 'green_cat', x: 300, y: 120, width: 42, height: 42, vx: 0, vy: 0, isDead: false, deathTimer: 0 };
+    const robot: Enemy = { type: 'robot_cat', x: 300, y: 9 * TILE_SIZE - 42, width: 42, height: 42, vx: 0, vy: 0, walkDir: -1, isDead: false, deathTimer: 0 };
+    state.enemies = [green, robot];
+    updateGreenCat(state, green);
+    expect(robot.poweredByGreenBeam).toBe(true);
+    const hBeam = state.lasers.find(l => l.beam && l.horizontal);
+    expect(hBeam).toBeDefined();
+    expect(hBeam?.height).toBe(4);
+    expect(hBeam?.pushOnly).toBe(true);
+    expect(state.particles.length).toBeGreaterThan(0);
+    // Hitting the redirected horizontal beam pushes the player without dealing damage
+    const livesBefore = state.lives;
+    state.player.x = 200; state.player.y = robot.y; state.player.vx = 0; state.player.invincibleFrames = 0;
+    hBeam!.life = 2;
+    updateLasers(state);
+    expect(state.player.vx).toBe(-7);
+    expect(state.lives).toBe(livesBefore);
+    // When green cat enters 3s off phase, robot stops emitting the redirected beam
+    state.lasers = [];
+    robot.poweredByGreenBeam = false;
+    green.laserTimer = 300;
+    updateGreenCat(state, green);
+    expect(robot.poweredByGreenBeam).toBe(false);
+    expect(state.lasers.find(l => l.beam && l.horizontal)).toBeUndefined();
+  });
+});

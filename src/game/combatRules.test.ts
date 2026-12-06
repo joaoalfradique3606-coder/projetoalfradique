@@ -90,6 +90,7 @@ describe('enemy rules and rewards', () => {
     updateGame(state, input);
     expect(cat.x).toBe(2000);
     expect(cat.y).toBe(200);
+    state.player.x = 1820;
     state.cameraX = 1500;
     updateGame(state, input);
     expect(cat.x).toBeLessThan(2000);

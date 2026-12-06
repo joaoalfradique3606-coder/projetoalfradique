@@ -34,6 +34,10 @@ export type EnemyType = 'goomba' | 'koopa' | 'car' | 'alien_cat' | 'ai' | 'red_c
 export interface Laser {
   x: number; y: number; vx: number; vy: number; active: boolean; life: number;
   beam?: boolean;
+  horizontal?: boolean;
+  solid?: boolean;
+  pushOnly?: boolean;
+  pushDir?: 1 | -1;
   width?: number;
   height?: number;
 }
@@ -85,6 +89,7 @@ export interface Enemy {
   drillJumping?: boolean;
   drillImpactFrames?: number;
   blueHitFrames?: number;
+  poweredByGreenBeam?: boolean;
   coinAwarded?: boolean;  // exactly one coin per defeated destructible enemy
 }
 

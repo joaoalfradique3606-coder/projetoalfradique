@@ -79,7 +79,11 @@ import redCatSitAsset from '../assets/enemies/red-cat-sit-v2.png.asset.json';
 import redCatJumpAsset from '../assets/enemies/red-cat-jump-v2.png.asset.json';
 import yellowCatAsset from '../assets/enemies/yellow-cat-v2.png.asset.json';
 import robotCatAsset from '../assets/enemies/robot-cat-v2.png.asset.json';
-import greenCatUfoUrl from '../assets/enemies/green-cat-ufo.png';
+import greenCatUfoAsset from '../assets/enemies/green-cat-ufo-v2.png.asset.json';
+import blueCatAsset from '../assets/enemies/blue-cat-v2.png.asset.json';
+import whiteCatIdleAsset from '../assets/enemies/white-cat-idle.png.asset.json';
+import whiteCatLaunchAsset from '../assets/enemies/white-cat-launch.png.asset.json';
+import whiteCatFallAsset from '../assets/enemies/white-cat-fall.png.asset.json';
 import drillCatIdleAsset from '../assets/enemies/drill-cat-idle.png.asset.json';
 import drillCatFallAsset from '../assets/enemies/drill-cat-fall.png.asset.json';
 import { getActiveLevelTime } from './level';
@@ -88,7 +92,11 @@ const redCatSitImg = new Image(); redCatSitImg.src = redCatSitAsset.url;
 const redCatJumpImg = new Image(); redCatJumpImg.src = redCatJumpAsset.url;
 const yellowCatImg = new Image(); yellowCatImg.src = yellowCatAsset.url;
 const robotCatImg = new Image(); robotCatImg.src = robotCatAsset.url;
-const greenCatUfoImg = new Image(); greenCatUfoImg.src = greenCatUfoUrl;
+const greenCatUfoImg = new Image(); greenCatUfoImg.src = greenCatUfoAsset.url;
+const blueCatImg = new Image(); blueCatImg.src = blueCatAsset.url;
+const whiteCatIdleImg = new Image(); whiteCatIdleImg.src = whiteCatIdleAsset.url;
+const whiteCatLaunchImg = new Image(); whiteCatLaunchImg.src = whiteCatLaunchAsset.url;
+const whiteCatFallImg = new Image(); whiteCatFallImg.src = whiteCatFallAsset.url;
 const drillCatIdleImg = new Image(); drillCatIdleImg.src = drillCatIdleAsset.url;
 const drillCatFallImg = new Image(); drillCatFallImg.src = drillCatFallAsset.url;
 const transparentSpriteCache = new Map<string, HTMLCanvasElement>();
@@ -393,48 +401,37 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       ctx.arc(enemy.x + enemy.width / 2 + (enemy.walkDir === 1 ? 8 : -8), enemy.y + enemy.height * 0.3, 3 + 3 * t, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
-    } else if (enemy.type === 'blue_cat' || enemy.type === 'green_cat' || enemy.type === 'white_cat') {
-      // Reaproveita o sprite alienígena, com uma paleta própria para cada novo gato.
-      if (enemy.type === 'green_cat' && greenCatUfoImg.complete && greenCatUfoImg.naturalWidth > 0) {
-        const spriteW = enemy.width * 1.9;
-        const spriteH = enemy.height * 1.9;
-        drawTransparentSprite(ctx, greenCatUfoImg, 0, 0, greenCatUfoImg.naturalWidth, greenCatUfoImg.naturalHeight,
-          enemy.x + (enemy.width - spriteW) / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
+    } else if (enemy.type === 'blue_cat') {
+      drawCatSprite(ctx, blueCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
+    } else if (enemy.type === 'green_cat') {
+      if (greenCatUfoImg.complete && greenCatUfoImg.naturalWidth > 0) {
+        const spriteH = enemy.height * 1.7;
+        const spriteW = spriteH * greenCatUfoImg.naturalWidth / greenCatUfoImg.naturalHeight;
+        ctx.drawImage(greenCatUfoImg, enemy.x + (enemy.width - spriteW) / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
         const cycle = enemy.laserTimer || 0;
-        const progress = cycle < 180 ? cycle / 180 : cycle < 480 ? 1 : 0;
+        const firing = cycle < 300;
+        const progress = firing ? 1 - cycle / 300 : (cycle - 300) / 180;
         const barW = enemy.width + 12;
         ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(enemy.x - 6, enemy.y - 12, barW, 5);
-        ctx.fillStyle = cycle >= 180 && cycle < 480 ? '#facc15' : '#4ade80';
+        ctx.fillStyle = firing ? '#facc15' : '#4ade80';
         ctx.fillRect(enemy.x - 6, enemy.y - 12, barW * progress, 5);
         ctx.strokeStyle = '#f0fdf4'; ctx.lineWidth = 1; ctx.strokeRect(enemy.x - 6, enemy.y - 12, barW, 5);
       } else {
-        ctx.save();
-        ctx.filter = enemy.type === 'blue_cat' ? 'grayscale(1) sepia(1) hue-rotate(175deg) saturate(7) brightness(1.15)'
-          : enemy.type === 'green_cat' ? 'hue-rotate(70deg) saturate(1.8) brightness(1.08)'
-          : 'grayscale(1) brightness(1.8)';
-        drawCatSprite(ctx, enemyCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
-        ctx.restore();
+        ctx.fillStyle = '#22c55e'; ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
       }
-      if (enemy.type === 'green_cat' && !(greenCatUfoImg.complete && greenCatUfoImg.naturalWidth > 0)) {
-        ctx.save();
-        ctx.fillStyle = '#64748b'; ctx.fillRect(enemy.x - 10, enemy.y + enemy.height - 2, enemy.width + 20, 7);
-        ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.ellipse(enemy.x + enemy.width / 2, enemy.y + enemy.height + 3, enemy.width * 0.85, 7, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#bbf7d0'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.restore();
-      } else if (enemy.type === 'white_cat') {
-        // Três leituras visuais da mesma arte transparente: parado, voo/mira e queda.
-        ctx.save();
-        if (enemy.rocketPhase === 'launching' || enemy.rocketPhase === 'tracking' || enemy.rocketPhase === 'locked') {
-          ctx.filter = 'grayscale(1) brightness(2.1)';
-        } else if (enemy.rocketPhase === 'descending') {
-          ctx.filter = 'grayscale(1) brightness(1.45) sepia(0.2)';
+    } else if (enemy.type === 'white_cat') {
+      const phase = enemy.rocketPhase || 'idle';
+      if (phase === 'tracking' || phase === 'locked') {
+        drawTargetReticle(ctx, enemy.rocketTargetX ?? enemy.x, enemy.rocketTargetY ?? enemy.y, phase === 'locked');
+      } else {
+        const img = phase === 'launching' ? whiteCatLaunchImg : phase === 'descending' ? whiteCatFallImg : whiteCatIdleImg;
+        if (img.complete && img.naturalWidth > 0) {
+          const scale = phase === 'idle' ? 1.45 : 2.15;
+          const spriteH = enemy.height * scale;
+          const spriteW = spriteH * img.naturalWidth / img.naturalHeight;
+          ctx.drawImage(img, enemy.x + (enemy.width - spriteW) / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
         } else {
-          ctx.filter = 'grayscale(1) brightness(1.8)';
-        }
-        drawCatSprite(ctx, enemyCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
-        ctx.restore();
-        if (enemy.rocketPhase === 'tracking' || enemy.rocketPhase === 'locked') {
-          drawTargetReticle(ctx, enemy.rocketTargetX ?? enemy.x, enemy.rocketTargetY ?? enemy.y, enemy.rocketPhase === 'locked');
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
         }
       }
     } else if (enemy.type === 'ai' && enemy.aiSpriteUrl) {
@@ -476,11 +473,17 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     ctx.save();
     ctx.shadowColor = '#22d3ee';
     ctx.shadowBlur = 10;
-    ctx.fillStyle = l.beam ? '#86efac' : '#a5f3fc';
-    if (l.beam) {
+    if (l.beam && !l.horizontal) {
+      ctx.fillStyle = '#86efac';
       ctx.fillRect(l.x - (l.width || 10) / 2, l.y, l.width || 10, l.height || 200);
       ctx.globalAlpha = 0.35; ctx.fillRect(l.x - (l.width || 10), l.y, (l.width || 10) * 2, l.height || 200);
+    } else if (l.beam && l.horizontal) {
+      ctx.fillStyle = '#a5f3fc';
+      const h = l.height || 4;
+      ctx.fillRect(l.x, l.y - h / 2, l.width || 18, h);
+      ctx.globalAlpha = 0.35; ctx.fillRect(l.x, l.y - h, l.width || 18, h * 2);
     } else {
+      ctx.fillStyle = '#a5f3fc';
       ctx.fillRect(l.x - (l.vx > 0 ? 18 : 0), l.y - 2, 18, 4);
     }
     ctx.restore();
