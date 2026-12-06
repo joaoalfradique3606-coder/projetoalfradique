@@ -4,6 +4,7 @@ import { CANVAS_HEIGHT, TILE_SIZE } from '../game/constants';
 import { drawTile } from '../game/renderer';
 import { CITY_MAP_URL, WORLD_CHARACTERS } from '../game/worldMap';
 import type { CharacterId } from '../game/types';
+import introLogo from '../assets/intro-logo.png.asset.json';
 import joao from '../assets/sprites/joao-v3.png.asset.json';
 import henry from '../assets/sprites/hennry-base-v3.png.asset.json';
 import andrey from '../assets/sprites/andrey-base-v3.png.asset.json';
@@ -200,9 +201,9 @@ export default function PostLoginParade({ onContinue }: Props) {
 
       // Faixa lateral preta no lado oposto ao exemplo: ela fica na camada de
       // fundo, portanto o chão e os personagens continuam passando por cima.
-      const sidePanelWidth = width * (249 / 1366);
+      const sidePanelWidth = width * (347 / 1920);
       ctx.fillStyle = `hsl(${panelColor})`;
-      ctx.fillRect(width - width * (119 / 1366) - sidePanelWidth, 0, sidePanelWidth, height);
+      ctx.fillRect(width - width * (169 / 1920) - sidePanelWidth, 0, sidePanelWidth, height);
 
       // Same square tiles and vertical scale as the platformer, above the panel.
       const stageScale = height / CANVAS_HEIGHT;
@@ -237,7 +238,9 @@ export default function PostLoginParade({ onContinue }: Props) {
     <main className="fixed inset-0 overflow-hidden bg-background text-foreground select-none" aria-label="Fase de chegada à cidade">
       <canvas ref={canvasRef} className="absolute inset-0 block" />
       <div className="intro-actions">
-        <h1 className="intro-title"><span>JOGO DO</span><strong>JOÃO</strong></h1>
+        <h1 className="intro-title">
+          <img src={introLogo.url} alt="Jogo do João" className="intro-logo" draggable={false} />
+        </h1>
         <Button
           type="button"
           onClick={onContinue}

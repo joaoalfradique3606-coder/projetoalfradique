@@ -50,9 +50,9 @@
 
     --radius: 0.25rem;
     --intro-panel: 0 0% 0%;
-    --intro-play: 116 46% 54%;
+    --intro-play: 113 43% 52%;
     --intro-play-edge: 125 50% 31%;
-    --intro-download: 0 83% 62%;
+    --intro-download: 1 71% 55%;
     --intro-download-edge: 0 61% 38%;
     --intro-title: 45 100% 62%;
     --intro-title-shadow: 30 100% 43%;
@@ -213,15 +213,13 @@
 
 .selection-card.is-locked .selection-portrait img { filter: brightness(0.25) saturate(0.4); }
 
-.intro-actions { position: absolute; right: 8.7115666%; top: 0; width: 18.2284041%; height: 76%; font-family: 'Press Start 2P', monospace; }
-.intro-title { position: absolute; top: 18.4%; left: 5%; width: 90%; margin: 0; text-align: center; color: hsl(var(--intro-title)); text-shadow: 3px 4px 0 hsl(var(--intro-title-shadow)); line-height: 1.4; }
-.intro-title span { display: block; font-size: 14px; }
-.intro-title strong { display: block; font-size: 25px; margin-top: 8px; }
-.intro-action { position: absolute; left: 8%; width: 84%; min-height: 28px; height: 9.45%; padding: 4px; border: 0; border-radius: 0; font-size: 10px; font-weight: 900; white-space: nowrap; color: hsl(var(--primary-foreground)); }
-.intro-play { top: 47.8%; }
-.intro-download { top: 63%; }
-.intro-play, .intro-play:hover { background: hsl(var(--intro-play)); box-shadow: 0 4px 0 hsl(var(--intro-play-edge)); }
-.intro-download, .intro-download:hover { background: hsl(var(--intro-download)); box-shadow: 0 4px 0 hsl(var(--intro-download-edge)); }
-.intro-action:active { transform: translateY(3px); box-shadow: none; }
-@media (min-width: 1100px) { .intro-title span { font-size: 24px; } .intro-title strong { font-size: 44px; } .intro-action { font-size: 17px; } }
-@media (max-width: 700px) { .intro-title span { font-size: 9px; } .intro-title strong { font-size: 16px; } .intro-action { font-size: 6px; } }
+.intro-actions { position: absolute; right: 8.802%; top: 0; width: 18.073%; height: 100%; font-family: 'Press Start 2P', monospace; pointer-events: none; }
+.intro-title { position: absolute; top: 14.26%; left: 5.2%; width: 89.6%; margin: 0; }
+.intro-logo { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.intro-action { position: absolute; left: 7.5%; width: 85%; padding: 0 4px; border: 0; border-radius: 0; font-weight: 700; white-space: nowrap; color: hsl(var(--primary-foreground)); pointer-events: auto; letter-spacing: 0.02em; }
+.intro-play { top: 36.3%; height: 7.22%; font-size: clamp(9px, 1.35vw, 24px); }
+.intro-download { top: 47.7%; height: 7.5%; font-size: clamp(7px, 0.96vw, 17px); }
+.intro-play, .intro-play:hover { background: hsl(var(--intro-play)); }
+.intro-download, .intro-download:hover { background: hsl(var(--intro-download)); }
+.intro-action:hover { filter: brightness(1.08); }
+.intro-action:active { transform: translateY(2px); }
