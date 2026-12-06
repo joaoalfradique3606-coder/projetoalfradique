@@ -1564,11 +1564,6 @@ function checkEnemyCollision(state: GameState) {
       }
       // Check if stomping (player falling and feet above enemy center)
       if (p.vy > 0 && p.y + p.height - enemy.y < TILE_SIZE / 2) {
-        if (enemy.type === 'drill_cat') {
-          p.vy = JUMP_IMPULSE * 0.45;
-          p.invincibleFrames = 20;
-          return;
-        }
         // AI enemy that can't be stomped → hurt player
         if (enemy.type === 'ai' && enemy.aiSpec && !enemy.aiSpec.killOnStomp) {
           if (!isDisguised) {

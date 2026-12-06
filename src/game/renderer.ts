@@ -84,8 +84,8 @@ import blueCatAsset from '../assets/enemies/blue-cat-v2.png.asset.json';
 import whiteCatIdleAsset from '../assets/enemies/white-cat-idle.png.asset.json';
 import whiteCatLaunchAsset from '../assets/enemies/white-cat-launch.png.asset.json';
 import whiteCatFallAsset from '../assets/enemies/white-cat-fall.png.asset.json';
-import drillCatIdleAsset from '../assets/enemies/drill-cat-idle.png.asset.json';
-import drillCatFallAsset from '../assets/enemies/drill-cat-fall.png.asset.json';
+import drillCatIdleAsset from '../assets/enemies/drill-cat-idle-v3.png.asset.json';
+import drillCatFallAsset from '../assets/enemies/drill-cat-fall-v3.png.asset.json';
 import { getActiveLevelTime } from './level';
 
 const redCatSitImg = new Image(); redCatSitImg.src = redCatSitAsset.url;
@@ -383,7 +383,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
       const falling = !!(enemy.drillJumping && enemy.vy >= 0);
       const drillCatImg = falling ? drillCatFallImg : drillCatIdleImg;
       if (drillCatImg.complete && drillCatImg.naturalWidth > 0) {
-        const spriteH = enemy.height * (falling ? 1.75 : 1.35);
+        const spriteH = enemy.height * (falling ? 1.3 : 1.05);
         const spriteW = spriteH * drillCatImg.naturalWidth / drillCatImg.naturalHeight;
         ctx.drawImage(drillCatImg, enemy.x + (enemy.width - spriteW) / 2,
           enemy.y + enemy.height - spriteH, spriteW, spriteH);

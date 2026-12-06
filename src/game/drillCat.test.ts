@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('./music', () => ({ playJumpSfx: vi.fn(), playSpringSfx: vi.fn(), playBlockHitSfx: vi.fn(), playStompSfx: vi.fn(), playCoinSfx: vi.fn(), playAlienKillSfx: vi.fn(), playDeathSfx: vi.fn(), playDamageSfx: vi.fn() }));
 import { createInitialState } from './level';
-import { updateDrillCat } from './engine';
+import { updateDrillCat, updateGame } from './engine';
 import { TILE_SIZE } from './constants';
-import type { Enemy } from './types';
+import type { Enemy, InputState } from './types';
+
+const IDLE_INPUT: InputState = { left: false, right: false, jump: false, jumpPressed: false, run: false, shoot: false, shootPressed: false, coffeePressed: false };
 
 function setup() {
   const state = createInitialState();
@@ -68,5 +70,15 @@ describe('stationary impact cat', () => {
     expect(cat.y).toBeLessThan(10 * TILE_SIZE - 42);
     expect(cat.drillJumping).toBe(true);
     expect(state.cameraShakeFrames || 0).toBe(0);
+  });
+  it('can be defeated by stomping on top of it', () => {
+    const { state, cat } = setup();
+    state.enemies = [cat];
+    state.player.x = cat.x;
+    state.player.y = cat.y - state.player.height + 6;
+    state.player.vy = 4;
+    state.player.isGrounded = false;
+    updateGame(state, IDLE_INPUT);
+    expect(cat.isDead).toBe(true);
   });
 });
