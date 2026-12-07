@@ -1144,6 +1144,9 @@ function updateSpecialCat(state: GameState, enemy: Enemy) {
 }
 
 export function updateGreenCat(state: GameState, enemy: Enemy) {
+  // O gato verde só pode agir enquanto está dentro da área visível. Isso
+  // evita que um laser antigo continue causando dano fora da câmera.
+  if (!isEnemyOnScreen(enemy, state.cameraX, state.cameraY, CANVAS_WIDTH, CANVAS_HEIGHT)) return;
   enemy.vx = 0; enemy.vy = 0;
   const cycle = enemy.laserTimer || 0;
   const firing = cycle < 300; // 5 s soltando laser, 3 s sem (total 480 frames)
@@ -1320,7 +1323,13 @@ function updateEnemies(state: GameState) {
   state.lasers = (state.lasers || []).filter(l => !l.beam);
   state.enemies.forEach(enemy => {
     if (enemy.isDead || enemy.type !== 'green_cat') return;
-    if (!isEnemyOnScreen(enemy, state.cameraX, state.cameraY, CANVAS_WIDTH, CANVAS_HEIGHT)) return;
+    if (!isEnemyOnScreen(enemy, state.cameraX, state.cameraY, CANVAS_WIDTH, CANVAS_HEIGHT)) {
+      // Fora da tela o ciclo é interrompido. Ao voltar, o gato começa pela
+      // pausa de 3 segundos, sem herdar o laser que estava ativo.
+      enemy.laserTimer = 300;
+      enemy.poweredByGreenBeam = false;
+      return;
+    }
     if (!sleeping && !(enemy.frozenFrames && enemy.frozenFrames > 0)) updateGreenCat(state, enemy);
   });
   state.enemies.forEach(enemy => {
