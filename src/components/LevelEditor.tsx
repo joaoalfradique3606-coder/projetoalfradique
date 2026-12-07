@@ -75,7 +75,10 @@ export default function LevelEditor({ onBack }: Props) {
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
   const [paintMode, setPaintMode] = useState(false);
+  const [panMode, setPanMode] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const panStartRef = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  const lastPaintRef = useRef<{ r: number; c: number } | null>(null);
   const [baseCellSize, setBaseCellSize] = useState(20);
   const [zoom, setZoom] = useState(1);
   const [showAI, setShowAI] = useState(false);
@@ -178,8 +181,46 @@ export default function LevelEditor({ onBack }: Props) {
 
   function startPainting(r: number, c: number, e?: React.PointerEvent) {
     e?.preventDefault();
+    if (panMode) {
+      const container = containerRef.current;
+      if (container && e) {
+        container.setPointerCapture(e.pointerId);
+        panStartRef.current = { x: e.clientX, y: e.clientY, left: container.scrollLeft, top: container.scrollTop };
+      }
+      return;
+    }
     setPaintMode(true);
+    lastPaintRef.current = { r, c };
     paint(r, c);
+  }
+
+  function paintFromPointer(e: React.PointerEvent<HTMLDivElement>) {
+    if (panMode) {
+      const start = panStartRef.current;
+      const container = containerRef.current;
+      if (start && container) {
+        container.scrollLeft = start.left - (e.clientX - start.x);
+        container.scrollTop = start.top - (e.clientY - start.y);
+      }
+      return;
+    }
+    if (!paintMode) return;
+    const container = containerRef.current;
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    const c = Math.floor((e.clientX - rect.left + container.scrollLeft - 6) / cellSize);
+    const r = Math.floor((e.clientY - rect.top + container.scrollTop - 6) / cellSize);
+    if (r < 0 || r >= map.length || c < 0 || c >= map[0].length) return;
+    if (lastPaintRef.current?.r === r && lastPaintRef.current?.c === c) return;
+    lastPaintRef.current = { r, c };
+    paint(r, c);
+  }
+
+  function finishPointer(e?: React.PointerEvent<HTMLDivElement>) {
+    setPaintMode(false);
+    lastPaintRef.current = null;
+    panStartRef.current = null;
+    if (e && containerRef.current?.hasPointerCapture(e.pointerId)) containerRef.current.releasePointerCapture(e.pointerId);
   }
 
   return (
@@ -262,12 +303,14 @@ export default function LevelEditor({ onBack }: Props) {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap', marginBottom: 8, padding: '6px 8px', borderRadius: 8, background: 'rgba(15,23,42,0.9)' }}>
         <span style={{ fontSize: 12, color: '#cbd5e1' }}>Zoom: {Math.round(zoom * 100)}%</span>
         <div style={{ display: 'flex', gap: 5 }}>
+          <button onClick={() => { setPanMode(false); finishPointer(); }} style={btn(!panMode ? '#16a34a' : '#475569')}>✎ Pintar</button>
+          <button onClick={() => { setPanMode(true); finishPointer(); }} style={btn(panMode ? '#0ea5e9' : '#475569')}>✋ Navegar</button>
           <button onClick={() => setZoom(z => Math.max(0.5, Number((z - 0.25).toFixed(2))))} style={btn('#475569')}>−</button>
           <button onClick={() => setZoom(1)} style={btn('#475569')}>100%</button>
           <button onClick={() => setZoom(z => Math.min(2.5, Number((z + 0.25).toFixed(2))))} style={btn('#475569')}>+</button>
           <button onClick={() => containerRef.current?.scrollTo({ left: 0, top: 0, behavior: 'smooth' })} style={btn('#0ea5e9')}>⌂ Início</button>
         </div>
-        <span style={{ fontSize: 10, color: '#94a3b8' }}>Segure e arraste para pintar</span>
+        <span style={{ fontSize: 10, color: '#94a3b8' }}>{panMode ? 'Arraste o mapa para qualquer direção' : 'Segure e arraste para pintar blocos'}</span>
       </div>
 
       {showAI && <AIEnemyCreator onClose={() => setShowAI(false)} />}
@@ -325,12 +368,13 @@ export default function LevelEditor({ onBack }: Props) {
       )}
 
       {/* Grid */}
-      <div ref={containerRef} style={{ overflow: 'auto', width: '100%', maxWidth: '100%', height: 'min(58vh, 520px)', overscrollBehavior: 'contain', background: 'linear-gradient(180deg, #1e293b, #334155)', padding: 6, borderRadius: 8, touchAction: 'none', WebkitUserSelect: 'none', userSelect: 'none' }}
-        onPointerUp={() => setPaintMode(false)}
-        onPointerCancel={() => setPaintMode(false)}
-        onPointerLeave={() => setPaintMode(false)}
+      <div ref={containerRef} style={{ overflow: 'auto', width: '100%', maxWidth: '100%', height: 'min(58vh, 520px)', overscrollBehavior: 'contain', background: 'linear-gradient(180deg, #1e293b, #334155)', padding: 6, borderRadius: 8, touchAction: panMode ? 'none' : 'pan-x pan-y', WebkitUserSelect: 'none', userSelect: 'none', cursor: panMode ? 'grab' : 'crosshair' }}
+        onPointerMove={paintFromPointer}
+        onPointerUp={finishPointer}
+        onPointerCancel={finishPointer}
+        onPointerLeave={() => { if (!panMode) setPaintMode(false); }}
       >
-        <div style={{ display: 'inline-block' }}>
+        <div style={{ display: 'inline-block', minWidth: map[0].length * cellSize }}>
           {map.map((row, r) => (
             <div key={r} style={{ display: 'flex', height: cellSize }}>
               {row.split('').map((ch, c) => {
@@ -339,7 +383,7 @@ export default function LevelEditor({ onBack }: Props) {
                 return (
                   <div key={c}
                     onPointerDown={(e) => startPainting(r, c, e)}
-                    onPointerEnter={(e) => { if (paintMode) { e.preventDefault(); paint(r, c); } }}
+                    onPointerEnter={(e) => { if (paintMode && !panMode) { e.preventDefault(); paint(r, c); lastPaintRef.current = { r, c }; } }}
                     style={{
                       width: cellSize, height: cellSize,
                       border: '1px solid rgba(255,255,255,0.06)',
