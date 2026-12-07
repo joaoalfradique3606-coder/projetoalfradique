@@ -460,6 +460,9 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             <div className="rounded-2xl px-8 py-5 text-center" style={{ background: 'rgba(0,0,0,0.72)', color: '#fff', border: '2px solid rgba(255,255,255,0.35)', boxShadow: '0 8px 30px rgba(0,0,0,0.35)' }}>
               <div className="text-2xl font-black tracking-widest">PAUSADO</div>
               <div className="mt-1 text-xs opacity-80">Toque em CONTINUAR para retomar</div>
+              <button onClick={togglePause} className="mt-4 rounded-xl border-2 border-green-300 bg-green-600/80 px-6 py-2 text-sm font-bold text-white hover:brightness-125">
+                ▶ CONTINUAR
+              </button>
               <button onClick={handleBack} className="mt-4 rounded-xl border-2 border-sky-300 bg-sky-600/80 px-6 py-2 text-sm font-bold text-white hover:brightness-125">
                 ← VOLTAR
               </button>
