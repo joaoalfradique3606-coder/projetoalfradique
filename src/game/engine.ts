@@ -1153,7 +1153,10 @@ export function updateGreenCat(state: GameState, enemy: Enemy) {
   if (!firing) return;
 
   const ecx = enemy.x + enemy.width / 2;
-  const beamTop = enemy.y + enemy.height;
+  // Se o gato ficar abaixo da câmera, a origem física do feixe também fica
+  // fora da tela. Estendemos a parte visível até o topo da câmera para que o
+  // laser continue aparecendo e causando colisão mesmo sem o gato na tela.
+  const beamTop = Math.min(enemy.y + enemy.height, state.cameraY);
   let beamBottom = state.levelHeight * TILE_SIZE;
 
   // Check if a robot_cat sits directly underneath this green_cat

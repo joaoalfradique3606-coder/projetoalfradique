@@ -97,6 +97,18 @@ describe('white, blue, green and robot cat mechanics', () => {
     expect(green.laserTimer).toBe(1);
   });
 
+  it('keeps the vertical laser visible when the green cat is below the camera', () => {
+    const state = makeFlatState();
+    const green: Enemy = { type: 'green_cat', x: 300, y: 700, width: 42, height: 42, vx: 0, vy: 0, isDead: false, deathTimer: 0 };
+    state.enemies = [green];
+    state.cameraY = 300;
+
+    updateGreenCat(state, green);
+
+    expect(state.lasers[0]?.y).toBe(300);
+    expect((state.lasers[0]?.height || 0)).toBeGreaterThan(0);
+  });
+
   it('green cat above robot cat redirects a push-only horizontal laser with particles and stops when green beam turns off', () => {
     const state = makeFlatState();
     const green: Enemy = { type: 'green_cat', x: 300, y: 120, width: 42, height: 42, vx: 0, vy: 0, isDead: false, deathTimer: 0 };
