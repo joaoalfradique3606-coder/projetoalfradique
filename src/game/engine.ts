@@ -880,16 +880,30 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   });
 
   // Star check (level end)
-  const pCol = Math.floor((p.x + p.width / 2) / TILE_SIZE);
-  const pRow = Math.floor((p.y + p.height / 2) / TILE_SIZE);
-  for (let r = 0; r < state.levelHeight; r++) {
-    const tile = getTile(state, pCol, r);
-    if (tile.type === 'star' || tile.type === 'flag_pole' || tile.type === 'flag_top') {
-      state.levelComplete = true;
-      const timeBonus = state.time * 50;
-      state.score += timeBonus;
-      break;
+  const pRight = p.x + p.width;
+  const pBottom = p.y + p.height;
+  const firstCol = Math.floor(p.x / TILE_SIZE);
+  const lastCol = Math.floor((pRight - 0.001) / TILE_SIZE);
+  const firstRow = Math.floor(p.y / TILE_SIZE);
+  const lastRow = Math.floor((pBottom - 0.001) / TILE_SIZE);
+  let touchedFinish = false;
+  for (let r = firstRow; r <= lastRow && !touchedFinish; r++) {
+    for (let c = firstCol; c <= lastCol; c++) {
+      const tile = getTile(state, c, r);
+      if (tile.type === 'star' || tile.type === 'flag_pole' || tile.type === 'flag_top') {
+        const tileX = c * TILE_SIZE;
+        const tileY = r * TILE_SIZE;
+        if (p.x < tileX + TILE_SIZE && pRight > tileX && p.y < tileY + TILE_SIZE && pBottom > tileY) {
+          touchedFinish = true;
+          break;
+        }
+      }
     }
+  }
+  if (touchedFinish) {
+    state.levelComplete = true;
+    const timeBonus = state.time * 50;
+    state.score += timeBonus;
   }
 
   return state;
