@@ -190,8 +190,6 @@ export default function LevelEditor({ onBack }: Props) {
       return;
     }
     setPaintMode(true);
-    const container = containerRef.current;
-    if (container && e) container.setPointerCapture(e.pointerId);
     lastPaintRef.current = { r, c };
     paint(r, c);
   }
@@ -224,6 +222,22 @@ export default function LevelEditor({ onBack }: Props) {
     panStartRef.current = null;
     if (e && containerRef.current?.hasPointerCapture(e.pointerId)) containerRef.current.releasePointerCapture(e.pointerId);
   }
+
+  useEffect(() => {
+    const release = () => {
+      setPaintMode(false);
+      lastPaintRef.current = null;
+      panStartRef.current = null;
+    };
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    window.addEventListener('blur', release);
+    return () => {
+      window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', release);
+      window.removeEventListener('blur', release);
+    };
+  }, []);
 
   return (
     <div style={{ height: '100dvh', minHeight: '100vh', width: '100%', maxWidth: '100vw', boxSizing: 'border-box', overflowX: 'hidden', overflowY: 'auto', overscrollBehaviorY: 'auto', WebkitOverflowScrolling: 'touch', background: 'linear-gradient(180deg, #0a0e1a, #1a2040)', color: '#fff', padding: '12px 8px 80px', fontFamily: '"Public Sans", sans-serif' }}>
@@ -305,8 +319,8 @@ export default function LevelEditor({ onBack }: Props) {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, flexWrap: 'wrap', marginBottom: 8, padding: '6px 8px', borderRadius: 8, background: 'rgba(15,23,42,0.9)' }}>
         <span style={{ fontSize: 12, color: '#cbd5e1' }}>Zoom: {Math.round(zoom * 100)}%</span>
         <div style={{ display: 'flex', gap: 5 }}>
-          <button onClick={() => { setPanMode(false); finishPointer(); }} style={btn(!panMode ? '#16a34a' : '#475569')}>✎ Pintar</button>
-          <button onClick={() => { setPanMode(true); finishPointer(); }} style={btn(panMode ? '#0ea5e9' : '#475569')}>✋ Navegar</button>
+          <button onClick={(e) => { e.stopPropagation(); setPaintMode(false); setPanMode(false); lastPaintRef.current = null; panStartRef.current = null; }} style={btn(!panMode ? '#16a34a' : '#475569')}>✎ Pintar</button>
+          <button onClick={(e) => { e.stopPropagation(); setPaintMode(false); setPanMode(true); lastPaintRef.current = null; panStartRef.current = null; }} style={btn(panMode ? '#0ea5e9' : '#475569')}>✋ Navegar</button>
           <button onClick={() => setZoom(z => Math.max(0.5, Number((z - 0.25).toFixed(2))))} style={btn('#475569')}>−</button>
           <button onClick={() => setZoom(1)} style={btn('#475569')}>100%</button>
           <button onClick={() => setZoom(z => Math.min(2.5, Number((z + 0.25).toFixed(2))))} style={btn('#475569')}>+</button>
