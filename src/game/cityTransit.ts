@@ -1,6 +1,5 @@
 import { findPath, snapToRoad, MAP_W, MAP_H, walkableAt } from './worldMap';
 import { CityPoint, carAt } from './cityObstacles';
-import { isTunnelHole } from './cityArrival';
 import { supabase } from '@/integrations/supabase/client';
 
 export const CITY_SPEED = 84;
@@ -15,9 +14,6 @@ export function collisionMove(p: CityPoint, dx: number, dy: number) {
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 2));
   for (let i = 0; i < steps; i++) {
     const x = next.x + dx / steps, y = next.y + dy / steps;
-    if (isTunnelHole(x, y) || isTunnelHole(x, next.y) || isTunnelHole(next.x, y)) {
-      collision = 'wall'; break;
-    }
     if (carAt(x, y) || carAt(x, next.y) || carAt(next.x, y)) {
       collision = 'car'; break;
     }
@@ -33,7 +29,7 @@ export function recoil(p: CityPoint, dx: number, dy: number): CityPoint {
   let next = { ...p };
   for(let i=0;i<20;i++) {
     const x=next.x-dx/length, y=next.y-dy/length;
-    if (isTunnelHole(x, y) || !walkableAt(x,y)) break;
+    if (!walkableAt(x,y)) break;
     next={x,y};
   }
   return next;

@@ -131,8 +131,6 @@ const Index = () => {
       currentProfile={profile as any}
       onSelect={(lvl) => { firstWin.current = false; setActiveLevel(lvl); setActiveLevelMap(lvl.map_data); setActiveLevelTime((lvl as any).time_of_day); setView('game'); }}
       onBack={() => setView('menu')}
-      onLogout={handleLogout}
-      onWatchIntro={profile.isAdmin ? () => { introReturn.current = 'levels'; stopMusic(); setView('intro'); } : undefined}
     />
   );
 
@@ -142,7 +140,7 @@ const Index = () => {
       character={character}
       onProfileChange={setProfile}
       onEnterLevel={(lvl, done) => { firstWin.current = !done; setActiveLevel(lvl); setActiveLevelMap(lvl.map_data); setActiveLevelTime((lvl as any).time_of_day); setView('game'); }}
-      onBack={() => setView('levels')}
+      onBack={() => setView('menu')}
     />
   );
 
