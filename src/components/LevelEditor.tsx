@@ -190,6 +190,8 @@ export default function LevelEditor({ onBack }: Props) {
       return;
     }
     setPaintMode(true);
+    const container = containerRef.current;
+    if (container && e) container.setPointerCapture(e.pointerId);
     lastPaintRef.current = { r, c };
     paint(r, c);
   }
@@ -368,11 +370,11 @@ export default function LevelEditor({ onBack }: Props) {
       )}
 
       {/* Grid */}
-      <div ref={containerRef} style={{ overflow: 'auto', width: '100%', maxWidth: '100%', height: 'min(58vh, 520px)', overscrollBehavior: 'contain', background: 'linear-gradient(180deg, #1e293b, #334155)', padding: 6, borderRadius: 8, touchAction: panMode ? 'none' : 'pan-x pan-y', WebkitUserSelect: 'none', userSelect: 'none', cursor: panMode ? 'grab' : 'crosshair' }}
+      <div ref={containerRef} style={{ overflow: 'auto', width: '100%', maxWidth: '100%', height: 'min(58vh, 520px)', overscrollBehavior: 'contain', background: 'linear-gradient(180deg, #1e293b, #334155)', padding: 6, borderRadius: 8, touchAction: 'none', WebkitUserSelect: 'none', userSelect: 'none', cursor: panMode ? 'grab' : 'crosshair' }}
         onPointerMove={paintFromPointer}
         onPointerUp={finishPointer}
         onPointerCancel={finishPointer}
-        onPointerLeave={() => { if (!panMode) setPaintMode(false); }}
+        onPointerLeave={() => { /* o pointer capture mantém pintura/apagamento durante o arrasto */ }}
       >
         <div style={{ display: 'inline-block', minWidth: map[0].length * cellSize }}>
           {map.map((row, r) => (
