@@ -85,7 +85,7 @@ describe('white, blue, green and robot cat mechanics', () => {
     expect(state.lasers).toHaveLength(0);
   });
 
-  it('does not fire while the green cat is outside the camera', () => {
+  it('keeps firing and advances its timer while outside the camera', () => {
     const state = makeFlatState();
     const green: Enemy = { type: 'green_cat', x: 300, y: 120, width: 42, height: 42, vx: 0, vy: 0, isDead: false, deathTimer: 0 };
     state.enemies = [green];
@@ -93,7 +93,8 @@ describe('white, blue, green and robot cat mechanics', () => {
 
     updateGreenCat(state, green);
 
-    expect(state.lasers).toHaveLength(0);
+    expect(state.lasers).toHaveLength(1);
+    expect(green.laserTimer).toBe(1);
   });
 
   it('green cat above robot cat redirects a push-only horizontal laser with particles and stops when green beam turns off', () => {
