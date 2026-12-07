@@ -5,8 +5,7 @@ import chibis from '@/assets/world/chibis.png.asset.json';
 import { isCellWalkable, isWalkable, MASK_CELL, MASK_W, MASK_H } from './worldMask';
 export { WORLD_CHARACTERS } from './worldSprites';
 
-// Fundo limpo da cidade: mesma arte, com somente o carro da saída do túnel removido.
-export const CITY_MAP_URL = '/city-map-clean.jpg';
+export const CITY_MAP_URL = cityMap.url;
 export const TOPDOWN_SHEET_URL = topdownSheet.url;
 export const MAP_W = 1402;
 export const MAP_H = 1122;
