@@ -168,11 +168,17 @@ export async function saveSeenCharacters(profile: CloudProfile, seen: string[]) 
 
 /** Pays a taxi ride (first ride is free). Returns the updated profile or null when coins are short. */
 export async function payTaxi(profile: CloudProfile, fare: number): Promise<CloudProfile | null> {
-  const f = Math.min(50, Math.max(5, Math.round(fare)));
+  if (profile.isAdmin) return { ...profile, taxiPassUsed: true };
+  const f = fare <= 0 ? 0 : Math.min(50, Math.max(5, Math.round(fare)));
   if (profile.id === 'guest') {
     if (!profile.taxiPassUsed) return { ...profile, taxiPassUsed: true };
     if (profile.coinBank < f) return null;
     return { ...profile, coinBank: profile.coinBank - f };
+  }
+  if (!profile.taxiPassUsed) {
+    const { data, error } = await supabase.from('profiles').update({ taxi_pass_used: true }).eq('id', profile.id).select().single();
+    if (error || !data) return null;
+    return rowToProfile(data, null);
   }
   const { data, error } = await supabase.rpc('pay_city_taxi', { _fare: f });
   if (error || !data) return null;

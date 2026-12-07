@@ -29,7 +29,7 @@ export interface Tile {
   broken?: boolean;
 }
 
-export type EnemyType = 'goomba' | 'koopa' | 'car' | 'alien_cat' | 'ai' | 'red_cat' | 'yellow_cat' | 'robot_cat' | 'blue_cat' | 'green_cat' | 'white_cat' | 'drill_cat';
+export type EnemyType = 'goomba' | 'koopa' | 'car' | 'alien_cat' | 'ai' | 'red_cat' | 'yellow_cat' | 'robot_cat' | 'blue_cat' | 'green_cat' | 'white_cat' | 'drill_cat' | 'shadow_man';
 
 export interface Laser {
   x: number; y: number; vx: number; vy: number; active: boolean; life: number;
@@ -89,6 +89,7 @@ export interface Enemy {
   drillJumping?: boolean;
   drillImpactFrames?: number;
   blueHitFrames?: number;
+  shadowTimer?: number;
   poweredByGreenBeam?: boolean;
   coinAwarded?: boolean;  // exactly one coin per defeated destructible enemy
 }

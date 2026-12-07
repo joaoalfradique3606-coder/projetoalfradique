@@ -196,6 +196,14 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
             isDead: false, deathTimer: 0, walkDir: 1, drillTimer: 0, drillJumping: false,
           });
           break;
+        case 'N': // Homem sombrio: aparece por um segundo e desaparece em fumaça
+          tiles[r][c] = { type: 'empty' };
+          enemies.push({
+            type: 'shadow_man', x: c * TILE_SIZE, y: r * TILE_SIZE,
+            vx: 0, vy: 0, width: TILE_SIZE - 4, height: TILE_SIZE * 1.65,
+            isDead: false, deathTimer: 0, shadowTimer: 0,
+          });
+          break;
         case 'k':
           tiles[r][c] = { type: 'empty' };
           enemies.push({

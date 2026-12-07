@@ -86,6 +86,7 @@ import whiteCatLaunchAsset from '../assets/enemies/white-cat-launch.png.asset.js
 import whiteCatFallAsset from '../assets/enemies/white-cat-fall.png.asset.json';
 import drillCatIdleAsset from '../assets/enemies/drill-cat-idle-v3.png.asset.json';
 import drillCatFallAsset from '../assets/enemies/drill-cat-fall-v3.png.asset.json';
+import shadowManUrl from '../assets/enemies/shadow-man.png';
 import { getActiveLevelTime } from './level';
 
 const redCatSitImg = new Image(); redCatSitImg.src = redCatSitAsset.url;
@@ -99,6 +100,7 @@ const whiteCatLaunchImg = new Image(); whiteCatLaunchImg.src = whiteCatLaunchAss
 const whiteCatFallImg = new Image(); whiteCatFallImg.src = whiteCatFallAsset.url;
 const drillCatIdleImg = new Image(); drillCatIdleImg.src = drillCatIdleAsset.url;
 const drillCatFallImg = new Image(); drillCatFallImg.src = drillCatFallAsset.url;
+const shadowManImg = new Image(); shadowManImg.src = shadowManUrl;
 const transparentSpriteCache = new Map<string, HTMLCanvasElement>();
 
 function drawTransparentSprite(ctx: CanvasRenderingContext2D, image: HTMLImageElement,
@@ -350,6 +352,17 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
   state.enemies.forEach(enemy => {
     if (enemy.isDead && enemy.deathTimer <= 0) return;
     if (enemy.isDead) {
+      if (enemy.type === 'shadow_man') {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, enemy.deathTimer / 24);
+        const spriteH = enemy.height * 1.15;
+        const spriteW = spriteH * shadowManImg.naturalWidth / Math.max(1, shadowManImg.naturalHeight);
+        if (shadowManImg.complete && shadowManImg.naturalWidth > 0) {
+          ctx.drawImage(shadowManImg, enemy.x + (enemy.width - spriteW) / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
+        }
+        ctx.restore();
+        return;
+      }
       if (enemy.type === 'blue_cat') {
         ctx.save();
         ctx.globalAlpha = Math.max(0, enemy.deathTimer / 30);
@@ -372,6 +385,12 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     }
     if (enemy.type === 'goomba' || enemy.type === 'alien_cat') {
       drawCatSprite(ctx, enemyCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
+    } else if (enemy.type === 'shadow_man') {
+      if (shadowManImg.complete && shadowManImg.naturalWidth > 0) {
+        const spriteH = enemy.height * 1.15;
+        const spriteW = spriteH * shadowManImg.naturalWidth / shadowManImg.naturalHeight;
+        ctx.drawImage(shadowManImg, enemy.x + (enemy.width - spriteW) / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
+      }
     } else if (enemy.type === 'car') {
       drawCar(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.vx >= 0 ? 1 : -1);
     } else if (enemy.type === 'red_cat') {

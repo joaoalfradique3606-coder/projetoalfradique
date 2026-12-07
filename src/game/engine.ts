@@ -6,7 +6,7 @@ import {
   JUMP_HOLD_GRAVITY_FACTOR, JUMP_HOLD_MAX_FRAMES,
   FIREBALL_SPEED, ENEMY_SPEED, CANVAS_WIDTH, CANVAS_HEIGHT, COINS_FOR_LIFE,
 } from './constants';
-import { playJumpSfx, playSpringSfx, playBlockHitSfx, playStompSfx, playCoinSfx, playAlienKillSfx, playDeathSfx, playDamageSfx, playTromboneSfx } from './music';
+import { playJumpSfx, playSpringSfx, playBlockHitSfx, playStompSfx, playCoinSfx, playAlienKillSfx, playDeathSfx, playDamageSfx, playTromboneSfx, playShadowVanishSfx, stop as stopMusic } from './music';
 import { DAMAGE_FLASH_FRAMES, damagePlayerHeart, defeatEnemy, isEnemyOnScreen, isIndestructibleEnemy, killPlayerByPit, rewardEnemyDefeat } from './combatRules';
 
 const FPS = 60;
@@ -120,7 +120,7 @@ function spawnPowerUp(state: GameState, col: number, row: number, content: strin
 export function updateGame(state: GameState, input: InputState): GameState {
   const livingEnemies = state.enemies.filter(enemy => !enemy.isDead);
   const result = updateGameStep(state, input);
-  if (livingEnemies.some(enemy => enemy.isDead)) playAlienKillSfx();
+  if (livingEnemies.some(enemy => enemy.isDead && enemy.type !== 'shadow_man')) playAlienKillSfx();
   return result;
 }
 
@@ -1332,6 +1332,19 @@ function updateEnemies(state: GameState) {
     // Off-screen enemies are completely dormant: no walking, chasing, timers or shots.
     if (!isEnemyOnScreen(enemy, state.cameraX, state.cameraY, CANVAS_WIDTH, CANVAS_HEIGHT)
         && !(enemy.type === 'white_cat' && enemy.rocketPhase && enemy.rocketPhase !== 'idle')) return;
+    if (enemy.type === 'shadow_man') {
+      enemy.shadowTimer = (enemy.shadowTimer || 0) + 1;
+      if (enemy.shadowTimer >= 60) {
+        enemy.isDead = true;
+        enemy.deathTimer = 24;
+        enemy.coinAwarded = true;
+        addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height * 0.65, '#090b12', 24);
+        addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height * 0.45, '#252535', 10);
+        playShadowVanishSfx();
+        stopMusic();
+      }
+      return;
+    }
     if (sleeping) {
       if (enemy.savedVx === undefined) enemy.savedVx = enemy.vx;
       enemy.vx = 0;

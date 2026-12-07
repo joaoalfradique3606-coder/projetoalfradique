@@ -365,6 +365,24 @@ export function playDamageSfx() {
   sfxOsc('sawtooth', 95, 45, 0.28, 0.12, 0.04);
 }
 
+/** Low descending drone used when the shadow enemy vanishes. */
+export function playShadowVanishSfx() {
+  const ac = ensureCtx();
+  if (!ac || !sfxGain) return;
+  const now = ac.currentTime;
+  sfxOsc('sawtooth', 130, 28, 0.85, 0.22);
+  sfxOsc('square', 78, 22, 0.7, 0.11, 0.02);
+  const buffer = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.55), ac.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2);
+  const noise = ac.createBufferSource();
+  const gain = ac.createGain();
+  const filter = ac.createBiquadFilter();
+  filter.type = 'lowpass'; filter.frequency.setValueAtTime(700, now); filter.frequency.exponentialRampToValueAtTime(90, now + 0.55);
+  gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+  noise.buffer = buffer; noise.connect(filter).connect(gain).connect(sfxGain); noise.start(now);
+}
+
 export function playDeathSfx() {
   playRecordedEffect('death');
 }

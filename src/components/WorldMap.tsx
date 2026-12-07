@@ -655,7 +655,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
                 const route = findPath(taxi.position, target);
                 if (!route?.length) { flash('O táxi não chega aí'); return; }
                 const fare = taxiFare(posRef.current, target, !profile.taxiPassUsed);
-                const paid = await payTaxi(profile, Math.max(5, fare));
+                const paid = await payTaxi(profile, fare);
                 if (!paid) { playBlockHitSfx(); flash('Sem moedas suficientes!'); return; }
                 onProfileChange(paid);
                 playCoinSfx();

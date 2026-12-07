@@ -30,6 +30,7 @@ const TOOLS: { id: Tool; label: string; emoji: string; color: string }[] = [
   { id: 'D', label: 'Gato Verde (Disco/Laser)', emoji: '🟢', color: '#16a34a' },
   { id: 'W', label: 'Gato Branco (Foguete)', emoji: '⚪', color: '#e5e7eb' },
   { id: 'Q', label: 'Gato Perfurador (Impacto)', emoji: '🟤', color: '#92400e' },
+  { id: 'N', label: 'Homem Sombrio (Fumaça)', emoji: '👤', color: '#111827' },
   { id: 'K', label: 'Chefe (Caveira)', emoji: '💀', color: '#111827' },
   { id: '*', label: 'Estrela (Fim)', emoji: '⭐', color: '#fbbf24' },
   { id: 'S', label: 'Início Jogador', emoji: '🚩', color: '#22c55e' },
