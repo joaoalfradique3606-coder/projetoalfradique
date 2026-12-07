@@ -39,12 +39,12 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
 
   return (
     <div
-      className="absolute inset-0 pointer-events-auto select-none"
+      className="absolute inset-0 pointer-events-none select-none"
       style={{ touchAction: 'none', WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none' }}
       onContextMenu={noCtx}
     >
       {/* Left side - D-Pad */}
-      <div className="absolute left-4 bottom-4 flex gap-3">
+      <div className="absolute left-4 bottom-4 flex gap-3 pointer-events-auto">
         <button
           className="w-[72px] h-[72px] rounded-2xl bg-black/40 backdrop-blur-sm border-2 border-white/20 flex items-center justify-center text-white text-3xl font-bold active:scale-90 active:bg-white/20 transition-transform"
           style={noStyle}
@@ -68,7 +68,7 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
       </div>
 
       {/* Right side - Action buttons */}
-      <div className="absolute right-4 bottom-4 flex gap-3 items-end">
+      <div className="absolute right-4 bottom-4 flex gap-3 items-end pointer-events-auto">
         {/* Character-specific ability */}
         <button
           className={`w-[56px] h-[56px] rounded-2xl border-2 flex items-center justify-center text-2xl active:scale-90 transition-transform ${

@@ -27,6 +27,7 @@ export interface Tile {
   type: TileType;
   content?: 'coin' | 'mushroom' | 'fireflower' | 'star' | 'coffee';
   broken?: boolean;
+  spikeDirection?: 'up' | 'right' | 'down' | 'left';
 }
 
 export type EnemyType = 'goomba' | 'koopa' | 'car' | 'alien_cat' | 'ai' | 'red_cat' | 'yellow_cat' | 'robot_cat' | 'blue_cat' | 'green_cat' | 'white_cat' | 'drill_cat' | 'shadow_man';

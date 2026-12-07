@@ -326,7 +326,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remo
     for (let c = startCol; c < endCol; c++) {
       const tile = state.tiles[r]?.[c];
       if (!tile || tile.type === 'empty') continue;
-      drawTile(ctx, tile.type, c * TILE_SIZE, r * TILE_SIZE);
+      drawTile(ctx, tile.type, c * TILE_SIZE, r * TILE_SIZE, tile.spikeDirection);
     }
   }
 
@@ -1046,7 +1046,7 @@ function drawCloud(ctx: CanvasRenderingContext2D, x: number, y: number) {
   ctx.fill();
 }
 
-export function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number, y: number) {
+export function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number, y: number, spikeDirection?: 'up' | 'right' | 'down' | 'left') {
   switch (type) {
     case 'ground':
       ctx.fillStyle = COLORS.ground;
@@ -1139,7 +1139,14 @@ export function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number,
       break;
     case 'spikes':
       if (spikesImg.complete && spikesImg.naturalWidth > 0) {
-        ctx.drawImage(spikesImg, x, y, TILE_SIZE, TILE_SIZE);
+        const rotation = spikeDirection === 'right' ? Math.PI / 2
+          : spikeDirection === 'down' ? Math.PI
+            : spikeDirection === 'left' ? -Math.PI / 2 : 0;
+        ctx.save();
+        ctx.translate(x + TILE_SIZE / 2, y + TILE_SIZE / 2);
+        ctx.rotate(rotation);
+        ctx.drawImage(spikesImg, -TILE_SIZE / 2, -TILE_SIZE / 2, TILE_SIZE, TILE_SIZE);
+        ctx.restore();
       } else {
         ctx.fillStyle = '#9ca3af';
         for (let i = 0; i < 4; i++) {

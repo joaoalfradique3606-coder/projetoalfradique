@@ -53,6 +53,17 @@ function setCell(map: string[], r: number, c: number, ch: string): string[] {
   return next;
 }
 
+const SPIKE_CHARS = new Set(['X', '>', 'x', '<']);
+
+function isSpikeChar(ch: string | undefined): boolean {
+  return !!ch && SPIKE_CHARS.has(ch);
+}
+
+function nextSpikeChar(ch: string): string {
+  const order = ['X', '>', 'x', '<'];
+  return order[(order.indexOf(ch) + 1) % order.length];
+}
+
 // Ensure 'S' and '*' are unique
 function placeUnique(map: string[], r: number, c: number, ch: string): string[] {
   let next = map.map(row => row.split('').map(x => (x === ch ? '.' : x)).join(''));
@@ -166,6 +177,28 @@ export default function LevelEditor({ onBack }: Props) {
     else setMap(m => setCell(m, r, c, tool));
   }
 
+  function rotateSpikeGroup(r: number, c: number) {
+    if (!isSpikeChar(map[r]?.[c])) return;
+    const found = new Set<string>();
+    const queue: Array<[number, number]> = [[r, c]];
+    while (queue.length) {
+      const [cr, cc] = queue.shift()!;
+      const key = `${cr}:${cc}`;
+      if (found.has(key) || !isSpikeChar(map[cr]?.[cc])) continue;
+      found.add(key);
+      queue.push([cr - 1, cc], [cr + 1, cc], [cr, cc - 1], [cr, cc + 1]);
+    }
+    const rotated = nextSpikeChar(map[r][c]);
+    setMap(current => {
+      const next = [...current];
+      found.forEach(key => {
+        const [rr, cc] = key.split(':').map(Number);
+        next[rr] = next[rr].substring(0, cc) + rotated + next[rr].substring(cc + 1);
+      });
+      return next;
+    });
+  }
+
   function resize(dw: number, dh: number) {
     const newW = Math.max(20, Math.min(200, map[0].length + dw));
     const newH = Math.max(10, Math.min(40, map.length + dh));
@@ -187,6 +220,10 @@ export default function LevelEditor({ onBack }: Props) {
         container.setPointerCapture(e.pointerId);
         panStartRef.current = { x: e.clientX, y: e.clientY, left: container.scrollLeft, top: container.scrollTop };
       }
+      return;
+    }
+    if (tool === 'X' && isSpikeChar(map[r]?.[c])) {
+      rotateSpikeGroup(r, c);
       return;
     }
     setPaintMode(true);
@@ -394,7 +431,7 @@ export default function LevelEditor({ onBack }: Props) {
           {map.map((row, r) => (
             <div key={r} style={{ display: 'flex', height: cellSize }}>
               {row.split('').map((ch, c) => {
-                const t = TOOLS.find(x => x.id === ch);
+                const t = TOOLS.find(x => x.id === ch) || (isSpikeChar(ch) ? TOOLS.find(x => x.id === 'X') : undefined);
                 const ai = aiEnemies.find(e => e.char === ch);
                 return (
                   <div key={c}
@@ -408,7 +445,7 @@ export default function LevelEditor({ onBack }: Props) {
                       fontSize: Math.max(8, cellSize - 8), cursor: 'crosshair', userSelect: 'none',
                     }}>
                     {ai ? <img src={ai.spriteUrl} style={{ width: '90%', height: '90%', imageRendering: 'pixelated', objectFit: 'contain' }} alt="" />
-                      : (ch !== '.' && ch !== 'G' ? t?.emoji : '')}
+                      : (ch !== '.' && ch !== 'G' ? (isSpikeChar(ch) ? '🔺' : t?.emoji) : '')}
                   </div>
                 );
               })}

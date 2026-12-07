@@ -104,7 +104,16 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
           tiles[r][c] = { type: 'spring' };
           break;
         case 'X': // Espinhos
-          tiles[r][c] = { type: 'spikes' };
+          tiles[r][c] = { type: 'spikes', spikeDirection: 'up' };
+          break;
+        case '>':
+          tiles[r][c] = { type: 'spikes', spikeDirection: 'right' };
+          break;
+        case 'x':
+          tiles[r][c] = { type: 'spikes', spikeDirection: 'down' };
+          break;
+        case '<':
+          tiles[r][c] = { type: 'spikes', spikeDirection: 'left' };
           break;
         case 'K': // Caveira / Boss trigger
           tiles[r][c] = { type: 'boss_trigger' };
