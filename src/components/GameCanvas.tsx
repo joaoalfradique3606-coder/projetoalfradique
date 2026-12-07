@@ -433,6 +433,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             phoneCount={hudState.phoneCount} parcela={hudState.parcela} parcelaFills={hudState.parcelaFills}
             larissaShards={hudState.larissaShards} ceramicPetTimer={hudState.ceramicPetTimer}
             daviBreath={hudState.daviBreath} stherWaffles={hudState.stherWaffles} pedroAmmo={hudState.pedroAmmo}
+            paused={hudState.paused} onPause={hudState.gameOver || hudState.levelComplete || rhythmOpen ? undefined : togglePause}
           />
 
         </div>
@@ -453,19 +454,6 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
           />
         )}
 
-
-        {/* Controles da fase: pausa fica sempre acessível no canto; voltar mantém o comportamento existente. */}
-        <div className="absolute top-2 left-2 z-50 flex gap-2 pointer-events-auto">
-          <button
-            onClick={togglePause}
-            disabled={hudState.gameOver || hudState.levelComplete || rhythmOpen}
-            className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all hover:brightness-125 disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ background: 'rgba(0,0,0,0.62)', color: '#fff', border: '1px solid rgba(255,255,255,0.25)', backdropFilter: 'blur(4px)' }}
-            aria-label={hudState.paused ? 'Continuar fase' : 'Pausar fase'}
-          >
-            {hudState.paused ? '▶ CONTINUAR' : 'Ⅱ PAUSAR'}
-          </button>
-        </div>
 
         {hudState.paused && !rhythmOpen && !hudState.gameOver && !hudState.levelComplete && (
           <div className="absolute inset-0 z-40 flex items-center justify-center pointer-events-auto">
