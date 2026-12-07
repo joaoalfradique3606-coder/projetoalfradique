@@ -55,6 +55,18 @@ describe('white, blue, green and robot cat mechanics', () => {
     expect(state.player.vy).toBe(-4.5);
   });
 
+  it('turns a walking blue cat around at a cliff instead of letting it fall', () => {
+    const state = makeFlatState();
+    const edgeCol = 6;
+    state.tiles[9]![edgeCol] = { type: 'empty' };
+    const blue: Enemy = { type: 'blue_cat', x: edgeCol * TILE_SIZE - 42, y: 9 * TILE_SIZE - 42, width: 42, height: 42, vx: 2, vy: 0, isDead: false, deathTimer: 0 };
+    state.enemies = [blue];
+
+    updateGame(state, IDLE_INPUT);
+
+    expect(blue.vx).toBeLessThan(0);
+  });
+
   it('keeps green and redirected robot beams alive long enough to update and render', () => {
     const state = makeFlatState();
     const green: Enemy = { type: 'green_cat', x: 300, y: 120, width: 42, height: 42, vx: 0, vy: 0, isDead: false, deathTimer: 0 };

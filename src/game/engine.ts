@@ -55,6 +55,16 @@ function isEnemyGround(tile: Tile): boolean {
   return isSolid(tile) || tile.type === 'spikes';
 }
 
+function reverseAtCliff(state: GameState, enemy: Enemy): boolean {
+  if (Math.abs(enemy.vx) < 0.01 || Math.abs(enemy.vy) >= 0.01) return false;
+  const footRow = Math.floor((enemy.y + enemy.height + 2) / TILE_SIZE);
+  const probeX = enemy.vx > 0 ? enemy.x + enemy.width + 2 : enemy.x - 2;
+  const ahead = getTile(state, Math.floor(probeX / TILE_SIZE), footRow);
+  if (isEnemyGround(ahead)) return false;
+  enemy.vx = -enemy.vx;
+  return true;
+}
+
 function addFloatingText(state: GameState, text: string, x: number, y: number) {
   state.floatingTexts.push({ text, x, y, vy: -2, life: 40 });
 }
@@ -1085,6 +1095,7 @@ function updateSpecialCat(state: GameState, enemy: Enemy) {
       if (isSolid(getTile(state, c, blueBot))) { enemy.y = blueBot * TILE_SIZE - enemy.height; enemy.vy = 0; }
     }
     enemy.x += enemy.vx;
+    reverseAtCliff(state, enemy);
     enemy.walkDir = enemy.vx >= 0 ? 1 : -1;
     return;
   }
@@ -1130,6 +1141,7 @@ function updateSpecialCat(state: GameState, enemy: Enemy) {
     enemy.isHopping = true;
   }
   enemy.x += enemy.vx;
+  if (grounded) reverseAtCliff(state, enemy);
   // Wall collision
   const top = Math.floor(enemy.y / TILE_SIZE);
   const btm = Math.floor((enemy.y + enemy.height - 1) / TILE_SIZE);
@@ -1469,17 +1481,8 @@ function updateEnemies(state: GameState) {
       }
     }
 
-    // Cliff detection (walking ground enemies)
-    if ((enemy.type === 'goomba' || enemy.type === 'car' || (enemy.type === 'ai' && !aiFly && !aiStatic)) && Math.abs(enemy.vy) < 0.01) {
-      const footRow = Math.floor((enemy.y + enemy.height + 2) / TILE_SIZE);
-      const probeX = enemy.vx > 0 ? enemy.x + enemy.width + 2 : enemy.x - 2;
-      const probeCol = Math.floor(probeX / TILE_SIZE);
-      const ahead = getTile(state, probeCol, footRow);
-      if (!isEnemyGround(ahead)) {
-        enemy.vx = -enemy.vx;
-        bumped = true;
-      }
-    }
+    // Todos os inimigos terrestres que caminham retornam antes de cair.
+    if (!aiFly && !aiStatic && reverseAtCliff(state, enemy)) bumped = true;
 
     // Track walking direction for sprite
     if (enemy.type === 'goomba' || enemy.type === 'alien_cat' || enemy.type === 'ai') {
