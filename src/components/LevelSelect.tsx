@@ -6,9 +6,11 @@ interface Props {
   currentProfile: UserProfile;
   onSelect: (level: LevelData) => void;
   onBack: () => void;
+  onLogout?: () => void;
+  onWatchIntro?: () => void;
 }
 
-export default function LevelSelect({ currentProfile, onSelect, onBack }: Props) {
+export default function LevelSelect({ currentProfile, onSelect, onBack, onLogout, onWatchIntro }: Props) {
   const [levels, setLevels] = useState<LevelData[]>([]);
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -39,9 +41,9 @@ export default function LevelSelect({ currentProfile, onSelect, onBack }: Props)
   return (
     <div style={{ minHeight: '100vh', width: '100%', background: 'linear-gradient(180deg, #0a0e1a, #1a2040)', color: '#fff', padding: 16, fontFamily: '"Public Sans", sans-serif' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <button onClick={onBack} style={{ padding: '6px 12px', borderRadius: 6, background: '#374151', color: '#fff', border: 'none', fontWeight: 700, fontSize: 12 }}>← Voltar</button>
+        {onLogout ? <button onClick={onLogout} style={{ padding: '6px 12px', borderRadius: 6, background: '#7f1d1d', color: '#fff', border: 'none', fontWeight: 700, fontSize: 11 }}>SAIR DA CONTA</button> : <button onClick={onBack} style={{ padding: '6px 12px', borderRadius: 6, background: '#374151', color: '#fff', border: 'none', fontWeight: 700, fontSize: 12 }}>← Voltar</button>}
         <h1 style={{ fontSize: 18, fontWeight: 800, color: '#FFD700', letterSpacing: 2 }}>SELECIONAR FASE</h1>
-        <div style={{ width: 80 }} />
+        {(currentProfile as any).isAdmin === true && onWatchIntro ? <button onClick={onWatchIntro} style={{ padding: '6px 10px', borderRadius: 6, background: '#b45309', color: '#fff', border: '2px solid #facc15', fontWeight: 700, fontSize: 10 }}>ASSISTIR INTRO</button> : <div style={{ width: 80 }} />}
       </div>
 
       {loading && <p style={{ textAlign: 'center', color: '#9ca3af' }}>Carregando...</p>}

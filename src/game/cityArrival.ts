@@ -1,6 +1,11 @@
-export const CITY_TUNNEL_START = { x: 727, y: 38 } as const;
+// O personagem começa no interior escuro do túnel, não sobre o arco externo.
+export const CITY_TUNNEL_START = { x: 727, y: 82 } as const;
 export const CITY_TUNNEL_EXIT = { x: 727, y: 126 } as const;
 export const CITY_TUNNEL_EXIT_SECONDS = 2.4;
+
+export function isTunnelHole(x: number, y: number): boolean {
+  return x >= 700 && x <= 755 && y >= 22 && y < CITY_TUNNEL_EXIT.y;
+}
 
 export type CityArrivalPhase = 'exiting' | 'message1' | 'message2';
 
