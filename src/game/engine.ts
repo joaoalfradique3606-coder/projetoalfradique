@@ -50,17 +50,13 @@ function isSolid(tile: Tile): boolean {
   return ['ground', 'brick', 'question', 'question_used', 'pipe_tl', 'pipe_tr', 'pipe_bl', 'pipe_br'].includes(tile.type);
 }
 
-// Tiles enemies should consider as walkable ground (so they don't walk off cliffs)
-function isEnemyGround(tile: Tile): boolean {
-  return isSolid(tile) || tile.type === 'spikes';
-}
-
 function reverseAtCliff(state: GameState, enemy: Enemy): boolean {
   if (Math.abs(enemy.vx) < 0.01 || Math.abs(enemy.vy) >= 0.01) return false;
   const footRow = Math.floor((enemy.y + enemy.height + 2) / TILE_SIZE);
   const probeX = enemy.vx > 0 ? enemy.x + enemy.width + 2 : enemy.x - 2;
   const ahead = getTile(state, Math.floor(probeX / TILE_SIZE), footRow);
-  if (isEnemyGround(ahead)) return false;
+  // Espinhos não são uma superfície segura para a patrulha.
+  if (isSolid(ahead)) return false;
   enemy.vx = -enemy.vx;
   return true;
 }
@@ -1165,10 +1161,12 @@ export function updateGreenCat(state: GameState, enemy: Enemy) {
   if (!firing) return;
 
   const ecx = enemy.x + enemy.width / 2;
-  // Se o gato ficar abaixo da câmera, a origem física do feixe também fica
-  // fora da tela. Estendemos a parte visível até o topo da câmera para que o
-  // laser continue aparecendo e causando colisão mesmo sem o gato na tela.
-  const beamTop = Math.min(enemy.y + enemy.height, state.cameraY);
+  // Quando o gato está visível, o feixe nasce exatamente nele. Só estendemos
+  // o feixe até o topo da câmera quando o gato ficou abaixo da tela, para que
+  // ele continue aparecendo sem parecer que sai do céu enquanto está visível.
+  const sourceTop = enemy.y + enemy.height;
+  const enemyBelowCamera = enemy.y > state.cameraY + CANVAS_HEIGHT;
+  const beamTop = enemyBelowCamera ? state.cameraY : sourceTop;
   let beamBottom = state.levelHeight * TILE_SIZE;
 
   // Check if a robot_cat sits directly underneath this green_cat

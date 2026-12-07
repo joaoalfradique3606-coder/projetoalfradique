@@ -67,6 +67,18 @@ describe('white, blue, green and robot cat mechanics', () => {
     expect(blue.vx).toBeLessThan(0);
   });
 
+  it('turns a walking blue cat around before a spike tile', () => {
+    const state = makeFlatState();
+    const edgeCol = 6;
+    state.tiles[9]![edgeCol] = { type: 'spikes' };
+    const blue: Enemy = { type: 'blue_cat', x: edgeCol * TILE_SIZE - 42, y: 9 * TILE_SIZE - 42, width: 42, height: 42, vx: 2, vy: 0, isDead: false, deathTimer: 0 };
+    state.enemies = [blue];
+
+    updateGame(state, IDLE_INPUT);
+
+    expect(blue.vx).toBeLessThan(0);
+  });
+
   it('keeps green and redirected robot beams alive long enough to update and render', () => {
     const state = makeFlatState();
     const green: Enemy = { type: 'green_cat', x: 300, y: 120, width: 42, height: 42, vx: 0, vy: 0, isDead: false, deathTimer: 0 };
@@ -111,7 +123,7 @@ describe('white, blue, green and robot cat mechanics', () => {
 
   it('keeps the vertical laser visible when the green cat is below the camera', () => {
     const state = makeFlatState();
-    const green: Enemy = { type: 'green_cat', x: 300, y: 700, width: 42, height: 42, vx: 0, vy: 0, isDead: false, deathTimer: 0 };
+    const green: Enemy = { type: 'green_cat', x: 300, y: 1000, width: 42, height: 42, vx: 0, vy: 0, isDead: false, deathTimer: 0 };
     state.enemies = [green];
     state.cameraY = 300;
 
