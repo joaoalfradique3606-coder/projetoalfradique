@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   allCoopPlayersReady, applyCoopSelectionUpdate, applyCoopWorldAction, applySharedLifeDelta, coopWorldActionKey,
-  getMissingCoopWorldCommits, isCurrentCoopRun, isLatestCoopLevelLoad, isValidCoopWorldAction,
+  getMissingCoopWorldCommits, getReadyCoopSelections, isCurrentCoopRun, isLatestCoopLevelLoad, isValidCoopWorldAction,
   limitRoomParticipants, type CoopParticipant,
 } from './cooperative';
 import { createInitialState } from './level';
@@ -27,7 +27,7 @@ describe('cooperative room rules', () => {
     expect(limitRoomParticipants(players).map(player => player.playerId)).toEqual(['host', 'p2', 'p3']);
   });
 
-  it('starts only when every connected participant has chosen and confirmed', () => {
+  it('marks participants ready when every connected player has chosen a character', () => {
     expect(allCoopPlayersReady([member('host'), member('p2')])).toBe(true);
     expect(allCoopPlayersReady([member('host'), member('p2', { ready: false })])).toBe(false);
     expect(allCoopPlayersReady([member('host'), member('p2', { character: null })])).toBe(false);
@@ -40,6 +40,16 @@ describe('cooperative room rules', () => {
   it('allows repeated character choices across players', () => {
     const players = [member('host', { character: 'jp' }), member('p2', { character: 'jp' })];
     expect(allCoopPlayersReady(players)).toBe(true);
+  });
+
+  it('builds the start selection payload only after every expected player chooses', () => {
+    const expected = ['host', 'p2'];
+    const waiting = [member('host'), member('p2', { ready: false, character: null })];
+    expect(getReadyCoopSelections(waiting, 'run-1', 'level-1', expected)).toBeNull();
+
+    const chosen = [member('host', { character: 'jp' }), member('p2', { character: 'jp' })];
+    expect(getReadyCoopSelections(chosen, 'run-1', 'level-1', expected)).toEqual({ host: 'jp', p2: 'jp' });
+    expect(getReadyCoopSelections([member('host'), member('p2', { runId: 'old-run' })], 'run-1', 'level-1', expected)).toBeNull();
   });
 
   it('merges selection broadcasts for every player and starts only for the same run', () => {

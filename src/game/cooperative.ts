@@ -95,6 +95,22 @@ export function allCoopPlayersReady(
   return participants.every(readyForRun);
 }
 
+export function getReadyCoopSelections(
+  participants: CoopParticipant[],
+  runId: string,
+  levelId: string,
+  expectedPlayerIds: readonly string[],
+): Record<string, CharacterId> | null {
+  if (!allCoopPlayersReady(participants, runId, levelId, expectedPlayerIds)) return null;
+  const selections: Record<string, CharacterId> = {};
+  for (const playerId of expectedPlayerIds) {
+    const character = participants.find(participant => participant.playerId === playerId)?.character;
+    if (!character) return null;
+    selections[playerId] = character;
+  }
+  return selections;
+}
+
 export function applyCoopSelectionUpdate(
   participants: CoopParticipant[],
   currentRunId: string | null,

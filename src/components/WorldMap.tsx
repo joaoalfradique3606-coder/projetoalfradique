@@ -63,6 +63,14 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const arrivalPhaseRef = useRef<CityArrivalPhase | null>(arrivalPhase);
   arrivalPhaseRef.current = arrivalPhase;
   const arrivalElapsedRef = useRef(0);
+  const coopPlayerId = coop?.playerId;
+
+  useEffect(() => {
+    if (!coopPlayerId) return;
+    arrivalElapsedRef.current = 0;
+    arrivalPhaseRef.current = null;
+    setArrivalPhase(null);
+  }, [coopPlayerId]);
 
   const supported = WORLD_CHARACTERS.includes(character);
 
@@ -255,7 +263,8 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       const dt = Math.min(0.05, (now - previousTime) / 1000); previousTime = now;
       const p = posRef.current;
       let moving = false;
-      const arrival = arrivalPhaseRef.current;
+      // Cooperative participants enter the open world directly; a stale intro must never freeze input.
+      const arrival = coopRef.current ? null : arrivalPhaseRef.current;
       if (arrival) {
         if (loadedRef.current && arrival === 'exiting') {
           arrivalElapsedRef.current += dt;
@@ -470,6 +479,10 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       if (now < impactRef.current.flashUntil) ctx.globalAlpha = Math.floor(now / 80) % 2 ? 0.35 : 1;
       const visibleCharacter = arrival ? 'jp' : character;
       drawWorldCharacter(ctx, spriteImages.current[visibleCharacter], visibleCharacter, dirRef.current, moving, bobRef.current / 15, p.x, p.y, PLAYER_H);
+      if (coopRef.current) {
+        ctx.font = 'bold 7px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fef08a';
+        ctx.fillText('VOCÊ', p.x, p.y - 22);
+      }
       ctx.restore();
       ctx.restore();
       return;
@@ -483,7 +496,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     const id = window.setInterval(() => {
       const p = posRef.current;
       let found: { index: number; level: LevelData } | null = null;
-      if (arrivalPhaseRef.current) { setNearLevel(null); return; }
+      if (arrivalPhaseRef.current && !coopRef.current) { setNearLevel(null); return; }
       levelsRef.current.forEach((l, i) => {
         const n = nodesRef.current[i];
         if (l && n && !ridingRef.current && Math.hypot(n.x - p.x, n.y - p.y) < 46) found = { index: i, level: l };
@@ -554,7 +567,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         className="absolute inset-0 h-full w-full touch-none"
         onContextMenu={(e) => e.preventDefault()}
       />
-      {!arrivalPhase && <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-2">
+      {(!arrivalPhase || coop) && <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-2">
         <button onClick={onBack}
           className="pointer-events-auto inline-flex h-9 items-center gap-1 rounded border-2 border-yellow-300 bg-[#0a1230]/95 px-2 text-[8px] text-yellow-200 shadow-lg"
           aria-label="Voltar ao capítulo" title="Voltar ao capítulo">
@@ -565,7 +578,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         </span>
       </div>}
 
-      {nearLevel && !arrivalPhase && (
+      {nearLevel && (!arrivalPhase || coop) && (
         <div className="absolute bottom-6 right-5 flex flex-col items-end gap-3">
           <span className="pointer-events-none rounded-lg border-4 border-orange-400 bg-[#0a1230]/95 px-5 py-3 text-[14px] leading-5 text-orange-200 shadow-xl">
             FASE {nearLevel.index + 1} - {nearLevel.level.name}
@@ -615,7 +628,8 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       )}
 
 
-      {!arrivalPhase && <div role="group" aria-label="Movimento na cidade" className="world-dpad">
+      {coop && <div className="pointer-events-none absolute bottom-[122px] left-4 rounded border border-sky-300 bg-[#071126]/90 px-2 py-1 text-[7px] text-sky-100">USE AS SETAS PARA ANDAR</div>}
+      {(!arrivalPhase || coop) && <div role="group" aria-label="Movimento na cidade" className="world-dpad">
         {[
           { key: 'arrowup', label: 'Andar para cima', Icon: ArrowUp },
           { key: 'arrowleft', label: 'Andar para esquerda', Icon: ArrowLeft },
@@ -623,7 +637,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
           { key: 'arrowright', label: 'Andar para direita', Icon: ArrowRight },
         ].map(({ key, label, Icon }) => (
           <Button key={key} variant="outline" size="icon" aria-label={label} title={label}
-            aria-pressed={!!heldDirections[key]} disabled={!!shopChar || !loaded}
+            aria-pressed={!!heldDirections[key]} disabled={!!shopChar || (!loaded && !coop)}
             className={`world-direction world-${key}`}
             onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); setDirection(key, true); }}
             onPointerUp={() => setDirection(key, false)}
@@ -638,7 +652,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         ))}
       </div>}
 
-      {arrivalPhase && arrivalPhase !== 'exiting' && (
+      {arrivalPhase && arrivalPhase !== 'exiting' && !coop && (
         <div className="absolute inset-x-0 bottom-8 z-50 flex justify-center px-4">
           <div role="dialog" aria-label="Chegada à cidade" className="w-full max-w-xl border-4 border-yellow-300 bg-[#071126]/95 p-5 text-center shadow-[0_0_24px_rgba(0,0,0,0.75)]">
             <p className="text-[11px] leading-6 text-yellow-100">
@@ -658,7 +672,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         </div>
       )}
 
-      {!loaded && (
+      {!loaded && !coop && (
         <div className="absolute inset-0 flex items-center justify-center bg-[#040a1f] text-[10px] text-sky-300">
           CARREGANDO CIDADE...
         </div>
