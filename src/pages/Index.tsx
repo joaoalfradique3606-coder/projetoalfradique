@@ -18,8 +18,9 @@ import StoryMode from '../components/StoryMode';
 import RewardScreen from '../components/RewardScreen';
 import IntroCutscene from '../components/IntroCutscene';
 import PostLoginParade from '../components/PostLoginParade';
+import CooperativeMultiplayer from '../components/CooperativeMultiplayer';
 
-type View = 'title' | 'auth' | 'menu' | 'chars' | 'levels' | 'world' | 'game' | 'editor' | 'roleta' | 'settings' | 'story' | 'reward' | 'intro' | 'postLoginParade';
+type View = 'title' | 'auth' | 'menu' | 'chars' | 'levels' | 'world' | 'game' | 'editor' | 'roleta' | 'settings' | 'story' | 'reward' | 'intro' | 'postLoginParade' | 'multiplayer';
 
 
 const INTRO_SEEN_KEY = 'gato_intro_seen_v1';
@@ -78,7 +79,12 @@ const Index = () => {
 
   if (view === 'auth' || !profile) return <EmailAuthScreen onAuthed={(localProfile) => { if (localProfile) setProfile(localProfile); setView('postLoginParade'); }} onGuest={() => { setProfile(guestProfile()); setView('postLoginParade'); }} />;
 
-  if (view === 'postLoginParade') return <PostLoginParade onContinue={() => setView('story')} />;
+  if (view === 'postLoginParade') return <PostLoginParade onContinue={() => setView('story')} onMultiplayer={() => setView('multiplayer')} />;
+
+  if (view === 'multiplayer') return (
+    <CooperativeMultiplayer profile={profile} initialCharacter={character} onProfileChange={setProfile}
+      onGameEnd={handleGameEnd} onBack={() => setView('postLoginParade')} />
+  );
 
   if (view === 'menu') return (
     <MainMenu profile={profile}

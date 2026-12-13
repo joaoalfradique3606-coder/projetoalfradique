@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Coins } from 'lucide-react';
 import { CharacterId } from '../game/types';
+import type { CityPlayerSync, CoopParticipant } from '../game/cooperative';
 import { cityCamera } from '../game/camera';
 import { Button } from '@/components/ui/button';
 import { LevelData, listLevels, listProgress } from '../game/levels';
@@ -31,6 +32,7 @@ interface Props {
   onEnterLevel: (lvl: LevelData, alreadyDone: boolean) => void;
   onProfileChange: (p: CloudProfile) => void;
   onBack: () => void;
+  coop?: { playerId: string; players: CoopParticipant[]; onState: (state: CityPlayerSync) => void };
 }
 
 const ZOOM = 2.6;
@@ -43,7 +45,7 @@ const unlockedKey = (p: CloudProfile, id: CharacterId) => {
   return !!(p as any)[k];
 };
 
-export default function WorldMap({ profile, character, onEnterLevel, onProfileChange, onBack }: Props) {
+export default function WorldMap({ profile, character, onEnterLevel, onProfileChange, onBack, coop }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [levels, setLevels] = useState<LevelData[]>([]);
   const [completed, setCompleted] = useState<Set<string>>(new Set());
@@ -212,6 +214,8 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const completedRef = useRef(completed); completedRef.current = completed;
   const nextRef = useRef(nextLevelIndex); nextRef.current = nextLevelIndex;
   const nodesRef = useRef(nodePos); nodesRef.current = nodePos;
+  const coopPlayersRef = useRef(coop?.players ?? []); coopPlayersRef.current = coop?.players ?? [];
+  const coopRef = useRef(coop); coopRef.current = coop;
 
   // Arrow / WASD keys on desktop
   useEffect(() => {
@@ -244,6 +248,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     window.addEventListener('resize', resize);
 
     let previousTime = performance.now();
+    let coopSyncElapsed = 0;
     const loop = () => {
       raf = requestAnimationFrame(loop);
       const now = performance.now();
@@ -287,6 +292,15 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         dirRef.current = Math.abs(nx) > Math.abs(ny) ? (nx > 0 ? 'right' : 'left') : (ny > 0 ? 'down' : 'up');
         if (moving) bobRef.current += dt * 15;
         try { localStorage.setItem('world.pos', JSON.stringify(p)); } catch {}
+      }
+
+      const currentCoop = coopRef.current;
+      if (currentCoop) {
+        coopSyncElapsed += dt;
+        if (coopSyncElapsed >= 0.09) {
+          coopSyncElapsed = 0;
+          currentCoop.onState({ x: p.x, y: p.y, direction: dirRef.current, moving, clock: now / 1000 });
+        }
       }
 
       const taxi = taxiRef.current;
@@ -444,6 +458,14 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
       // player — durante a chegada, somente o João aparece saindo do túnel.
       if (ridingRef.current) { ctx.restore(); return; }
+      for (const other of coopPlayersRef.current) {
+        if (other.playerId === coopRef.current?.playerId || !other.cityState) continue;
+        const remote = other.cityState;
+        const id = other.character ?? 'jp';
+        drawWorldCharacter(ctx, spriteImages.current[id], id, remote.direction, remote.moving, remote.clock, remote.x, remote.y, PLAYER_H);
+        ctx.font = 'bold 7px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+        ctx.fillText(other.name.slice(0, 16), remote.x, remote.y - 22);
+      }
       ctx.save();
       if (now < impactRef.current.flashUntil) ctx.globalAlpha = Math.floor(now / 80) % 2 ? 0.35 : 1;
       const visibleCharacter = arrival ? 'jp' : character;
@@ -454,7 +476,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     };
     loop();
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
-  }, [character, supported, onEnterLevel, roulettePos]);
+  }, [character, supported, onEnterLevel, roulettePos, coop?.playerId, coop?.onState]);
 
   // nearby label
   useEffect(() => {

@@ -31,6 +31,52 @@ function generateRoomCode(): string {
   return String(Math.floor(100 + Math.random() * 900));
 }
 
+function generateCoopRoomCode(): string {
+  const bytes = new Uint32Array(1);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(bytes);
+  else bytes[0] = Math.floor(Math.random() * 0xffffffff);
+  return String(100000 + (bytes[0] % 900000));
+}
+
+/** New co-op rooms use the existing table as an invite-code directory. The
+ * actual roster and high-frequency state travel over Realtime Presence/Broadcast,
+ * so the legacy two-player game_state writer is left completely untouched. */
+export async function createCoopRoom(playerName: string): Promise<{ room: RoomData | null; error: string | null }> {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const { data, error } = await supabase
+      .from('game_rooms')
+      .insert({
+        room_code: generateCoopRoomCode(),
+        player1_name: playerName,
+        status: 'playing', // Keeps the old two-player join flow from claiming a co-op room.
+        game_state: { protocol: 'coop-v1' },
+      })
+      .select()
+      .single();
+
+    if (!error && data) return { room: data as unknown as RoomData, error: null };
+    if (error?.code !== '23505' && !error?.message.toLowerCase().includes('duplicate')) {
+      return { room: null, error: error?.message || 'Não foi possível criar a sala.' };
+    }
+  }
+  return { room: null, error: 'Não foi possível gerar um código livre. Tente novamente.' };
+}
+
+export async function findCoopRoom(code: string): Promise<{ room: RoomData | null; error: string | null }> {
+  const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const { data, error } = await supabase
+    .from('game_rooms')
+    .select('*')
+    .eq('room_code', code)
+    .filter('game_state->>protocol', 'eq', 'coop-v1')
+    .gte('created_at', cutoff)
+    .maybeSingle();
+
+  if (error) return { room: null, error: 'Não foi possível consultar a sala. Tente novamente.' };
+  if (!data) return { room: null, error: 'Sala não encontrada ou expirada.' };
+  return { room: data as unknown as RoomData, error: null };
+}
+
 export async function createRoom(playerName: string): Promise<{ room: RoomData | null; error: string | null }> {
   // Try up to 5 times to get a unique code
   for (let i = 0; i < 5; i++) {
@@ -81,11 +127,8 @@ export async function joinRoom(code: string, playerName: string): Promise<{ room
 }
 
 export async function updateCharacterInRoom(roomId: string, isPlayer1: boolean, character: CharacterId) {
-  const field = isPlayer1 ? 'player1_character' : 'player2_character';
-  await supabase
-    .from('game_rooms')
-    .update({ [field]: character })
-    .eq('id', roomId);
+  const patch = isPlayer1 ? { player1_character: character } : { player2_character: character };
+  await supabase.from('game_rooms').update(patch).eq('id', roomId);
 }
 
 export async function updateRoomStatus(roomId: string, status: string) {

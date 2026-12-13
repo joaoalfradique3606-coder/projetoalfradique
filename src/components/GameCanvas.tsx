@@ -11,6 +11,7 @@ import MobileControls from './MobileControls';
 import { useIsMobile } from '../hooks/use-mobile';
 import { supabase } from '@/integrations/supabase/client';
 import { PlayerSyncData, RoomData, updateGameState } from '../game/multiplayer';
+import { applyCoopWorldAction, type CoopGameContext } from '../game/cooperative';
 import { markCompleted } from '../game/levels';
 import { playTrack, stop as stopMusic, playVictoryJingle } from '../game/music';
 import { getActiveLevelTime } from '../game/level';
@@ -24,9 +25,14 @@ interface GameCanvasProps {
   isPlayer1?: boolean;
   currentProfileId?: string;
   activeLevelId?: string;
+  coop?: CoopGameContext;
 }
 
-export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEnd, multiplayerRoom, isPlayer1, currentProfileId, activeLevelId }: GameCanvasProps) {
+function assignCoopEnemyIds(state: GameState) {
+  state.enemies.forEach((enemy, index) => { enemy.coopId ??= `enemy-${index}`; });
+}
+
+export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEnd, multiplayerRoom, isPlayer1, currentProfileId, activeLevelId, coop }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef<GameState | null>(null);
@@ -38,6 +44,12 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   const [isFullscreen, setIsFullscreen] = useState(false);
   const isMobile = useIsMobile();
   const remotePlayerRef = useRef<PlayerSyncData | null>(null);
+  const coopRef = useRef(coop); coopRef.current = coop;
+  const coopPlayerId = coop?.playerId;
+  const coopWorldCommits = coop?.worldCommits;
+  const coopLivesRef = useRef(coop?.sharedLives ?? 3); coopLivesRef.current = coop?.sharedLives ?? 3;
+  const worldCommitsRef = useRef(coop?.worldCommits ?? []); worldCommitsRef.current = coop?.worldCommits ?? [];
+  const appliedWorldCommitIdsRef = useRef(new Set<string>());
   const syncIntervalRef = useRef<number>(0);
   const [hudState, setHudState] = useState({
     score: 0, coins: 0, time: 400, lives: 3, attempts: 1,
@@ -54,8 +66,37 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   useEffect(() => {
     const state = createInitialState();
     state.selectedCharacter = selectedCharacter;
+    if (coopRef.current) {
+      assignCoopEnemyIds(state);
+      state.coopBlockChanges = [];
+    }
     stateRef.current = state;
   }, [selectedCharacter]);
+
+  useEffect(() => {
+    const state = stateRef.current;
+    if (!state || !coopPlayerId || !coopWorldCommits) return;
+    assignCoopEnemyIds(state);
+    state.coopBlockChanges ??= [];
+    for (const commit of coopWorldCommits) {
+      if (commit.levelId !== activeLevelId || appliedWorldCommitIdsRef.current.has(commit.id)) continue;
+      applyCoopWorldAction(state, commit.action);
+      appliedWorldCommitIdsRef.current.add(commit.id);
+    }
+  }, [activeLevelId, coopPlayerId, coopWorldCommits]);
+
+  useEffect(() => {
+    const state = stateRef.current;
+    const currentCoop = coopRef.current;
+    if (!state || !currentCoop) return;
+    state.lives = currentCoop.sharedLives;
+    if (currentCoop.sharedLives <= 0 && !state.player.isDead && !state.levelComplete) {
+      state.player.isDead = true;
+      state.player.deathAnimFrame = 0;
+      state.player.invincibleFrames = 0;
+      state.player.vy = -10;
+    }
+  }, [coop?.playerId, coop?.sharedLives]);
 
   // Background music
   useEffect(() => {
@@ -128,6 +169,15 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
       isDead: false, deathAnimFrame: 0,
     };
     s.tiles = level.tiles; s.enemies = level.enemies;
+    const currentCoop = coopRef.current;
+    if (currentCoop) {
+      assignCoopEnemyIds(s);
+      s.coopBlockChanges = [];
+      appliedWorldCommitIdsRef.current.clear();
+      for (const commit of worldCommitsRef.current) {
+        if (commit.levelId === activeLevelId) applyCoopWorldAction(s, commit.action);
+      }
+    }
     s.coins = level.coins; s.fireballs = []; s.particles = [];
     s.powerUps = []; s.floatingTexts = []; s.lasers = [];
     s.ceramicShards = []; s.ceramicPet = null; s.seeds = []; s.flowers = [];
@@ -154,16 +204,24 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
       s.player.y = (r < s.tiles.length ? r : s.tiles.length - 3) * TILE_SIZE - s.player.height - 2;
       s.cameraX = b.arenaLeftPx;
     }
-  }, []);
+  }, [activeLevelId]);
 
   const restartGame = useCallback(() => {
     const state = createInitialState();
     state.selectedCharacter = selectedCharacter;
+    if (coopRef.current) {
+      assignCoopEnemyIds(state);
+      state.coopBlockChanges = [];
+      appliedWorldCommitIdsRef.current.clear();
+      for (const commit of worldCommitsRef.current) {
+        if (commit.levelId === activeLevelId) applyCoopWorldAction(state, commit.action);
+      }
+    }
     stateRef.current = state;
     setHudState(prev => ({ ...prev, paused: false }));
     lastTimeRef.current = 0;
     accumRef.current = 0;
-  }, [selectedCharacter]);
+  }, [activeLevelId, selectedCharacter]);
 
   const [rhythmOpen, setRhythmOpen] = useState(false);
   const isTheo = selectedCharacter === 'violonista';
@@ -252,7 +310,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     const handleRestart = (e: KeyboardEvent) => {
       if (e.key === 'Enter' && stateRef.current?.levelComplete) {
         handleBack();
-      } else if (e.key === 'Enter' && stateRef.current?.gameOver) {
+      } else if (e.key === 'Enter' && stateRef.current?.gameOver && !coopRef.current) {
         restartGame();
       }
       if (e.key === 'Escape') handleBack();
@@ -272,7 +330,33 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
       while (accumRef.current >= FIXED_DT) {
         if (state.needsReset) resetLevel();
         const inp = input.getInput();
+        const currentCoop = coopRef.current;
+        const livingEnemyIdsBefore = currentCoop
+          ? new Set(state.enemies.filter(enemy => !enemy.isDead && enemy.coopId).map(enemy => enemy.coopId!))
+          : null;
+        if (currentCoop) {
+          state.lives = coopLivesRef.current;
+          state.coopBlockChanges = [];
+        }
+        const livesBeforeStep = state.lives;
         updateGame(state, inp);
+        if (currentCoop && livingEnemyIdsBefore) {
+          const livingEnemyIdsAfter = new Set(state.enemies.filter(enemy => !enemy.isDead && enemy.coopId).map(enemy => enemy.coopId!));
+          for (const enemyId of livingEnemyIdsBefore) {
+            if (!livingEnemyIdsAfter.has(enemyId)) currentCoop.onWorldAction(activeLevelId ?? '', { type: 'enemy-defeated', enemyId });
+          }
+          for (const change of state.coopBlockChanges ?? []) {
+            currentCoop.onWorldAction(activeLevelId ?? '', { type: 'block-updated', ...change });
+          }
+          state.coopBlockChanges = [];
+        }
+        if (currentCoop && state.lives !== livesBeforeStep) {
+          const delta = Math.max(-3, Math.min(3, state.lives - livesBeforeStep));
+          if (delta !== 0) currentCoop.onLifeLoss(delta, `${currentCoop.playerId}:${state.attempts}:${Math.random().toString(36).slice(2)}`);
+          state.lives = coopLivesRef.current;
+          if (state.lives > 0) state.gameOver = false;
+        }
+        if (currentCoop && state.lives !== coopLivesRef.current) state.lives = coopLivesRef.current;
         const bossOn = !!(state.boss && state.boss.active && state.boss.phase !== 'defeated');
         if (bossOn !== bossMusicRef.current) { bossMusicRef.current = bossOn; playTrack(bossOn ? 'boss' : getActiveLevelTime()); }
         accumRef.current -= FIXED_DT;
@@ -286,13 +370,16 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
           const remoteChar = multiplayerRoom
             ? (isPlayer1 ? multiplayerRoom.player2_character : multiplayerRoom.player1_character)
             : undefined;
-          renderGame(ctx, state, remotePlayerRef.current, remoteChar || undefined);
+          const coopAvatars = coopRef.current?.participants
+            .filter(player => player.playerId !== coopRef.current?.playerId && player.gameState)
+            .map(player => ({ state: player.gameState!, character: player.character ?? 'jp', name: player.name })) ?? [];
+          renderGame(ctx, state, remotePlayerRef.current, remoteChar || undefined, coopAvatars);
         }
       }
 
       setHudState({
         score: state.score, coins: state.coinCount,
-        time: state.time, lives: state.lives, attempts: state.attempts,
+        time: state.time, lives: coopRef.current?.sharedLives ?? state.lives, attempts: state.attempts,
         levelComplete: state.levelComplete, gameOver: state.gameOver, paused: state.paused,
         coffeeActive: state.coffeeActive, coffeeTimer: state.coffeeTimer,
         coffeeCooldown: state.coffeeCooldown, coffeeTransforming: state.coffeeTransforming,
@@ -373,6 +460,25 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
       supabase.removeChannel(channel);
     };
   }, [multiplayerRoom, isPlayer1]);
+
+  useEffect(() => {
+    if (!coopRef.current) return;
+    const interval = window.setInterval(() => {
+      const state = stateRef.current;
+      const current = coopRef.current;
+      if (!state || !current) return;
+      const syncData: PlayerSyncData = {
+        x: state.player.x, y: state.player.y,
+        vx: state.player.vx, vy: state.player.vy,
+        facing: state.player.facing, isGrounded: state.player.isGrounded,
+        frameIdx: !state.player.isGrounded ? 2 : Math.abs(state.player.vx) > 0.5 ? 1 : 0,
+        isDead: state.player.isDead, power: state.player.power,
+        coffeeActive: state.coffeeActive,
+      };
+      current.onState(syncData);
+    }, 90);
+    return () => window.clearInterval(interval);
+  }, [coop?.playerId]);
 
   const coffeeReady = !hudState.coffeeActive && hudState.coffeeCooldown <= 0 && !hudState.coffeeTransforming;
   const isHenry = selectedCharacter === 'henry';
@@ -476,7 +582,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             <div className="rounded-xl bg-black/70 px-6 py-3 text-center text-xl font-black text-white">
               {hudState.levelComplete ? 'FASE CONCLUÍDA!' : 'FIM DE JOGO'}
             </div>
-            {hudState.gameOver && <button
+            {hudState.gameOver && !coop && <button
               onClick={restartGame}
               className="px-8 py-3 rounded-xl bg-yellow-500/80 backdrop-blur-sm border-2 border-yellow-400 text-black font-bold text-lg active:scale-95 transition-transform"
             >REINICIAR</button>}

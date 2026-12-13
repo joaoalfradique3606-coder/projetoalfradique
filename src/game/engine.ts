@@ -980,11 +980,13 @@ export function handleBlockHit(state: GameState, col: number, row: number) {
     }
     tile.type = 'question_used';
     tile.content = undefined;
+    state.coopBlockChanges?.push({ row, col, tileType: 'question_used' });
     addParticles(state, col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE, '#FFD700', 3);
   } else if (tile.type === 'brick') {
     if (state.player.power !== 'small') {
       tile.type = 'empty';
       tile.broken = true;
+      state.coopBlockChanges?.push({ row, col, tileType: 'empty' });
       state.score += 50;
       addParticles(state, col * TILE_SIZE + TILE_SIZE / 2, row * TILE_SIZE + TILE_SIZE / 2, '#B85C3A', 8);
     } else {

@@ -59,6 +59,7 @@ export interface AIEnemySpec {
 }
 
 export interface Enemy {
+  coopId?: string;
   type: EnemyType;
   x: number;
   y: number;
@@ -251,6 +252,7 @@ export interface GameState {
   selectedCharacter: CharacterId;
   tiles: Tile[][];
   enemies: Enemy[];
+  coopBlockChanges?: Array<{ row: number; col: number; tileType: 'question_used' | 'empty' }>;
   coins: Coin[];
   fireballs: Fireball[];
   particles: Particle[];
