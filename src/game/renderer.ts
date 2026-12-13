@@ -2,7 +2,6 @@ import { GameState } from './types';
 import { stageBackgroundY } from './camera';
 import bossUfoCatAsset from '../assets/boss-ufo-cat.png.asset.json';
 import bossDogAsset from '../assets/boss-dog.png.asset.json';
-import { PlayerSyncData } from './multiplayer';
 import { TILE_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT, COLORS } from './constants';
 import joaoIngameAsset from '../assets/sprites/joao-v3.png.asset.json';
 const playerSpriteUrl = joaoIngameAsset.url;
@@ -256,7 +255,7 @@ const violonistaGuitarImg = new Image(); violonistaGuitarImg.src = violonistaGui
 
 
 
-export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remotePlayer?: PlayerSyncData | null, remoteCharacter?: string) {
+export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   const shake = state.cameraShakeFrames && state.cameraShakeFrames > 0 ? 3 : 0;
   const camX = state.cameraX + (shake ? (Math.random() - 0.5) * shake * 2 : 0);
   const camY = state.cameraY + (shake ? (Math.random() - 0.5) * shake * 2 : 0);
@@ -957,11 +956,6 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
     drawTargetReticle(ctx, enemy.rocketTargetX ?? enemy.x, enemy.rocketTargetY ?? enemy.y, enemy.rocketPhase === 'locked', true);
   });
 
-  // Remote player (multiplayer)
-  if (remotePlayer && !remotePlayer.isDead) {
-    drawRemotePlayer(ctx, remotePlayer, remoteCharacter || 'jp');
-  }
-
   // Particles
   state.particles.forEach(pt => {
     ctx.globalAlpha = pt.life / pt.maxLife;
@@ -1631,44 +1625,6 @@ function drawOverlay(ctx: CanvasRenderingContext2D, title: string, subtitle: str
   ctx.font = '20px "Public Sans", sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.7)';
   ctx.fillText(subtitle, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 20);
-}
-
-function drawRemotePlayer(ctx: CanvasRenderingContext2D, remote: PlayerSyncData, character: string) {
-  const sprite = character === 'henry' ? henrySprite : playerSprite;
-  if (!sprite.complete || sprite.naturalWidth <= 0) return;
-
-  const frameW = sprite.naturalWidth / 3;
-  const DRAW_H = 76;
-  const drawW = DRAW_H * (frameW / sprite.naturalHeight);
-  const drawX = remote.x - drawW / 2 + (TILE_SIZE - 16) / 2;
-  const footRatio = 8 / 220;
-  const footOffset = DRAW_H * footRatio + 4;
-  const playerH = TILE_SIZE - 4;
-  const drawY = remote.y + playerH - DRAW_H + footOffset;
-
-  ctx.save();
-  ctx.globalAlpha = 0.85;
-
-  if (remote.facing === -1) {
-    ctx.translate(remote.x + (TILE_SIZE - 16) / 2, 0);
-    ctx.scale(-1, 1);
-    ctx.drawImage(sprite, remote.frameIdx * frameW, 0, frameW, sprite.naturalHeight, -drawW / 2, drawY, drawW, DRAW_H);
-  } else {
-    ctx.drawImage(sprite, remote.frameIdx * frameW, 0, frameW, sprite.naturalHeight, drawX, drawY, drawW, DRAW_H);
-  }
-
-  ctx.globalAlpha = 1;
-
-  // Name tag above remote player
-  ctx.fillStyle = 'rgba(0,0,0,0.5)';
-  const tagX = remote.x + (TILE_SIZE - 16) / 2;
-  const tagY = drawY - 8;
-  ctx.font = 'bold 10px "Public Sans", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#FFD700';
-  ctx.fillText('P2', tagX, tagY);
-
-  ctx.restore();
 }
 
 function drawTargetReticle(ctx: CanvasRenderingContext2D, cx: number, cy: number, isActive: boolean, emphatic = false) {
