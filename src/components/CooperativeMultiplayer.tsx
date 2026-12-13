@@ -7,7 +7,8 @@ import WorldMap from './WorldMap';
 import GameCanvas from './GameCanvas';
 import { createCoopRoom, deleteRoom, findCoopRoom, type RoomData } from '../game/multiplayer';
 import {
-  allCoopPlayersReady, applySharedLifeDelta, coopWorldActionKey, isValidCoopWorldAction,
+  allCoopPlayersReady, applySharedLifeDelta, coopWorldActionKey, getMissingCoopWorldCommits,
+  isCurrentCoopRun, isLatestCoopLevelLoad, isValidCoopWorldAction,
   limitRoomParticipants, type CoopParticipant, type CityPlayerSync, type CoopEvent,
   type CoopWorldAction, type CoopWorldCommit,
 } from '../game/cooperative';
@@ -57,6 +58,9 @@ export default function CooperativeMultiplayer({ profile, initialCharacter, onPr
   const processedLifeEventsRef = useRef(new Set<string>());
   const committedWorldActionKeysRef = useRef(new Set<string>());
   const worldCommitsRef = useRef<CoopWorldCommit[]>([]);
+  const currentRunIdRef = useRef<string | null>(null);
+  const levelLoadRequestRef = useRef(0);
+  const syncRetryTimerRef = useRef<number | null>(null);
   const startedLevelRef = useRef<string | null>(null);
   const activeLevelRef = useRef<LevelData | null>(null);
   const selectedRef = useRef<CharacterId>(initialCharacter);
@@ -102,6 +106,29 @@ export default function CooperativeMultiplayer({ profile, initialCharacter, onPr
     if (channel) void channel.send({ type: 'broadcast', event: 'coop', payload: event });
   }, []);
 
+  const clearWorldSyncRetry = useCallback(() => {
+    if (syncRetryTimerRef.current !== null) window.clearInterval(syncRetryTimerRef.current);
+    syncRetryTimerRef.current = null;
+  }, []);
+
+  const requestWorldSync = useCallback(() => {
+    if (hostIdRef.current === playerIdRef.current) return;
+    clearWorldSyncRetry();
+    const sendRequest = () => {
+      const local = localRef.current;
+      const runId = local?.runId ?? currentRunIdRef.current;
+      if (!local || local.phase !== 'game' || !local.activeLevelId || !runId) {
+        clearWorldSyncRetry();
+        return;
+      }
+      broadcast({ kind: 'world-sync-request', from: playerIdRef.current, levelId: local.activeLevelId, runId });
+    };
+    sendRequest();
+    syncRetryTimerRef.current = window.setInterval(() => {
+      sendRequest();
+    }, 1500);
+  }, [broadcast, clearWorldSyncRetry]);
+
   const resetWorldActions = useCallback(() => {
     committedWorldActionKeysRef.current.clear();
     worldCommitsRef.current = [];
@@ -114,23 +141,27 @@ export default function CooperativeMultiplayer({ profile, initialCharacter, onPr
     setWorldCommits(next);
   }, []);
 
-  const commitWorldAction = useCallback((levelId: string, action: CoopWorldAction) => {
+  const commitWorldAction = useCallback((levelId: string, runId: string, action: CoopWorldAction) => {
     const local = localRef.current;
     if (hostIdRef.current !== playerIdRef.current || !isValidCoopWorldAction(action)
-        || local?.phase !== 'game' || local.activeLevelId !== levelId) return;
-    const key = `${levelId}:${coopWorldActionKey(action)}`;
+        || local?.phase !== 'game' || local.activeLevelId !== levelId || local.runId !== runId
+        || !isCurrentCoopRun(currentRunIdRef.current, local.activeLevelId, runId, levelId)) return;
+    const key = `${runId}:${levelId}:${coopWorldActionKey(action)}`;
     if (committedWorldActionKeysRef.current.has(key)) return;
     committedWorldActionKeysRef.current.add(key);
     const eventId = makeEventId(playerIdRef.current);
-    const commit = { id: eventId, levelId, action };
+    const commit = { id: eventId, levelId, runId, action };
     storeWorldCommit(commit);
-    broadcast({ kind: 'world-commit', from: playerIdRef.current, eventId, levelId, action });
+    broadcast({ kind: 'world-commit', from: playerIdRef.current, eventId, levelId, runId, action });
   }, [broadcast, storeWorldCommit]);
 
-  const loadLevel = useCallback(async (levelId: string) => {
+  const loadLevel = useCallback(async (levelId: string, runId: string) => {
+    const requestId = ++levelLoadRequestRef.current;
+    if (currentRunIdRef.current !== runId) return null;
     const current = activeLevelRef.current;
     if (current?.id === levelId) return current;
     const levels = await listLevels();
+    if (!isLatestCoopLevelLoad(requestId, levelLoadRequestRef.current, runId, currentRunIdRef.current)) return null;
     const found = levels.find(level => level.id === levelId) ?? null;
     if (found) {
       activeLevelRef.current = found;
@@ -140,14 +171,17 @@ export default function CooperativeMultiplayer({ profile, initialCharacter, onPr
   }, []);
 
   const enterWorld = useCallback(() => {
+    currentRunIdRef.current = null;
+    levelLoadRequestRef.current += 1;
+    clearWorldSyncRetry();
     resetWorldActions();
     startedLevelRef.current = null;
     setActiveLevel(null);
     activeLevelRef.current = null;
     setConfirmed(false);
-    setLocalParticipant({ phase: 'world', activeLevelId: null, ready: false, character: null });
+    setLocalParticipant({ phase: 'world', activeLevelId: null, runId: null, ready: false, character: null });
     setView('world');
-  }, [resetWorldActions, setLocalParticipant]);
+  }, [clearWorldSyncRetry, resetWorldActions, setLocalParticipant]);
 
   const handleEvent = useCallback((event: CoopEvent) => {
     if (!event || typeof event !== 'object' || !('from' in event)) return;
@@ -156,12 +190,17 @@ export default function CooperativeMultiplayer({ profile, initialCharacter, onPr
 
     if (event.kind === 'start-world') {
       if (event.from !== hostIdRef.current) return;
+      currentRunIdRef.current = null;
+      levelLoadRequestRef.current += 1;
+      clearWorldSyncRetry();
       setView('world');
-      setLocalParticipant({ phase: 'world', activeLevelId: null, ready: false, character: null });
+      setLocalParticipant({ phase: 'world', activeLevelId: null, runId: null, ready: false, character: null });
       return;
     }
     if (event.kind === 'phase-open') {
-      if (!event.levelId || event.levelId.length > 100) return;
+      if (!event.levelId || event.levelId.length > 100 || !event.runId || event.runId.length > 120
+          || currentRunIdRef.current === event.runId) return;
+      currentRunIdRef.current = event.runId;
       resetWorldActions();
       startedLevelRef.current = null;
       setConfirmed(false);
@@ -169,31 +208,35 @@ export default function CooperativeMultiplayer({ profile, initialCharacter, onPr
       selectedRef.current = initialCharacter;
       setActiveLevel(null);
       activeLevelRef.current = null;
-      setLocalParticipant({ phase: 'selecting', activeLevelId: event.levelId, ready: false, character: null });
+      setLocalParticipant({ phase: 'selecting', activeLevelId: event.levelId, runId: event.runId, ready: false, character: null });
       setView('selecting');
-      void loadLevel(event.levelId).then(level => {
-        if (!level) setError('Não foi possível carregar essa fase em um dos aparelhos.');
+      void loadLevel(event.levelId, event.runId).then(level => {
+        if (!level && currentRunIdRef.current === event.runId) setError('Não foi possível carregar essa fase em um dos aparelhos.');
       });
       return;
     }
     if (event.kind === 'phase-start') {
       if (event.from !== hostIdRef.current) return;
-      if (!event.levelId || event.levelId.length > 100) return;
+      if (!event.levelId || event.levelId.length > 100 || !event.runId || event.runId.length > 120
+          || (currentRunIdRef.current && currentRunIdRef.current !== event.runId)
+          || localRef.current?.phase !== 'selecting') return;
+      currentRunIdRef.current = event.runId;
       resetWorldActions();
       const chosen = event.selections?.[playerIdRef.current] ?? initialCharacter;
       setChosenCharacter(chosen);
       selectedRef.current = chosen;
       setConfirmed(false);
+      levelLoadRequestRef.current += 1;
       startedLevelRef.current = event.levelId;
       sharedLivesRef.current = 3;
       setSharedLives(3);
-      setLocalParticipant({ phase: 'game', activeLevelId: event.levelId, character: chosen, ready: true });
+      setLocalParticipant({ phase: 'game', activeLevelId: event.levelId, runId: event.runId, character: chosen, ready: true });
       setView('game');
-      void loadLevel(event.levelId).then(level => {
-        if (level) {
+      void loadLevel(event.levelId, event.runId).then(level => {
+        if (level && currentRunIdRef.current === event.runId) {
           setActiveLevelMap(level.map_data);
           setActiveLevelTime(level.time_of_day);
-        } else {
+        } else if (!level && currentRunIdRef.current === event.runId) {
           setError('Fase indisponível; volte à cidade e tente de novo.');
         }
       });
@@ -202,6 +245,9 @@ export default function CooperativeMultiplayer({ profile, initialCharacter, onPr
     if (event.kind === 'room-ended') {
       if (event.from !== hostIdRef.current) return;
       setError('O criador encerrou a sala.');
+      currentRunIdRef.current = null;
+      levelLoadRequestRef.current += 1;
+      clearWorldSyncRetry();
       const activeChannel = channelRef.current;
       channelRef.current = null; localRef.current = null; hostIdRef.current = null;
       setRoom(null); setParticipants([]); setView('entry');
@@ -210,6 +256,7 @@ export default function CooperativeMultiplayer({ profile, initialCharacter, onPr
     }
     if (event.kind === 'phase-cancel' || event.kind === 'return-world') {
       if (event.kind === 'phase-cancel' && event.from !== hostIdRef.current) return;
+      if (!localRef.current?.activeLevelId || currentRunIdRef.current !== event.runId) return;
       enterWorld();
       return;
     }
@@ -225,22 +272,55 @@ export default function CooperativeMultiplayer({ profile, initialCharacter, onPr
     }
     if (event.kind === 'world-action') {
       if (hostIdRef.current !== playerIdRef.current || !event.levelId || event.levelId.length > 100
-          || !event.eventId || event.eventId.length > 120 || !isValidCoopWorldAction(event.action)) return;
+          || !event.eventId || event.eventId.length > 120 || !event.runId || event.runId.length > 120
+          || !isValidCoopWorldAction(event.action)) return;
       const actor = roster.find(player => player.playerId === event.from);
       const local = localRef.current;
-      if (!actor || local?.phase !== 'game' || local.activeLevelId !== event.levelId) return;
-      commitWorldAction(event.levelId, event.action);
+      if (!actor || local?.phase !== 'game' || local.activeLevelId !== event.levelId || local.runId !== event.runId
+          || !isCurrentCoopRun(currentRunIdRef.current, local.activeLevelId, event.runId, event.levelId)) return;
+      commitWorldAction(event.levelId, event.runId, event.action);
       return;
     }
     if (event.kind === 'world-commit') {
       if (event.from !== hostIdRef.current || !event.levelId || event.levelId.length > 100
-          || !event.eventId || event.eventId.length > 120 || !isValidCoopWorldAction(event.action)) return;
+          || !event.eventId || event.eventId.length > 120 || !event.runId || event.runId.length > 120
+          || !isValidCoopWorldAction(event.action)) return;
       const local = localRef.current;
-      if (local?.phase !== 'game' || local.activeLevelId !== event.levelId) return;
-      const key = `${event.levelId}:${coopWorldActionKey(event.action)}`;
+      if (local?.phase !== 'game' || local.activeLevelId !== event.levelId || local.runId !== event.runId
+          || !isCurrentCoopRun(currentRunIdRef.current, local.activeLevelId, event.runId, event.levelId)) return;
+      const key = `${event.runId}:${event.levelId}:${coopWorldActionKey(event.action)}`;
       if (committedWorldActionKeysRef.current.has(key)) return;
       committedWorldActionKeysRef.current.add(key);
-      storeWorldCommit({ id: event.eventId, levelId: event.levelId, action: event.action });
+      storeWorldCommit({ id: event.eventId, levelId: event.levelId, runId: event.runId, action: event.action });
+      return;
+    }
+    if (event.kind === 'world-sync-request') {
+      const local = localRef.current;
+      const requester = roster.find(player => player.playerId === event.from);
+      if (hostIdRef.current !== playerIdRef.current || !requester || !event.runId || !event.levelId
+          || local?.phase !== 'game' || local.runId !== event.runId || local.activeLevelId !== event.levelId) return;
+      broadcast({
+        kind: 'world-snapshot', from: playerIdRef.current, runId: event.runId, levelId: event.levelId,
+        sharedLives: sharedLivesRef.current,
+        commits: worldCommitsRef.current.filter(commit => commit.runId === event.runId && commit.levelId === event.levelId),
+      });
+      return;
+    }
+    if (event.kind === 'world-snapshot') {
+      const local = localRef.current;
+      if (event.from !== hostIdRef.current || local?.phase !== 'game'
+          || !isCurrentCoopRun(currentRunIdRef.current, local.activeLevelId, event.runId, event.levelId)
+          || !Number.isFinite(event.sharedLives) || !Array.isArray(event.commits) || event.commits.length > 512) return;
+      clearWorldSyncRetry();
+      const nextLives = Math.max(0, Math.min(3, Math.round(event.sharedLives)));
+      sharedLivesRef.current = nextLives;
+      setSharedLives(nextLives);
+      const missingCommits = getMissingCoopWorldCommits(event.commits, event.runId, event.levelId, committedWorldActionKeysRef.current);
+      for (const commit of missingCommits) {
+        const key = `${commit.runId}:${commit.levelId}:${coopWorldActionKey(commit.action)}`;
+        committedWorldActionKeysRef.current.add(key);
+        storeWorldCommit(commit);
+      }
       return;
     }
     if (event.kind === 'life-change') {
@@ -272,7 +352,7 @@ export default function CooperativeMultiplayer({ profile, initialCharacter, onPr
       sharedLivesRef.current = 3;
       setSharedLives(3);
     }
-  }, [applyParticipantList, broadcast, commitWorldAction, enterWorld, initialCharacter, loadLevel, resetWorldActions, setLocalParticipant, storeWorldCommit]);
+  }, [applyParticipantList, broadcast, clearWorldSyncRetry, commitWorldAction, enterWorld, initialCharacter, loadLevel, resetWorldActions, setLocalParticipant, storeWorldCommit]);
 
   const connectRoom = useCallback((joiningRoom: RoomData, isHost: boolean) => {
     const playerId = playerIdRef.current;
@@ -285,6 +365,7 @@ export default function CooperativeMultiplayer({ profile, initialCharacter, onPr
       ready: false,
       phase: 'lobby',
       activeLevelId: null,
+      runId: null,
     };
     localRef.current = participant;
     hostIdRef.current = isHost ? playerId : null;
@@ -300,32 +381,39 @@ export default function CooperativeMultiplayer({ profile, initialCharacter, onPr
       hostIdRef.current = host?.playerId ?? previousHostId;
       if (!host && previousHostId && previousHostId !== playerId) {
         setError('O criador desconectou; a sala foi encerrada.');
+        currentRunIdRef.current = null;
+        levelLoadRequestRef.current += 1;
+        clearWorldSyncRetry();
         channelRef.current = null; localRef.current = null; hostIdRef.current = null;
         setRoom(null); setParticipants([]); setView('entry');
         void supabase.removeChannel(channel);
         return;
       }
       if (!roster.some(player => player.playerId === playerId)) {
-        applyParticipantList([...roster, participant]);
+        applyParticipantList([...roster, localRef.current ?? participant]);
       }
       const local = localRef.current;
       if (!isHost && local?.phase === 'lobby' && host?.phase === 'world') {
-        setLocalParticipant({ phase: 'world', activeLevelId: null, ready: false, character: null });
+        setLocalParticipant({ phase: 'world', activeLevelId: null, runId: null, ready: false, character: null });
         setView('world');
-      } else if (!isHost && local?.phase === 'lobby' && host?.phase === 'selecting' && host.activeLevelId) {
+      } else if (!isHost && local?.phase === 'lobby' && host?.phase === 'selecting' && host.activeLevelId && host.runId) {
+        currentRunIdRef.current = host.runId;
         setConfirmed(false); setChosenCharacter(initialCharacter); selectedRef.current = initialCharacter;
-        setLocalParticipant({ phase: 'selecting', activeLevelId: host.activeLevelId, ready: false, character: null });
+        setLocalParticipant({ phase: 'selecting', activeLevelId: host.activeLevelId, runId: host.runId, ready: false, character: null });
         setView('selecting');
-        void loadLevel(host.activeLevelId);
+        void loadLevel(host.activeLevelId, host.runId);
       }
+      if (!isHost && localRef.current?.phase === 'game') requestWorldSync();
     });
     channel.on('broadcast', { event: 'coop' }, ({ payload }) => handleEvent(payload as CoopEvent));
     channel.subscribe(async status => {
       if (status === 'SUBSCRIBED') {
-        await channel.track(participant);
+        const current = localRef.current ?? participant;
+        await channel.track(current);
         setRoom(joiningRoom);
-        setView('lobby');
+        if (current.phase === 'lobby') setView('lobby');
         setError('');
+        if (!isHost && current.phase === 'game') requestWorldSync();
         window.setTimeout(() => {
           const rawRoster = Object.values(channel.presenceState()).flat() as unknown as CoopParticipant[];
           const roster = limitRoomParticipants(rawRoster);
@@ -349,13 +437,14 @@ export default function CooperativeMultiplayer({ profile, initialCharacter, onPr
         setError('Falha ao conectar à sala. Verifique a internet e tente novamente.');
       }
     });
-  }, [applyParticipantList, handleEvent, initialCharacter, loadLevel, profile.name, setLocalParticipant]);
+  }, [applyParticipantList, clearWorldSyncRetry, handleEvent, initialCharacter, loadLevel, profile.name, requestWorldSync, setLocalParticipant]);
 
   useEffect(() => () => {
+    clearWorldSyncRetry();
     const channel = channelRef.current;
     channelRef.current = null;
     if (channel) void supabase.removeChannel(channel);
-  }, []);
+  }, [clearWorldSyncRetry]);
 
   const createRoom = async () => {
     setBusy(true); setError('');
@@ -377,47 +466,52 @@ export default function CooperativeMultiplayer({ profile, initialCharacter, onPr
 
   const startCity = () => {
     if (hostIdRef.current !== playerIdRef.current) return;
-    setLocalParticipant({ phase: 'world', activeLevelId: null, ready: false, character: null });
+    setLocalParticipant({ phase: 'world', activeLevelId: null, runId: null, ready: false, character: null });
     setView('world');
     broadcast({ kind: 'start-world', from: playerIdRef.current });
   };
 
   const openLevel = (level: LevelData) => {
+    const runId = makeEventId(playerIdRef.current);
+    currentRunIdRef.current = runId;
+    levelLoadRequestRef.current += 1;
     resetWorldActions();
     startedLevelRef.current = null;
     setActiveLevel(level); activeLevelRef.current = level;
     setChosenCharacter(initialCharacter); selectedRef.current = initialCharacter;
     setConfirmed(false);
-    setLocalParticipant({ phase: 'selecting', activeLevelId: level.id, ready: false, character: null });
+    setLocalParticipant({ phase: 'selecting', activeLevelId: level.id, runId, ready: false, character: null });
     setView('selecting');
-    broadcast({ kind: 'phase-open', from: playerIdRef.current, levelId: level.id });
+    broadcast({ kind: 'phase-open', from: playerIdRef.current, levelId: level.id, runId });
   };
 
   const onGameWorldAction = useCallback((levelId: string, action: CoopWorldAction) => {
-    if (!levelId || !isValidCoopWorldAction(action)) return;
+    const runId = currentRunIdRef.current;
+    if (!levelId || !runId || !isValidCoopWorldAction(action)) return;
     if (hostIdRef.current === playerIdRef.current) {
-      commitWorldAction(levelId, action);
+      commitWorldAction(levelId, runId, action);
       return;
     }
     const local = localRef.current;
-    if (local?.phase !== 'game' || local.activeLevelId !== levelId) return;
-    broadcast({ kind: 'world-action', from: playerIdRef.current, eventId: makeEventId(playerIdRef.current), levelId, action });
+    if (local?.phase !== 'game' || local.activeLevelId !== levelId || local.runId !== runId) return;
+    broadcast({ kind: 'world-action', from: playerIdRef.current, eventId: makeEventId(playerIdRef.current), levelId, runId, action });
   }, [broadcast, commitWorldAction]);
 
   const confirmCharacter = () => {
     setConfirmed(true);
-    setLocalParticipant({ phase: 'selecting', activeLevelId: activeLevelRef.current?.id, character: selectedRef.current, ready: true });
+    setLocalParticipant({ phase: 'selecting', activeLevelId: activeLevelRef.current?.id, runId: currentRunIdRef.current, character: selectedRef.current, ready: true });
   };
 
   useEffect(() => {
     if (view !== 'selecting' || !activeLevel || !allCoopPlayersReady(participants)) return;
-    if (hostIdRef.current !== playerIdRef.current || startedLevelRef.current === activeLevel.id) return;
+    const runId = currentRunIdRef.current;
+    if (hostIdRef.current !== playerIdRef.current || !runId || startedLevelRef.current === activeLevel.id) return;
     const selections = Object.fromEntries(participants.map(player => [player.playerId, player.character]).filter((entry): entry is [string, CharacterId] => !!entry[1]));
     if (Object.keys(selections).length !== participants.length) return;
     startedLevelRef.current = activeLevel.id;
-    const event: CoopEvent = { kind: 'phase-start', from: playerIdRef.current, levelId: activeLevel.id, selections };
+    const event: CoopEvent = { kind: 'phase-start', from: playerIdRef.current, levelId: activeLevel.id, runId, selections };
     setChosenCharacter(selections[playerIdRef.current] ?? initialCharacter);
-    setLocalParticipant({ phase: 'game', activeLevelId: activeLevel.id, character: selections[playerIdRef.current] ?? initialCharacter, ready: true });
+    setLocalParticipant({ phase: 'game', activeLevelId: activeLevel.id, runId, character: selections[playerIdRef.current] ?? initialCharacter, ready: true });
     sharedLivesRef.current = 3; setSharedLives(3);
     setActiveLevelMap(activeLevel.map_data); setActiveLevelTime(activeLevel.time_of_day);
     setView('game');
@@ -443,14 +537,18 @@ export default function CooperativeMultiplayer({ profile, initialCharacter, onPr
   }, [broadcast]);
 
   const returnWorld = useCallback(() => {
+    const runId = currentRunIdRef.current;
     enterWorld();
-    broadcast({ kind: 'return-world', from: playerIdRef.current });
+    if (runId) broadcast({ kind: 'return-world', from: playerIdRef.current, runId });
   }, [broadcast, enterWorld]);
 
   const leaveRoom = async () => {
+    currentRunIdRef.current = null;
+    levelLoadRequestRef.current += 1;
     const channel = channelRef.current;
     const currentRoom = roomRef.current;
     const amHost = hostIdRef.current === playerIdRef.current;
+    clearWorldSyncRetry();
     if (amHost) {
       broadcast({ kind: 'room-ended', from: playerIdRef.current });
       if (currentRoom) await deleteRoom(currentRoom.id);
@@ -526,7 +624,7 @@ export default function CooperativeMultiplayer({ profile, initialCharacter, onPr
       <div className="pointer-events-none absolute inset-x-0 bottom-2 z-40 flex flex-col items-center gap-2">
         <div className="pointer-events-auto rounded bg-[#071126]/90 px-3 py-2 text-center text-[10px] text-yellow-200">{activeLevel?.name ?? 'ESCOLHA SEU PERSONAGEM'} · {participants.filter(player => player.ready && player.character).length}/{participants.length} PRONTOS</div>
         <button disabled={confirmed} onClick={confirmCharacter} className="pointer-events-auto rounded-lg border-4 border-green-300 bg-green-700 px-8 py-4 text-[11px] text-white disabled:opacity-60">{confirmed ? 'CONFIRMADO — AGUARDANDO...' : 'CONFIRMAR PERSONAGEM'}</button>
-        <button onClick={() => { broadcast({ kind: 'phase-cancel', from: selfId }); void returnWorld(); }} className="pointer-events-auto text-[8px] text-slate-200">CANCELAR E VOLTAR À CIDADE</button>
+        <button onClick={() => { const runId = currentRunIdRef.current; if (runId) broadcast({ kind: 'phase-cancel', from: selfId, runId }); void returnWorld(); }} className="pointer-events-auto text-[8px] text-slate-200">CANCELAR E VOLTAR À CIDADE</button>
       </div>
       {error && <div role="alert" className="absolute left-1/2 top-3 z-50 -translate-x-1/2 rounded bg-red-950 px-4 py-2 text-[9px] text-white">{error}</div>}
     </div>
@@ -535,6 +633,6 @@ export default function CooperativeMultiplayer({ profile, initialCharacter, onPr
   if (!activeLevel) return <div className="fixed inset-0 flex items-center justify-center bg-[#06102b] text-[10px] text-sky-200">CARREGANDO FASE...</div>;
 
   return <GameCanvas selectedCharacter={chosenCharacter} currentProfileId={profile.id} activeLevelId={activeLevel.id}
-    coop={{ playerId: selfId, channel: channelRef.current, participants, sharedLives, worldCommits, onState: onGameState, onLifeLoss, onWorldAction: onGameWorldAction, onReturnWorld: returnWorld }}
+    coop={{ playerId: selfId, channel: channelRef.current, participants, sharedLives, runId: currentRunIdRef.current, worldCommits, onState: onGameState, onLifeLoss, onWorldAction: onGameWorldAction, onReturnWorld: returnWorld }}
     onBackToSelect={returnWorld} onGameEnd={(coins, star) => { void onGameEnd(coins, star); }} />;
 }

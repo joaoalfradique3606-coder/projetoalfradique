@@ -79,11 +79,11 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     assignCoopEnemyIds(state);
     state.coopBlockChanges ??= [];
     for (const commit of coopWorldCommits) {
-      if (commit.levelId !== activeLevelId || appliedWorldCommitIdsRef.current.has(commit.id)) continue;
+      if (commit.levelId !== activeLevelId || commit.runId !== coopRef.current?.runId || appliedWorldCommitIdsRef.current.has(commit.id)) continue;
       applyCoopWorldAction(state, commit.action);
       appliedWorldCommitIdsRef.current.add(commit.id);
     }
-  }, [activeLevelId, coopPlayerId, coopWorldCommits]);
+  }, [activeLevelId, coop?.runId, coopPlayerId, coopWorldCommits]);
 
   useEffect(() => {
     const state = stateRef.current;
@@ -175,7 +175,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
       s.coopBlockChanges = [];
       appliedWorldCommitIdsRef.current.clear();
       for (const commit of worldCommitsRef.current) {
-        if (commit.levelId === activeLevelId) applyCoopWorldAction(s, commit.action);
+        if (commit.levelId === activeLevelId && commit.runId === currentCoop.runId) applyCoopWorldAction(s, commit.action);
       }
     }
     s.coins = level.coins; s.fireballs = []; s.particles = [];
@@ -214,7 +214,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
       state.coopBlockChanges = [];
       appliedWorldCommitIdsRef.current.clear();
       for (const commit of worldCommitsRef.current) {
-        if (commit.levelId === activeLevelId) applyCoopWorldAction(state, commit.action);
+        if (commit.levelId === activeLevelId && commit.runId === coopRef.current?.runId) applyCoopWorldAction(state, commit.action);
       }
     }
     stateRef.current = state;

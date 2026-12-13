@@ -21,6 +21,7 @@ export interface CoopParticipant {
   ready: boolean;
   phase: 'lobby' | 'world' | 'selecting' | 'game';
   activeLevelId?: string | null;
+  runId?: string | null;
   cityState?: CityPlayerSync;
   gameState?: PlayerSyncData;
   selections?: Record<string, CharacterId>;
@@ -33,6 +34,7 @@ export type CoopWorldAction =
 export interface CoopWorldCommit {
   id: string;
   levelId: string;
+  runId: string;
   action: CoopWorldAction;
 }
 
@@ -41,6 +43,7 @@ export interface CoopGameContext {
   channel: RealtimeChannel | null;
   participants: CoopParticipant[];
   sharedLives: number;
+  runId: string | null;
   worldCommits: CoopWorldCommit[];
   onState: (state: PlayerSyncData) => void;
   onLifeLoss: (delta: number, eventId: string) => void;
@@ -50,16 +53,18 @@ export interface CoopGameContext {
 
 export type CoopEvent =
   | { kind: 'start-world'; from: string }
-  | { kind: 'phase-open'; from: string; levelId: string }
-  | { kind: 'phase-start'; from: string; levelId: string; selections: Record<string, CharacterId> }
-  | { kind: 'phase-cancel'; from: string }
+  | { kind: 'phase-open'; from: string; levelId: string; runId: string }
+  | { kind: 'phase-start'; from: string; levelId: string; runId: string; selections: Record<string, CharacterId> }
+  | { kind: 'phase-cancel'; from: string; runId: string }
   | { kind: 'player-state'; from: string; scene: 'world' | 'game'; state: CityPlayerSync | PlayerSyncData }
   | { kind: 'life-change'; from: string; eventId: string; delta: number }
   | { kind: 'shared-lives'; from: string; eventId: string; lives: number }
   | { kind: 'restart-phase'; from: string; eventId: string }
-  | { kind: 'world-action'; from: string; eventId: string; levelId: string; action: CoopWorldAction }
-  | { kind: 'world-commit'; from: string; eventId: string; levelId: string; action: CoopWorldAction }
-  | { kind: 'return-world'; from: string }
+  | { kind: 'world-action'; from: string; eventId: string; levelId: string; runId: string; action: CoopWorldAction }
+  | { kind: 'world-commit'; from: string; eventId: string; levelId: string; runId: string; action: CoopWorldAction }
+  | { kind: 'world-sync-request'; from: string; levelId: string; runId: string }
+  | { kind: 'world-snapshot'; from: string; levelId: string; runId: string; sharedLives: number; commits: CoopWorldCommit[] }
+  | { kind: 'return-world'; from: string; runId: string }
   | { kind: 'room-ended'; from: string };
 
 export function limitRoomParticipants(participants: CoopParticipant[]): CoopParticipant[] {
@@ -92,6 +97,49 @@ export function isValidCoopWorldAction(action: unknown): action is CoopWorldActi
     && Number(candidate.row) >= 0 && Number(candidate.row) < 512
     && Number(candidate.col) >= 0 && Number(candidate.col) < 512
     && (candidate.tileType === 'question_used' || candidate.tileType === 'empty');
+}
+
+export function isValidCoopWorldCommit(commit: unknown): commit is CoopWorldCommit {
+  if (!commit || typeof commit !== 'object') return false;
+  const candidate = commit as Record<string, unknown>;
+  return typeof candidate.id === 'string' && candidate.id.length > 0 && candidate.id.length <= 120
+    && typeof candidate.levelId === 'string' && candidate.levelId.length > 0 && candidate.levelId.length <= 100
+    && typeof candidate.runId === 'string' && candidate.runId.length > 0 && candidate.runId.length <= 120
+    && isValidCoopWorldAction(candidate.action);
+}
+
+export function isCurrentCoopRun(
+  currentRunId: string | null | undefined,
+  currentLevelId: string | null | undefined,
+  eventRunId: unknown,
+  eventLevelId: unknown,
+): boolean {
+  return typeof currentRunId === 'string' && currentRunId.length > 0
+    && typeof currentLevelId === 'string' && currentLevelId.length > 0
+    && eventRunId === currentRunId && eventLevelId === currentLevelId;
+}
+
+export function isLatestCoopLevelLoad(
+  requestId: number,
+  currentRequestId: number,
+  runId: string,
+  currentRunId: string | null,
+): boolean {
+  return Number.isSafeInteger(requestId) && requestId === currentRequestId
+    && runId.length > 0 && runId === currentRunId;
+}
+
+export function getMissingCoopWorldCommits(
+  commits: unknown,
+  runId: string,
+  levelId: string,
+  committedKeys: ReadonlySet<string>,
+): CoopWorldCommit[] {
+  if (!Array.isArray(commits)) return [];
+  return commits.filter((commit): commit is CoopWorldCommit => {
+    if (!isValidCoopWorldCommit(commit) || commit.runId !== runId || commit.levelId !== levelId) return false;
+    return !committedKeys.has(`${commit.runId}:${commit.levelId}:${coopWorldActionKey(commit.action)}`);
+  });
 }
 
 export function coopWorldActionKey(action: CoopWorldAction): string {

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   allCoopPlayersReady, applyCoopWorldAction, applySharedLifeDelta, coopWorldActionKey,
-  isValidCoopWorldAction, limitRoomParticipants, type CoopParticipant,
+  getMissingCoopWorldCommits, isCurrentCoopRun, isLatestCoopLevelLoad, isValidCoopWorldAction,
+  limitRoomParticipants, type CoopParticipant,
 } from './cooperative';
 import { createInitialState } from './level';
 
@@ -71,5 +72,27 @@ describe('cooperative room rules', () => {
     expect(applyCoopWorldAction(state, question)).toBe(true);
     expect(state.tiles[2][3].type).toBe('question_used');
     expect(applyCoopWorldAction(state, { ...brick, row: 2, col: 4 })).toBe(false);
+  });
+
+  it('rejects delayed world events from an earlier run of the same level', () => {
+    expect(isCurrentCoopRun('run-new', 'level-1', 'run-old', 'level-1')).toBe(false);
+    expect(isCurrentCoopRun('run-new', 'level-1', 'run-new', 'level-1')).toBe(true);
+    expect(isCurrentCoopRun('run-new', 'level-1', 'run-new', 'level-2')).toBe(false);
+  });
+
+  it('ignores a level-list response that belongs to an older request or run', () => {
+    expect(isLatestCoopLevelLoad(2, 2, 'run-current', 'run-current')).toBe(true);
+    expect(isLatestCoopLevelLoad(1, 2, 'run-current', 'run-current')).toBe(false);
+    expect(isLatestCoopLevelLoad(2, 2, 'run-old', 'run-current')).toBe(false);
+  });
+
+  it('replays only missing, valid world commits from the current run snapshot', () => {
+    const action = { type: 'enemy-defeated' as const, enemyId: 'enemy-0' };
+    const existing = { id: 'host:1', levelId: 'level-1', runId: 'run-1', action };
+    const missing = { id: 'host:2', levelId: 'level-1', runId: 'run-1', action: { type: 'block-updated' as const, row: 2, col: 3, tileType: 'empty' as const } };
+    const stale = { id: 'host:3', levelId: 'level-1', runId: 'run-old', action };
+    const keys = new Set([`${existing.runId}:${existing.levelId}:${coopWorldActionKey(existing.action)}`]);
+
+    expect(getMissingCoopWorldCommits([existing, missing, stale, { ...missing, action: { type: 'block-updated', row: -1, col: 0, tileType: 'empty' } }], 'run-1', 'level-1', keys)).toEqual([missing]);
   });
 });
