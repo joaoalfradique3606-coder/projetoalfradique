@@ -256,8 +256,7 @@ const violonistaGuitarImg = new Image(); violonistaGuitarImg.src = violonistaGui
 
 
 
-export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remotePlayer?: PlayerSyncData | null, remoteCharacter?: string,
-  coopPlayers: { state: PlayerSyncData; character: string; name: string }[] = []) {
+export function renderGame(ctx: CanvasRenderingContext2D, state: GameState, remotePlayer?: PlayerSyncData | null, remoteCharacter?: string) {
   const shake = state.cameraShakeFrames && state.cameraShakeFrames > 0 ? 3 : 0;
   const camX = state.cameraX + (shake ? (Math.random() - 0.5) * shake * 2 : 0);
   const camY = state.cameraY + (shake ? (Math.random() - 0.5) * shake * 2 : 0);
@@ -962,9 +961,6 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
   if (remotePlayer && !remotePlayer.isDead) {
     drawRemotePlayer(ctx, remotePlayer, remoteCharacter || 'jp');
   }
-  for (const remote of coopPlayers) {
-    if (!remote.state.isDead) drawRemotePlayer(ctx, remote.state, remote.character, remote.name);
-  }
 
   // Particles
   state.particles.forEach(pt => {
@@ -1637,13 +1633,8 @@ function drawOverlay(ctx: CanvasRenderingContext2D, title: string, subtitle: str
   ctx.fillText(subtitle, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 20);
 }
 
-function drawRemotePlayer(ctx: CanvasRenderingContext2D, remote: PlayerSyncData, character: string, name = 'P2') {
-  const sprite = ({
-    jp: playerSprite, henry: henrySprite, andrey: andreySprite, larissa: larissaSprite,
-    davi: daviSprite, emily: emilySprite, isabella: isabellaSprite, sther: stherSpriteImg,
-    davisantos: daviSantosSpriteImg, mariane: marianeSpriteImg, pedro: pedroSpriteImg,
-    ...NEW_SHEETS,
-  } as Record<string, HTMLImageElement>)[character] ?? playerSprite;
+function drawRemotePlayer(ctx: CanvasRenderingContext2D, remote: PlayerSyncData, character: string) {
+  const sprite = character === 'henry' ? henrySprite : playerSprite;
   if (!sprite.complete || sprite.naturalWidth <= 0) return;
 
   const frameW = sprite.naturalWidth / 3;
@@ -1658,8 +1649,7 @@ function drawRemotePlayer(ctx: CanvasRenderingContext2D, remote: PlayerSyncData,
   ctx.save();
   ctx.globalAlpha = 0.85;
 
-  const flip = character === 'larissa' ? remote.facing === 1 : remote.facing === -1;
-  if (flip) {
+  if (remote.facing === -1) {
     ctx.translate(remote.x + (TILE_SIZE - 16) / 2, 0);
     ctx.scale(-1, 1);
     ctx.drawImage(sprite, remote.frameIdx * frameW, 0, frameW, sprite.naturalHeight, -drawW / 2, drawY, drawW, DRAW_H);
@@ -1676,7 +1666,7 @@ function drawRemotePlayer(ctx: CanvasRenderingContext2D, remote: PlayerSyncData,
   ctx.font = 'bold 10px "Public Sans", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = '#FFD700';
-  ctx.fillText(name.slice(0, 12), tagX, tagY);
+  ctx.fillText('P2', tagX, tagY);
 
   ctx.restore();
 }

@@ -33,7 +33,6 @@ interface CharacterSelectProps {
   currentProfile: UserProfile | null;
   onProfileChange: (profile: UserProfile | null) => void;
   onLogout: () => void;
-  onMultiplayer?: () => void;
   onOpenEditor?: () => void;
   pickerMode?: boolean;
   onPick?: (character: CharacterId) => void;
@@ -89,7 +88,7 @@ const PAGE_5: (CardDef | null)[] = [
 const ALL_CARDS = [...PAGE_1, ...PAGE_2, ...PAGE_3, ...PAGE_4, ...PAGE_5].filter((card): card is CardDef => card !== null);
 const ORDERED_CARDS = WORLD_CHARACTERS.flatMap(id => ALL_CARDS.filter(card => card.id === id));
 
-export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout, onMultiplayer, onOpenEditor, pickerMode, onPick, selectedCharacter }: CharacterSelectProps) {
+export default function CharacterSelect({ onSelect, currentProfile, onProfileChange, onLogout, onOpenEditor, pickerMode, onPick, selectedCharacter }: CharacterSelectProps) {
   const [page, setPage] = useState<number>(0);
   const [selected, setSelected] = useState<CharacterId>(selectedCharacter || 'jp');
   const [msg, setMsg] = useState('');
@@ -189,7 +188,6 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
         {[0, 1].map(i => <Button key={i} variant="ghost" aria-label={`Página ${i + 1}`} aria-pressed={page === i} className={`selection-dot ${page === i ? 'is-active' : ''}`} onClick={() => setPage(i)} />)}
       </div>
       {!pickerMode && <footer className="selection-footer">
-        {onMultiplayer && <Button variant="outline" onClick={onMultiplayer}><Users /> MULTIJOGADOR</Button>}
         <Button onClick={handlePlay} className="selection-play">JOGAR</Button>
         <FunKitButton />
         {onOpenEditor && <Button variant="outline" onClick={onOpenEditor}><Pencil /> EDITOR</Button>}

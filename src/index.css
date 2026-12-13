@@ -219,14 +219,7 @@
 .intro-action { position: absolute; left: 7.5%; width: 85%; display: inline-flex; align-items: center; justify-content: center; padding: 0 4px; border: 0; border-radius: 0; font-weight: 700; white-space: nowrap; color: hsl(var(--primary-foreground)); pointer-events: auto; cursor: pointer; letter-spacing: 0.02em; }
 .intro-play { top: 36.3%; height: 7.22%; font-size: clamp(9px, 1.35vw, 24px); }
 .intro-download { top: 47.7%; height: 7.5%; font-size: clamp(7px, 0.96vw, 17px); }
-.intro-multiplayer { top: 59.1%; height: 7.5%; font-size: clamp(7px, 0.94vw, 16px); }
 .intro-play, .intro-play:hover { background: hsl(var(--intro-play)); }
 .intro-download, .intro-download:hover { background: hsl(var(--intro-download)); }
-.intro-multiplayer, .intro-multiplayer:hover { background: hsl(273 76% 39%); }
 .intro-action:hover { filter: brightness(1.08); }
 .intro-action:active { transform: translateY(2px); }
-@media (max-width: 600px) {
-  .intro-actions { right: 4%; width: 26%; }
-  .intro-action { left: 3%; width: 94%; }
-  .intro-multiplayer { font-size: clamp(6px, 1.8vw, 9px); }
-}

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   CITY_ARRIVAL_MESSAGES, CITY_TUNNEL_EXIT, CITY_TUNNEL_EXIT_SECONDS,
-  CITY_TUNNEL_START, cityArrivalPosition, initialCityArrivalPhase, markCityArrivalSeen, shouldShowCityArrival,
+  CITY_TUNNEL_START, cityArrivalPosition, markCityArrivalSeen, shouldShowCityArrival,
 } from './cityArrival';
 import { walkableAt } from './worldMap';
 
@@ -16,12 +16,6 @@ describe('first city arrival through the tunnel', () => {
     markCityArrivalSeen('account-a');
     expect(shouldShowCityArrival('account-a')).toBe(false);
     expect(shouldShowCityArrival('account-b')).toBe(true);
-  });
-
-  it('does not block movement with the first-visit intro in cooperative city mode', () => {
-    expect(initialCityArrivalPhase('account-new')).toBe('exiting');
-    expect(initialCityArrivalPhase('account-new', true)).toBeNull();
-    expect(shouldShowCityArrival('account-new')).toBe(true);
   });
 
   it('moves João from inside the tunnel to the street in 2.4 seconds', () => {

@@ -25,7 +25,6 @@ import mariane from '../assets/sprites/mariane-v2.png.asset.json';
 
 interface Props {
   onContinue: () => void;
-  onMultiplayer: () => void;
 }
 
 interface BeforeInstallPromptEvent extends Event {
@@ -92,7 +91,7 @@ function drawPhaseWalker(ctx: CanvasRenderingContext2D, image: HTMLImageElement 
  * A short, non-interactive flat stage shown immediately after authentication.
  * Every city character is present in one parade lane and keeps the same five-block spacing.
  */
-export default function PostLoginParade({ onContinue, onMultiplayer }: Props) {
+export default function PostLoginParade({ onContinue }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const backgroundRef = useRef<HTMLImageElement | null>(null);
   const spritesRef = useRef<Partial<Record<CharacterId, HTMLImageElement>>>({});
@@ -256,14 +255,6 @@ export default function PostLoginParade({ onContinue, onMultiplayer }: Props) {
           className="intro-action intro-download"
         >
           BAIXAR JOGO
-        </button>
-        <button
-          type="button"
-          onClick={onMultiplayer}
-          aria-label="Multiplayer"
-          className="intro-action intro-multiplayer"
-        >
-          MULTIPLAYER
         </button>
       </div>
     </main>
