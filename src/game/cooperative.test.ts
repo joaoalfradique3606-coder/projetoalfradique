@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  allCoopPlayersReady, applyCoopSelectionUpdate, applyCoopWorldAction, applySharedLifeDelta, coopWorldActionKey,
-  getMissingCoopWorldCommits, getReadyCoopSelections, isCurrentCoopRun, isLatestCoopLevelLoad, isValidCoopWorldAction,
+  applyCoopCharacterUpdate, applyCoopWorldAction, applySharedLifeDelta, coopWorldActionKey,
+  getCoopCharacterSelections, getMissingCoopWorldCommits, isCurrentCoopRun, isValidCoopWorldAction,
   limitRoomParticipants, type CoopParticipant,
 } from './cooperative';
 import { createInitialState } from './level';
@@ -13,10 +13,9 @@ function member(playerId: string, patch: Partial<CoopParticipant> = {}): CoopPar
     isHost: playerId === 'host',
     joinedAt: playerId === 'host' ? 0 : Number(playerId.replace(/\D/g, '')) || 1,
     character: 'jp',
-    ready: true,
-    phase: 'selecting',
-    activeLevelId: 'level-1',
-    runId: 'run-1',
+    phase: 'world',
+    activeLevelId: null,
+    runId: null,
     ...patch,
   };
 }
@@ -27,47 +26,22 @@ describe('cooperative room rules', () => {
     expect(limitRoomParticipants(players).map(player => player.playerId)).toEqual(['host', 'p2', 'p3']);
   });
 
-  it('marks participants ready when every connected player has chosen a character', () => {
-    expect(allCoopPlayersReady([member('host'), member('p2')])).toBe(true);
-    expect(allCoopPlayersReady([member('host'), member('p2', { ready: false })])).toBe(false);
-    expect(allCoopPlayersReady([member('host'), member('p2', { character: null })])).toBe(false);
-    expect(allCoopPlayersReady([])).toBe(false);
-    expect(allCoopPlayersReady([member('host')], 'run-1', 'level-1', ['host', 'p2'])).toBe(false);
-    expect(allCoopPlayersReady([member('host'), member('p2')], 'run-1', 'level-1', ['host', 'p2'])).toBe(true);
-    expect(allCoopPlayersReady([member('host'), member('p2'), member('p3')], 'run-1', 'level-1', ['host', 'p2'])).toBe(false);
+  it('uses the characters already selected in the open world for all connected players', () => {
+    const players = [member('host', { character: 'jp' }), member('p2', { character: 'henry' })];
+    expect(getCoopCharacterSelections(players, ['host', 'p2'])).toEqual({ host: 'jp', p2: 'henry' });
+    expect(getCoopCharacterSelections([member('host'), member('p2', { character: 'jp' })], ['host', 'p2']))
+      .toEqual({ host: 'jp', p2: 'jp' });
+    expect(getCoopCharacterSelections(players, ['host', 'missing'])).toBeNull();
+    expect(getCoopCharacterSelections([member('host')], ['host', 'p2'])).toBeNull();
   });
 
-  it('allows repeated character choices across players', () => {
-    const players = [member('host', { character: 'jp' }), member('p2', { character: 'jp' })];
-    expect(allCoopPlayersReady(players)).toBe(true);
-  });
-
-  it('builds the start selection payload only after every expected player chooses', () => {
-    const expected = ['host', 'p2'];
-    const waiting = [member('host'), member('p2', { ready: false, character: null })];
-    expect(getReadyCoopSelections(waiting, 'run-1', 'level-1', expected)).toBeNull();
-
-    const chosen = [member('host', { character: 'jp' }), member('p2', { character: 'jp' })];
-    expect(getReadyCoopSelections(chosen, 'run-1', 'level-1', expected)).toEqual({ host: 'jp', p2: 'jp' });
-    expect(getReadyCoopSelections([member('host'), member('p2', { runId: 'old-run' })], 'run-1', 'level-1', expected)).toBeNull();
-  });
-
-  it('merges selection broadcasts for every player and starts only for the same run', () => {
-    const roster = [member('host', { ready: true }), member('p2', { ready: false, character: null })];
-    const next = applyCoopSelectionUpdate(roster, 'run-1', 'level-1', {
-      playerId: 'p2', runId: 'run-1', levelId: 'level-1', character: 'jp', ready: true,
-    });
-
-    expect(next.find(player => player.playerId === 'p2')).toMatchObject({ character: 'jp', ready: true, runId: 'run-1', activeLevelId: 'level-1' });
-    expect(allCoopPlayersReady(next, 'run-1', 'level-1')).toBe(true);
-    const changed = applyCoopSelectionUpdate(next, 'run-1', 'level-1', {
-      playerId: 'p2', runId: 'run-1', levelId: 'level-1', character: 'henry', ready: false,
-    });
-    expect(allCoopPlayersReady(changed, 'run-1', 'level-1')).toBe(false);
-    expect(allCoopPlayersReady([member('host'), member('p2', { runId: 'run-old' })], 'run-1', 'level-1')).toBe(false);
-    expect(applyCoopSelectionUpdate(roster, 'run-1', 'level-1', {
-      playerId: 'p2', runId: 'run-old', levelId: 'level-1', character: 'jp', ready: true,
-    })).toBe(roster);
+  it('accepts character changes only while the player is in the open world', () => {
+    const players = [member('host'), member('p2')];
+    const next = applyCoopCharacterUpdate(players, { playerId: 'p2', character: 'henry' });
+    expect(next.find(player => player.playerId === 'p2')?.character).toBe('henry');
+    expect(applyCoopCharacterUpdate([member('p2', { phase: 'game' })], { playerId: 'p2', character: 'henry' }))
+      .toEqual([member('p2', { phase: 'game' })]);
+    expect(applyCoopCharacterUpdate(players, { playerId: 'missing', character: 'henry' })).toBe(players);
   });
 
   it('applies a shared life change once within the three-heart range', () => {
@@ -111,12 +85,6 @@ describe('cooperative room rules', () => {
     expect(isCurrentCoopRun('run-new', 'level-1', 'run-old', 'level-1')).toBe(false);
     expect(isCurrentCoopRun('run-new', 'level-1', 'run-new', 'level-1')).toBe(true);
     expect(isCurrentCoopRun('run-new', 'level-1', 'run-new', 'level-2')).toBe(false);
-  });
-
-  it('ignores a level-list response that belongs to an older request or run', () => {
-    expect(isLatestCoopLevelLoad(2, 2, 'run-current', 'run-current')).toBe(true);
-    expect(isLatestCoopLevelLoad(1, 2, 'run-current', 'run-current')).toBe(false);
-    expect(isLatestCoopLevelLoad(2, 2, 'run-old', 'run-current')).toBe(false);
   });
 
   it('replays only missing, valid world commits from the current run snapshot', () => {

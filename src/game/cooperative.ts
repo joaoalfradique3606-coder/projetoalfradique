@@ -1,6 +1,7 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import type { CharacterId, GameState } from './types';
 import type { PlayerSyncData } from './multiplayer';
+import type { LevelData } from './levels';
 
 export const COOP_MAX_PLAYERS = 3;
 
@@ -18,13 +19,13 @@ export interface CoopParticipant {
   isHost: boolean;
   joinedAt: number;
   character: CharacterId | null;
-  ready: boolean;
-  phase: 'lobby' | 'world' | 'selecting' | 'game';
+  phase: 'lobby' | 'world' | 'game';
   activeLevelId?: string | null;
   runId?: string | null;
   cityState?: CityPlayerSync;
   gameState?: PlayerSyncData;
   selections?: Record<string, CharacterId>;
+  activeLevelSnapshot?: LevelData | null;
 }
 
 export type CoopWorldAction =
@@ -53,10 +54,8 @@ export interface CoopGameContext {
 
 export type CoopEvent =
   | { kind: 'start-world'; from: string }
-  | { kind: 'phase-open'; from: string; levelId: string; runId: string; players?: string[] }
-  | { kind: 'phase-start'; from: string; levelId: string; runId: string; selections: Record<string, CharacterId> }
-  | { kind: 'selection-state'; from: string; levelId: string; runId: string; character: CharacterId; ready: boolean }
-  | { kind: 'phase-cancel'; from: string; runId: string }
+  | { kind: 'phase-start'; from: string; levelId: string; runId: string; level: LevelData; selections: Record<string, CharacterId> }
+  | { kind: 'character-change'; from: string; character: CharacterId }
   | { kind: 'player-state'; from: string; scene: 'world' | 'game'; state: CityPlayerSync | PlayerSyncData }
   | { kind: 'life-change'; from: string; eventId: string; delta: number }
   | { kind: 'shared-lives'; from: string; eventId: string; lives: number }
@@ -78,32 +77,14 @@ export function limitRoomParticipants(participants: CoopParticipant[]): CoopPart
     .slice(0, COOP_MAX_PLAYERS);
 }
 
-export function allCoopPlayersReady(
+export function getCoopCharacterSelections(
   participants: CoopParticipant[],
-  runId?: string,
-  levelId?: string,
-  expectedPlayerIds?: readonly string[],
-): boolean {
-  if (!participants.length || (runId !== undefined && !levelId)) return false;
-  const readyForRun = (participant: CoopParticipant) => participant.ready && !!participant.character
-    && (runId === undefined || (participant.phase === 'selecting' && participant.runId === runId && participant.activeLevelId === levelId));
-  if (expectedPlayerIds) {
-    const expected = [...new Set(expectedPlayerIds)];
-    return expected.length > 0 && participants.length === expected.length
-      && expected.every(playerId => participants.some(participant => participant.playerId === playerId && readyForRun(participant)));
-  }
-  return participants.every(readyForRun);
-}
-
-export function getReadyCoopSelections(
-  participants: CoopParticipant[],
-  runId: string,
-  levelId: string,
   expectedPlayerIds: readonly string[],
 ): Record<string, CharacterId> | null {
-  if (!allCoopPlayersReady(participants, runId, levelId, expectedPlayerIds)) return null;
+  const expected = [...new Set(expectedPlayerIds)];
+  if (!expected.length || expected.length > COOP_MAX_PLAYERS || participants.length !== expected.length) return null;
   const selections: Record<string, CharacterId> = {};
-  for (const playerId of expectedPlayerIds) {
+  for (const playerId of expected) {
     const character = participants.find(participant => participant.playerId === playerId)?.character;
     if (!character) return null;
     selections[playerId] = character;
@@ -111,17 +92,14 @@ export function getReadyCoopSelections(
   return selections;
 }
 
-export function applyCoopSelectionUpdate(
+export function applyCoopCharacterUpdate(
   participants: CoopParticipant[],
-  currentRunId: string | null,
-  currentLevelId: string | null,
-  update: { playerId: string; runId: string; levelId: string; character: CharacterId; ready: boolean },
+  update: { playerId: string; character: CharacterId },
 ): CoopParticipant[] {
-  if (!currentRunId || !currentLevelId || update.runId !== currentRunId || update.levelId !== currentLevelId
-      || !update.playerId || !update.character || typeof update.ready !== 'boolean') return participants;
-  if (!participants.some(participant => participant.playerId === update.playerId)) return participants;
+  const existing = participants.find(participant => participant.playerId === update.playerId);
+  if (!existing || existing.phase !== 'world' || !update.character || existing.character === update.character) return participants;
   return participants.map(participant => participant.playerId === update.playerId
-    ? { ...participant, phase: 'selecting', runId: update.runId, activeLevelId: update.levelId, character: update.character, ready: update.ready }
+    ? { ...participant, character: update.character }
     : participant);
 }
 
@@ -161,16 +139,6 @@ export function isCurrentCoopRun(
   return typeof currentRunId === 'string' && currentRunId.length > 0
     && typeof currentLevelId === 'string' && currentLevelId.length > 0
     && eventRunId === currentRunId && eventLevelId === currentLevelId;
-}
-
-export function isLatestCoopLevelLoad(
-  requestId: number,
-  currentRequestId: number,
-  runId: string,
-  currentRunId: string | null,
-): boolean {
-  return Number.isSafeInteger(requestId) && requestId === currentRequestId
-    && runId.length > 0 && runId === currentRunId;
 }
 
 export function getMissingCoopWorldCommits(

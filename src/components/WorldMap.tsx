@@ -32,7 +32,13 @@ interface Props {
   onEnterLevel: (lvl: LevelData, alreadyDone: boolean) => void;
   onProfileChange: (p: CloudProfile) => void;
   onBack: () => void;
-  coop?: { playerId: string; players: CoopParticipant[]; onState: (state: CityPlayerSync) => void };
+  coop?: {
+    playerId: string;
+    players: CoopParticipant[];
+    canEnterLevel?: boolean;
+    onCharacterChange?: (character: CharacterId) => void;
+    onState: (state: CityPlayerSync) => void;
+  };
 }
 
 const ZOOM = 2.6;
@@ -247,7 +253,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
   // render + movement loop
   useEffect(() => {
-    if (!supported) return;
+    if (!supported && !coopRef.current) return;
     const cv = canvasRef.current; if (!cv) return;
     const ctx = cv.getContext('2d'); if (!ctx) return;
     let raf = 0;
@@ -477,12 +483,8 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       }
       ctx.save();
       if (now < impactRef.current.flashUntil) ctx.globalAlpha = Math.floor(now / 80) % 2 ? 0.35 : 1;
-      const visibleCharacter = arrival ? 'jp' : character;
+      const visibleCharacter = arrival || !supported ? 'jp' : character;
       drawWorldCharacter(ctx, spriteImages.current[visibleCharacter], visibleCharacter, dirRef.current, moving, bobRef.current / 15, p.x, p.y, PLAYER_H);
-      if (coopRef.current) {
-        ctx.font = 'bold 7px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fef08a';
-        ctx.fillText('VOCÊ', p.x, p.y - 22);
-      }
       ctx.restore();
       ctx.restore();
       return;
@@ -543,7 +545,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     return () => window.removeEventListener('keydown', advance);
   }, [arrivalPhase]);
 
-  if (!supported) {
+  if (!supported && !coop) {
     return (
       <div className="fixed inset-0 flex flex-col items-center justify-center gap-4 bg-[#040a1f] px-6 text-center text-white"
         style={{ fontFamily: "'Press Start 2P', system-ui, sans-serif" }}>
@@ -551,7 +553,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
           Este personagem ainda não tem visual para explorar a cidade.
         </p>
         <p className="text-[9px] leading-4 text-yellow-300">
-          Escolha João ou outro personagem na seleção.
+          Escolha João ou outro personagem com visual para a cidade.
         </p>
         <button onClick={onBack} className="rounded border-2 border-sky-400 bg-[#0a1230] px-3 py-2 text-[9px]">VOLTAR</button>
       </div>
@@ -578,20 +580,34 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         </span>
       </div>}
 
+      {coop?.onCharacterChange && <div aria-label="Trocar personagem" className="absolute left-1/2 top-[82px] z-10 flex max-w-[94vw] -translate-x-1/2 items-center gap-1 overflow-x-auto rounded border border-sky-300 bg-[#071126]/95 p-1 shadow-lg">
+        <span className="shrink-0 px-1 text-[6px] text-sky-200">PERSONAGEM</span>
+        {WORLD_CHARACTERS.filter(id => unlockedKey(profile, id)).map(id => (
+          <button key={id} type="button" aria-label={`Escolher ${CHAR_LABELS[id] ?? id}`} aria-pressed={character === id}
+            onClick={() => coop.onCharacterChange?.(id)}
+            className={`flex shrink-0 items-center gap-1 rounded border px-1.5 py-1 text-[6px] ${character === id ? 'border-yellow-300 bg-amber-900 text-yellow-100' : 'border-slate-600 bg-slate-900 text-slate-200'}`}>
+            <img src={WORLD_SPRITE_URLS[id]} alt="" className="h-5 w-5 object-contain" style={{ imageRendering: 'pixelated' }} />
+            <span>{CHAR_LABELS[id] ?? id}</span>
+          </button>
+        ))}
+      </div>}
+
       {nearLevel && (!arrivalPhase || coop) && (
         <div className="absolute bottom-6 right-5 flex flex-col items-end gap-3">
           <span className="pointer-events-none rounded-lg border-4 border-orange-400 bg-[#0a1230]/95 px-5 py-3 text-[14px] leading-5 text-orange-200 shadow-xl">
             FASE {nearLevel.index + 1} - {nearLevel.level.name}
           </span>
           <button
+            disabled={coop?.canEnterLevel === false}
             onClick={() => {
+              if (coop?.canEnterLevel === false) return;
               const next = nextRef.current;
               if (!profile.isAdmin && next >= 0 && nearLevel.index > next) { flash(`Fase bloqueada! Complete a fase ${next + 1} primeiro`); return; }
               onEnterLevel(nearLevel.level, completed.has(nearLevel.level.id));
             }}
-            className="animate-pulse rounded-xl border-4 border-green-400 bg-[#03260f] px-10 py-6 text-[22px] tracking-widest text-green-200 shadow-2xl active:translate-y-[2px]"
+            className={`rounded-xl border-4 px-8 py-5 text-[14px] tracking-widest shadow-2xl disabled:cursor-not-allowed disabled:border-slate-500 disabled:bg-slate-800 disabled:text-slate-300 ${coop?.canEnterLevel === false ? 'border-slate-500 bg-slate-800 text-slate-300' : 'animate-pulse border-green-400 bg-[#03260f] text-green-200 active:translate-y-[2px]'}`}
           >
-            {!profile.isAdmin && nextLevelIndex >= 0 && nearLevel.index > nextLevelIndex ? 'BLOQUEADA' : 'JOGAR'}
+            {coop?.canEnterLevel === false ? 'AGUARDANDO ANFITRIÃO' : !profile.isAdmin && nextLevelIndex >= 0 && nearLevel.index > nextLevelIndex ? 'BLOQUEADA' : 'JOGAR'}
           </button>
         </div>
       )}
