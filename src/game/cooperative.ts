@@ -53,8 +53,9 @@ export interface CoopGameContext {
 
 export type CoopEvent =
   | { kind: 'start-world'; from: string }
-  | { kind: 'phase-open'; from: string; levelId: string; runId: string }
+  | { kind: 'phase-open'; from: string; levelId: string; runId: string; players?: string[] }
   | { kind: 'phase-start'; from: string; levelId: string; runId: string; selections: Record<string, CharacterId> }
+  | { kind: 'selection-state'; from: string; levelId: string; runId: string; character: CharacterId; ready: boolean }
   | { kind: 'phase-cancel'; from: string; runId: string }
   | { kind: 'player-state'; from: string; scene: 'world' | 'game'; state: CityPlayerSync | PlayerSyncData }
   | { kind: 'life-change'; from: string; eventId: string; delta: number }
@@ -77,8 +78,35 @@ export function limitRoomParticipants(participants: CoopParticipant[]): CoopPart
     .slice(0, COOP_MAX_PLAYERS);
 }
 
-export function allCoopPlayersReady(participants: CoopParticipant[]): boolean {
-  return participants.length > 0 && participants.every(participant => participant.ready && !!participant.character);
+export function allCoopPlayersReady(
+  participants: CoopParticipant[],
+  runId?: string,
+  levelId?: string,
+  expectedPlayerIds?: readonly string[],
+): boolean {
+  if (!participants.length || (runId !== undefined && !levelId)) return false;
+  const readyForRun = (participant: CoopParticipant) => participant.ready && !!participant.character
+    && (runId === undefined || (participant.phase === 'selecting' && participant.runId === runId && participant.activeLevelId === levelId));
+  if (expectedPlayerIds) {
+    const expected = [...new Set(expectedPlayerIds)];
+    return expected.length > 0 && participants.length === expected.length
+      && expected.every(playerId => participants.some(participant => participant.playerId === playerId && readyForRun(participant)));
+  }
+  return participants.every(readyForRun);
+}
+
+export function applyCoopSelectionUpdate(
+  participants: CoopParticipant[],
+  currentRunId: string | null,
+  currentLevelId: string | null,
+  update: { playerId: string; runId: string; levelId: string; character: CharacterId; ready: boolean },
+): CoopParticipant[] {
+  if (!currentRunId || !currentLevelId || update.runId !== currentRunId || update.levelId !== currentLevelId
+      || !update.playerId || !update.character || typeof update.ready !== 'boolean') return participants;
+  if (!participants.some(participant => participant.playerId === update.playerId)) return participants;
+  return participants.map(participant => participant.playerId === update.playerId
+    ? { ...participant, phase: 'selecting', runId: update.runId, activeLevelId: update.levelId, character: update.character, ready: update.ready }
+    : participant);
 }
 
 export function applySharedLifeDelta(lives: number, delta: number): number {

@@ -15,6 +15,10 @@ export function shouldShowCityArrival(profileId: string): boolean {
   try { return localStorage.getItem(keyFor(profileId)) !== '1'; } catch { return true; }
 }
 
+export function initialCityArrivalPhase(profileId: string, cooperative = false): CityArrivalPhase | null {
+  return !cooperative && shouldShowCityArrival(profileId) ? 'exiting' : null;
+}
+
 export function markCityArrivalSeen(profileId: string) {
   try { localStorage.setItem(keyFor(profileId), '1'); } catch { /* storage may be unavailable */ }
 }

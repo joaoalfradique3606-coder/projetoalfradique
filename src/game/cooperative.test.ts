@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  allCoopPlayersReady, applyCoopWorldAction, applySharedLifeDelta, coopWorldActionKey,
+  allCoopPlayersReady, applyCoopSelectionUpdate, applyCoopWorldAction, applySharedLifeDelta, coopWorldActionKey,
   getMissingCoopWorldCommits, isCurrentCoopRun, isLatestCoopLevelLoad, isValidCoopWorldAction,
   limitRoomParticipants, type CoopParticipant,
 } from './cooperative';
@@ -15,6 +15,8 @@ function member(playerId: string, patch: Partial<CoopParticipant> = {}): CoopPar
     character: 'jp',
     ready: true,
     phase: 'selecting',
+    activeLevelId: 'level-1',
+    runId: 'run-1',
     ...patch,
   };
 }
@@ -30,11 +32,32 @@ describe('cooperative room rules', () => {
     expect(allCoopPlayersReady([member('host'), member('p2', { ready: false })])).toBe(false);
     expect(allCoopPlayersReady([member('host'), member('p2', { character: null })])).toBe(false);
     expect(allCoopPlayersReady([])).toBe(false);
+    expect(allCoopPlayersReady([member('host')], 'run-1', 'level-1', ['host', 'p2'])).toBe(false);
+    expect(allCoopPlayersReady([member('host'), member('p2')], 'run-1', 'level-1', ['host', 'p2'])).toBe(true);
+    expect(allCoopPlayersReady([member('host'), member('p2'), member('p3')], 'run-1', 'level-1', ['host', 'p2'])).toBe(false);
   });
 
   it('allows repeated character choices across players', () => {
     const players = [member('host', { character: 'jp' }), member('p2', { character: 'jp' })];
     expect(allCoopPlayersReady(players)).toBe(true);
+  });
+
+  it('merges selection broadcasts for every player and starts only for the same run', () => {
+    const roster = [member('host', { ready: true }), member('p2', { ready: false, character: null })];
+    const next = applyCoopSelectionUpdate(roster, 'run-1', 'level-1', {
+      playerId: 'p2', runId: 'run-1', levelId: 'level-1', character: 'jp', ready: true,
+    });
+
+    expect(next.find(player => player.playerId === 'p2')).toMatchObject({ character: 'jp', ready: true, runId: 'run-1', activeLevelId: 'level-1' });
+    expect(allCoopPlayersReady(next, 'run-1', 'level-1')).toBe(true);
+    const changed = applyCoopSelectionUpdate(next, 'run-1', 'level-1', {
+      playerId: 'p2', runId: 'run-1', levelId: 'level-1', character: 'henry', ready: false,
+    });
+    expect(allCoopPlayersReady(changed, 'run-1', 'level-1')).toBe(false);
+    expect(allCoopPlayersReady([member('host'), member('p2', { runId: 'run-old' })], 'run-1', 'level-1')).toBe(false);
+    expect(applyCoopSelectionUpdate(roster, 'run-1', 'level-1', {
+      playerId: 'p2', runId: 'run-old', levelId: 'level-1', character: 'jp', ready: true,
+    })).toBe(roster);
   });
 
   it('applies a shared life change once within the three-heart range', () => {

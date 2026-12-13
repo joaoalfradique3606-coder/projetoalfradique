@@ -23,7 +23,7 @@ import { WORLD_SPRITE_URLS, drawWorldCharacter } from '../game/worldSprites';
 import { TOWNSFOLK_URLS, createTownsfolk, drawTownsperson } from '../game/cityTownsfolk';
 import {
   CITY_ARRIVAL_MESSAGES, CITY_TUNNEL_EXIT_SECONDS, CITY_TUNNEL_START,
-  CityArrivalPhase, cityArrivalPosition, markCityArrivalSeen, shouldShowCityArrival,
+  CityArrivalPhase, cityArrivalPosition, initialCityArrivalPhase, markCityArrivalSeen,
 } from '../game/cityArrival';
 
 interface Props {
@@ -59,7 +59,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const [loaded, setLoaded] = useState(false);
   const loadedRef = useRef(false); loadedRef.current = loaded;
   const [arrivalPhase, setArrivalPhase] = useState<CityArrivalPhase | null>(() =>
-    shouldShowCityArrival(profile.id) ? 'exiting' : null);
+    initialCityArrivalPhase(profile.id, !!coop));
   const arrivalPhaseRef = useRef<CityArrivalPhase | null>(arrivalPhase);
   arrivalPhaseRef.current = arrivalPhase;
   const arrivalElapsedRef = useRef(0);
