@@ -138,6 +138,18 @@ function drawCatSprite(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: 
   ctx.restore();
 }
 
+function drawShadowMan(ctx: CanvasRenderingContext2D, enemy: GameState['enemies'][number]) {
+  if (!shadowManImg.complete || shadowManImg.naturalWidth === 0 || shadowManImg.naturalHeight === 0) return;
+  const spriteH = enemy.height * 1.45;
+  const spriteW = spriteH * shadowManImg.naturalWidth / shadowManImg.naturalHeight;
+  const spriteX = enemy.x + (enemy.width - spriteW) / 2;
+  const spriteY = enemy.y + enemy.height - spriteH;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(shadowManImg, spriteX, spriteY, spriteW, spriteH);
+  ctx.restore();
+}
+
 
 
 // Cache of generated AI enemy sprites (keyed by data URL)
@@ -354,11 +366,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       if (enemy.type === 'shadow_man') {
         ctx.save();
         ctx.globalAlpha = Math.max(0, enemy.deathTimer / 24);
-        const spriteH = enemy.height * 1.15;
-        const spriteW = spriteH * shadowManImg.naturalWidth / Math.max(1, shadowManImg.naturalHeight);
-        if (shadowManImg.complete && shadowManImg.naturalWidth > 0) {
-          ctx.drawImage(shadowManImg, enemy.x + (enemy.width - spriteW) / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
-        }
+        drawShadowMan(ctx, enemy);
         ctx.restore();
         return;
       }
@@ -385,11 +393,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
     if (enemy.type === 'goomba' || enemy.type === 'alien_cat') {
       drawCatSprite(ctx, enemyCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
     } else if (enemy.type === 'shadow_man') {
-      if (shadowManImg.complete && shadowManImg.naturalWidth > 0) {
-        const spriteH = enemy.height * 1.15;
-        const spriteW = spriteH * shadowManImg.naturalWidth / shadowManImg.naturalHeight;
-        ctx.drawImage(shadowManImg, enemy.x + (enemy.width - spriteW) / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
-      }
+      drawShadowMan(ctx, enemy);
     } else if (enemy.type === 'car') {
       drawCar(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.vx >= 0 ? 1 : -1);
     } else if (enemy.type === 'red_cat') {

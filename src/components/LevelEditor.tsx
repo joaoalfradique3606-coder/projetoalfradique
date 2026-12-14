@@ -6,6 +6,7 @@ import AIEnemyCreator from './AIEnemyCreator';
 import { listAIEnemies, AIEnemyDef } from '../game/aiEnemies';
 import type { TimeOfDay } from '../game/types';
 import { Button } from './ui/button';
+import shadowManSpriteUrl from '../assets/enemies/shadow-man.png';
 
 type Tool = string;
 
@@ -363,7 +364,7 @@ export default function LevelEditor({ onBack }: Props) {
             padding: '5px 7px', borderRadius: 6, border: tool === t.id ? '2px solid #FFD700' : '2px solid transparent',
             background: t.color, color: '#fff', fontSize: 11, fontWeight: 700, cursor: 'pointer',
           }}>
-            {t.emoji} <span style={{ fontSize: 9 }}>{t.label.split(' ')[0]}</span>
+            {t.id === 'N' ? <img src={shadowManSpriteUrl} alt="" style={{ width: 18, height: 24, objectFit: 'contain', imageRendering: 'pixelated', verticalAlign: 'middle' }} /> : t.emoji} <span style={{ fontSize: 9 }}>{t.label.split(' ')[0]}</span>
           </button>
         ))}
         {aiEnemies.map(e => (
@@ -460,6 +461,7 @@ export default function LevelEditor({ onBack }: Props) {
                 const ai = aiEnemies.find(e => e.char === ch);
                 const arrow = directionArrow(ch);
                 const markedGreenCat = ch === 'd';
+                const shadowMan = ch === 'N';
                 return (
                   <div key={c}
                     onPointerDown={(e) => startPainting(r, c, e)}
@@ -468,11 +470,14 @@ export default function LevelEditor({ onBack }: Props) {
                       width: cellSize, height: cellSize,
                       border: '1px solid rgba(255,255,255,0.06)',
                       position: 'relative',
+                      overflow: 'visible',
+                      zIndex: shadowMan ? 2 : undefined,
                       background: t ? t.color : (ai ? '#1f2937' : 'transparent'),
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       fontSize: Math.max(8, cellSize - 8), cursor: 'crosshair', userSelect: 'none',
                     }}>
-                    {ai ? <img src={ai.spriteUrl} style={{ width: '90%', height: '90%', imageRendering: 'pixelated', objectFit: 'contain' }} alt="" />
+                    {shadowMan ? <img src={shadowManSpriteUrl} alt="Homem Sombrio" style={{ position: 'absolute', left: '50%', bottom: 0, transform: 'translateX(-50%)', width: cellSize * 1.0875, height: cellSize * 1.45, objectFit: 'contain', imageRendering: 'pixelated', pointerEvents: 'none' }} />
+                      : ai ? <img src={ai.spriteUrl} style={{ width: '90%', height: '90%', imageRendering: 'pixelated', objectFit: 'contain' }} alt="" />
                       : (ch !== '.' && ch !== 'G' ? (isSpikeChar(ch) ? '🔺' : t?.emoji) : '')}
                     {arrow && <span aria-label={`Virado para ${arrow}`} style={{ position: 'absolute', top: 0, right: 0, minWidth: Math.max(10, Math.round(cellSize * 0.48)), height: Math.max(10, Math.round(cellSize * 0.48)), display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 1px', borderRadius: 3, background: 'rgba(15,23,42,0.9)', color: '#fff', fontSize: Math.max(9, Math.min(14, Math.round(cellSize * 0.55))), lineHeight: 1, fontWeight: 900, textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>{arrow}</span>}
                     {markedGreenCat && <span title="Feixe verde especial: altera somente o laser do gato robô" aria-label="Gato verde especial marcado com caveira" style={{ position: 'absolute', top: 0, left: 0, minWidth: Math.max(10, Math.round(cellSize * 0.48)), height: Math.max(10, Math.round(cellSize * 0.48)), display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 3, background: 'rgba(15,23,42,0.9)', fontSize: Math.max(8, Math.min(12, Math.round(cellSize * 0.45))), lineHeight: 1, pointerEvents: 'none' }}>💀</span>}

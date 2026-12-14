@@ -212,7 +212,7 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
           tiles[r][c] = { type: 'empty' };
           enemies.push({
             type: 'shadow_man', x: c * TILE_SIZE, y: r * TILE_SIZE,
-            vx: 0, vy: 0, width: TILE_SIZE - 4, height: TILE_SIZE * 1.65,
+            vx: 0, vy: 0, width: TILE_SIZE * 0.8, height: TILE_SIZE,
             isDead: false, deathTimer: 0, shadowTimer: 0,
           });
           break;
