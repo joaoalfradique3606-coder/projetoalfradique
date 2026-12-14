@@ -54,6 +54,18 @@ function setCell(map: string[], r: number, c: number, ch: string): string[] {
 }
 
 const SPIKE_CHARS = new Set(['X', '>', 'x', '<']);
+const SPIKE_ARROWS: Record<string, string> = { X: '↑', '>': '→', x: '↓', '<': '←' };
+
+function isRobotChar(ch: string | undefined): boolean {
+  return ch === 'Z' || ch === 'z';
+}
+
+function directionArrow(ch: string): string | undefined {
+  if (isSpikeChar(ch)) return SPIKE_ARROWS[ch];
+  if (ch === 'Z') return '←';
+  if (ch === 'z') return '→';
+  return undefined;
+}
 
 function isSpikeChar(ch: string | undefined): boolean {
   return !!ch && SPIKE_CHARS.has(ch);
@@ -222,8 +234,12 @@ export default function LevelEditor({ onBack }: Props) {
       }
       return;
     }
-    if (tool === 'X' && isSpikeChar(map[r]?.[c])) {
+    if (tool !== '.' && isSpikeChar(map[r]?.[c])) {
       rotateSpikeGroup(r, c);
+      return;
+    }
+    if (tool !== '.' && isRobotChar(map[r]?.[c])) {
+      setMap(m => setCell(m, r, c, m[r][c] === 'Z' ? 'z' : 'Z'));
       return;
     }
     setPaintMode(true);
@@ -431,8 +447,9 @@ export default function LevelEditor({ onBack }: Props) {
           {map.map((row, r) => (
             <div key={r} style={{ display: 'flex', height: cellSize }}>
               {row.split('').map((ch, c) => {
-                const t = TOOLS.find(x => x.id === ch) || (isSpikeChar(ch) ? TOOLS.find(x => x.id === 'X') : undefined);
+                const t = TOOLS.find(x => x.id === ch) || (isSpikeChar(ch) ? TOOLS.find(x => x.id === 'X') : isRobotChar(ch) ? TOOLS.find(x => x.id === 'Z') : undefined);
                 const ai = aiEnemies.find(e => e.char === ch);
+                const arrow = directionArrow(ch);
                 return (
                   <div key={c}
                     onPointerDown={(e) => startPainting(r, c, e)}
@@ -440,12 +457,14 @@ export default function LevelEditor({ onBack }: Props) {
                     style={{
                       width: cellSize, height: cellSize,
                       border: '1px solid rgba(255,255,255,0.06)',
+                      position: 'relative',
                       background: t ? t.color : (ai ? '#1f2937' : 'transparent'),
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       fontSize: Math.max(8, cellSize - 8), cursor: 'crosshair', userSelect: 'none',
                     }}>
                     {ai ? <img src={ai.spriteUrl} style={{ width: '90%', height: '90%', imageRendering: 'pixelated', objectFit: 'contain' }} alt="" />
                       : (ch !== '.' && ch !== 'G' ? (isSpikeChar(ch) ? '🔺' : t?.emoji) : '')}
+                    {arrow && <span aria-label={`Virado para ${arrow}`} style={{ position: 'absolute', top: 0, right: 0, minWidth: Math.max(10, Math.round(cellSize * 0.48)), height: Math.max(10, Math.round(cellSize * 0.48)), display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 1px', borderRadius: 3, background: 'rgba(15,23,42,0.9)', color: '#fff', fontSize: Math.max(9, Math.min(14, Math.round(cellSize * 0.55))), lineHeight: 1, fontWeight: 900, textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>{arrow}</span>}
                   </div>
                 );
               })}
@@ -456,7 +475,7 @@ export default function LevelEditor({ onBack }: Props) {
       </div>
 
       <p style={{ fontSize: 11, color: '#9ca3af', marginTop: 8 }}>
-        Clique e arraste para pintar. Use 🚩 para o início e ⭐ para o fim. Construa chão com 🟫.
+        Toque em espinhos ou no gato robô já colocado para girar; a seta mostra a direção. Se quiser apagar, selecione ⬜. Use 🚩 para o início e ⭐ para o fim.
       </p>
     </div>
   );

@@ -1069,7 +1069,8 @@ function updateSpecialCat(state: GameState, enemy: Enemy) {
 
 
   if (enemy.type === 'robot_cat') {
-    // Sits still and fires eye lasers at the player
+    // Stays still and fires in the fixed direction saved in the level map.
+    enemy.walkDir = enemy.walkDir ?? -1;
     enemy.vx = 0;
     enemy.vy += GRAVITY;
     if (enemy.vy > 8) enemy.vy = 8;
@@ -1078,7 +1079,6 @@ function updateSpecialCat(state: GameState, enemy: Enemy) {
     for (let c = Math.floor(enemy.x / TILE_SIZE); c <= Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE); c++) {
       if (isSolid(getTile(state, c, bot))) { enemy.y = bot * TILE_SIZE - enemy.height; enemy.vy = 0; }
     }
-    enemy.walkDir = pcx >= ecx ? 1 : -1;
     if (enemy.poweredByGreenBeam) {
       enemy.laserTimer = 0;
       return;

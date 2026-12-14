@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 vi.mock('./music', () => ({ playJumpSfx: vi.fn(), playSpringSfx: vi.fn(), playBlockHitSfx: vi.fn(), playStompSfx: vi.fn(), playCoinSfx: vi.fn(), playAlienKillSfx: vi.fn(), playDeathSfx: vi.fn(), playDamageSfx: vi.fn(), playTromboneSfx: vi.fn() }));
-import { createInitialState } from './level';
+import { buildLevel, createInitialState, setActiveLevelMap } from './level';
 import { updateGame, updateGreenCat, updateLasers, updateWhiteRocketCat } from './engine';
 import { TILE_SIZE } from './constants';
 import type { Enemy, InputState } from './types';
@@ -19,6 +19,31 @@ function makeFlatState() {
 }
 
 describe('white, blue, green and robot cat mechanics', () => {
+  it('loads robot cat facing from the map symbol', () => {
+    setActiveLevelMap(['SZz', 'GGG']);
+    const { enemies } = buildLevel();
+    expect(enemies.filter(enemy => enemy.type === 'robot_cat').map(enemy => enemy.walkDir)).toEqual([-1, 1]);
+    setActiveLevelMap(null);
+  });
+
+  it('fires the robot laser in its saved direction even when the player is on the other side', () => {
+    for (const direction of [-1, 1] as const) {
+      const state = makeFlatState();
+      const robot: Enemy = {
+        type: 'robot_cat', x: 300, y: 9 * TILE_SIZE - 42, width: 42, height: 42,
+        vx: 0, vy: 0, walkDir: direction, laserTimer: 109, isDead: false, deathTimer: 0,
+      };
+      state.player.x = direction === -1 ? 520 : 80;
+      state.player.facing = 1;
+      state.enemies = [robot];
+
+      updateGame(state, IDLE_INPUT);
+
+      expect(robot.walkDir).toBe(direction);
+      expect(state.lasers.some(laser => laser.vx === direction * 6.5)).toBe(true);
+    }
+  });
+
   it('white cat waits 2s on ground, launches off-screen, tracks 3s, locks 1s, and drops fast with small blast', () => {
     const state = makeFlatState();
     const cat: Enemy = { type: 'white_cat', x: 300, y: 9 * TILE_SIZE - 42, width: 42, height: 42, vx: 0, vy: 0, isDead: false, deathTimer: 0 };
