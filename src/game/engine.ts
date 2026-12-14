@@ -181,9 +181,10 @@ function updateShadowCutscene(state: GameState, input: InputState): GameState {
   if (phase === 'post_dialogue') {
     frames = Math.max(0, frames - 1); state.shadowCutsceneFrames = frames;
     if (frames === 0) {
-      addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height * 0.55, '#090b12', 30);
-      addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height * 0.45, '#475569', 18);
+      addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height * 0.55, '#090b12', 24);
+      addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height * 0.45, '#252535', 10);
       enemy.isDead = true; enemy.deathTimer = 24; enemy.coinAwarded = true;
+      state.cameraShakeFrames = 10;
       playShadowVanishSfx(); stopMusic(); state.shadowGlitchActive = true;
       state.shadowCutscenePhase = 'finished'; state.shadowCutsceneFrames = FPS;
     }
