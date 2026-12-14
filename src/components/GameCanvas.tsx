@@ -219,7 +219,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   // held touch key would stay stuck and make him walk by himself. Clear them.
   useEffect(() => {
     inputRef.current.clearTouchKeys?.();
-  }, [hudState.teleportFrozen]);
+  }, [hudState.teleportFrozen, hudState.shadowCutsceneActive]);
 
 
   // Victory fanfare when the level is finished

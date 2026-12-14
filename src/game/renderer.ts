@@ -156,12 +156,13 @@ function drawShadowManFall(ctx: CanvasRenderingContext2D, enemy: GameState['enem
   if (!shadowManFallImg.complete || shadowManFallImg.naturalWidth === 0) return;
   const frameW = shadowManFallImg.naturalWidth / 2;
   const frame = enemy.shadowLanded ? 0 : 1;
-  const sourceH = frame === 0 ? 1512 : 1504;
-  const spriteH = enemy.height * 1.45;
-  const spriteW = spriteH * frameW / shadowManFallImg.naturalHeight;
+  const sourceY = frame === 0 ? 303 : 296;
+  const sourceH = frame === 0 ? 1057 : 1025;
+  const spriteH = enemy.height * 1.45 * sourceH / shadowManFallImg.naturalHeight;
+  const spriteW = spriteH * frameW / sourceH;
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(shadowManFallImg, frame * frameW, 0, frameW, sourceH,
+  ctx.drawImage(shadowManFallImg, frame * frameW, sourceY, frameW, sourceH,
     enemy.x + (enemy.width - spriteW) / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
   ctx.restore();
 }

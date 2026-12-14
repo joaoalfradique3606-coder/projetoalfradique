@@ -183,15 +183,18 @@ function updateShadowCutscene(state: GameState, input: InputState): GameState {
     if (frames === 0) {
       addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height * 0.55, '#090b12', 30);
       addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height * 0.45, '#475569', 18);
-      enemy.isDead = true; enemy.deathTimer = 0; enemy.coinAwarded = true;
+      enemy.isDead = true; enemy.deathTimer = 24; enemy.coinAwarded = true;
       playShadowVanishSfx(); stopMusic(); state.shadowGlitchActive = true;
-      state.shadowCutscenePhase = 'finished'; state.shadowCutsceneFrames = 90;
+      state.shadowCutscenePhase = 'finished'; state.shadowCutsceneFrames = FPS;
     }
     return state;
   }
   if (phase === 'finished') {
     frames = Math.max(0, frames - 1); state.shadowCutsceneFrames = frames;
-    if (frames === 0) state.shadowCutsceneActive = false;
+    if (frames === 0) {
+      state.player.vx = 0; state.player.vy = 0;
+      state.shadowCutsceneActive = false;
+    }
     return state;
   }
   return state;
