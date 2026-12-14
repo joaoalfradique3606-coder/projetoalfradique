@@ -1183,19 +1183,6 @@ export function updateGreenCat(state: GameState, enemy: Enemy) {
   enemy.laserTimer = (cycle + 1) % 480;
   if (!firing) return;
 
-  // A cada 1,5 s, dispara um feixe verde horizontal na direção marcada no mapa.
-  enemy.walkDir = enemy.walkDir ?? 1;
-  if (cycle % 90 === 0) {
-    const originX = enemy.x + enemy.width / 2 + enemy.walkDir * (enemy.width / 2);
-    if (!state.lasers) state.lasers = [];
-    state.lasers.push({
-      x: originX,
-      y: enemy.y + enemy.height * 0.35,
-      vx: enemy.walkDir * 6.5, vy: 0, active: true, life: 1,
-      rangeInfinite: true, width: 28, height: 8, color: '#4ade80',
-    });
-  }
-
   const ecx = enemy.x + enemy.width / 2;
   // Quando o gato está visível, o feixe nasce exatamente nele. Só estendemos
   // o feixe até o topo da câmera quando o gato ficou abaixo da tela, para que
@@ -1227,14 +1214,13 @@ export function updateGreenCat(state: GameState, enemy: Enemy) {
     const dir: 1 | -1 = (hitRobot.walkDir || (state.player.x + state.player.width / 2 >= hitRobot.x + hitRobot.width / 2 ? 1 : -1)) as 1 | -1;
     const originX = hitRobot.x + hitRobot.width / 2 + dir * (hitRobot.width / 2);
     const originY = hitRobot.y + hitRobot.height * 0.32;
-    const maxLen = CANVAS_WIDTH;
+    const maxLen = (state.levelWidth + 1) * TILE_SIZE;
     let endX = originX + dir * maxLen;
     const step = TILE_SIZE / 2;
-    const row = Math.floor(originY / TILE_SIZE);
     for (let dist = step; dist <= maxLen; dist += step) {
       const tx = originX + dir * dist;
       const col = Math.floor(tx / TILE_SIZE);
-      if (isSolid(getTile(state, col, row))) {
+      if (blocksLaser(state, tx, originY)) {
         endX = dir > 0 ? col * TILE_SIZE : (col + 1) * TILE_SIZE;
         break;
       }

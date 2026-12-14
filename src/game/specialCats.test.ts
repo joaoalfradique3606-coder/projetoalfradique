@@ -20,10 +20,10 @@ function makeFlatState() {
 
 describe('white, blue, green and robot cat mechanics', () => {
   it('loads robot cat facing from the map symbol', () => {
-    setActiveLevelMap(['SZzDd', 'GGGGG']);
+    setActiveLevelMap(['SZzD', 'GGGG']);
     const { enemies } = buildLevel();
     expect(enemies.filter(enemy => enemy.type === 'robot_cat').map(enemy => enemy.walkDir)).toEqual([-1, 1]);
-    expect(enemies.filter(enemy => enemy.type === 'green_cat').map(enemy => enemy.walkDir)).toEqual([1, -1]);
+    expect(enemies.find(enemy => enemy.type === 'green_cat')?.walkDir).toBe(1);
     setActiveLevelMap(null);
   });
 
@@ -67,23 +67,24 @@ describe('white, blue, green and robot cat mechanics', () => {
     expect(state.lasers).not.toContain(laser);
   });
 
-  it('green cat fires a directional infinite-range laser that stops at a spike', () => {
+  it('green cat keeps its downward beam and energizes a robot laser that reaches a distant spike', () => {
     const state = makeFlatState();
-    const green: Enemy = { type: 'green_cat', x: 300, y: 120, width: 42, height: 42, vx: 0, vy: 0, walkDir: 1, isDead: false, deathTimer: 0 };
-    state.enemies = [green];
+    const green: Enemy = { type: 'green_cat', x: 1800, y: 120, width: 42, height: 42, vx: 0, vy: 0, isDead: false, deathTimer: 0 };
+    const robot: Enemy = { type: 'robot_cat', x: 1800, y: 9 * TILE_SIZE - 42, width: 42, height: 42, vx: 0, vy: 0, walkDir: 1, isDead: false, deathTimer: 0 };
+    state.enemies = [green, robot];
+    const spikeCol = 60;
+    const beamRow = Math.floor((robot.y + robot.height * 0.32) / TILE_SIZE);
+    state.tiles[beamRow]![spikeCol] = { type: 'spikes' };
+
     updateGreenCat(state, green);
-    const laser = state.lasers.find(candidate => candidate.rangeInfinite && candidate.color === '#4ade80');
-    expect(laser?.vx).toBe(6.5);
-    expect(laser).toBeDefined();
 
-    for (let i = 0; i < 200; i++) updateLasers(state);
-    expect(state.lasers).toContain(laser);
-
-    const blockingCol = Math.floor((laser!.x + laser!.vx + (laser!.width || 0) / 2) / TILE_SIZE);
-    const blockingRow = Math.floor(laser!.y / TILE_SIZE);
-    state.tiles[blockingRow]![blockingCol] = { type: 'spikes' };
-    updateLasers(state);
-    expect(state.lasers).not.toContain(laser);
+    expect(robot.poweredByGreenBeam).toBe(true);
+    expect(state.lasers.some(laser => laser.beam && !laser.horizontal)).toBe(true);
+    expect(state.lasers.some(laser => laser.rangeInfinite)).toBe(false);
+    const robotBeam = state.lasers.find(laser => laser.beam && laser.horizontal);
+    expect(robotBeam).toBeDefined();
+    expect(robotBeam!.width).toBeGreaterThan(960);
+    expect(robotBeam!.x + robotBeam!.width!).toBe(spikeCol * TILE_SIZE);
   });
 
   it('white cat waits 2s on ground, launches off-screen, tracks 3s, locks 1s, and drops fast with small blast', () => {
@@ -152,7 +153,7 @@ describe('white, blue, green and robot cat mechanics', () => {
     const robot: Enemy = { type: 'robot_cat', x: 300, y: 9 * TILE_SIZE - 42, width: 42, height: 42, vx: 0, vy: 0, walkDir: -1, isDead: false, deathTimer: 0 };
     state.enemies = [green, robot];
     updateGreenCat(state, green);
-    expect(state.lasers).toHaveLength(3);
+    expect(state.lasers).toHaveLength(2);
     updateLasers(state);
     expect(state.lasers.some(l => l.beam && !l.horizontal && l.solid)).toBe(true);
     expect(state.lasers.some(l => l.beam && l.horizontal && l.pushOnly)).toBe(true);
@@ -163,14 +164,14 @@ describe('white, blue, green and robot cat mechanics', () => {
     const green: Enemy = { type: 'green_cat', x: 300, y: 200, width: 42, height: 42, vx: 0, vy: 0, isDead: false, deathTimer: 0 };
     state.enemies = [green];
     updateGreenCat(state, green);
-    expect(state.lasers).toHaveLength(2);
-    const verticalBeam = state.lasers.find(laser => laser.beam && !laser.horizontal);
-    expect(verticalBeam?.solid).toBe(true);
+    expect(state.lasers).toHaveLength(1);
+    expect(state.lasers[0]?.solid).toBe(true);
+    const verticalBeam = state.lasers[0];
     state.player.x = 300; state.player.y = 300; state.player.vx = 4; state.player.invincibleFrames = 60;
     verticalBeam!.life = 2;
     updateLasers(state);
     expect(state.player.x + state.player.width).toBeLessThanOrEqual(321 - 6);
-    expect(state.lasers.some(laser => laser.beam && !laser.horizontal)).toBe(true);
+    expect(state.lasers).toHaveLength(1);
     state.lasers = [];
     green.laserTimer = 300;
     updateGreenCat(state, green);
@@ -185,7 +186,7 @@ describe('white, blue, green and robot cat mechanics', () => {
 
     updateGreenCat(state, green);
 
-    expect(state.lasers.some(laser => laser.beam && !laser.horizontal)).toBe(true);
+    expect(state.lasers).toHaveLength(1);
     expect(green.laserTimer).toBe(1);
   });
 

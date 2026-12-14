@@ -60,16 +60,11 @@ function isRobotChar(ch: string | undefined): boolean {
   return ch === 'Z' || ch === 'z';
 }
 
-function isGreenCatChar(ch: string | undefined): boolean {
-  return ch === 'D' || ch === 'd';
-}
-
 function directionArrow(ch: string): string | undefined {
   if (isSpikeChar(ch)) return SPIKE_ARROWS[ch];
   if (ch === 'Z') return '←';
   if (ch === 'z') return '→';
-  if (ch === 'D') return '→';
-  if (ch === 'd') return '←';
+  if (ch === 'D') return '↓';
   return undefined;
 }
 
@@ -246,10 +241,6 @@ export default function LevelEditor({ onBack }: Props) {
     }
     if (tool !== '.' && isRobotChar(map[r]?.[c])) {
       setMap(m => setCell(m, r, c, m[r][c] === 'Z' ? 'z' : 'Z'));
-      return;
-    }
-    if (tool !== '.' && isGreenCatChar(map[r]?.[c])) {
-      setMap(m => setCell(m, r, c, m[r][c] === 'D' ? 'd' : 'D'));
       return;
     }
     setPaintMode(true);
@@ -457,7 +448,7 @@ export default function LevelEditor({ onBack }: Props) {
           {map.map((row, r) => (
             <div key={r} style={{ display: 'flex', height: cellSize }}>
               {row.split('').map((ch, c) => {
-                const t = TOOLS.find(x => x.id === ch) || (isSpikeChar(ch) ? TOOLS.find(x => x.id === 'X') : isRobotChar(ch) ? TOOLS.find(x => x.id === 'Z') : isGreenCatChar(ch) ? TOOLS.find(x => x.id === 'D') : undefined);
+                const t = TOOLS.find(x => x.id === ch) || (isSpikeChar(ch) ? TOOLS.find(x => x.id === 'X') : isRobotChar(ch) ? TOOLS.find(x => x.id === 'Z') : undefined);
                 const ai = aiEnemies.find(e => e.char === ch);
                 const arrow = directionArrow(ch);
                 return (
@@ -485,7 +476,7 @@ export default function LevelEditor({ onBack }: Props) {
       </div>
 
       <p style={{ fontSize: 11, color: '#9ca3af', marginTop: 8 }}>
-        Toque em espinhos, no gato robô ou no gato verde já colocados para girar; a seta mostra a direção no editor. Se quiser apagar, selecione ⬜. Use 🚩 para o início e ⭐ para o fim.
+        Toque em espinhos ou no gato robô já colocados para girar; a seta mostra a direção no editor. O gato verde dispara para baixo. Se quiser apagar, selecione ⬜. Use 🚩 para o início e ⭐ para o fim.
       </p>
     </div>
   );
