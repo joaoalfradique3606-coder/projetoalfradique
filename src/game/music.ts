@@ -365,13 +365,20 @@ export function playDamageSfx() {
   sfxOsc('sawtooth', 95, 45, 0.28, 0.12, 0.04);
 }
 
-/** Low descending drone used when the shadow enemy vanishes. */
+/** Low descending drone and a deep, ominous laugh used when the shadow enemy vanishes. */
 export function playShadowVanishSfx() {
   const ac = ensureCtx();
   if (!ac || !sfxGain) return;
   const now = ac.currentTime;
   sfxOsc('sawtooth', 130, 28, 0.85, 0.22);
   sfxOsc('square', 78, 22, 0.7, 0.11, 0.02);
+
+  // Two descending, pulsed tones give the effect a short, heavy laugh
+  // without requiring another audio asset.
+  sfxOsc('sawtooth', 92, 48, 0.22, 0.16, 0.08);
+  sfxOsc('sawtooth', 82, 42, 0.24, 0.15, 0.34);
+  sfxOsc('square', 58, 32, 0.42, 0.08, 0.08);
+
   const buffer = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.55), ac.sampleRate);
   const data = buffer.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2);

@@ -10,6 +10,7 @@ import { playJumpSfx, playSpringSfx, playBlockHitSfx, playStompSfx, playCoinSfx,
 import { DAMAGE_FLASH_FRAMES, damagePlayerHeart, defeatEnemy, isEnemyOnScreen, isIndestructibleEnemy, killPlayerByPit, rewardEnemyDefeat } from './combatRules';
 
 const FPS = 60;
+const SHADOW_MAN_VISIBLE_FRAMES = Math.round(FPS * 0.5);
 const SPECIAL_TIMINGS: Partial<Record<GameState['selectedCharacter'], { duration?: number; cooldown: number }>> = {
   jp: { duration: 15 * FPS, cooldown: 30 * FPS },
   henry: { duration: 10 * FPS, cooldown: 30 * FPS },
@@ -1374,7 +1375,7 @@ function updateEnemies(state: GameState) {
         && !(enemy.type === 'white_cat' && enemy.rocketPhase && enemy.rocketPhase !== 'idle')) return;
     if (enemy.type === 'shadow_man') {
       enemy.shadowTimer = (enemy.shadowTimer || 0) + 1;
-      if (enemy.shadowTimer >= 60) {
+      if (enemy.shadowTimer >= SHADOW_MAN_VISIBLE_FRAMES) {
         enemy.isDead = true;
         enemy.deathTimer = 24;
         enemy.coinAwarded = true;
