@@ -357,14 +357,14 @@ export default function LevelEditor({ onBack }: Props) {
       </div>
 
       {/* Palette */}
-      <div style={{ display: 'flex', gap: 4, flexWrap: 'nowrap', overflowX: 'auto', marginBottom: 10, padding: 6, background: 'rgba(0,0,0,0.3)', borderRadius: 8, maxWidth: '100%', WebkitOverflowScrolling: 'touch', touchAction: 'pan-x' }}>
+      <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', overflow: 'visible', marginBottom: 10, padding: 6, background: 'rgba(0,0,0,0.3)', borderRadius: 8, maxWidth: '100%' }}>
 
         {TOOLS.map(t => (
           <button key={t.id} onClick={() => setTool(t.id)} title={t.label} style={{
             padding: '5px 7px', borderRadius: 6, border: tool === t.id ? '2px solid #FFD700' : '2px solid transparent',
             background: t.color, color: '#fff', fontSize: 11, fontWeight: 700, cursor: 'pointer',
           }}>
-            {t.id === 'N' ? <img src={shadowManSpriteUrl} alt="" style={{ width: 18, height: 24, objectFit: 'contain', imageRendering: 'pixelated', verticalAlign: 'middle' }} /> : t.emoji} <span style={{ fontSize: 9 }}>{t.label.split(' ')[0]}</span>
+            {t.id === 'N' ? <img src={shadowManSpriteUrl} alt="" style={{ width: 22, height: 30, objectFit: 'contain', imageRendering: 'pixelated', verticalAlign: 'middle' }} /> : t.emoji} <span style={{ fontSize: 9 }}>{t.id === 'N' ? 'N Sombrio' : t.label.split(' ')[0]}</span>
           </button>
         ))}
         {aiEnemies.map(e => (
