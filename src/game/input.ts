@@ -7,6 +7,7 @@ export function createInputHandler() {
   let jumpWasPressed = false;
   let shootWasPressed = false;
   let coffeeWasPressed = false;
+  let jumpButtonTriggered = false;
 
   // External trigger for coffee (from UI button)
   let coffeeButtonTriggered = false;
@@ -26,6 +27,10 @@ export function createInputHandler() {
     coffeeButtonTriggered = true;
   };
 
+  const triggerJump = () => {
+    jumpButtonTriggered = true;
+  };
+
   const setTouchKey = (key: string, pressed: boolean) => {
     touchKeys[key] = pressed;
   };
@@ -43,7 +48,7 @@ export function createInputHandler() {
     const shoot = !!(keys['p'] || keys['P'] || keys['s'] || keys['S'] || touchKeys['shoot']);
     const coffee = !!(keys['s'] || keys['S']) || coffeeButtonTriggered;
 
-    const jumpPressed = jump && !jumpWasPressed;
+    const jumpPressed = (jump && !jumpWasPressed) || jumpButtonTriggered;
     jumpWasPressed = jump;
 
     const shootPressed = shoot && !shootWasPressed;
@@ -54,6 +59,7 @@ export function createInputHandler() {
 
     // Reset button trigger after consuming
     if (coffeeButtonTriggered) coffeeButtonTriggered = false;
+    jumpButtonTriggered = false;
 
     return { left, right, jump, run, shoot, shootPressed, jumpPressed, coffeePressed };
   };
@@ -68,5 +74,5 @@ export function createInputHandler() {
     window.removeEventListener('keyup', onKeyUp);
   };
 
-  return { getInput, attach, detach, triggerCoffee, setTouchKey, clearTouchKeys };
+  return { getInput, attach, detach, triggerCoffee, triggerJump, setTouchKey, clearTouchKeys };
 }

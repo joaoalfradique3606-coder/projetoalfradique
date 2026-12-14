@@ -326,6 +326,10 @@ export interface GameState {
   shadowObserverFrames?: number;    // blackout/message countdown for Shadow Man v2
   shadowDialogueActive?: boolean;   // conversation after Shadow Man v3 lands
   shadowDialogueStep?: number;
+  shadowDialogueChars?: number;
+  shadowCutsceneActive?: boolean;
+  shadowCutscenePhase?: 'freeze' | 'falling' | 'landed_wait' | 'dialogue' | 'post_dialogue' | 'finished';
+  shadowCutsceneFrames?: number;
 
 }
 

@@ -379,6 +379,11 @@ export function playShadowVanishSfx() {
   audio.play().catch(() => {});
 }
 
+/** Música tensa usada enquanto o Homem Sombrio permanece na cena. */
+export function playShadowSceneMusic() {
+  playTrack('boss');
+}
+
 export function playDeathSfx() {
   playRecordedEffect('death');
 }

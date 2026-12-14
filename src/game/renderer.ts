@@ -376,6 +376,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
 
   // Enemies
   state.enemies.forEach(enemy => {
+    if (enemy.type === 'shadow_man_v3' && !enemy.shadowActivated) return;
     if (enemy.isDead && enemy.deathTimer <= 0) return;
     if (enemy.isDead) {
       if (enemy.type === 'shadow_man' || enemy.type === 'shadow_man_v2' || enemy.type === 'shadow_man_v3') {
@@ -995,6 +996,17 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
 
   ctx.restore();
 
+  const impactShadow = state.enemies.find(e => e.type === 'shadow_man_v3' && e.shadowLanded && !e.isDead);
+  if (impactShadow && state.cameraShakeFrames && state.cameraShakeFrames > 0) {
+    const progress = 1 - Math.min(1, state.cameraShakeFrames / 22);
+    ctx.save();
+    ctx.translate(impactShadow.x + impactShadow.width / 2 - camX, impactShadow.y + impactShadow.height - camY);
+    ctx.globalAlpha = 1 - progress;
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(0, 3, 18 + progress * 55, 5 + progress * 8, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
   // João Paulo: frozen-time blue overlay
   if (state.teleportFrozen) {
     ctx.save();
@@ -1023,37 +1035,45 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
   }
 
   if (state.shadowDialogueActive && !state.levelComplete && !state.gameOver) {
-    const dialogue = state.shadowDialogueStep === 0
-      ? 'Nossa, eu estive observando você por todo esse tempo. Você é uma pessoa realmente muito habilidosa e eu quero ver mais disso. Eu tenho mais missões, mais tarefas para você. Em troca, eu posso libertar o resto dos seus amigos que você não conseguiu ajudar na sua aventura. Se você conseguir resolver todas as minhas missões, eu consigo liberar uma fase secreta, onde você vai conseguir enfrentar o rei e conseguir salvar toda a sua cidade.'
-      : 'Proposta tentadora. Pense bem.';
+    const lines = [
+      'Nossa, eu estive observando você por todo esse tempo.',
+      'Você é uma pessoa realmente muito habilidosa e eu quero ver mais disso.',
+      'Eu tenho mais missões, mais tarefas para você.',
+      'Em troca, eu posso libertar o resto dos seus amigos que você não conseguiu ajudar na sua aventura.',
+      'Se você conseguir resolver todas as minhas missões, eu consigo liberar uma fase secreta, onde você vai conseguir enfrentar o rei e conseguir salvar toda a sua cidade.',
+      'Proposta tentadora. Pense bem.',
+    ];
+    const fullLine = lines[state.shadowDialogueStep ?? 0] ?? '';
+    const dialogue = fullLine.slice(0, state.shadowDialogueChars ?? fullLine.length);
     ctx.save();
-    const boxH = state.shadowDialogueStep === 0 ? 112 : 72;
-    const boxY = ctx.canvas.height - boxH - 18;
+    const boxH = 118;
+    const boxY = 18;
     ctx.fillStyle = 'rgba(5, 8, 15, .94)';
     ctx.fillRect(18, boxY, ctx.canvas.width - 36, boxH);
     ctx.strokeStyle = '#a78bfa';
     ctx.lineWidth = 3;
     ctx.strokeRect(18, boxY, ctx.canvas.width - 36, boxH);
     ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 14px "Public Sans", sans-serif';
+    ctx.font = 'bold 17px "Public Sans", sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     const words = dialogue.split(' ');
     let line = '';
-    let lineY = boxY + 12;
+    let lineY = boxY + 16;
     for (const word of words) {
       const candidate = line ? `${line} ${word}` : word;
       if (ctx.measureText(candidate).width > ctx.canvas.width - 64) {
         ctx.fillText(line, 34, lineY);
         line = word;
-        lineY += 19;
+        lineY += 23;
       } else line = candidate;
     }
     if (line) ctx.fillText(line, 34, lineY);
     ctx.fillStyle = '#c4b5fd';
-    ctx.font = 'bold 11px "Public Sans", sans-serif';
+    ctx.font = 'bold 12px "Public Sans", sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText('TOQUE PARA CONTINUAR', ctx.canvas.width - 32, ctx.canvas.height - 31);
+    const ready = (state.shadowDialogueChars ?? 0) >= fullLine.length;
+    ctx.fillText(ready ? 'TOQUE PARA CONTINUAR' : '…', ctx.canvas.width - 32, boxY + boxH - 17);
     ctx.restore();
   }
 

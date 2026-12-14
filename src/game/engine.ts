@@ -6,7 +6,7 @@ import {
   JUMP_HOLD_GRAVITY_FACTOR, JUMP_HOLD_MAX_FRAMES,
   FIREBALL_SPEED, ENEMY_SPEED, CANVAS_WIDTH, CANVAS_HEIGHT, COINS_FOR_LIFE,
 } from './constants';
-import { playJumpSfx, playSpringSfx, playBlockHitSfx, playStompSfx, playCoinSfx, playAlienKillSfx, playDeathSfx, playDamageSfx, playTromboneSfx, playShadowVanishSfx, stop as stopMusic } from './music';
+import { playJumpSfx, playSpringSfx, playBlockHitSfx, playStompSfx, playCoinSfx, playAlienKillSfx, playDeathSfx, playDamageSfx, playTromboneSfx, playShadowVanishSfx, playShadowSceneMusic, stop as stopMusic } from './music';
 import { DAMAGE_FLASH_FRAMES, damagePlayerHeart, defeatEnemy, isEnemyOnScreen, isIndestructibleEnemy, killPlayerByPit, rewardEnemyDefeat } from './combatRules';
 
 const FPS = 60;
@@ -98,6 +98,80 @@ function addParticles(state: GameState, x: number, y: number, color: string, cou
   }
 }
 
+const SHADOW_DIALOGUE_LINES = [
+  'Nossa, eu estive observando você por todo esse tempo.',
+  'Você é uma pessoa realmente muito habilidosa e eu quero ver mais disso.',
+  'Eu tenho mais missões, mais tarefas para você.',
+  'Em troca, eu posso libertar o resto dos seus amigos que você não conseguiu ajudar na sua aventura.',
+  'Se você conseguir resolver todas as minhas missões, eu consigo liberar uma fase secreta, onde você vai conseguir enfrentar o rei e conseguir salvar toda a sua cidade.',
+  'Proposta tentadora. Pense bem.',
+];
+
+function lockShadowPlayer(state: GameState) {
+  const p = state.player;
+  p.vx = 0; p.vy = 0; p.isJumping = false; p.isGrounded = true;
+}
+
+function updateShadowCutscene(state: GameState, input: InputState): GameState {
+  const enemy = state.enemies.find(e => e.type === 'shadow_man_v3');
+  if (!enemy) return state;
+  lockShadowPlayer(state);
+  const phase = state.shadowCutscenePhase;
+  let frames = state.shadowCutsceneFrames ?? 0;
+  if (phase === 'freeze') {
+    frames = Math.max(0, frames - 1); state.shadowCutsceneFrames = frames;
+    if (frames === 0) {
+      stopMusic(); enemy.shadowActivated = true; enemy.shadowFallFrames = 60;
+      enemy.y = (enemy.shadowTargetY ?? enemy.y) - TILE_SIZE * 8;
+      state.shadowCutscenePhase = 'falling'; state.shadowCutsceneFrames = 60;
+    }
+    return state;
+  }
+  if (phase === 'falling') {
+    frames = Math.max(0, frames - 1);
+    const targetY = enemy.shadowTargetY ?? enemy.y;
+    enemy.y += (targetY - enemy.y) / Math.max(1, frames + 1);
+    state.shadowCutsceneFrames = frames;
+    if (frames === 0 || enemy.y >= targetY) {
+      enemy.y = targetY; enemy.shadowLanded = true; state.cameraShakeFrames = 22;
+      addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height, '#cbd5e1', 26);
+      addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height, '#475569', 18);
+      playShadowSceneMusic(); state.shadowCutscenePhase = 'landed_wait'; state.shadowCutsceneFrames = 3 * FPS;
+    }
+    return state;
+  }
+  if (phase === 'landed_wait') {
+    frames = Math.max(0, frames - 1); state.shadowCutsceneFrames = frames;
+    if (frames === 0) {
+      state.shadowDialogueActive = true; state.shadowDialogueStep = 0; state.shadowDialogueChars = 0;
+      state.shadowCutscenePhase = 'dialogue';
+    }
+    return state;
+  }
+  if (phase === 'dialogue') {
+    const line = SHADOW_DIALOGUE_LINES[state.shadowDialogueStep ?? 0] ?? '';
+    state.shadowDialogueChars = Math.min(line.length, (state.shadowDialogueChars ?? 0) + 2);
+    if (input.jumpPressed || input.shootPressed || input.coffeePressed) {
+      if ((state.shadowDialogueChars ?? 0) < line.length) state.shadowDialogueChars = line.length;
+      else if ((state.shadowDialogueStep ?? 0) < SHADOW_DIALOGUE_LINES.length - 1) {
+        state.shadowDialogueStep = (state.shadowDialogueStep ?? 0) + 1; state.shadowDialogueChars = 0;
+      } else {
+        state.shadowDialogueActive = false; state.shadowCutscenePhase = 'post_dialogue'; state.shadowCutsceneFrames = 2 * FPS;
+      }
+    }
+    return state;
+  }
+  if (phase === 'post_dialogue') {
+    frames = Math.max(0, frames - 1); state.shadowCutsceneFrames = frames;
+    if (frames === 0) {
+      enemy.isDead = true; enemy.deathTimer = 0; enemy.coinAwarded = true;
+      playShadowVanishSfx(); stopMusic(); state.shadowGlitchActive = true; state.shadowCutscenePhase = 'finished';
+    }
+    return state;
+  }
+  return state;
+}
+
 function spawnPowerUp(state: GameState, col: number, row: number, content: string) {
   if (content === 'coin') {
     playCoinSfx();
@@ -148,26 +222,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   }
   if (state.player.isDead || state.levelComplete || state.gameOver) state.shadowGlitchActive = false;
   if (state.levelComplete || state.gameOver || state.paused) return state;
-  if (state.shadowDialogueActive) {
-    if (input.jumpPressed || input.shootPressed || input.coffeePressed) {
-      if ((state.shadowDialogueStep ?? 0) === 0) {
-        state.shadowDialogueStep = 1;
-      } else {
-        state.shadowDialogueActive = false;
-        state.shadowDialogueStep = 0;
-        const observer = state.enemies.find(enemy => enemy.type === 'shadow_man_v3' && enemy.shadowLanded);
-        if (observer) {
-          observer.isDead = true;
-          observer.deathTimer = 24;
-          observer.coinAwarded = true;
-        }
-        playShadowVanishSfx();
-        stopMusic();
-        state.shadowGlitchActive = true;
-      }
-    }
-    return state;
-  }
+  if (state.shadowCutsceneActive) return updateShadowCutscene(state, input);
   if (state.shadowObserverFrames && state.shadowObserverFrames > 0) {
     state.shadowObserverFrames--;
     if (state.shadowObserverFrames === 0) state.shadowGlitchActive = true;
@@ -1399,24 +1454,12 @@ function updateEnemies(state: GameState) {
     if (enemy.type === 'shadow_man_v3') {
       if (!enemy.shadowActivated) {
         if (state.player.x + state.player.width < (enemy.shadowTriggerX ?? enemy.x)) return;
-        enemy.shadowActivated = true;
-        enemy.shadowFallFrames = 36;
-        enemy.y = (enemy.shadowTargetY ?? enemy.y) - TILE_SIZE * 8;
-      }
-      if (!enemy.shadowLanded) {
-        enemy.shadowFallFrames = Math.max(0, (enemy.shadowFallFrames ?? 1) - 1);
-        const targetY = enemy.shadowTargetY ?? enemy.y;
-        enemy.y += (targetY - enemy.y) / Math.max(1, (enemy.shadowFallFrames ?? 1));
-        if (enemy.shadowFallFrames === 0 || enemy.y >= targetY) {
-          enemy.y = targetY;
-          enemy.shadowLanded = true;
-          state.cameraShakeFrames = 16;
-          addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height, '#94a3b8', 20);
-          addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height, '#475569', 12);
-          state.shadowDialogueActive = true;
-          state.shadowDialogueStep = 0;
-          stopMusic();
-        }
+        enemy.shadowActivated = false;
+        state.player.x = enemy.shadowTriggerX ?? enemy.x;
+        lockShadowPlayer(state);
+        state.shadowCutsceneActive = true;
+        state.shadowCutscenePhase = 'freeze';
+        state.shadowCutsceneFrames = 3 * FPS;
       }
       return;
     }

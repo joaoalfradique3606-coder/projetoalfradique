@@ -40,7 +40,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     tempCoins: 0, playerPower: 'small' as string, damageFlashFrames: 0,
     phoneCount: 0, parcela: 0, parcelaFills: 0,
     larissaShards: 0, ceramicPetTimer: 0,
-    daviBreath: 0, stherWaffles: 0, pedroAmmo: 0, teleportFrozen: false,
+    daviBreath: 0, stherWaffles: 0, pedroAmmo: 0, teleportFrozen: false, shadowCutsceneActive: false,
   });
 
 
@@ -135,6 +135,10 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     s.shadowObserverFrames = 0;
     s.shadowDialogueActive = false;
     s.shadowDialogueStep = 0;
+    s.shadowDialogueChars = 0;
+    s.shadowCutsceneActive = false;
+    s.shadowCutscenePhase = undefined;
+    s.shadowCutsceneFrames = 0;
     s.needsReset = false;
     s.paused = false;
     s.coffeeActive = false; s.coffeeTimer = 0; s.coffeeCooldown = 900;
@@ -302,6 +306,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         stherWaffles: state.stherWaffles,
         pedroAmmo: state.pedroAmmo,
         teleportFrozen: state.teleportFrozen,
+        shadowCutsceneActive: !!state.shadowCutsceneActive,
 
       });
 
@@ -344,6 +349,10 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
           height={CANVAS_HEIGHT}
           onPointerDown={(ev) => {
             const st = stateRef.current;
+            if (st?.shadowCutsceneActive) {
+              inputRef.current.triggerJump();
+              return;
+            }
             if (!st || !st.coffeeActive || st.player.power !== 'teleport' || st.teleportsLeft <= 0) return;
             const rect = (ev.target as HTMLCanvasElement).getBoundingClientRect();
             const sx = (ev.clientX - rect.left) / rect.width * CANVAS_WIDTH;
@@ -375,7 +384,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
 
         {/* HUD overlay */}
         <div className="absolute inset-0" style={{ pointerEvents: 'none' }}>
-          <GameHUD
+          {!hudState.shadowCutsceneActive && <GameHUD
             score={hudState.score} coins={hudState.coins} time={hudState.time}
             lives={hudState.lives} attempts={hudState.attempts}
             coffeeActive={hudState.coffeeActive} coffeeTimer={hudState.coffeeTimer}
@@ -386,14 +395,14 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             larissaShards={hudState.larissaShards} ceramicPetTimer={hudState.ceramicPetTimer}
             daviBreath={hudState.daviBreath} stherWaffles={hudState.stherWaffles} pedroAmmo={hudState.pedroAmmo}
             paused={hudState.paused} onPause={hudState.gameOver || hudState.levelComplete || rhythmOpen ? undefined : togglePause}
-          />
+          />}
 
         </div>
 
         {rhythmOpen && <RhythmMinigame onFinish={finishRhythm} />}
 
         {/* Mobile controls overlay */}
-        {showMobileControls && !rhythmOpen && (
+        {showMobileControls && !rhythmOpen && !hudState.shadowCutsceneActive && (
           <MobileControls
             onTouchChange={handleTouchChange}
             onCoffeeClick={handleCoffeeClick}
@@ -401,7 +410,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             coffeeActive={hudState.coffeeActive}
             selectedCharacter={selectedCharacter}
             showShoot={showShootButton}
-            hideControls={hudState.teleportFrozen}
+            hideControls={hudState.teleportFrozen || hudState.shadowCutsceneActive}
 
           />
         )}
