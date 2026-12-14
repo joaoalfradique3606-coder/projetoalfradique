@@ -135,7 +135,7 @@ function spawnPowerUp(state: GameState, col: number, row: number, content: strin
 export function updateGame(state: GameState, input: InputState): GameState {
   const livingEnemies = state.enemies.filter(enemy => !enemy.isDead);
   const result = updateGameStep(state, input);
-  if (livingEnemies.some(enemy => enemy.isDead && enemy.type !== 'shadow_man' && enemy.type !== 'shadow_man_v2')) playAlienKillSfx();
+  if (livingEnemies.some(enemy => enemy.isDead && enemy.type !== 'shadow_man' && enemy.type !== 'shadow_man_v2' && enemy.type !== 'shadow_man_v3')) playAlienKillSfx();
   return result;
 }
 
@@ -148,6 +148,26 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   }
   if (state.player.isDead || state.levelComplete || state.gameOver) state.shadowGlitchActive = false;
   if (state.levelComplete || state.gameOver || state.paused) return state;
+  if (state.shadowDialogueActive) {
+    if (input.jumpPressed || input.shootPressed || input.coffeePressed) {
+      if ((state.shadowDialogueStep ?? 0) === 0) {
+        state.shadowDialogueStep = 1;
+      } else {
+        state.shadowDialogueActive = false;
+        state.shadowDialogueStep = 0;
+        const observer = state.enemies.find(enemy => enemy.type === 'shadow_man_v3' && enemy.shadowLanded);
+        if (observer) {
+          observer.isDead = true;
+          observer.deathTimer = 24;
+          observer.coinAwarded = true;
+        }
+        playShadowVanishSfx();
+        stopMusic();
+        state.shadowGlitchActive = true;
+      }
+    }
+    return state;
+  }
   if (state.shadowObserverFrames && state.shadowObserverFrames > 0) {
     state.shadowObserverFrames--;
     if (state.shadowObserverFrames === 0) state.shadowGlitchActive = true;
@@ -1376,6 +1396,30 @@ function updateEnemies(state: GameState) {
       enemy.deathTimer--;
       return;
     }
+    if (enemy.type === 'shadow_man_v3') {
+      if (!enemy.shadowActivated) {
+        if (state.player.x + state.player.width < (enemy.shadowTriggerX ?? enemy.x)) return;
+        enemy.shadowActivated = true;
+        enemy.shadowFallFrames = 36;
+        enemy.y = (enemy.shadowTargetY ?? enemy.y) - TILE_SIZE * 8;
+      }
+      if (!enemy.shadowLanded) {
+        enemy.shadowFallFrames = Math.max(0, (enemy.shadowFallFrames ?? 1) - 1);
+        const targetY = enemy.shadowTargetY ?? enemy.y;
+        enemy.y += (targetY - enemy.y) / Math.max(1, (enemy.shadowFallFrames ?? 1));
+        if (enemy.shadowFallFrames === 0 || enemy.y >= targetY) {
+          enemy.y = targetY;
+          enemy.shadowLanded = true;
+          state.cameraShakeFrames = 16;
+          addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height, '#94a3b8', 20);
+          addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height, '#475569', 12);
+          state.shadowDialogueActive = true;
+          state.shadowDialogueStep = 0;
+          stopMusic();
+        }
+      }
+      return;
+    }
     // Off-screen enemies are completely dormant: no walking, chasing, timers or shots.
     if (!isEnemyOnScreen(enemy, state.cameraX, state.cameraY, CANVAS_WIDTH, CANVAS_HEIGHT)
         && !(enemy.type === 'white_cat' && enemy.rocketPhase && enemy.rocketPhase !== 'idle')) return;
@@ -1387,6 +1431,7 @@ function updateEnemies(state: GameState) {
         enemy.coinAwarded = true;
         state.cameraShakeFrames = 10;
         if (enemy.type === 'shadow_man_v2') {
+          enemy.deathTimer = 0;
           state.shadowObserverFrames = 5 * FPS;
           state.shadowGlitchActive = false;
           stopMusic();

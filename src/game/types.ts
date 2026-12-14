@@ -30,7 +30,7 @@ export interface Tile {
   spikeDirection?: 'up' | 'right' | 'down' | 'left';
 }
 
-export type EnemyType = 'goomba' | 'koopa' | 'car' | 'alien_cat' | 'ai' | 'red_cat' | 'yellow_cat' | 'robot_cat' | 'blue_cat' | 'green_cat' | 'white_cat' | 'drill_cat' | 'shadow_man' | 'shadow_man_v2';
+export type EnemyType = 'goomba' | 'koopa' | 'car' | 'alien_cat' | 'ai' | 'red_cat' | 'yellow_cat' | 'robot_cat' | 'blue_cat' | 'green_cat' | 'white_cat' | 'drill_cat' | 'shadow_man' | 'shadow_man_v2' | 'shadow_man_v3';
 
 export interface Laser {
   x: number; y: number; vx: number; vy: number; active: boolean; life: number;
@@ -91,6 +91,11 @@ export interface Enemy {
   drillImpactFrames?: number;
   blueHitFrames?: number;
   shadowTimer?: number;
+  shadowTriggerX?: number;
+  shadowTargetY?: number;
+  shadowActivated?: boolean;
+  shadowFallFrames?: number;
+  shadowLanded?: boolean;
   poweredByGreenBeam?: boolean;
   greenBeamInfiniteRobotLaser?: boolean;
   coinAwarded?: boolean;  // exactly one coin per defeated destructible enemy
@@ -319,6 +324,8 @@ export interface GameState {
   cameraShakeFrames?: number;       // short impact shake from heavy enemies
   shadowGlitchActive?: boolean;     // visual glitch after the shadow enemy vanishes
   shadowObserverFrames?: number;    // blackout/message countdown for Shadow Man v2
+  shadowDialogueActive?: boolean;   // conversation after Shadow Man v3 lands
+  shadowDialogueStep?: number;
 
 }
 

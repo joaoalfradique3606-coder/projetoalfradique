@@ -25,4 +25,14 @@ describe('shadow man level placement', () => {
     expect(observer?.width).toBeCloseTo(TILE_SIZE * 0.8);
     expect(observer && observer.y + observer.height).toBe(TILE_SIZE * 2);
   });
+
+  it('creates the falling ambush variant with a trigger ten blocks behind', () => {
+    setActiveLevelMap(['.............', '..........J..', 'GGGGGGGGGGGGG']);
+
+    const falling = buildLevel().enemies.find(enemy => enemy.type === 'shadow_man_v3');
+
+    expect(falling).toBeDefined();
+    expect(falling?.shadowTriggerX).toBe(0);
+    expect(falling?.shadowTargetY).toBe(TILE_SIZE);
+  });
 });

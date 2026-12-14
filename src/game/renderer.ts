@@ -86,6 +86,7 @@ import whiteCatFallAsset from '../assets/enemies/white-cat-fall.png.asset.json';
 import drillCatIdleAsset from '../assets/enemies/drill-cat-idle-v3.png.asset.json';
 import drillCatFallAsset from '../assets/enemies/drill-cat-fall-v3.png.asset.json';
 import shadowManUrl from '../assets/enemies/shadow-man.png';
+import shadowManFallUrl from '../assets/enemies/shadow-man-fall.png';
 import { getActiveLevelTime } from './level';
 
 const redCatSitImg = new Image(); redCatSitImg.src = redCatSitAsset.url;
@@ -100,6 +101,7 @@ const whiteCatFallImg = new Image(); whiteCatFallImg.src = whiteCatFallAsset.url
 const drillCatIdleImg = new Image(); drillCatIdleImg.src = drillCatIdleAsset.url;
 const drillCatFallImg = new Image(); drillCatFallImg.src = drillCatFallAsset.url;
 const shadowManImg = new Image(); shadowManImg.src = shadowManUrl;
+const shadowManFallImg = new Image(); shadowManFallImg.src = shadowManFallUrl;
 const transparentSpriteCache = new Map<string, HTMLCanvasElement>();
 
 function drawTransparentSprite(ctx: CanvasRenderingContext2D, image: HTMLImageElement,
@@ -147,6 +149,19 @@ function drawShadowMan(ctx: CanvasRenderingContext2D, enemy: GameState['enemies'
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(shadowManImg, spriteX, spriteY, spriteW, spriteH);
+  ctx.restore();
+}
+
+function drawShadowManFall(ctx: CanvasRenderingContext2D, enemy: GameState['enemies'][number]) {
+  if (!shadowManFallImg.complete || shadowManFallImg.naturalWidth === 0) return;
+  const frameW = shadowManFallImg.naturalWidth / 2;
+  const frame = enemy.shadowLanded ? 0 : 1;
+  const spriteH = enemy.height * 1.45;
+  const spriteW = spriteH * frameW / shadowManFallImg.naturalHeight;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(shadowManFallImg, frame * frameW, 0, frameW, shadowManFallImg.naturalHeight,
+    enemy.x + (enemy.width - spriteW) / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
   ctx.restore();
 }
 
@@ -363,10 +378,10 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   state.enemies.forEach(enemy => {
     if (enemy.isDead && enemy.deathTimer <= 0) return;
     if (enemy.isDead) {
-      if (enemy.type === 'shadow_man' || enemy.type === 'shadow_man_v2') {
+      if (enemy.type === 'shadow_man' || enemy.type === 'shadow_man_v2' || enemy.type === 'shadow_man_v3') {
         ctx.save();
         ctx.globalAlpha = Math.max(0, enemy.deathTimer / 24);
-        drawShadowMan(ctx, enemy);
+        enemy.type === 'shadow_man_v3' ? drawShadowManFall(ctx, enemy) : drawShadowMan(ctx, enemy);
         ctx.restore();
         return;
       }
@@ -392,8 +407,8 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
     }
     if (enemy.type === 'goomba' || enemy.type === 'alien_cat') {
       drawCatSprite(ctx, enemyCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
-    } else if (enemy.type === 'shadow_man' || enemy.type === 'shadow_man_v2') {
-      drawShadowMan(ctx, enemy);
+    } else if (enemy.type === 'shadow_man' || enemy.type === 'shadow_man_v2' || enemy.type === 'shadow_man_v3') {
+      enemy.type === 'shadow_man_v3' ? drawShadowManFall(ctx, enemy) : drawShadowMan(ctx, enemy);
     } else if (enemy.type === 'car') {
       drawCar(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.vx >= 0 ? 1 : -1);
     } else if (enemy.type === 'red_cat') {
@@ -1004,6 +1019,41 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('ESTOU OBSERVANDO VOCÊ', ctx.canvas.width / 2, ctx.canvas.height / 2);
+    ctx.restore();
+  }
+
+  if (state.shadowDialogueActive && !state.levelComplete && !state.gameOver) {
+    const dialogue = state.shadowDialogueStep === 0
+      ? 'Nossa, eu estive observando você por todo esse tempo. Você é uma pessoa realmente muito habilidosa e eu quero ver mais disso. Eu tenho mais missões, mais tarefas para você. Em troca, eu posso libertar o resto dos seus amigos que você não conseguiu ajudar na sua aventura. Se você conseguir resolver todas as minhas missões, eu consigo liberar uma fase secreta, onde você vai conseguir enfrentar o rei e conseguir salvar toda a sua cidade.'
+      : 'Proposta tentadora. Pense bem.';
+    ctx.save();
+    const boxH = state.shadowDialogueStep === 0 ? 112 : 72;
+    const boxY = ctx.canvas.height - boxH - 18;
+    ctx.fillStyle = 'rgba(5, 8, 15, .94)';
+    ctx.fillRect(18, boxY, ctx.canvas.width - 36, boxH);
+    ctx.strokeStyle = '#a78bfa';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(18, boxY, ctx.canvas.width - 36, boxH);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 14px "Public Sans", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    const words = dialogue.split(' ');
+    let line = '';
+    let lineY = boxY + 12;
+    for (const word of words) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (ctx.measureText(candidate).width > ctx.canvas.width - 64) {
+        ctx.fillText(line, 34, lineY);
+        line = word;
+        lineY += 19;
+      } else line = candidate;
+    }
+    if (line) ctx.fillText(line, 34, lineY);
+    ctx.fillStyle = '#c4b5fd';
+    ctx.font = 'bold 11px "Public Sans", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('TOQUE PARA CONTINUAR', ctx.canvas.width - 32, ctx.canvas.height - 31);
     ctx.restore();
   }
 

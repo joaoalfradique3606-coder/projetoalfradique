@@ -133,6 +133,8 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     s.cameraShakeFrames = 0;
     s.shadowGlitchActive = false;
     s.shadowObserverFrames = 0;
+    s.shadowDialogueActive = false;
+    s.shadowDialogueStep = 0;
     s.needsReset = false;
     s.paused = false;
     s.coffeeActive = false; s.coffeeTimer = 0; s.coffeeCooldown = 900;

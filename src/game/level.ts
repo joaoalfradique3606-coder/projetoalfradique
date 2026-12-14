@@ -224,6 +224,19 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
             isDead: false, deathTimer: 0, shadowTimer: 0,
           });
           break;
+        case 'J': // Homem sombrio v3: queda acionada pela marca dez blocos atrás
+          tiles[r][c] = { type: 'empty' };
+          enemies.push({
+            type: 'shadow_man_v3', x: c * TILE_SIZE, y: r * TILE_SIZE,
+            vx: 0, vy: 0, width: TILE_SIZE * 0.8, height: TILE_SIZE,
+            isDead: false, deathTimer: 0, shadowTimer: 0,
+            shadowTriggerX: Math.max(0, (c - 10) * TILE_SIZE), shadowTargetY: r * TILE_SIZE,
+            shadowActivated: false, shadowFallFrames: 0, shadowLanded: false,
+          });
+          break;
+        case '@':
+          tiles[r][c] = { type: 'empty' };
+          break;
         case 'k':
           tiles[r][c] = { type: 'empty' };
           enemies.push({
@@ -365,6 +378,8 @@ export function createInitialState(): GameState {
     damageFlashFrames: 0,
     shadowGlitchActive: false,
     shadowObserverFrames: 0,
+    shadowDialogueActive: false,
+    shadowDialogueStep: 0,
 
   };
 }
