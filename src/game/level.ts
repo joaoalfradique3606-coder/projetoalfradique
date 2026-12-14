@@ -216,6 +216,14 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
             isDead: false, deathTimer: 0, shadowTimer: 0,
           });
           break;
+        case 'O': // Homem sombrio v2: apaga a tela e observa o jogador
+          tiles[r][c] = { type: 'empty' };
+          enemies.push({
+            type: 'shadow_man_v2', x: c * TILE_SIZE, y: r * TILE_SIZE,
+            vx: 0, vy: 0, width: TILE_SIZE * 0.8, height: TILE_SIZE,
+            isDead: false, deathTimer: 0, shadowTimer: 0,
+          });
+          break;
         case 'k':
           tiles[r][c] = { type: 'empty' };
           enemies.push({
@@ -356,6 +364,7 @@ export function createInitialState(): GameState {
     lasers: [],
     damageFlashFrames: 0,
     shadowGlitchActive: false,
+    shadowObserverFrames: 0,
 
   };
 }

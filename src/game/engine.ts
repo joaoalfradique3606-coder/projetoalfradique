@@ -135,7 +135,7 @@ function spawnPowerUp(state: GameState, col: number, row: number, content: strin
 export function updateGame(state: GameState, input: InputState): GameState {
   const livingEnemies = state.enemies.filter(enemy => !enemy.isDead);
   const result = updateGameStep(state, input);
-  if (livingEnemies.some(enemy => enemy.isDead && enemy.type !== 'shadow_man')) playAlienKillSfx();
+  if (livingEnemies.some(enemy => enemy.isDead && enemy.type !== 'shadow_man' && enemy.type !== 'shadow_man_v2')) playAlienKillSfx();
   return result;
 }
 
@@ -148,6 +148,11 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   }
   if (state.player.isDead || state.levelComplete || state.gameOver) state.shadowGlitchActive = false;
   if (state.levelComplete || state.gameOver || state.paused) return state;
+  if (state.shadowObserverFrames && state.shadowObserverFrames > 0) {
+    state.shadowObserverFrames--;
+    if (state.shadowObserverFrames === 0) state.shadowGlitchActive = true;
+    return state;
+  }
   if (state.damageFlashFrames > 0) state.damageFlashFrames--;
   if (state.cameraShakeFrames && state.cameraShakeFrames > 0) state.cameraShakeFrames--;
 
@@ -1374,14 +1379,20 @@ function updateEnemies(state: GameState) {
     // Off-screen enemies are completely dormant: no walking, chasing, timers or shots.
     if (!isEnemyOnScreen(enemy, state.cameraX, state.cameraY, CANVAS_WIDTH, CANVAS_HEIGHT)
         && !(enemy.type === 'white_cat' && enemy.rocketPhase && enemy.rocketPhase !== 'idle')) return;
-    if (enemy.type === 'shadow_man') {
+    if (enemy.type === 'shadow_man' || enemy.type === 'shadow_man_v2') {
       enemy.shadowTimer = (enemy.shadowTimer || 0) + 1;
       if (enemy.shadowTimer >= SHADOW_MAN_VISIBLE_FRAMES) {
         enemy.isDead = true;
         enemy.deathTimer = 24;
         enemy.coinAwarded = true;
         state.cameraShakeFrames = 10;
-        state.shadowGlitchActive = true;
+        if (enemy.type === 'shadow_man_v2') {
+          state.shadowObserverFrames = 5 * FPS;
+          state.shadowGlitchActive = false;
+          stopMusic();
+        } else {
+          state.shadowGlitchActive = true;
+        }
         addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height * 0.65, '#090b12', 24);
         addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height * 0.45, '#252535', 10);
         playShadowVanishSfx();

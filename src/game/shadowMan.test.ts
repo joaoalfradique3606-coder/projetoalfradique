@@ -15,4 +15,14 @@ describe('shadow man level placement', () => {
     expect(shadowMan?.height).toBe(TILE_SIZE);
     expect(shadowMan && shadowMan.y + shadowMan.height).toBe(TILE_SIZE * 2);
   });
+
+  it('creates the observer variant from the O map symbol', () => {
+    setActiveLevelMap(['...', '.O.', 'GGG']);
+
+    const observer = buildLevel().enemies.find(enemy => enemy.type === 'shadow_man_v2');
+
+    expect(observer).toBeDefined();
+    expect(observer?.width).toBeCloseTo(TILE_SIZE * 0.8);
+    expect(observer && observer.y + observer.height).toBe(TILE_SIZE * 2);
+  });
 });

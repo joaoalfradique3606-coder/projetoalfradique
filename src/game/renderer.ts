@@ -363,7 +363,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   state.enemies.forEach(enemy => {
     if (enemy.isDead && enemy.deathTimer <= 0) return;
     if (enemy.isDead) {
-      if (enemy.type === 'shadow_man') {
+      if (enemy.type === 'shadow_man' || enemy.type === 'shadow_man_v2') {
         ctx.save();
         ctx.globalAlpha = Math.max(0, enemy.deathTimer / 24);
         drawShadowMan(ctx, enemy);
@@ -392,7 +392,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
     }
     if (enemy.type === 'goomba' || enemy.type === 'alien_cat') {
       drawCatSprite(ctx, enemyCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
-    } else if (enemy.type === 'shadow_man') {
+    } else if (enemy.type === 'shadow_man' || enemy.type === 'shadow_man_v2') {
       drawShadowMan(ctx, enemy);
     } else if (enemy.type === 'car') {
       drawCar(ctx, enemy.x, enemy.y, enemy.width, enemy.height, enemy.vx >= 0 ? 1 : -1);
@@ -992,6 +992,18 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
     ctx.font = 'bold 22px "Public Sans", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(`TOQUE PARA TELEPORTAR (${state.teleportsLeft})`, ctx.canvas.width / 2, 60);
+    ctx.restore();
+  }
+
+  if (state.shadowObserverFrames && state.shadowObserverFrames > 0 && !state.levelComplete && !state.gameOver) {
+    ctx.save();
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 24px "Public Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('ESTOU OBSERVANDO VOCÊ', ctx.canvas.width / 2, ctx.canvas.height / 2);
     ctx.restore();
   }
 

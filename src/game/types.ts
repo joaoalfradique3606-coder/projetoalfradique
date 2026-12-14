@@ -30,7 +30,7 @@ export interface Tile {
   spikeDirection?: 'up' | 'right' | 'down' | 'left';
 }
 
-export type EnemyType = 'goomba' | 'koopa' | 'car' | 'alien_cat' | 'ai' | 'red_cat' | 'yellow_cat' | 'robot_cat' | 'blue_cat' | 'green_cat' | 'white_cat' | 'drill_cat' | 'shadow_man';
+export type EnemyType = 'goomba' | 'koopa' | 'car' | 'alien_cat' | 'ai' | 'red_cat' | 'yellow_cat' | 'robot_cat' | 'blue_cat' | 'green_cat' | 'white_cat' | 'drill_cat' | 'shadow_man' | 'shadow_man_v2';
 
 export interface Laser {
   x: number; y: number; vx: number; vy: number; active: boolean; life: number;
@@ -318,6 +318,7 @@ export interface GameState {
   damageFlashFrames: number;        // one-second red damage overlay
   cameraShakeFrames?: number;       // short impact shake from heavy enemies
   shadowGlitchActive?: boolean;     // visual glitch after the shadow enemy vanishes
+  shadowObserverFrames?: number;    // blackout/message countdown for Shadow Man v2
 
 }
 
