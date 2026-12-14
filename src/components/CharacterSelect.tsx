@@ -27,6 +27,7 @@ import joaoPauloPortrait from '../assets/select-icons/joaopaulo.png.asset.json';
 import calendarioPortrait from '../assets/select-icons/calendario.png.asset.json';
 import wallacePortrait from '../assets/select-icons/wallace.png.asset.json';
 import violonistaPortrait from '../assets/select-icons/violonista.png.asset.json';
+import shadowManSpriteUrl from '../assets/enemies/shadow-man.png';
 
 interface CharacterSelectProps {
   onSelect: (character: CharacterId) => void;
@@ -92,10 +93,25 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
   const [page, setPage] = useState<number>(0);
   const [selected, setSelected] = useState<CharacterId>(selectedCharacter || 'jp');
   const [msg, setMsg] = useState('');
+  const [shadowScene, setShadowScene] = useState<'visible' | 'blackout' | 'glitch'>('visible');
 
   useEffect(() => {
     playTrack('menu');
     // Keep menu music playing across menu views — don't stop on unmount.
+  }, []);
+
+  // Second Shadow Man variant: two figures watch the character creator for 0.5s,
+  // then force a five-second blackout before returning with the menu glitched.
+  useEffect(() => {
+    const blackoutTimer = window.setTimeout(() => {
+      setShadowScene('blackout');
+      stopMusic();
+    }, 500);
+    const returnTimer = window.setTimeout(() => setShadowScene('glitch'), 5500);
+    return () => {
+      window.clearTimeout(blackoutTimer);
+      window.clearTimeout(returnTimer);
+    };
   }, []);
 
   const isGuest = !currentProfile || currentProfile.id === 'guest';
@@ -193,6 +209,16 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
         {onOpenEditor && <Button variant="outline" onClick={onOpenEditor}><Pencil /> EDITOR</Button>}
       </footer>}
       {msg && <div role="status" className="selection-message">{msg}</div>}
+      {shadowScene === 'visible' && <div className="shadow-character-watchers" aria-hidden="true">
+        <img src={shadowManSpriteUrl} alt="" className="shadow-character-watcher shadow-character-watcher-left" />
+        <img src={shadowManSpriteUrl} alt="" className="shadow-character-watcher shadow-character-watcher-right" />
+      </div>}
+      {shadowScene === 'blackout' && <div className="shadow-character-blackout" role="alert">
+        <span>ESTOU OBSERVANDO VOCÊ</span>
+      </div>}
+      {shadowScene === 'glitch' && <div className="shadow-character-glitch" aria-hidden="true">
+        <i /><i /><i /><i /><i />
+      </div>}
     </div>
   );
 }
