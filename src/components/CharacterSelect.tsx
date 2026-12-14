@@ -217,6 +217,8 @@ export default function CharacterSelect({ onSelect, currentProfile, onProfileCha
         <span>ESTOU OBSERVANDO VOCÊ</span>
       </div>}
       {shadowScene === 'glitch' && <div className="shadow-character-glitch" aria-hidden="true">
+        <img src={shadowManSpriteUrl} alt="" className="shadow-character-glitch-man shadow-character-glitch-man-left" />
+        <img src={shadowManSpriteUrl} alt="" className="shadow-character-glitch-man shadow-character-glitch-man-right" />
         <i /><i /><i /><i /><i />
       </div>}
     </div>
