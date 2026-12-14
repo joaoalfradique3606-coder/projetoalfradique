@@ -156,11 +156,12 @@ function drawShadowManFall(ctx: CanvasRenderingContext2D, enemy: GameState['enem
   if (!shadowManFallImg.complete || shadowManFallImg.naturalWidth === 0) return;
   const frameW = shadowManFallImg.naturalWidth / 2;
   const frame = enemy.shadowLanded ? 0 : 1;
+  const sourceH = frame === 0 ? 1512 : 1504;
   const spriteH = enemy.height * 1.45;
   const spriteW = spriteH * frameW / shadowManFallImg.naturalHeight;
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(shadowManFallImg, frame * frameW, 0, frameW, shadowManFallImg.naturalHeight,
+  ctx.drawImage(shadowManFallImg, frame * frameW, 0, frameW, sourceH,
     enemy.x + (enemy.width - spriteW) / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
   ctx.restore();
 }
@@ -996,17 +997,6 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
 
   ctx.restore();
 
-  const impactShadow = state.enemies.find(e => e.type === 'shadow_man_v3' && e.shadowLanded && !e.isDead);
-  if (impactShadow && state.cameraShakeFrames && state.cameraShakeFrames > 0) {
-    const progress = 1 - Math.min(1, state.cameraShakeFrames / 22);
-    ctx.save();
-    ctx.translate(impactShadow.x + impactShadow.width / 2 - camX, impactShadow.y + impactShadow.height - camY);
-    ctx.globalAlpha = 1 - progress;
-    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.ellipse(0, 3, 18 + progress * 55, 5 + progress * 8, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-  }
-
   // João Paulo: frozen-time blue overlay
   if (state.teleportFrozen) {
     ctx.save();
@@ -1036,12 +1026,30 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
 
   if (state.shadowDialogueActive && !state.levelComplete && !state.gameOver) {
     const lines = [
-      'Nossa, eu estive observando você por todo esse tempo.',
-      'Você é uma pessoa realmente muito habilidosa e eu quero ver mais disso.',
-      'Eu tenho mais missões, mais tarefas para você.',
-      'Em troca, eu posso libertar o resto dos seus amigos que você não conseguiu ajudar na sua aventura.',
-      'Se você conseguir resolver todas as minhas missões, eu consigo liberar uma fase secreta, onde você vai conseguir enfrentar o rei e conseguir salvar toda a sua cidade.',
-      'Proposta tentadora. Pense bem.',
+      'Finalmente… você chegou.',
+      'Não se mova. Quero aproveitar cada segundo deste momento.',
+      'Eu estive observando você desde o começo da sua jornada.',
+      'Cada salto… cada batalha… cada amigo que você tentou salvar.',
+      'Eu vi tudo.',
+      'E devo admitir… você é muito mais habilidoso do que eu esperava.',
+      'Mas habilidade não é suficiente para vencer o que está por vir.',
+      'Ainda existem missões esperando por você.',
+      'Tarefas mais difíceis. Desafios que vão testar os limites da sua coragem.',
+      'Se falhar… seus amigos continuarão presos nas consequências da sua aventura.',
+      'Mas se conseguir completar todas as minhas missões…',
+      'Se conseguir cumprir todas as minhas missões, eu posso lhe dar acesso a algo capaz de colocar um ponto final nessa invasão.',
+      'Uma fase secreta.',
+      'Um lugar onde você poderá finalmente enfrentar o rei — o verdadeiro comandante por trás desta invasão.',
+      'E, talvez… apenas talvez… salvar todos aqueles que ainda restam.',
+      'Mas entenda uma coisa: depois que aceitar, não haverá como voltar atrás.',
+      'Cada missão terá um preço.',
+      'Cada erro será lembrado.',
+      'E eu estarei observando você o tempo inteiro.',
+      'Então me diga… você vai aceitar a minha proposta?',
+      'Proposta tentadora.',
+      'Pense bem.',
+      'Porque, quando eu desaparecer, a decisão já estará em suas mãos.',
+      'E quando nos encontrarmos novamente… talvez eu não esteja mais tão disposto a negociar.',
     ];
     const fullLine = lines[state.shadowDialogueStep ?? 0] ?? '';
     const dialogue = fullLine.slice(0, state.shadowDialogueChars ?? fullLine.length);

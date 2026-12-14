@@ -99,12 +99,30 @@ function addParticles(state: GameState, x: number, y: number, color: string, cou
 }
 
 const SHADOW_DIALOGUE_LINES = [
-  'Nossa, eu estive observando você por todo esse tempo.',
-  'Você é uma pessoa realmente muito habilidosa e eu quero ver mais disso.',
-  'Eu tenho mais missões, mais tarefas para você.',
-  'Em troca, eu posso libertar o resto dos seus amigos que você não conseguiu ajudar na sua aventura.',
-  'Se você conseguir resolver todas as minhas missões, eu consigo liberar uma fase secreta, onde você vai conseguir enfrentar o rei e conseguir salvar toda a sua cidade.',
-  'Proposta tentadora. Pense bem.',
+  'Finalmente… você chegou.',
+  'Não se mova. Quero aproveitar cada segundo deste momento.',
+  'Eu estive observando você desde o começo da sua jornada.',
+  'Cada salto… cada batalha… cada amigo que você tentou salvar.',
+  'Eu vi tudo.',
+  'E devo admitir… você é muito mais habilidoso do que eu esperava.',
+  'Mas habilidade não é suficiente para vencer o que está por vir.',
+  'Ainda existem missões esperando por você.',
+  'Tarefas mais difíceis. Desafios que vão testar os limites da sua coragem.',
+  'Se falhar… seus amigos continuarão presos nas consequências da sua aventura.',
+  'Mas se conseguir completar todas as minhas missões…',
+  'Se conseguir cumprir todas as minhas missões, eu posso lhe dar acesso a algo capaz de colocar um ponto final nessa invasão.',
+  'Uma fase secreta.',
+  'Um lugar onde você poderá finalmente enfrentar o rei — o verdadeiro comandante por trás desta invasão.',
+  'E, talvez… apenas talvez… salvar todos aqueles que ainda restam.',
+  'Mas entenda uma coisa: depois que aceitar, não haverá como voltar atrás.',
+  'Cada missão terá um preço.',
+  'Cada erro será lembrado.',
+  'E eu estarei observando você o tempo inteiro.',
+  'Então me diga… você vai aceitar a minha proposta?',
+  'Proposta tentadora.',
+  'Pense bem.',
+  'Porque, quando eu desaparecer, a decisão já estará em suas mãos.',
+  'E quando nos encontrarmos novamente… talvez eu não esteja mais tão disposto a negociar.',
 ];
 
 function lockShadowPlayer(state: GameState) {
@@ -116,6 +134,7 @@ function updateShadowCutscene(state: GameState, input: InputState): GameState {
   const enemy = state.enemies.find(e => e.type === 'shadow_man_v3');
   if (!enemy) return state;
   lockShadowPlayer(state);
+  if (state.cameraShakeFrames && state.cameraShakeFrames > 0) state.cameraShakeFrames--;
   const phase = state.shadowCutscenePhase;
   let frames = state.shadowCutsceneFrames ?? 0;
   if (phase === 'freeze') {
@@ -133,9 +152,7 @@ function updateShadowCutscene(state: GameState, input: InputState): GameState {
     enemy.y += (targetY - enemy.y) / Math.max(1, frames + 1);
     state.shadowCutsceneFrames = frames;
     if (frames === 0 || enemy.y >= targetY) {
-      enemy.y = targetY; enemy.shadowLanded = true; state.cameraShakeFrames = 22;
-      addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height, '#cbd5e1', 26);
-      addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height, '#475569', 18);
+      enemy.y = targetY; enemy.shadowLanded = true; state.cameraShakeFrames = 60;
       playShadowSceneMusic(); state.shadowCutscenePhase = 'landed_wait'; state.shadowCutsceneFrames = 3 * FPS;
     }
     return state;
@@ -164,9 +181,17 @@ function updateShadowCutscene(state: GameState, input: InputState): GameState {
   if (phase === 'post_dialogue') {
     frames = Math.max(0, frames - 1); state.shadowCutsceneFrames = frames;
     if (frames === 0) {
+      addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height * 0.55, '#090b12', 30);
+      addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height * 0.45, '#475569', 18);
       enemy.isDead = true; enemy.deathTimer = 0; enemy.coinAwarded = true;
-      playShadowVanishSfx(); stopMusic(); state.shadowGlitchActive = true; state.shadowCutscenePhase = 'finished';
+      playShadowVanishSfx(); stopMusic(); state.shadowGlitchActive = true;
+      state.shadowCutscenePhase = 'finished'; state.shadowCutsceneFrames = 90;
     }
+    return state;
+  }
+  if (phase === 'finished') {
+    frames = Math.max(0, frames - 1); state.shadowCutsceneFrames = frames;
+    if (frames === 0) state.shadowCutsceneActive = false;
     return state;
   }
   return state;

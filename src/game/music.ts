@@ -2,8 +2,9 @@
 // Music and one-shot effects retain independent volume and mute controls.
 
 import { RECORDED_TRACKS, RECORDED_EFFECTS } from './audioCatalog';
+import shadowSceneMusicUrl from '../assets/audio/shadow-scene-slow.mp3';
 
-type TrackId = 'menu' | 'level1' | 'day' | 'sunset' | 'night' | 'green_sky' | 'world' | 'boss';
+type TrackId = 'menu' | 'level1' | 'day' | 'sunset' | 'night' | 'green_sky' | 'world' | 'boss' | 'shadow_scene';
 
 const MUSIC_MUTED_KEY = 'game.music.muted';
 const SFX_MUTED_KEY = 'game.sfx.muted';
@@ -381,7 +382,15 @@ export function playShadowVanishSfx() {
 
 /** Música tensa usada enquanto o Homem Sombrio permanece na cena. */
 export function playShadowSceneMusic() {
-  playTrack('boss');
+  if (currentTrack === 'shadow_scene' && menuAudio && !menuAudio.paused) return;
+  stop();
+  currentTrack = 'shadow_scene';
+  const audio = new Audio(shadowSceneMusicUrl);
+  menuAudio = audio;
+  audio.loop = true;
+  audio.preload = 'auto';
+  applyMenuAudioVolume();
+  audio.play().catch(() => {});
 }
 
 export function playDeathSfx() {
