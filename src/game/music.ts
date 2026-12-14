@@ -43,6 +43,8 @@ export function getSfxVolume() { return sfxVolume; }
 
 // The active recorded background track; city ambience uses Web Audio instead.
 let menuAudio: HTMLAudioElement | null = null;
+const shadowLaughUrl = '/audio/shadow-laugh-deep-sarcastic.mp3';
+let shadowLaughAudio: HTMLAudioElement | null = null;
 const activeEffects = new Map<HTMLAudioElement, number>();
 const EFFECT_GAIN: Partial<Record<keyof typeof RECORDED_EFFECTS, number>> = {
   jump: 0.55,
@@ -365,29 +367,26 @@ export function playDamageSfx() {
   sfxOsc('sawtooth', 95, 45, 0.28, 0.12, 0.04);
 }
 
-/** Low descending drone and a deep, ominous laugh used when the shadow enemy vanishes. */
+/** Plays the selected deep, sarcastic laugh after the shadow enemy vanishes. */
 export function playShadowVanishSfx() {
-  const ac = ensureCtx();
-  if (!ac || !sfxGain) return;
-  const now = ac.currentTime;
-  sfxOsc('sawtooth', 130, 28, 0.85, 0.22);
-  sfxOsc('square', 78, 22, 0.7, 0.11, 0.02);
-
-  // Two descending, pulsed tones give the effect a short, heavy laugh
-  // without requiring another audio asset.
-  sfxOsc('sawtooth', 92, 48, 0.22, 0.16, 0.08);
-  sfxOsc('sawtooth', 82, 42, 0.24, 0.15, 0.34);
-  sfxOsc('square', 58, 32, 0.42, 0.08, 0.08);
-
-  const buffer = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.55), ac.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 2);
-  const noise = ac.createBufferSource();
-  const gain = ac.createGain();
-  const filter = ac.createBiquadFilter();
-  filter.type = 'lowpass'; filter.frequency.setValueAtTime(700, now); filter.frequency.exponentialRampToValueAtTime(90, now + 0.55);
-  gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
-  noise.buffer = buffer; noise.connect(filter).connect(gain).connect(sfxGain); noise.start(now);
+  if (sfxMuted || sfxVolume <= 0 || typeof Audio === 'undefined') return;
+  if (shadowLaughAudio) {
+    shadowLaughAudio.pause();
+    shadowLaughAudio.currentTime = 0;
+  }
+  const audio = new Audio(shadowLaughUrl);
+  shadowLaughAudio = audio;
+  // This character cue is intentionally louder than ordinary SFX.
+  audio.volume = 1;
+  audio.addEventListener('ended', () => {
+    if (shadowLaughAudio === audio) shadowLaughAudio = null;
+  }, { once: true });
+  audio.addEventListener('error', () => {
+    if (shadowLaughAudio === audio) shadowLaughAudio = null;
+  }, { once: true });
+  audio.play().catch(() => {
+    if (shadowLaughAudio === audio) shadowLaughAudio = null;
+  });
 }
 
 export function playDeathSfx() {
