@@ -370,23 +370,13 @@ export function playDamageSfx() {
 /** Plays the selected deep, sarcastic laugh after the shadow enemy vanishes. */
 export function playShadowVanishSfx() {
   if (sfxMuted || sfxVolume <= 0 || typeof Audio === 'undefined') return;
-  if (shadowLaughAudio) {
-    shadowLaughAudio.pause();
-    shadowLaughAudio.currentTime = 0;
-  }
-  const audio = new Audio(shadowLaughUrl);
+  const audio = shadowLaughAudio ?? new Audio(shadowLaughUrl);
   shadowLaughAudio = audio;
+  audio.pause();
+  audio.currentTime = 0;
   // This character cue is intentionally louder than ordinary SFX.
   audio.volume = 1;
-  audio.addEventListener('ended', () => {
-    if (shadowLaughAudio === audio) shadowLaughAudio = null;
-  }, { once: true });
-  audio.addEventListener('error', () => {
-    if (shadowLaughAudio === audio) shadowLaughAudio = null;
-  }, { once: true });
-  audio.play().catch(() => {
-    if (shadowLaughAudio === audio) shadowLaughAudio = null;
-  });
+  audio.play().catch(() => {});
 }
 
 export function playDeathSfx() {

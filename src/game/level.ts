@@ -355,6 +355,7 @@ export function createInitialState(): GameState {
     teleportFrozen: false,
     lasers: [],
     damageFlashFrames: 0,
+    shadowGlitchActive: false,
 
   };
 }

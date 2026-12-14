@@ -131,6 +131,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     s.tromboneChargedBreath = 0; s.tromboneAnimFrame = 0; s.pedroAmmo = 0;
     s.cameraX = 0; s.cameraY = 0; s.time = 400; s.timeAccumulator = 0;
     s.cameraShakeFrames = 0;
+    s.shadowGlitchActive = false;
     s.needsReset = false;
     s.paused = false;
     s.coffeeActive = false; s.coffeeTimer = 0; s.coffeeCooldown = 900;

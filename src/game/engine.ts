@@ -146,6 +146,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     if (state.player.isDead && !s._deathSfxPlayed) { s._deathSfxPlayed = true; playDeathSfx(); }
     else if (!state.player.isDead && s._deathSfxPlayed) { s._deathSfxPlayed = false; }
   }
+  if (state.player.isDead || state.levelComplete || state.gameOver) state.shadowGlitchActive = false;
   if (state.levelComplete || state.gameOver || state.paused) return state;
   if (state.damageFlashFrames > 0) state.damageFlashFrames--;
   if (state.cameraShakeFrames && state.cameraShakeFrames > 0) state.cameraShakeFrames--;
@@ -1379,6 +1380,8 @@ function updateEnemies(state: GameState) {
         enemy.isDead = true;
         enemy.deathTimer = 24;
         enemy.coinAwarded = true;
+        state.cameraShakeFrames = 10;
+        state.shadowGlitchActive = true;
         addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height * 0.65, '#090b12', 24);
         addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height * 0.45, '#252535', 10);
         playShadowVanishSfx();

@@ -995,6 +995,30 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
     ctx.restore();
   }
 
+  // Glitch persistente deixado pelo Homem Sombrio; os overlays finais permanecem legíveis.
+  if (state.shadowGlitchActive && !state.levelComplete && !state.gameOver) {
+    const t = Date.now();
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = 0.12;
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect((t / 7) % 17 - 17, 0, 2, ctx.canvas.height);
+    ctx.fillStyle = '#ec4899';
+    ctx.fillRect(ctx.canvas.width - ((t / 9) % 19), 0, 2, ctx.canvas.height);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 0.16;
+    for (let y = (t >> 4) % 6; y < ctx.canvas.height; y += 6) {
+      ctx.fillStyle = y % 12 === 0 ? '#67e8f9' : '#111827';
+      ctx.fillRect(0, y, ctx.canvas.width, 1);
+    }
+    const bandY = 24 + ((t / 13) % Math.max(1, ctx.canvas.height - 48));
+    const bandH = 2 + ((t >> 5) % 5);
+    ctx.globalAlpha = 0.14;
+    ctx.fillStyle = (t >> 7) % 2 ? '#f472b6' : '#22d3ee';
+    ctx.fillRect(0, bandY, ctx.canvas.width, bandH);
+    ctx.restore();
+  }
+
   // Overlays
 
   if (state.levelComplete) {

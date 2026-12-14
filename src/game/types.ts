@@ -317,6 +317,7 @@ export interface GameState {
   lasers: Laser[];                  // robot cat eye lasers
   damageFlashFrames: number;        // one-second red damage overlay
   cameraShakeFrames?: number;       // short impact shake from heavy enemies
+  shadowGlitchActive?: boolean;     // visual glitch after the shadow enemy vanishes
 
 }
 
