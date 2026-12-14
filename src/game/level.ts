@@ -181,12 +181,14 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
             isDead: false, deathTimer: 0, walkDir: -1,
           });
           break;
-        case 'D': // Gato verde sobre disco voador, feixe vertical
+        case 'D':
+        case 'd': // Gato verde marcado no editor com caveira
           tiles[r][c] = { type: 'empty' };
           enemies.push({
             type: 'green_cat', x: c * TILE_SIZE, y: r * TILE_SIZE,
             vx: 0, vy: 0, width: TILE_SIZE - 6, height: TILE_SIZE - 6,
             isDead: false, deathTimer: 0, walkDir: 1, laserTimer: 0,
+            greenBeamInfiniteRobotLaser: ch === 'd',
           });
           break;
         case 'W': // Gato branco com foguete e mira

@@ -498,7 +498,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   const visibleLasers = [...(state.lasers || [])].sort((a, b) => Number(!!a.horizontal) - Number(!!b.horizontal));
   visibleLasers.forEach(l => {
     ctx.save();
-    ctx.shadowColor = l.color || '#22d3ee';
+    ctx.shadowColor = '#22d3ee';
     ctx.shadowBlur = 10;
     if (l.beam && !l.horizontal) {
       ctx.fillStyle = '#86efac';
@@ -509,12 +509,6 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       const h = l.height || 4;
       ctx.fillRect(l.x, l.y - h / 2, l.width || 18, h);
       ctx.globalAlpha = 0.35; ctx.fillRect(l.x, l.y - h, (l.width || 18), h * 2);
-    } else if (l.rangeInfinite) {
-      const w = l.width || 24, h = l.height || 7;
-      ctx.fillStyle = l.color || '#a5f3fc';
-      ctx.fillRect(l.x - w / 2, l.y - h / 2, w, h);
-      ctx.globalAlpha = 0.4;
-      ctx.fillRect(l.x - w / 2, l.y - h, w, h * 2);
     } else {
       ctx.fillStyle = '#a5f3fc';
       ctx.fillRect(l.x - (l.vx > 0 ? 18 : 0), l.y - 2, 18, 4);

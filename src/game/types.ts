@@ -41,8 +41,6 @@ export interface Laser {
   pushDir?: 1 | -1;
   width?: number;
   height?: number;
-  rangeInfinite?: boolean;
-  color?: string;
 }
 
 export type TimeOfDay = 'day' | 'sunset' | 'night' | 'green_sky';
@@ -94,6 +92,7 @@ export interface Enemy {
   blueHitFrames?: number;
   shadowTimer?: number;
   poweredByGreenBeam?: boolean;
+  greenBeamInfiniteRobotLaser?: boolean;
   coinAwarded?: boolean;  // exactly one coin per defeated destructible enemy
 }
 

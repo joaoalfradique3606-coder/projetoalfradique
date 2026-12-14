@@ -1098,8 +1098,7 @@ function updateSpecialCat(state: GameState, enemy: Enemy) {
       state.lasers.push({
         x: ecx + enemy.walkDir * (enemy.width / 2),
         y: enemy.y + enemy.height * 0.32,
-        vx: enemy.walkDir * 6.5, vy: 0, active: true, life: 1,
-        rangeInfinite: true, width: 24, height: 7, color: '#22d3ee',
+        vx: enemy.walkDir * 6.5, vy: 0, active: true, life: 200,
       });
     }
     return;
@@ -1214,13 +1213,17 @@ export function updateGreenCat(state: GameState, enemy: Enemy) {
     const dir: 1 | -1 = (hitRobot.walkDir || (state.player.x + state.player.width / 2 >= hitRobot.x + hitRobot.width / 2 ? 1 : -1)) as 1 | -1;
     const originX = hitRobot.x + hitRobot.width / 2 + dir * (hitRobot.width / 2);
     const originY = hitRobot.y + hitRobot.height * 0.32;
-    const maxLen = (state.levelWidth + 1) * TILE_SIZE;
+    const specialInfiniteRange = !!enemy.greenBeamInfiniteRobotLaser;
+    const maxLen = specialInfiniteRange ? (state.levelWidth + 1) * TILE_SIZE : CANVAS_WIDTH;
     let endX = originX + dir * maxLen;
     const step = TILE_SIZE / 2;
     for (let dist = step; dist <= maxLen; dist += step) {
       const tx = originX + dir * dist;
       const col = Math.floor(tx / TILE_SIZE);
-      if (blocksLaser(state, tx, originY)) {
+      const blocked = specialInfiniteRange
+        ? blocksLaser(state, tx, originY)
+        : isSolid(getTile(state, col, Math.floor(originY / TILE_SIZE)));
+      if (blocked) {
         endX = dir > 0 ? col * TILE_SIZE : (col + 1) * TILE_SIZE;
         break;
       }
@@ -1301,18 +1304,13 @@ export function updateLasers(state: GameState) {
   state.lasers = state.lasers.filter(l => {
     if (!l.active) return false;
     l.x += l.vx; l.y += l.vy;
-    if (!l.rangeInfinite) {
-      l.life--;
-      if (l.life <= 0) return false;
-    }
-    const leadingX = l.x + Math.sign(l.vx) * (l.width || 0) / 2;
-    if (!l.beam && (l.rangeInfinite
-      ? blocksLaser(state, leadingX, l.y)
-      : isSolid(getTile(state, Math.floor(l.x / TILE_SIZE), Math.floor(l.y / TILE_SIZE))))) {
-      addParticles(state, l.x, l.y, l.color || '#22d3ee', 4);
+    l.life--;
+    if (l.life <= 0) return false;
+    if (!l.beam && isSolid(getTile(state, Math.floor(l.x / TILE_SIZE), Math.floor(l.y / TILE_SIZE)))) {
+      addParticles(state, l.x, l.y, '#22d3ee', 4);
       return false;
     }
-    if (!l.rangeInfinite && !l.beam && (l.x < state.cameraX - 120 || l.x > state.cameraX + CANVAS_WIDTH + 120)) return false;
+    if (!l.beam && (l.x < state.cameraX - 120 || l.x > state.cameraX + CANVAS_WIDTH + 120)) return false;
     const isDisguised = state.coffeeActive && p.power === 'acting';
     if (l.beam && !l.horizontal) {
       const halfW = (l.width || 12) / 2;
@@ -1346,14 +1344,11 @@ export function updateLasers(state: GameState) {
       }
       return true;
     }
-    const laserHit = l.rangeInfinite
-      ? p.x < l.x + (l.width || 18) / 2 && p.x + p.width > l.x - (l.width || 18) / 2
-        && p.y < l.y + (l.height || 6) / 2 && p.y + p.height > l.y - (l.height || 6) / 2
-      : l.x > p.x && l.x < p.x + p.width && l.y > p.y && l.y < p.y + p.height;
+    const laserHit = l.x > p.x && l.x < p.x + p.width && l.y > p.y && l.y < p.y + p.height;
     if (!p.isDead && !isDisguised && p.invincibleFrames <= 0 && laserHit) {
       hurtPlayer(state, l.x);
-      addParticles(state, l.x, l.y, l.color || '#22d3ee', 8);
-      return !!l.rangeInfinite;
+      addParticles(state, l.x, l.y, '#22d3ee', 8);
+      return false;
     }
     return true;
   });

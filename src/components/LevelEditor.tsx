@@ -60,11 +60,15 @@ function isRobotChar(ch: string | undefined): boolean {
   return ch === 'Z' || ch === 'z';
 }
 
+function isGreenCatChar(ch: string | undefined): boolean {
+  return ch === 'D' || ch === 'd';
+}
+
 function directionArrow(ch: string): string | undefined {
   if (isSpikeChar(ch)) return SPIKE_ARROWS[ch];
   if (ch === 'Z') return '←';
   if (ch === 'z') return '→';
-  if (ch === 'D') return '↓';
+  if (isGreenCatChar(ch)) return '↓';
   return undefined;
 }
 
@@ -241,6 +245,10 @@ export default function LevelEditor({ onBack }: Props) {
     }
     if (tool !== '.' && isRobotChar(map[r]?.[c])) {
       setMap(m => setCell(m, r, c, m[r][c] === 'Z' ? 'z' : 'Z'));
+      return;
+    }
+    if (tool !== '.' && isGreenCatChar(map[r]?.[c])) {
+      setMap(m => setCell(m, r, c, m[r][c] === 'D' ? 'd' : 'D'));
       return;
     }
     setPaintMode(true);
@@ -448,9 +456,10 @@ export default function LevelEditor({ onBack }: Props) {
           {map.map((row, r) => (
             <div key={r} style={{ display: 'flex', height: cellSize }}>
               {row.split('').map((ch, c) => {
-                const t = TOOLS.find(x => x.id === ch) || (isSpikeChar(ch) ? TOOLS.find(x => x.id === 'X') : isRobotChar(ch) ? TOOLS.find(x => x.id === 'Z') : undefined);
+                const t = TOOLS.find(x => x.id === ch) || (isSpikeChar(ch) ? TOOLS.find(x => x.id === 'X') : isRobotChar(ch) ? TOOLS.find(x => x.id === 'Z') : ch === 'd' ? TOOLS.find(x => x.id === 'D') : undefined);
                 const ai = aiEnemies.find(e => e.char === ch);
                 const arrow = directionArrow(ch);
+                const markedGreenCat = ch === 'd';
                 return (
                   <div key={c}
                     onPointerDown={(e) => startPainting(r, c, e)}
@@ -466,6 +475,7 @@ export default function LevelEditor({ onBack }: Props) {
                     {ai ? <img src={ai.spriteUrl} style={{ width: '90%', height: '90%', imageRendering: 'pixelated', objectFit: 'contain' }} alt="" />
                       : (ch !== '.' && ch !== 'G' ? (isSpikeChar(ch) ? '🔺' : t?.emoji) : '')}
                     {arrow && <span aria-label={`Virado para ${arrow}`} style={{ position: 'absolute', top: 0, right: 0, minWidth: Math.max(10, Math.round(cellSize * 0.48)), height: Math.max(10, Math.round(cellSize * 0.48)), display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 1px', borderRadius: 3, background: 'rgba(15,23,42,0.9)', color: '#fff', fontSize: Math.max(9, Math.min(14, Math.round(cellSize * 0.55))), lineHeight: 1, fontWeight: 900, textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>{arrow}</span>}
+                    {markedGreenCat && <span title="Feixe verde especial: altera somente o laser do gato robô" aria-label="Gato verde especial marcado com caveira" style={{ position: 'absolute', top: 0, left: 0, minWidth: Math.max(10, Math.round(cellSize * 0.48)), height: Math.max(10, Math.round(cellSize * 0.48)), display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 3, background: 'rgba(15,23,42,0.9)', fontSize: Math.max(8, Math.min(12, Math.round(cellSize * 0.45))), lineHeight: 1, pointerEvents: 'none' }}>💀</span>}
                   </div>
                 );
               })}
@@ -476,7 +486,7 @@ export default function LevelEditor({ onBack }: Props) {
       </div>
 
       <p style={{ fontSize: 11, color: '#9ca3af', marginTop: 8 }}>
-        Toque em espinhos ou no gato robô já colocados para girar; a seta mostra a direção no editor. O gato verde dispara para baixo. Se quiser apagar, selecione ⬜. Use 🚩 para o início e ⭐ para o fim.
+        Toque em espinhos ou no gato robô para girar; toque no gato verde para alternar a caveira. O feixe do gato verde continua para baixo; marcado com 💀, só o laser do robô atingido ganha alcance até parede ou espinho. Se quiser apagar, selecione ⬜. Use 🚩 para o início e ⭐ para o fim.
       </p>
     </div>
   );

@@ -20,10 +20,10 @@ function makeFlatState() {
 
 describe('white, blue, green and robot cat mechanics', () => {
   it('loads robot cat facing from the map symbol', () => {
-    setActiveLevelMap(['SZzD', 'GGGG']);
+    setActiveLevelMap(['SZzDd', 'GGGGG']);
     const { enemies } = buildLevel();
     expect(enemies.filter(enemy => enemy.type === 'robot_cat').map(enemy => enemy.walkDir)).toEqual([-1, 1]);
-    expect(enemies.find(enemy => enemy.type === 'green_cat')?.walkDir).toBe(1);
+    expect(enemies.filter(enemy => enemy.type === 'green_cat').map(enemy => enemy.greenBeamInfiniteRobotLaser)).toEqual([false, true]);
     setActiveLevelMap(null);
   });
 
@@ -41,11 +41,11 @@ describe('white, blue, green and robot cat mechanics', () => {
       updateGame(state, IDLE_INPUT);
 
       expect(robot.walkDir).toBe(direction);
-      expect(state.lasers.some(laser => laser.rangeInfinite && laser.vx === direction * 6.5)).toBe(true);
+      expect(state.lasers.some(laser => laser.vx === direction * 6.5 && !laser.beam)).toBe(true);
     }
   });
 
-  it('robot laser outlives its old timeout and stops when it reaches a wall', () => {
+  it('ordinary robot shots remain finite and do not get the skull-marked range', () => {
     const state = makeFlatState();
     const robot: Enemy = {
       type: 'robot_cat', x: 300, y: 9 * TILE_SIZE - 42, width: 42, height: 42,
@@ -54,22 +54,18 @@ describe('white, blue, green and robot cat mechanics', () => {
     state.player.x = 80;
     state.enemies = [robot];
     updateGame(state, IDLE_INPUT);
-    const laser = state.lasers.find(candidate => candidate.rangeInfinite);
+    const laser = state.lasers.find(candidate => !candidate.beam);
     expect(laser).toBeDefined();
+    expect(laser!.life).toBeGreaterThan(0);
+    expect(laser!.life).toBeLessThanOrEqual(200);
 
-    for (let i = 0; i < 200; i++) updateLasers(state);
-    expect(state.lasers).toContain(laser);
-
-    const blockingCol = Math.floor((laser!.x + laser!.vx + (laser!.width || 0) / 2) / TILE_SIZE);
-    const blockingRow = Math.floor(laser!.y / TILE_SIZE);
-    state.tiles[blockingRow]![blockingCol] = { type: 'brick' };
-    updateLasers(state);
+    for (let i = 0; i < 250; i++) updateLasers(state);
     expect(state.lasers).not.toContain(laser);
   });
 
-  it('green cat keeps its downward beam and energizes a robot laser that reaches a distant spike', () => {
+  it('a skull-marked green cat keeps its downward beam and extends the robot beam to a distant spike', () => {
     const state = makeFlatState();
-    const green: Enemy = { type: 'green_cat', x: 1800, y: 120, width: 42, height: 42, vx: 0, vy: 0, isDead: false, deathTimer: 0 };
+    const green: Enemy = { type: 'green_cat', x: 1800, y: 120, width: 42, height: 42, vx: 0, vy: 0, isDead: false, deathTimer: 0, greenBeamInfiniteRobotLaser: true };
     const robot: Enemy = { type: 'robot_cat', x: 1800, y: 9 * TILE_SIZE - 42, width: 42, height: 42, vx: 0, vy: 0, walkDir: 1, isDead: false, deathTimer: 0 };
     state.enemies = [green, robot];
     const spikeCol = 60;
@@ -80,11 +76,27 @@ describe('white, blue, green and robot cat mechanics', () => {
 
     expect(robot.poweredByGreenBeam).toBe(true);
     expect(state.lasers.some(laser => laser.beam && !laser.horizontal)).toBe(true);
-    expect(state.lasers.some(laser => laser.rangeInfinite)).toBe(false);
     const robotBeam = state.lasers.find(laser => laser.beam && laser.horizontal);
     expect(robotBeam).toBeDefined();
     expect(robotBeam!.width).toBeGreaterThan(960);
     expect(robotBeam!.x + robotBeam!.width!).toBe(spikeCol * TILE_SIZE);
+  });
+
+  it('an unmarked green cat does not extend the redirected robot beam to a distant spike', () => {
+    const state = makeFlatState();
+    const green: Enemy = { type: 'green_cat', x: 1800, y: 120, width: 42, height: 42, vx: 0, vy: 0, isDead: false, deathTimer: 0 };
+    const robot: Enemy = { type: 'robot_cat', x: 1800, y: 9 * TILE_SIZE - 42, width: 42, height: 42, vx: 0, vy: 0, walkDir: 1, isDead: false, deathTimer: 0 };
+    state.enemies = [green, robot];
+    const spikeCol = 55;
+    const beamRow = Math.floor((robot.y + robot.height * 0.32) / TILE_SIZE);
+    state.tiles[beamRow]![spikeCol] = { type: 'spikes' };
+
+    updateGreenCat(state, green);
+
+    const robotBeam = state.lasers.find(laser => laser.beam && laser.horizontal);
+    expect(robotBeam).toBeDefined();
+    expect(robotBeam!.width).toBeLessThanOrEqual(960);
+    expect(robotBeam!.x + robotBeam!.width!).toBeGreaterThan(spikeCol * TILE_SIZE);
   });
 
   it('white cat waits 2s on ground, launches off-screen, tracks 3s, locks 1s, and drops fast with small blast', () => {
