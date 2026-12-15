@@ -227,7 +227,7 @@ export interface BossCat {
 // Boss projectiles: green fireball rain or heavy bowling orbs.
 export interface BossOrb {
   x: number; y: number; vx: number; vy: number;
-  kind: 'fire' | 'ball' | 'staff' | 'shockwave' | 'paralysis' | 'tire' | 'egg' | 'feather';
+  kind: 'fire' | 'ball' | 'staff' | 'shockwave' | 'paralysis' | 'egg' | 'feather';
   life: number; spin: number;
   returning?: boolean;
 }
@@ -257,15 +257,15 @@ export interface Boss {
   defeatTimer: number;
   paralyzeFrames?: number;
   copies?: BossCopy[];
-  tires?: BossOrb[];
   eggs?: BossOrb[];
   feathers?: BossOrb[];
   attackCount?: number;
   vulnerableFrames?: number;
   currentDirection?: 1 | -1;
   currentStrength?: number;
-  sequenceTotal?: number;
-  sequencePassed?: number;
+  orangeManeuver?: 'straight' | 'reverse' | 'jump';
+  orangeManeuverDone?: boolean;
+  orangeJumping?: boolean;
 }
 
 export interface BossCopy {

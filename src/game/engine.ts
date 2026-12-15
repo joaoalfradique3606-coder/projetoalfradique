@@ -1841,12 +1841,13 @@ export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange
       state.starShots = [];
       state.boss = {
         kind, active: true, x: state.cameraX + CANVAS_WIDTH / 2, y: p.y - (kind === 'cat_king' ? 150 : 180),
-        vx: kind === 'orange_runner' ? 3.2 : kind === 'pink_bird' ? 2.4 : 1.4, vy: 0, hp: 9, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
+        vx: kind === 'orange_runner' ? 6.2 : kind === 'pink_bird' ? 2.4 : 1.4, vy: 0, hp: 9, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
         attackTimer: 60, catsSpawned: 0, catsKilled: 0, diveTargetX: 0, hitInvincible: 0,
         arenaLeftPx: state.cameraX, arenaRightPx: state.cameraX + CANVAS_WIDTH,
         introTimer: 140, cats: [], orbs: [], dogTimer: 0, defeatTimer: 0, paralyzeFrames: 0,
-        copies: [], tires: [], eggs: [], feathers: [], attackCount: 0, vulnerableFrames: 0,
-        currentDirection: 1, currentStrength: 0.35, sequenceTotal: 0, sequencePassed: 0,
+        copies: [], eggs: [], feathers: [], attackCount: 0, vulnerableFrames: 0,
+        currentDirection: 1, currentStrength: 0.35,
+        orangeManeuver: 'straight', orangeManeuverDone: false, orangeJumping: false,
       };
     }
   }
@@ -2041,30 +2042,57 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
   if (b.introTimer > 0) { b.introTimer--; b.y = ground; return; }
   if (b.hitInvincible > 0) b.hitInvincible--;
   if (b.phase === 'defeated') { b.defeatTimer--; b.y += 1.5; if (b.defeatTimer <= 0) { b.active = false; addFloatingText(state, 'CORREDOR DERROTADO!', p.x, p.y - 40); } return; }
-  if (b.phase === 'recover') { b.phaseTimer++; b.x += (state.cameraX + CANVAS_WIDTH / 2 - b.x) * 0.08; b.y = ground; if (b.phaseTimer > 55) { b.phase = 'idle'; b.phaseTimer = 0; } return; }
-  b.phaseTimer++; b.y = ground;
+  if (b.phase === 'recover') {
+    b.phaseTimer++;
+    b.x += (state.cameraX + CANVAS_WIDTH / 2 - b.x) * 0.08;
+    b.y = ground; b.vy = 0; b.orangeJumping = false;
+    b.orangeManeuver = 'straight'; b.orangeManeuverDone = false;
+    if (b.phaseTimer > 55) { b.phase = 'idle'; b.phaseTimer = 0; }
+    return;
+  }
+  b.phaseTimer++;
+  const speed = 6.2 + (b.stage - 1) * 0.4;
+  b.vx = Math.sign(b.vx || 1) * speed;
+  if (!b.orangeManeuver) b.orangeManeuver = 'straight';
+  const midpoint = (left + right) / 2;
+  const previousX = b.x;
   b.x += b.vx;
+  const crossedMidpoint = b.vx > 0
+    ? previousX < midpoint && b.x >= midpoint
+    : previousX > midpoint && b.x <= midpoint;
+  if (!b.orangeManeuverDone && crossedMidpoint) {
+    if (b.orangeManeuver === 'reverse') {
+      b.vx *= -1;
+      b.orangeManeuverDone = true;
+    } else if (b.orangeManeuver === 'jump') {
+      b.vy = -9.5;
+      b.orangeJumping = true;
+      b.orangeManeuverDone = true;
+    }
+  }
+  const chooseNextManeuver = () => {
+    const roll = Math.random();
+    b.orangeManeuver = roll < 0.72 ? 'straight' : roll < 0.9 ? 'reverse' : 'jump';
+    b.orangeManeuverDone = false;
+  };
   // O original atravessa a arena, sai da tela e volta rapidamente pelo outro lado.
-  if (b.x < left - 120) b.x = right + 90;
-  if (b.x > right + 120) b.x = left - 90;
-  if (b.stage >= 2 && (b.sequenceTotal ?? 0) === 0 && (b.copies?.length ?? 0) === 0 && b.phaseTimer % 170 === 0) {
-    b.sequenceTotal = 3 + Math.floor(Math.random() * 5);
-    b.sequencePassed = 0;
+  if (b.x < left - 120) {
+    b.x = right + 90;
+    chooseNextManeuver();
+  } else if (b.x > right + 120) {
+    b.x = left - 90;
+    chooseNextManeuver();
   }
-  // As cópias passam em fila, nunca todas empilhadas ao mesmo tempo.
-  if (b.stage >= 2 && (b.sequenceTotal ?? 0) > 0 && (b.copies?.length ?? 0) === 0) {
-    b.copies = [{ x: left - 45, y: ground, vx: 5.8, vy: 0, width: 78, height: 62, life: 220 }];
+  if (b.orangeJumping) {
+    b.y += b.vy;
+    b.vy += 0.48;
+    if (b.y >= ground) {
+      b.y = ground; b.vy = 0; b.orangeJumping = false;
+      b.orangeManeuver = 'straight'; b.orangeManeuverDone = false;
+    }
+  } else {
+    b.y = ground;
   }
-  if (b.stage >= 3 && (b.tires?.length ?? 0) === 0 && b.phaseTimer % 105 === 0) {
-    const count = 3 + Math.floor(Math.random() * 4);
-    b.tires = Array.from({ length: count }, (_, i) => ({ x: i % 2 ? right : left, y: ground - 12, vx: i % 2 ? -4 : 4, vy: -2 - Math.random() * 2, kind: 'tire', life: 300, spin: 0 }));
-  }
-  b.copies = (b.copies ?? []).filter(c => { c.life--; c.x += c.vx; if (p.invincibleFrames <= 0 && p.x < c.x + c.width / 2 && p.x + p.width > c.x - c.width / 2 && p.y + p.height > c.y - c.height) hurtPlayer(state, c.x); return c.life > 0 && c.x < right + 65; });
-  if ((b.sequenceTotal ?? 0) > 0 && (b.copies?.length ?? 0) === 0) {
-    b.sequencePassed = (b.sequencePassed ?? 0) + 1;
-    if ((b.sequencePassed ?? 0) >= (b.sequenceTotal ?? 0)) { b.sequenceTotal = 0; b.sequencePassed = 0; }
-  }
-  b.tires = (b.tires ?? []).filter(o => { o.life--; o.spin += 0.2; o.vy += 0.25; o.x += o.vx; o.y += o.vy; if (o.y >= ground - 10) { o.y = ground - 10; o.vy = -Math.abs(o.vy) * 0.75; } const r = 18; if (p.invincibleFrames <= 0 && p.x < o.x + r && p.x + p.width > o.x - r && p.y < o.y + r && p.y + p.height > o.y - r) { hurtPlayer(state, o.x); return false; } return o.life > 0 && o.x > left - 80 && o.x < right + 80; });
   bossBodyHit(state, b, 82, 70, true);
 }
 
