@@ -37,6 +37,8 @@ const TOOLS: { id: Tool; label: string; emoji: string; color: string }[] = [
   { id: '@', label: 'Marcação do Observador', emoji: '⚠️', color: '#b91c1c' },
   { id: 'K', label: 'Chefe (Caveira)', emoji: '💀', color: '#111827' },
   { id: 'L', label: 'Gato-Rei (Caveirinha Verde)', emoji: '☠️', color: '#22c55e' },
+  { id: 'A', label: 'Chefe Corredor (Caveira Laranja)', emoji: '💀', color: '#ea580c' },
+  { id: 'E', label: 'Chefe Pássaro (Caveira Rosa)', emoji: '💀', color: '#db2777' },
   { id: '*', label: 'Estrela (Fim)', emoji: '⭐', color: '#fbbf24' },
   { id: 'S', label: 'Início Jogador', emoji: '🚩', color: '#22c55e' },
 ];
@@ -373,7 +375,7 @@ export default function LevelEditor({ onBack }: Props) {
             padding: '5px 7px', borderRadius: 6, border: tool === t.id ? '2px solid #FFD700' : '2px solid transparent',
             background: t.color, color: '#fff', fontSize: 11, fontWeight: 700, cursor: 'pointer',
           }}>
-            {t.id === 'N' || t.id === 'O' ? <img src={shadowManSpriteUrl} alt="" style={{ width: 22, height: 30, objectFit: 'contain', imageRendering: 'pixelated', verticalAlign: 'middle', filter: t.id === 'O' ? 'hue-rotate(245deg) saturate(2)' : undefined }} /> : t.emoji} <span style={{ fontSize: 9 }}>{t.id === 'N' ? 'N Sombrio' : t.id === 'O' ? 'O Observador' : t.label.split(' ')[0]}</span>
+            {t.id === 'N' || t.id === 'O' ? <img src={shadowManSpriteUrl} alt="" style={{ width: 22, height: 30, objectFit: 'contain', imageRendering: 'pixelated', verticalAlign: 'middle', filter: t.id === 'O' ? 'hue-rotate(245deg) saturate(2)' : undefined }} /> : t.emoji} <span style={{ fontSize: 9 }}>{t.id === 'N' ? 'N Sombrio' : t.id === 'O' ? 'O Observador' : t.id === 'A' ? 'A Laranja' : t.id === 'E' ? 'E Rosa' : t.label.split(' ')[0]}</span>
           </button>
         ))}
         {aiEnemies.map(e => (
@@ -470,7 +472,7 @@ export default function LevelEditor({ onBack }: Props) {
                 const ai = aiEnemies.find(e => e.char === ch);
                 const arrow = directionArrow(ch);
                 const markedGreenCat = ch === 'd';
-                const shadowMan = ch === 'N' || ch === 'O' || ch === 'J';
+                const shadowMan = ch === 'N' || ch === 'J';
                 return (
                   <div key={c}
                     onPointerDown={(e) => startPainting(r, c, e)}
@@ -485,7 +487,7 @@ export default function LevelEditor({ onBack }: Props) {
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       fontSize: Math.max(8, cellSize - 8), cursor: 'crosshair', userSelect: 'none',
                     }}>
-                    {shadowMan ? <img src={shadowManSpriteUrl} alt={ch === 'O' ? 'Homem Sombrio versão 2' : ch === 'J' ? 'Homem Sombrio versão 3' : 'Homem Sombrio'} style={{ position: 'absolute', left: '50%', bottom: 0, transform: 'translateX(-50%)', width: cellSize * 1.0875, height: cellSize * 1.45, objectFit: 'contain', imageRendering: 'pixelated', pointerEvents: 'none', filter: ch === 'O' ? 'hue-rotate(245deg) saturate(2)' : ch === 'J' ? 'hue-rotate(320deg) saturate(1.8)' : undefined }} />
+                    {shadowMan ? <img src={shadowManSpriteUrl} alt={ch === 'J' ? 'Homem Sombrio versão 3' : 'Homem Sombrio'} style={{ position: 'absolute', left: '50%', bottom: 0, transform: 'translateX(-50%)', width: cellSize * 1.0875, height: cellSize * 1.45, objectFit: 'contain', imageRendering: 'pixelated', pointerEvents: 'none', filter: ch === 'J' ? 'hue-rotate(320deg) saturate(1.8)' : undefined }} />
                       : ai ? <img src={ai.spriteUrl} style={{ width: '90%', height: '90%', imageRendering: 'pixelated', objectFit: 'contain' }} alt="" />
                       : (ch !== '.' && ch !== 'G' ? (isSpikeChar(ch) ? '🔺' : t?.emoji) : '')}
                     {arrow && <span aria-label={`Virado para ${arrow}`} style={{ position: 'absolute', top: 0, right: 0, minWidth: Math.max(10, Math.round(cellSize * 0.48)), height: Math.max(10, Math.round(cellSize * 0.48)), display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 1px', borderRadius: 3, background: 'rgba(15,23,42,0.9)', color: '#fff', fontSize: Math.max(9, Math.min(14, Math.round(cellSize * 0.55))), lineHeight: 1, fontWeight: 900, textShadow: '0 1px 2px #000', pointerEvents: 'none' }}>{arrow}</span>}

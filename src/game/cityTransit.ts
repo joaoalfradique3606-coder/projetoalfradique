@@ -6,7 +6,10 @@ export const CITY_SPEED = 84;
 export const TAXI_SPEED = CITY_SPEED * 2;
 export function taxiFare(from: CityPoint, to: CityPoint, firstRide: boolean): number {
   if (firstRide) return 0;
-  return Math.min(50, Math.max(5, Math.ceil(5 + 45 * Math.hypot(to.x-from.x, to.y-from.y)/Math.hypot(MAP_W,MAP_H))));
+  const distance = Math.hypot(to.x - from.x, to.y - from.y) / Math.hypot(MAP_W, MAP_H);
+  if (distance < 0.34) return 10;
+  if (distance < 0.68) return 25;
+  return 50;
 }
 export function collisionMove(p: CityPoint, dx: number, dy: number) {
   const next = { ...p };

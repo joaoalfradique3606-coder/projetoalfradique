@@ -13,6 +13,8 @@ import taxiRight from '../assets/world/taxi_right.png.asset.json';
 import taxistaAsset from '../assets/world/taxista.png.asset.json';
 import rouletteRealityMusicUrl from '../assets/audio/roulette-reality-show.mp3';
 import rouletteRealityStageUrl from '../assets/world/roulette-reality-stage.jpg';
+import taxiFrontPdfUrl from '../assets/world/taxi-front-pdf.png';
+import taxiBackPdfUrl from '../assets/world/taxi-back-pdf.png';
 import { playTrack, stop as stopMusic, playCoinSfx, playBlockHitSfx, playStompSfx } from '../game/music';
 import { CITY_SPEED, collisionMove, recoil } from '../game/cityTransit';
 import { TILE_SIZE } from '../game/constants';
@@ -98,6 +100,8 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const [, setMapTick] = useState(0);
   const taxiTouchRef = useRef(false);
   const [taxiOpen, setTaxiOpen] = useState(false);
+  const [nearTaxi, setNearTaxi] = useState(false);
+  const [taxiPending, setTaxiPending] = useState<{ target: { x: number; y: number }; fare: number } | null>(null);
   const taxiOpenRef = useRef(false); taxiOpenRef.current = taxiOpen;
   const rouletteOpenRef = useRef(false); rouletteOpenRef.current = rouletteOpen;
   const rouletteTouchRef = useRef(false);
@@ -153,7 +157,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     let alive = true;
     let n = 0;
     const done = () => { if (++n === WORLD_CHARACTERS.length + 1 && alive) setLoaded(true); };
-    for (const [d, a] of Object.entries({ down: taxiDown, up: taxiUp, left: taxiLeft, right: taxiRight })) { const im = new Image(); im.src = a.url; taxiImgs.current[d] = im; }
+    for (const [d, a] of Object.entries({ down: { url: taxiFrontPdfUrl }, up: { url: taxiBackPdfUrl }, left: taxiLeft, right: taxiRight })) { const im = new Image(); im.src = a.url; taxiImgs.current[d] = im; }
     const di = new Image(); di.src = taxistaAsset.url; driverImg.current = di;
     const a = new Image(); a.onload = done; a.onerror = done; a.src = CITY_MAP_URL; mapImg.current = a;
     for (const id of WORLD_CHARACTERS) {
@@ -395,10 +399,12 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
           const near = Math.hypot(taxi.position.x - p.x, taxi.position.y - p.y) < 20;
           if (near && !taxiTouchRef.current && !shopRef.current) {
             taxiTouchRef.current = true;
-            buttonKeysRef.current = {}; setHeldDirections({});
-            setTaxiOpen(true);
+            setNearTaxi(true);
           }
-          if (!near) taxiTouchRef.current = false;
+          if (!near) {
+            taxiTouchRef.current = false;
+            setNearTaxi(false);
+          }
         }
       }
 
@@ -478,6 +484,25 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
           ctx.fillText(label, n.x, n.y - 24);
         }
       }
+      // Zonas reservadas para os chefes: ficam entre as fases 2–3 e 4–5.
+      // Elas são apenas marcadores por enquanto; o conteúdo será construído depois.
+      const bossZonePairs = [[1, 2], [3, 4]] as const;
+      bossZonePairs.forEach(([a, b], zoneIndex) => {
+        const first = nodesRef.current[a], second = nodesRef.current[b];
+        if (!first || !second) return;
+        const zx = (first.x + second.x) / 2;
+        const zy = (first.y + second.y) / 2;
+        const pulse = 1 + Math.sin(time * 3.5 + zoneIndex) * 0.08;
+        ctx.beginPath(); ctx.arc(zx, zy, 13 * pulse, 0, Math.PI * 2);
+        ctx.fillStyle = '#6b1d35'; ctx.fill(); ctx.strokeStyle = '#ffb4c8'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('☠', zx, zy + 1);
+        ctx.font = 'bold 8px system-ui';
+        const label = `ZONA DE CHEFE ${zoneIndex + 1}`;
+        const w = ctx.measureText(label).width + 12;
+        ctx.fillStyle = 'rgba(4,10,31,0.85)'; ctx.fillRect(zx - w / 2, zy - 32, w, 12);
+        ctx.strokeStyle = '#ffb4c8'; ctx.lineWidth = 1.5; ctx.strokeRect(zx - w / 2, zy - 32, w, 12);
+        ctx.fillStyle = '#ffe9a8'; ctx.fillText(label, zx, zy - 26);
+      });
 
       townsRef.current.forEach((t, i) => drawTownsperson(ctx, townImgs.current[i], t, NPC_H));
       // roaming characters
@@ -602,6 +627,30 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     recordSecretMetrics(profileRef.current.id, { roulette: 1 });
   };
 
+  const enterTaxi = () => {
+    if (taxiOpen || !nearTaxi) return;
+    buttonKeysRef.current = {};
+    setHeldDirections({});
+    setNearTaxi(false);
+    setTaxiOpen(true);
+  };
+
+  const confirmTaxiRide = async () => {
+    if (!taxiPending) return;
+    const taxi = taxiRef.current;
+    const route = taxi ? findPath(taxi.position, taxiPending.target) : null;
+    if (!taxi || !route?.length) { setTaxiPending(null); flash('O táxi não chega aí'); return; }
+    const paid = await payTaxi(profile, taxiPending.fare);
+    if (!paid) { playBlockHitSfx(); flash('Sem moedas suficientes!'); return; }
+    onProfileChange(paid);
+    playCoinSfx();
+    boardRef.current = { t: 0, route };
+    ridingRef.current = true;
+    setTaxiPending(null);
+    setTaxiOpen(false);
+    flash(taxiPending.fare === 0 ? 'Primeira viagem grátis!' : `Corrida: ${taxiPending.fare} MOEDAS`);
+  };
+
   const closeRoulette = () => {
     if (rouletteSpinning || rouletteTransition !== 'open') return;
     setRouletteTransition('exitClosing');
@@ -711,6 +760,18 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         </div>
       )}
 
+      {nearTaxi && !taxiOpen && !arrivalPhase && (
+        <div className="absolute bottom-6 right-5 flex flex-col items-end gap-3">
+          <span className="pointer-events-none rounded-lg border-4 border-yellow-300 bg-[#0a1230]/95 px-5 py-3 text-[14px] leading-5 text-yellow-100 shadow-xl">
+            TÁXI DISPONÍVEL
+          </span>
+          <button onClick={enterTaxi}
+            className="animate-pulse rounded-xl border-4 border-yellow-300 bg-[#8a4b08] px-8 py-5 text-[18px] tracking-widest text-yellow-100 shadow-2xl active:translate-y-[2px]">
+            ENTRAR NO UBER
+          </button>
+        </div>
+      )}
+
       {rouletteOpen && (
         <div className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden p-4" style={{ background: rouletteTransition === 'exitOpening' ? 'transparent' : '#09051bf2' }}>
           <style>{`@keyframes rouletteCurtainCloseLeft{from{transform:translateX(-102%)}to{transform:translateX(0)}}@keyframes rouletteCurtainCloseRight{from{transform:translateX(102%)}to{transform:translateX(0)}}`}</style>
@@ -806,7 +867,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
           <p className="text-[9px] text-yellow-300">TOQUE NA RUA DE DESTINO {profile.taxiPassUsed ? '(5 a 50 MOEDAS)' : '(1a VIAGEM GRATIS!)'}</p>
           <div className="relative" style={{ maxWidth: '92vw', maxHeight: '78vh' }}>
             <img src={CITY_MAP_URL} alt="Mapa da cidade" className="block rounded" style={{ maxWidth: '92vw', maxHeight: '78vh', cursor: 'crosshair' }}
-              onClick={async (e) => {
+              onClick={(e) => {
                 const r = e.currentTarget.getBoundingClientRect();
                 const target = snapToRoad(((e.clientX - r.left) / r.width) * MAP_W, ((e.clientY - r.top) / r.height) * MAP_H, 60);
                 const taxi = taxiRef.current;
@@ -814,14 +875,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
                 const route = findPath(taxi.position, target);
                 if (!route?.length) { flash('O táxi não chega aí'); return; }
                 const fare = taxiFare(posRef.current, target, !profile.taxiPassUsed);
-                const paid = await payTaxi(profile, fare);
-                if (!paid) { playBlockHitSfx(); flash('Sem moedas suficientes!'); return; }
-                onProfileChange(paid);
-                playCoinSfx();
-                boardRef.current = { t: 0, route: route! };
-                ridingRef.current = true;
-                setTaxiOpen(false);
-                flash(fare === 0 ? 'Passe gratis!' : `Corrida: ${fare} MOEDAS`);
+                setTaxiPending({ target, fare });
               }} />
             {nodePos.map((n, i) => (
               <span key={i} className="pointer-events-none absolute flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-[6px]"
@@ -834,7 +888,16 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
             <span className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 animate-pulse rounded-full border-2 border-white bg-green-400"
               style={{ left: `${posRef.current.x / MAP_W * 100}%`, top: `${posRef.current.y / MAP_H * 100}%` }} />
           </div>
-          <button onClick={() => setTaxiOpen(false)} className="rounded border-2 border-sky-400 bg-[#0a1230] px-3 py-2 text-[9px]">SAIR</button>
+          {taxiPending && <div className="absolute bottom-16 rounded-xl border-4 border-yellow-300 bg-[#0a1230]/95 px-5 py-4 text-center shadow-2xl">
+            <p className="text-[10px] leading-5 text-yellow-100">CONFIRMAR VIAGEM</p>
+            <p className="mt-1 text-[14px] font-black text-green-300">{taxiPending.fare === 0 ? 'GRÁTIS' : `${taxiPending.fare} MOEDAS`}</p>
+            <p className="mt-1 text-[8px] text-sky-200">{taxiPending.fare === 0 ? 'Primeira viagem' : taxiPending.fare === 10 ? 'Viagem curta' : taxiPending.fare === 25 ? 'Viagem média' : 'Viagem longa'}</p>
+            <div className="mt-3 flex justify-center gap-2">
+              <button onClick={confirmTaxiRide} className="rounded border-2 border-green-300 bg-[#123a1d] px-4 py-2 text-[9px] text-green-100">CONFIRMAR</button>
+              <button onClick={() => setTaxiPending(null)} className="rounded border-2 border-slate-400 bg-slate-700 px-4 py-2 text-[9px]">VOLTAR</button>
+            </div>
+          </div>}
+          <button onClick={() => { setTaxiPending(null); setTaxiOpen(false); }} className="rounded border-2 border-sky-400 bg-[#0a1230] px-3 py-2 text-[9px]">SAIR</button>
         </div>
       )}
 

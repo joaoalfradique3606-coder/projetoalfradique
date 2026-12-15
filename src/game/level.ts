@@ -94,6 +94,9 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
         case 'P':
           tiles[r][c] = { type: 'flag_pole' };
           break;
+        case 'E': // Caveira rosa / chefe pássaro
+          tiles[r][c] = { type: 'pink_boss_trigger' };
+          break;
         case 'T':
           tiles[r][c] = { type: 'flag_top' };
           break;
@@ -226,6 +229,9 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
             vx: 0, vy: 0, width: TILE_SIZE * 0.8, height: TILE_SIZE,
             isDead: false, deathTimer: 0, shadowTimer: 0,
           });
+          break;
+        case 'A': // Caveira laranja / chefe corredor
+          tiles[r][c] = { type: 'orange_boss_trigger' };
           break;
         case 'J': // Homem sombrio v3: queda acionada pela marca dez blocos atrás
           tiles[r][c] = { type: 'empty' };

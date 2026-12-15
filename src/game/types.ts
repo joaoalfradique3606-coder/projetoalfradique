@@ -21,7 +21,8 @@ export type TileType =
   | 'empty' | 'ground' | 'brick' | 'question' 
   | 'question_used' | 'pipe_tl' | 'pipe_tr' | 'pipe_bl' | 'pipe_br'
   | 'flag_pole' | 'flag_top' | 'star' | 'invisible'
-  | 'spring' | 'spikes' | 'boss_trigger' | 'cat_boss_trigger';
+  | 'spring' | 'spikes' | 'boss_trigger' | 'cat_boss_trigger'
+  | 'orange_boss_trigger' | 'pink_boss_trigger';
 
 export interface Tile {
   type: TileType;
@@ -213,6 +214,8 @@ export interface Flower {
 
 export type BossPhase = 'idle' | 'spawning_cats' | 'enraged_dive' | 'recover' | 'defeated';
 
+export type BossKind = 'alien' | 'cat_king' | 'orange_runner' | 'pink_bird';
+
 // Alien kitten thrown by the boss. Stomp it and it flies straight up.
 export interface BossCat {
   x: number; y: number; vx: number; vy: number;
@@ -224,13 +227,13 @@ export interface BossCat {
 // Boss projectiles: green fireball rain or heavy bowling orbs.
 export interface BossOrb {
   x: number; y: number; vx: number; vy: number;
-  kind: 'fire' | 'ball' | 'staff' | 'shockwave' | 'paralysis';
+  kind: 'fire' | 'ball' | 'staff' | 'shockwave' | 'paralysis' | 'tire' | 'egg' | 'feather';
   life: number; spin: number;
   returning?: boolean;
 }
 
 export interface Boss {
-  kind?: 'alien' | 'cat_king';
+  kind?: BossKind;
   active: boolean;
   x: number;
   y: number;
@@ -253,6 +256,19 @@ export interface Boss {
   dogTimer: number;      // > 0 while the rescued dog cries for help
   defeatTimer: number;
   paralyzeFrames?: number;
+  copies?: BossCopy[];
+  tires?: BossOrb[];
+  eggs?: BossOrb[];
+  feathers?: BossOrb[];
+  attackCount?: number;
+  vulnerableFrames?: number;
+  currentDirection?: 1 | -1;
+  currentStrength?: number;
+}
+
+export interface BossCopy {
+  x: number; y: number; vx: number; vy: number;
+  width: number; height: number; life: number; isOriginal?: boolean;
 }
 
 export interface GameState {

@@ -91,6 +91,12 @@ import drillCatFallAsset from '../assets/enemies/drill-cat-fall-v3.png.asset.jso
 import shadowManUrl from '../assets/enemies/shadow-man.png';
 import shadowManFallUrl from '../assets/enemies/shadow-man-fall.png';
 import { getActiveLevelTime } from './level';
+import orangeBossUrl from '../assets/world/boss-orange-vehicle-pdf.png';
+import pinkBirdUrl from '../assets/boss-pink-flying-pdf.png';
+import pinkSideUrl from '../assets/world/boss-pink-side-pdf.png';
+import featherUrl from '../assets/world/boss-pink-feather-pdf.png';
+import eggUrl from '../assets/world/boss-pink-egg-pdf.png';
+import tireUrl from '../assets/world/boss-tire-pdf.png';
 
 const redCatSitImg = new Image(); redCatSitImg.src = redCatSitAsset.url;
 const redCatJumpImg = new Image(); redCatJumpImg.src = redCatJumpAsset.url;
@@ -106,6 +112,12 @@ const drillCatFallImg = new Image(); drillCatFallImg.src = drillCatFallAsset.url
 const shadowManImg = new Image(); shadowManImg.src = shadowManUrl;
 const shadowManFallImg = new Image(); shadowManFallImg.src = shadowManFallUrl;
 const transparentSpriteCache = new Map<string, HTMLCanvasElement>();
+const orangeBossImg = new Image(); orangeBossImg.src = orangeBossUrl;
+const pinkBirdImg = new Image(); pinkBirdImg.src = pinkBirdUrl;
+const pinkSideImg = new Image(); pinkSideImg.src = pinkSideUrl;
+const featherImg = new Image(); featherImg.src = featherUrl;
+const eggImg = new Image(); eggImg.src = eggUrl;
+const tireImg = new Image(); tireImg.src = tireUrl;
 
 function drawTransparentSprite(ctx: CanvasRenderingContext2D, image: HTMLImageElement,
   sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number) {
@@ -553,6 +565,18 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   if (state.boss && state.boss.active) {
     const b = state.boss;
     if (b.kind === 'cat_king') drawCatKingBoss(ctx, state, b);
+    else if (b.kind === 'orange_runner' || b.kind === 'pink_bird') {
+      const isOrange = b.kind === 'orange_runner';
+      const mainImg = isOrange ? orangeBossImg : ((b.vulnerableFrames ?? 0) > 0 ? pinkSideImg : pinkBirdImg);
+      const drawSprite = (img: HTMLImageElement, x: number, y: number, w: number, h: number) => img.complete && img.naturalWidth ? ctx.drawImage(img, x - w / 2, y - h, w, h) : (ctx.fillStyle = isOrange ? '#f97316' : '#ec4899', ctx.fillRect(x - w / 2, y - h, w, h));
+      (b.copies ?? []).forEach(c => { ctx.globalAlpha = .55; drawSprite(orangeBossImg, c.x, c.y, c.width, c.height); ctx.globalAlpha = 1; });
+      (b.tires ?? []).forEach(o => { ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.spin); if (tireImg.complete && tireImg.naturalWidth) ctx.drawImage(tireImg, -18, -18, 36, 36); else { ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill(); } ctx.restore(); });
+      (b.eggs ?? []).forEach(o => { if (eggImg.complete && eggImg.naturalWidth) ctx.drawImage(eggImg, o.x - 13, o.y - 13, 26, 26); else { ctx.fillStyle = '#fff1f2'; ctx.beginPath(); ctx.ellipse(o.x, o.y, 9, 13, 0, 0, Math.PI * 2); ctx.fill(); } });
+      (b.feathers ?? []).forEach(o => { ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(Math.atan2(o.vy, o.vx)); if (featherImg.complete && featherImg.naturalWidth) ctx.drawImage(featherImg, -16, -8, 32, 16); else { ctx.fillStyle = '#f9a8d4'; ctx.fillRect(-12, -3, 24, 6); } ctx.restore(); });
+      ctx.save(); if (b.hitInvincible > 0 && Math.floor(b.hitInvincible / 4) % 2 === 0) ctx.globalAlpha = .4; drawSprite(mainImg, b.x, b.y, isOrange ? 105 : 88, isOrange ? 72 : 68); ctx.restore();
+      const bx = state.cameraX + CANVAS_WIDTH / 2 - 160, by = state.cameraY + 30, bwid = 320;
+      ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(bx - 4, by - 4, bwid + 8, 22); ctx.fillStyle = isOrange ? '#7c2d12' : '#831843'; ctx.fillRect(bx, by, bwid, 14); ctx.fillStyle = isOrange ? '#f97316' : '#f472b6'; ctx.fillRect(bx, by, bwid * Math.max(0, b.hp) / 9, 14); ctx.fillStyle = '#fff'; for (let i = 1; i < 3; i++) ctx.fillRect(bx + (bwid * i) / 3 - 1.5, by - 3, 3, 20); ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillText(isOrange ? 'CORREDOR LARANJA' : 'PÁSSARO ROSA', bx + bwid / 2, by - 8);
+    }
     else {
     const bw = 140, bh = 88;
     const img = bossUfoCatImg.complete && bossUfoCatImg.naturalWidth > 0 ? bossUfoCatImg : ufoBossImg;
