@@ -185,7 +185,17 @@ function updateShadowCutscene(state: GameState, input: InputState): GameState {
       addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height * 0.45, '#252535', 10);
       enemy.isDead = true; enemy.deathTimer = 24; enemy.coinAwarded = true;
       state.cameraShakeFrames = 10;
-      playShadowVanishSfx(); stopMusic(); state.shadowGlitchActive = true;
+      stopMusic();
+      state.shadowCutscenePhase = 'vanishing'; state.shadowCutsceneFrames = 24;
+    }
+    return state;
+  }
+  if (phase === 'vanishing') {
+    frames = Math.max(0, frames - 1); state.shadowCutsceneFrames = frames;
+    enemy.deathTimer = Math.max(0, enemy.deathTimer - 1);
+    if (frames === 0) {
+      playShadowVanishSfx();
+      state.shadowGlitchActive = true;
       state.shadowCutscenePhase = 'finished'; state.shadowCutsceneFrames = FPS;
     }
     return state;
@@ -1482,6 +1492,7 @@ function updateEnemies(state: GameState) {
     }
     if (enemy.type === 'shadow_man_v3') {
       if (!enemy.shadowActivated) {
+        if (!state.player.isGrounded) return;
         if (state.player.x + state.player.width < (enemy.shadowTriggerX ?? enemy.x)) return;
         enemy.shadowActivated = false;
         state.player.x = enemy.shadowTriggerX ?? enemy.x;

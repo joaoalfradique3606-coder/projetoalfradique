@@ -328,7 +328,7 @@ export interface GameState {
   shadowDialogueStep?: number;
   shadowDialogueChars?: number;
   shadowCutsceneActive?: boolean;
-  shadowCutscenePhase?: 'freeze' | 'falling' | 'landed_wait' | 'dialogue' | 'post_dialogue' | 'finished';
+  shadowCutscenePhase?: 'freeze' | 'falling' | 'landed_wait' | 'dialogue' | 'post_dialogue' | 'vanishing' | 'finished';
   shadowCutsceneFrames?: number;
 
 }
