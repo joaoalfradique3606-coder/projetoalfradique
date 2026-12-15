@@ -279,6 +279,12 @@ export interface Boss {
   orangeOrangePassesRemaining?: number;
   orangeTirePending?: boolean;
   orangeTire?: OrangeTire;
+  pinkMode?: 'flying' | 'dive' | 'stunned' | 'weight_windup' | 'weight_dive' | 'central_windup' | 'central_dive' | 'central_tremor';
+  pinkModeTimer?: number;
+  pinkEggsLaid?: number;
+  pinkSlamDirection?: 1 | -1;
+  pinkSlideFrames?: number;
+  pinkTremorJumpTimer?: number;
 }
 
 export interface BossCopy {

@@ -97,6 +97,7 @@ import tireUrl from '../assets/world/boss-tire-bounce.png';
 import pinkBirdUrl from '../assets/boss-pink-flying-pdf.png';
 import pinkSideUrl from '../assets/world/boss-pink-side-pdf.png';
 import featherUrl from '../assets/world/boss-pink-feather-pdf.png';
+import pinkChickUrl from '../assets/world/boss-pink-chick-pdf.png';
 import eggUrl from '../assets/world/boss-pink-egg-pdf.png';
 
 const redCatSitImg = new Image(); redCatSitImg.src = redCatSitAsset.url;
@@ -119,6 +120,7 @@ const orangeTireImg = new Image(); orangeTireImg.src = tireUrl;
 const pinkBirdImg = new Image(); pinkBirdImg.src = pinkBirdUrl;
 const pinkSideImg = new Image(); pinkSideImg.src = pinkSideUrl;
 const featherImg = new Image(); featherImg.src = featherUrl;
+const pinkChickImg = new Image(); pinkChickImg.src = pinkChickUrl;
 const eggImg = new Image(); eggImg.src = eggUrl;
 
 function drawTransparentSprite(ctx: CanvasRenderingContext2D, image: HTMLImageElement,
@@ -375,6 +377,17 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   const startCol = Math.max(0, Math.floor(camX / TILE_SIZE) - 1);
   const endCol = Math.min(state.levelWidth, Math.ceil((camX + CANVAS_WIDTH) / TILE_SIZE) + 1);
 
+  const pinkTiltBoss = state.boss;
+  const pinkFloorTilting = !!(pinkTiltBoss?.active && pinkTiltBoss.kind === 'pink_bird' && pinkTiltBoss.stage === 2 &&
+    (pinkTiltBoss.pinkMode === 'weight_dive' || (pinkTiltBoss.pinkMode === 'stunned' && (pinkTiltBoss.pinkSlideFrames ?? 0) > 0)));
+  ctx.save();
+  if (pinkFloorTilting && pinkTiltBoss) {
+    const pivotX = camX + CANVAS_WIDTH / 2;
+    const pivotY = camY + CANVAS_HEIGHT - 72;
+    ctx.translate(pivotX, pivotY);
+    ctx.rotate((pinkTiltBoss.pinkSlamDirection ?? 1) * 0.035);
+    ctx.translate(-pivotX, -pivotY);
+  }
   for (let r = 0; r < state.levelHeight; r++) {
     for (let c = startCol; c < endCol; c++) {
       const tile = state.tiles[r]?.[c];
@@ -382,6 +395,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       drawTile(ctx, tile.type, c * TILE_SIZE, r * TILE_SIZE, tile.spikeDirection);
     }
   }
+  ctx.restore();
 
   // Coins (floating)
   state.coins.forEach(coin => {
@@ -570,15 +584,17 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
     else if (b.kind === 'orange_runner' || b.kind === 'pink_bird') {
       const isOrange = b.kind === 'orange_runner';
       const orangeRedForm = isOrange && b.orangeForm === 'red';
-      const mainImg = isOrange ? (orangeRedForm ? redBossImg : orangeBossImg) : ((b.vulnerableFrames ?? 0) > 0 ? pinkSideImg : pinkBirdImg);
+      const pinkGrounded = !isOrange && ['dive', 'stunned', 'weight_dive', 'central_dive', 'central_tremor'].includes(b.pinkMode ?? '');
+      const mainImg = isOrange ? (orangeRedForm ? redBossImg : orangeBossImg) : (pinkGrounded ? pinkSideImg : pinkBirdImg);
       const drawSprite = (img: HTMLImageElement, x: number, y: number, w: number, h: number) => img.complete && img.naturalWidth ? ctx.drawImage(img, x - w / 2, y - h, w, h) : (ctx.fillStyle = orangeRedForm ? '#ef4444' : isOrange ? '#f97316' : '#ec4899', ctx.fillRect(x - w / 2, y - h, w, h));
-      if (!isOrange) (b.copies ?? []).forEach(c => drawSprite(pinkSideImg, c.x, c.y, 42, 38));
+      if (!isOrange) (b.copies ?? []).forEach(c => drawSprite(pinkChickImg, c.x, c.y, 42, 38));
       (b.eggs ?? []).forEach(o => { if (eggImg.complete && eggImg.naturalWidth) ctx.drawImage(eggImg, o.x - 13, o.y - 13, 26, 26); else { ctx.fillStyle = '#fff1f2'; ctx.beginPath(); ctx.ellipse(o.x, o.y, 9, 13, 0, 0, Math.PI * 2); ctx.fill(); } });
       (b.feathers ?? []).forEach(o => { ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(Math.atan2(o.vy, o.vx)); if (featherImg.complete && featherImg.naturalWidth) ctx.drawImage(featherImg, -16, -8, 32, 16); else { ctx.fillStyle = '#f9a8d4'; ctx.fillRect(-12, -3, 24, 6); } ctx.restore(); });
       ctx.save();
-      if (isOrange && b.vx > 0) { ctx.translate(b.x * 2, 0); ctx.scale(-1, 1); }
+      if ((isOrange && b.vx > 0) || (!isOrange && b.vx < 0)) { ctx.translate(b.x * 2, 0); ctx.scale(-1, 1); }
       if (b.hitInvincible > 0 && Math.floor(b.hitInvincible / 4) % 2 === 0) ctx.globalAlpha = .4;
-      drawSprite(mainImg, b.x, b.y + (isOrange ? 1.8 : 0), isOrange ? 76 : 118, isOrange ? 63 : 72);
+      const pinkScale = !isOrange && b.stage >= 3 ? 1.55 : !isOrange && b.stage >= 2 ? 1.28 : 1;
+      drawSprite(mainImg, b.x, b.y + (isOrange ? 1.8 : 0), isOrange ? 76 : 118 * pinkScale, isOrange ? 63 : 72 * pinkScale);
       ctx.restore();
       if (isOrange && b.orangeTire) {
         ctx.save();
@@ -593,7 +609,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
         ctx.restore();
       }
       const bx = state.cameraX + CANVAS_WIDTH / 2 - 160, by = state.cameraY + 30, bwid = 320;
-      ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(bx - 4, by - 4, bwid + 8, 22); ctx.fillStyle = isOrange ? (orangeRedForm ? '#7f1d1d' : '#7c2d12') : '#831843'; ctx.fillRect(bx, by, bwid, 14); ctx.fillStyle = isOrange ? (orangeRedForm ? '#ef4444' : '#f97316') : '#f472b6'; ctx.fillRect(bx, by, bwid * Math.max(0, b.hp) / 9, 14); ctx.fillStyle = '#fff'; for (let i = 1; i < 3; i++) ctx.fillRect(bx + (bwid * i) / 3 - 1.5, by - 3, 3, 20); ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillText(isOrange ? (orangeRedForm ? 'GATO VERMELHO • INVENCÍVEL' : 'CORREDOR LARANJA') : 'PÁSSARO ROSA', bx + bwid / 2, by - 8);
+      ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(bx - 4, by - 4, bwid + 8, 22); ctx.fillStyle = isOrange ? (orangeRedForm ? '#7f1d1d' : '#7c2d12') : '#831843'; ctx.fillRect(bx, by, bwid, 14); ctx.fillStyle = isOrange ? (orangeRedForm ? '#ef4444' : '#f97316') : '#f472b6'; ctx.fillRect(bx, by, bwid * Math.max(0, b.hp) / 9, 14); ctx.fillStyle = '#fff'; for (let i = 1; i < 3; i++) ctx.fillRect(bx + (bwid * i) / 3 - 1.5, by - 3, 3, 20); ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillText(isOrange ? (orangeRedForm ? 'GATO VERMELHO • INVENCÍVEL' : 'CORREDOR LARANJA') : b.stage >= 3 ? 'PÁSSARO ROSA • TREMOR FINAL' : b.stage >= 2 ? 'PÁSSARO ROSA • PESO GIGANTE' : 'PÁSSARO ROSA', bx + bwid / 2, by - 8);
     }
     else {
     const bw = 140, bh = 88;
