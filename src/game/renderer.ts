@@ -570,7 +570,11 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       if (!isOrange) (b.copies ?? []).forEach(c => drawSprite(pinkSideImg, c.x, c.y, 42, 38));
       (b.eggs ?? []).forEach(o => { if (eggImg.complete && eggImg.naturalWidth) ctx.drawImage(eggImg, o.x - 13, o.y - 13, 26, 26); else { ctx.fillStyle = '#fff1f2'; ctx.beginPath(); ctx.ellipse(o.x, o.y, 9, 13, 0, 0, Math.PI * 2); ctx.fill(); } });
       (b.feathers ?? []).forEach(o => { ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(Math.atan2(o.vy, o.vx)); if (featherImg.complete && featherImg.naturalWidth) ctx.drawImage(featherImg, -16, -8, 32, 16); else { ctx.fillStyle = '#f9a8d4'; ctx.fillRect(-12, -3, 24, 6); } ctx.restore(); });
-      ctx.save(); if (b.hitInvincible > 0 && Math.floor(b.hitInvincible / 4) % 2 === 0) ctx.globalAlpha = .4; drawSprite(mainImg, b.x, b.y, isOrange ? 112 : 118, isOrange ? 92 : 72); ctx.restore();
+      ctx.save();
+      if (isOrange && b.vx > 0) { ctx.translate(b.x * 2, 0); ctx.scale(-1, 1); }
+      if (b.hitInvincible > 0 && Math.floor(b.hitInvincible / 4) % 2 === 0) ctx.globalAlpha = .4;
+      drawSprite(mainImg, b.x, b.y, isOrange ? 42 : 118, isOrange ? 35 : 72);
+      ctx.restore();
       const bx = state.cameraX + CANVAS_WIDTH / 2 - 160, by = state.cameraY + 30, bwid = 320;
       ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(bx - 4, by - 4, bwid + 8, 22); ctx.fillStyle = isOrange ? '#7c2d12' : '#831843'; ctx.fillRect(bx, by, bwid, 14); ctx.fillStyle = isOrange ? '#f97316' : '#f472b6'; ctx.fillRect(bx, by, bwid * Math.max(0, b.hp) / 9, 14); ctx.fillStyle = '#fff'; for (let i = 1; i < 3; i++) ctx.fillRect(bx + (bwid * i) / 3 - 1.5, by - 3, 3, 20); ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillText(isOrange ? 'CORREDOR LARANJA' : 'PÁSSARO ROSA', bx + bwid / 2, by - 8);
     }

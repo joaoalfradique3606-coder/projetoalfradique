@@ -2051,7 +2051,8 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
     return;
   }
   b.phaseTimer++;
-  const speed = 6.2 + (b.stage - 1) * 0.4;
+  const baseSpeed = 6.8 + (b.stage - 1) * 0.4;
+  const speed = baseSpeed * (b.orangeManeuver === 'reverse' && b.orangeManeuverDone ? 1.4 : 1);
   b.vx = Math.sign(b.vx || 1) * speed;
   if (!b.orangeManeuver) b.orangeManeuver = 'straight';
   const midpoint = (left + right) / 2;
@@ -2093,7 +2094,7 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
   } else {
     b.y = ground;
   }
-  bossBodyHit(state, b, 82, 70, true);
+  bossBodyHit(state, b, 42, 35, true);
 }
 
 function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
