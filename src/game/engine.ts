@@ -278,6 +278,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       state.pinkShieldCharges = charges - 1;
       // The timer is decremented later in this same frame; 61 leaves exactly 60 protected frames.
       p.invincibleFrames = 61;
+      state.pinkShieldFrames = 61;
       addFloatingText(state, `ESCUDO! ${charges - 1}/3`, p.x + p.width / 2, p.y - 14);
       addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#67e8f9', 16);
     } else if (!p.isDead && charges > 0) {
@@ -904,6 +905,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
 
   // Invincibility timer
   if (p.invincibleFrames > 0) p.invincibleFrames--;
+  if ((state.pinkShieldFrames ?? 0) > 0) state.pinkShieldFrames!--;
 
   // Camera X - follows player forward and backward within the stage bounds.
   // During the boss fight the screen is frozen on the arena.
@@ -1875,6 +1877,7 @@ export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange
         pinkSlamDirection: 1, pinkSlideFrames: 0, pinkTremorJumpTimer: 0, pinkHeavySlamPending: false,
       };
       state.pinkShieldCharges = kind === 'pink_bird' ? 3 : 0;
+      state.pinkShieldFrames = 0;
     }
   }
 }

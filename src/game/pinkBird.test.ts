@@ -143,11 +143,13 @@ describe('chefe rosa', () => {
     updateGame(state, { ...idle, coffeePressed: true });
     expect(state.pinkShieldCharges).toBe(2);
     expect(state.player.invincibleFrames).toBe(60);
+    expect(state.pinkShieldFrames).toBe(60);
     expect(state.coffeeActive).toBe(false);
     for (let i = 0; i < 59; i++) updateGame(state, idle);
     expect(state.player.invincibleFrames).toBe(1);
     updateGame(state, idle);
     expect(state.player.invincibleFrames).toBe(0);
+    expect(state.pinkShieldFrames).toBe(0);
 
     for (const remaining of [1, 0]) {
       updateGame(state, { ...idle, coffeePressed: true });

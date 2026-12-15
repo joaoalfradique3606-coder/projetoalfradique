@@ -145,6 +145,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     s.paused = false;
     s.coffeeActive = false; s.coffeeTimer = 0; s.coffeeCooldown = 900;
     s.coffeeTransforming = false; s.coffeeTransformFrame = 0; s.coffeeTransformPhase = 0;
+    s.pinkShieldFrames = 0;
     s.attempts++;
     // Mid-fight death: the skull stays gone and the boss keeps its damage; respawn inside the arena.
     const b = s.boss;
@@ -420,7 +421,6 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             phoneCount={hudState.phoneCount} parcela={hudState.parcela} parcelaFills={hudState.parcelaFills}
             larissaShards={hudState.larissaShards} ceramicPetTimer={hudState.ceramicPetTimer}
             daviBreath={hudState.daviBreath} stherWaffles={hudState.stherWaffles} pedroAmmo={hudState.pedroAmmo}
-            pinkBossActive={hudState.pinkBossActive} pinkShieldCharges={hudState.pinkShieldCharges}
             paused={hudState.paused} onPause={hudState.gameOver || hudState.levelComplete || rhythmOpen ? undefined : togglePause}
           />}
 

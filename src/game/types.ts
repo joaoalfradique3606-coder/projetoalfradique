@@ -331,6 +331,7 @@ export interface GameState {
   phoneOrbit: PhoneOrbit | null;
   boss: Boss | null;
   pinkShieldCharges?: number;
+  pinkShieldFrames?: number;
   // Larissa's ceramic system
   larissaShards: number;       // collected shards counter
   ceramicShards: CeramicShard[];

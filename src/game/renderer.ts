@@ -1054,6 +1054,22 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
 
   // Player
   drawPlayer(ctx, state);
+  if ((state.pinkShieldFrames ?? 0) > 0) {
+    const player = state.player;
+    const pulse = Math.sin((state.pinkShieldFrames ?? 0) / 4) * 2;
+    const radius = Math.max(player.width, player.height) * 0.62 + pulse;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(player.x + player.width / 2, player.y + player.height / 2, radius, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 3;
+    ctx.shadowColor = '#38bdf8';
+    ctx.shadowBlur = 12;
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
   drawSpecialHeadBars(ctx, state);
 
   // A mira do gato branco fica sobre o personagem, nunca escondida atrás dele.
