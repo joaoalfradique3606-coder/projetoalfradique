@@ -87,7 +87,7 @@ export default function SecretMissions({ profile, onBack, onProfileChange }: Pro
               <span className="text-right text-[7px] leading-4 text-emerald-500">NOVE CELAS<br />NOVE DESTINOS</span>
             </div>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
-              {roster.map((id, index) => <PrisonCell key={`${id}-${index}`} id={id} index={index} profile={profile} released={released.has(id)} onRelease={() => release(id)} />)}
+              {roster.map((id, index) => <PrisonCell key={`${id}-${index}`} id={id} profile={profile} released={released.has(id)} onRelease={() => release(id)} />)}
             </div>
           </section>
 
@@ -115,14 +115,15 @@ export default function SecretMissions({ profile, onBack, onProfileChange }: Pro
   );
 }
 
-function PrisonCell({ id, index, profile, released, onRelease }: { id: string; index: number; profile: CloudProfile; released: boolean; onRelease: () => void }) {
+function PrisonCell({ id, profile, released, onRelease }: { id: string; profile: CloudProfile; released: boolean; onRelease: () => void }) {
   const unlocked = isCharacterUnlocked(profile as any, id as any);
   return <div className="group relative min-h-[180px] overflow-hidden border-2 border-emerald-950 bg-[#020a06] px-1 pb-12 pt-3 shadow-[inset_0_0_20px_rgba(0,0,0,.9)] sm:min-h-[235px] sm:pb-14">
-    <div className="absolute inset-x-2 top-5 bottom-11 rounded-t-[45%] border border-emerald-900/80 bg-[radial-gradient(ellipse_at_center,rgba(22,101,52,.22),transparent_70%)]" />
-    <div className="absolute inset-x-3 top-7 bottom-12 z-20 flex justify-around opacity-40">{[0,1,2,3,4].map(bar => <i key={bar} className="h-full w-px bg-emerald-300" />)}</div>
+    <p className="absolute inset-x-1 top-2 z-30 truncate text-center text-[7px] text-emerald-200">{NAMES[id] ?? id}</p>
+    <div className="absolute inset-x-2 top-8 bottom-12 overflow-hidden rounded-t-[45%] border border-emerald-900/80 bg-[radial-gradient(ellipse_at_center,rgba(22,101,52,.22),transparent_70%)]">
+      <img src={PORTRAITS[id]} alt={NAMES[id] ?? id} className={`absolute inset-0 z-10 h-full w-full object-contain transition group-hover:scale-105 ${unlocked ? '' : 'brightness-[.42] grayscale-[.3]'}`} />
+      <div className="absolute inset-0 z-20 flex justify-around opacity-40">{[0,1,2,3,4].map(bar => <i key={bar} className="h-full w-px bg-emerald-300" />)}</div>
+    </div>
     <div className="absolute left-1/2 top-1 h-2 w-9 -translate-x-1/2 rounded-full bg-emerald-950" />
-    <img src={PORTRAITS[id]} alt={NAMES[id] ?? id} className={`relative z-10 mx-auto h-[112px] w-full object-contain transition group-hover:scale-105 sm:h-[160px] ${unlocked ? '' : 'brightness-[.42] grayscale-[.3]'}`} />
-    <div className="relative z-30 mt-1 text-center"><p className="truncate text-[7px] text-emerald-200">{NAMES[id] ?? id}</p><p className="mt-1 text-[6px] text-emerald-700">CELA {String(index + 1).padStart(2, '0')}</p></div>
     <div className="absolute inset-x-1 bottom-2 z-30 flex justify-center">
       {released ? <span className="text-[6px] text-emerald-400">LIBERADO</span> : <button onClick={onRelease} className="w-full border border-yellow-800 bg-yellow-950/60 px-1 py-2 text-[6px] leading-none text-yellow-200 transition hover:border-yellow-400 hover:bg-yellow-900/70">USAR CHAVE</button>}
     </div>
