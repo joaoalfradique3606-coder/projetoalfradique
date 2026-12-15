@@ -13,12 +13,15 @@ import taxiRight from '../assets/world/taxi_right.png.asset.json';
 import taxistaAsset from '../assets/world/taxista.png.asset.json';
 import { playTrack, stop as stopMusic, playCoinSfx, playBlockHitSfx, playStompSfx } from '../game/music';
 import { CITY_SPEED, collisionMove, recoil } from '../game/cityTransit';
+import { TILE_SIZE } from '../game/constants';
+import { recordSecretMetrics } from '../game/secretMissions';
 import {
   CITY_MAP_URL, MAP_W, MAP_H, WORLD_CHARACTERS,
   LEVEL_NODES, CHAR_PRICES, CHAR_LABELS, getSeenChars, addSeenChar,
   walkableAt, snapToRoad, findPath, Dir, createRoamer, stepRoamer, RoamingCharacter,
 } from '../game/worldMap';
 import { WORLD_SPRITE_URLS, drawWorldCharacter } from '../game/worldSprites';
+import { getReleasedSecretCharacters } from '../game/secretMissions';
 import { TOWNSFOLK_URLS, createTownsfolk, drawTownsperson } from '../game/cityTownsfolk';
 import {
   CITY_ARRIVAL_MESSAGES, CITY_TUNNEL_EXIT_SECONDS, CITY_TUNNEL_START,
@@ -92,6 +95,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   useEffect(() => { if (!taxiOpen) return; const id = setInterval(() => setMapTick(t => t + 1), 150); return () => clearInterval(id); }, [taxiOpen]);
   const profileRef = useRef(profile); profileRef.current = profile;
   const impactRef = useRef({ soundAt: 0, recoilUntil: 0, flashUntil: 0 });
+  const secretDistanceRef = useRef(0);
   const rouletteWinsKey = `jp-roulette-wins-v1:${profile.id}`;
 
   const flash = (t: string) => { setMsg(t); window.setTimeout(() => setMsg(m => (m === t ? null : m)), 1800); };
@@ -168,9 +172,10 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
   // Characters currently roaming the city (unlocked by progress, not yet bought)
   void completedCount;
-  const seenAll = Array.from(new Set([...getSeenChars(), ...((profile.seenCharacters || []) as CharacterId[])]));
+  const releasedSecret = new Set(getReleasedSecretCharacters(profile.id));
+  const seenAll = Array.from(new Set([...getSeenChars(), ...((profile.seenCharacters || []) as CharacterId[]), ...releasedSecret]));
   const roaming = seenAll
-    .filter(id => !unlockedKey(profile, id))
+    .filter(id => !unlockedKey(profile, id) || releasedSecret.has(id))
     .map(id => {
       const existing = npcStates.current.get(id);
       if (existing) return existing;
@@ -272,8 +277,15 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         const nx = ix / mag, ny = iy / mag;
         const step = CITY_SPEED * dt;
         const result = collisionMove(p, nx * step, ny * step);
-        moving = Math.hypot(result.point.x - p.x, result.point.y - p.y) > 0.01;
+        const movedDistance = Math.hypot(result.point.x - p.x, result.point.y - p.y);
+        moving = movedDistance > 0.01;
         Object.assign(p, result.point);
+        secretDistanceRef.current += movedDistance / TILE_SIZE;
+        const distanceBlocks = Math.floor(secretDistanceRef.current);
+        if (distanceBlocks > 0) {
+          secretDistanceRef.current -= distanceBlocks;
+          recordSecretMetrics(profile.id, { distanceBlocks });
+        }
         if (result.collision === 'car') {
           Object.assign(p, recoil(p, nx, ny));
           impactRef.current.recoilUntil = now + 500;
@@ -300,6 +312,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
           const ev = stepTaxi(taxi, dt);
           if (ridingRef.current) Object.assign(p, taxi.position);
           if (ev === 'arrived') {
+            recordSecretMetrics(profileRef.current.id, { taxi: 1 });
             ridingRef.current = false;
             impactRef.current.flashUntil = 0;
             try { localStorage.setItem('world.pos', JSON.stringify(p)); } catch {}
@@ -320,6 +333,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         if (nearRoulette && !rouletteTouchRef.current && !shopRef.current && !taxiOpenRef.current) {
           rouletteTouchRef.current = true;
           buttonKeysRef.current = {}; setHeldDirections({}); setRouletteResult(null); setRouletteOpen(true);
+          recordSecretMetrics(profileRef.current.id, { roulette: 1 });
         }
         if (!nearRoulette) rouletteTouchRef.current = false;
       }
@@ -328,7 +342,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         stepRoamer(npc, dt, shopRef.current !== null);
       }
       for (const t of townsRef.current) stepRoamer(t, dt, false);
-      const closeNpc = roamingRef.current.find(npc => Math.hypot(npc.spot.x - p.x, npc.spot.y - p.y) < 18);
+      const closeNpc = roamingRef.current.find(npc => !unlockedKey(profileRef.current, npc.id) && Math.hypot(npc.spot.x - p.x, npc.spot.y - p.y) < 18);
       if (!closeNpc) encounterRef.current = null;
       else if (!shopRef.current && encounterRef.current !== closeNpc.id) {
         encounterRef.current = closeNpc.id;

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Check, KeyRound, LockKeyhole, Skull, Target, Zap } from 'lucide-react';
-import type { CloudProfile } from '../game/cloudProfile';
+import { buyCharacter, saveSeenCharacters, unlockCharacterWithKey, type CloudProfile } from '../game/cloudProfile';
 import { WORLD_CHARACTERS } from '../game/worldSprites';
 import {
-  SECRET_MISSIONS, isCharacterUnlocked, loadSecretMissionState, unlockSecretMissions, secretPrisonRoster,
+  SECRET_MISSIONS, getReleasedSecretCharacters, grantSecretKey, isCharacterUnlocked, loadSecretMissionState,
+  releaseSecretCharacter, unlockSecretMissions, secretPrisonRoster,
   type SecretMissionState,
 } from '../game/secretMissions';
 import jp from '../assets/select-icons/jp.png.asset.json';
@@ -25,7 +26,7 @@ import wallace from '../assets/select-icons/wallace.png.asset.json';
 import violonista from '../assets/select-icons/violonista.png.asset.json';
 import calendario from '../assets/select-icons/calendario.png.asset.json';
 
-interface Props { profile: CloudProfile; onBack: () => void; }
+interface Props { profile: CloudProfile; onBack: () => void; onProfileChange: (profile: CloudProfile) => void; }
 
 const PORTRAITS: Record<string, string> = {
   jp: jp.url, henry: henry.url, andrey: andrey.url, larissa: larissa.url, davi: davi.url,
@@ -41,11 +42,29 @@ const NAMES: Record<string, string> = {
   wallace: 'WALLACE', violonista: 'THÉO', calendario: 'CALEBE',
 };
 
-export default function SecretMissions({ profile, onBack }: Props) {
+export default function SecretMissions({ profile, onBack, onProfileChange }: Props) {
   const [state, setState] = useState<SecretMissionState>(() => profile.isAdmin ? unlockSecretMissions(profile.id) : loadSecretMissionState(profile.id));
+  const [purchased, setPurchased] = useState<Record<string, boolean>>({});
   useEffect(() => setState(profile.isAdmin ? unlockSecretMissions(profile.id) : loadSecretMissionState(profile.id)), [profile.id, profile.isAdmin]);
   const roster = useMemo(() => secretPrisonRoster(profile.id, profile as any, WORLD_CHARACTERS), [profile]);
   const completed = SECRET_MISSIONS.filter(mission => state.claimed[mission.id]).length;
+  const released = new Set(getReleasedSecretCharacters(profile.id));
+
+  const release = async (id: string) => {
+    if (state.keys <= 0 || released.has(id)) return;
+    const result = await unlockCharacterWithKey(profile, id as any);
+    if (!result.success) return;
+    const next = releaseSecretCharacter(profile.id, id as any);
+    setState(next);
+    const nextProfile = { ...result.profile, seenCharacters: Array.from(new Set([...(result.profile.seenCharacters || []), id])) };
+    onProfileChange(nextProfile);
+    await saveSeenCharacters(nextProfile, nextProfile.seenCharacters);
+  };
+
+  const purchaseForTest = async (id: string) => {
+    const result = await buyCharacter(profile, id as any, 100);
+    if (result.success) setPurchased(current => ({ ...current, [id]: true }));
+  };
 
   return (
     <div className="fixed inset-0 overflow-y-auto bg-[#010604] text-green-50" style={{ fontFamily: "'Press Start 2P', system-ui, sans-serif" }}>
@@ -59,7 +78,7 @@ export default function SecretMissions({ profile, onBack }: Props) {
               <ArrowLeft className="h-4 w-4 transition group-hover:-translate-x-1" /> MENU
             </button>
             <div className="text-center">
-              <p className="text-[7px] tracking-[.25em] text-emerald-600">CASTELO DA INVASÃO</p>
+              <p className="text-[7px] tracking-[.25em] text-emerald-600">CASTELO SOMBRIO</p>
               <h1 className="mt-2 text-sm tracking-wider text-emerald-100 drop-shadow-[0_0_8px_rgba(74,222,128,.35)] sm:text-xl">ALA DAS SOMBRAS</h1>
             </div>
             <div className="flex items-center gap-2 border-2 border-yellow-700/70 bg-[#161307] px-3 py-2 text-[8px] text-yellow-200 sm:text-[10px]">
@@ -73,9 +92,15 @@ export default function SecretMissions({ profile, onBack }: Props) {
               <span className="text-right text-[7px] leading-4 text-emerald-500">NOVE CELAS<br />NOVE DESTINOS</span>
             </div>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
-              {roster.map((id, index) => <PrisonCell key={`${id}-${index}`} id={id} index={index} profile={profile} />)}
+              {roster.map((id, index) => <PrisonCell key={`${id}-${index}`} id={id} index={index} profile={profile} released={released.has(id)} onRelease={() => release(id)} canPurchase={profile.isAdmin} purchased={!!purchased[id]} onPurchase={() => purchaseForTest(id)} />)}
             </div>
           </section>
+
+          {profile.isAdmin && <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border border-emerald-900 bg-[#03100a] p-2">
+            <span className="mr-auto text-[7px] text-emerald-600">TESTE</span>
+            <button onClick={() => setState(grantSecretKey(profile.id, 1))} className="border border-yellow-700 bg-yellow-950/40 px-3 py-2 text-[7px] text-yellow-200">+1 CHAVE</button>
+            <button onClick={() => setState(grantSecretKey(profile.id, 9))} className="border border-yellow-700 bg-yellow-950/40 px-3 py-2 text-[7px] text-yellow-200">+9 CHAVES</button>
+          </div>}
 
           <section className="mt-5 border-2 border-emerald-950 bg-[#06130c]/90 p-3 shadow-[0_18px_55px_rgba(0,0,0,.5)] sm:p-5">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3 border-b border-emerald-950 pb-3">
@@ -95,7 +120,7 @@ export default function SecretMissions({ profile, onBack }: Props) {
   );
 }
 
-function PrisonCell({ id, index, profile }: { id: string; index: number; profile: CloudProfile }) {
+function PrisonCell({ id, index, profile, released, onRelease, canPurchase, purchased, onPurchase }: { id: string; index: number; profile: CloudProfile; released: boolean; onRelease: () => void; canPurchase: boolean; purchased: boolean; onPurchase: () => void }) {
   const unlocked = isCharacterUnlocked(profile as any, id as any);
   return <div className="group relative min-h-[180px] overflow-hidden border-2 border-emerald-950 bg-[#020a06] px-1 pb-2 pt-3 shadow-[inset_0_0_20px_rgba(0,0,0,.9)] sm:min-h-[235px]">
     <div className="absolute inset-x-2 top-5 bottom-11 rounded-t-[45%] border border-emerald-900/80 bg-[radial-gradient(ellipse_at_center,rgba(22,101,52,.22),transparent_70%)]" />
@@ -103,6 +128,8 @@ function PrisonCell({ id, index, profile }: { id: string; index: number; profile
     <div className="absolute left-1/2 top-1 h-2 w-9 -translate-x-1/2 rounded-full bg-emerald-950" />
     <img src={PORTRAITS[id]} alt={NAMES[id] ?? id} className={`relative z-10 mx-auto h-[112px] w-full object-contain transition group-hover:scale-105 sm:h-[160px] ${unlocked ? '' : 'brightness-[.42] grayscale-[.3]'}`} />
     <div className="relative z-30 mt-1 text-center"><p className="truncate text-[7px] text-emerald-200">{NAMES[id] ?? id}</p><p className="mt-1 text-[6px] text-emerald-700">CELA {String(index + 1).padStart(2, '0')}</p></div>
+    {released ? <span className="relative z-30 mt-1 text-[6px] text-emerald-400">LIBERADO</span> : <button onClick={onRelease} className="relative z-30 mt-1 border border-yellow-800 bg-yellow-950/50 px-2 py-1 text-[6px] text-yellow-200">USAR CHAVE</button>}
+    {canPurchase && <button onClick={onPurchase} className="relative z-30 mt-1 border border-emerald-700 bg-emerald-950/80 px-2 py-1 text-[6px] text-emerald-200">{purchased ? 'COMPRADO' : 'COMPRAR'}</button>}
     {unlocked ? <Check className="absolute right-1 top-1 z-30 h-3 w-3 text-emerald-400" /> : <LockKeyhole className="absolute right-1 top-1 z-30 h-3 w-3 text-emerald-700" />}
   </div>;
 }

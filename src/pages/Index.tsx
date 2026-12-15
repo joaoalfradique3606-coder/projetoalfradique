@@ -108,7 +108,7 @@ const Index = () => {
     />
   );
 
-  if (view === 'secretMissions' && secretMissionsUnlocked) return <SecretMissions profile={profile} onBack={() => setView('menu')} />;
+  if (view === 'secretMissions' && secretMissionsUnlocked) return <SecretMissions profile={profile} onProfileChange={setProfile} onBack={() => setView('menu')} />;
 
   if (view === 'story') return (
     <StoryMode onBack={() => setView('menu')} onSelectChapter={() => {

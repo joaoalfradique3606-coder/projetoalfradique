@@ -5,7 +5,7 @@ export interface SecretMission {
   title: string;
   description: string;
   target: number;
-  metric: 'catKills' | 'coins' | 'levels' | 'enemyKills' | 'score' | 'victories' | 'runs' | 'bosses' | 'stars';
+  metric: 'catKills' | 'coins' | 'levels' | 'jumps' | 'abilities' | 'taxi' | 'roulette' | 'distanceBlocks' | 'airborneSeconds';
 }
 
 export interface SecretMissionState {
@@ -13,6 +13,7 @@ export interface SecretMissionState {
   keys: number;
   progress: Record<string, number>;
   claimed: Record<string, boolean>;
+  releasedCharacters: CharacterId[];
 }
 
 export interface SecretRunStats {
@@ -23,24 +24,30 @@ export interface SecretRunStats {
   completedLevel: boolean;
   bossDefeated: boolean;
   gotStar: boolean;
+  jumps?: number;
+  abilities?: number;
+  taxi?: number;
+  roulette?: number;
+  distanceBlocks?: number;
+  airborneSeconds?: number;
 }
 
 export const SECRET_MISSIONS: SecretMission[] = [
-  { id: 'cats', title: 'Caçada silenciosa', description: 'Derrote 30 gatos normais', target: 30, metric: 'catKills' },
-  { id: 'coins', title: 'Cofre do castelo', description: 'Colete 500 moedas', target: 500, metric: 'coins' },
-  { id: 'levels', title: 'Fuga da prisão', description: 'Conclua 3 fases', target: 3, metric: 'levels' },
-  { id: 'enemies', title: 'Guarda abatido', description: 'Derrote 20 inimigos', target: 20, metric: 'enemyKills' },
-  { id: 'score', title: 'Marca sombria', description: 'Alcance 10.000 pontos', target: 10000, metric: 'score' },
-  { id: 'victories', title: 'Passos no escuro', description: 'Termine 5 fases', target: 5, metric: 'victories' },
-  { id: 'runs', title: 'Portões abertos', description: 'Jogue 8 fases', target: 8, metric: 'runs' },
-  { id: 'bosses', title: 'O comandante', description: 'Derrote 1 chefe', target: 1, metric: 'bosses' },
-  { id: 'stars', title: 'Luz proibida', description: 'Consiga 3 estrelas', target: 3, metric: 'stars' },
+  { id: 'cats', title: 'MISSÃO 1', description: 'Mate 20 gatos normais.', target: 20, metric: 'catKills' },
+  { id: 'coins', title: 'MISSÃO 2', description: 'Colete 500 moedas.', target: 500, metric: 'coins' },
+  { id: 'levels', title: 'MISSÃO 3', description: 'Vença três fases diferentes.', target: 3, metric: 'levels' },
+  { id: 'jumps', title: 'MISSÃO 4', description: 'Pule 70 vezes.', target: 70, metric: 'jumps' },
+  { id: 'abilities', title: 'MISSÃO 5', description: 'Use habilidades especiais 15 vezes.', target: 15, metric: 'abilities' },
+  { id: 'taxi', title: 'MISSÃO 6', description: 'Use o táxi do mundo aberto cinco vezes.', target: 5, metric: 'taxi' },
+  { id: 'roulette', title: 'MISSÃO 7', description: 'Role a roleta três vezes.', target: 3, metric: 'roulette' },
+  { id: 'distance', title: 'MISSÃO 8', description: 'Ande por 150 blocos.', target: 150, metric: 'distanceBlocks' },
+  { id: 'airborne', title: 'MISSÃO 9', description: 'Fique 100 segundos fora do chão.', target: 100, metric: 'airborneSeconds' },
 ];
 
 const keyFor = (profileId: string) => `secret-missions-v1:${profileId}`;
 
 function emptyState(): SecretMissionState {
-  return { unlocked: false, keys: 0, progress: {}, claimed: {} };
+  return { unlocked: false, keys: 0, progress: {}, claimed: {}, releasedCharacters: [] };
 }
 
 export function loadSecretMissionState(profileId: string): SecretMissionState {
@@ -52,6 +59,7 @@ export function loadSecretMissionState(profileId: string): SecretMissionState {
       keys: Math.max(0, Number(parsed.keys) || 0),
       progress: parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : {},
       claimed: parsed.claimed && typeof parsed.claimed === 'object' ? parsed.claimed : {},
+      releasedCharacters: Array.isArray(parsed.releasedCharacters) ? parsed.releasedCharacters : [],
     };
   } catch { return emptyState(); }
 }
@@ -65,27 +73,51 @@ export function unlockSecretMissions(profileId: string): SecretMissionState {
   return state;
 }
 
+export function grantSecretKey(profileId: string, amount = 1): SecretMissionState {
+  const state = unlockSecretMissions(profileId);
+  state.keys += Math.max(0, Math.floor(amount));
+  saveSecretMissionState(profileId, state);
+  return state;
+}
+
+export function releaseSecretCharacter(profileId: string, id: CharacterId): SecretMissionState {
+  const state = unlockSecretMissions(profileId);
+  if (state.keys <= 0 || state.releasedCharacters.includes(id)) return state;
+  state.keys -= 1;
+  state.releasedCharacters = [...state.releasedCharacters, id];
+  saveSecretMissionState(profileId, state);
+  return state;
+}
+
+export function getReleasedSecretCharacters(profileId: string): CharacterId[] {
+  return loadSecretMissionState(profileId).releasedCharacters;
+}
+
 export function saveSecretMissionState(profileId: string, state: SecretMissionState) {
   try { localStorage.setItem(keyFor(profileId), JSON.stringify(state)); } catch {}
 }
 
 export function recordSecretMissionRun(profileId: string, stats: SecretRunStats): SecretMissionState {
-  const state = loadSecretMissionState(profileId);
-  if (!state.unlocked) return state;
-  const values: Record<SecretMission['metric'], number> = {
+  return recordSecretMetrics(profileId, {
     catKills: stats.catKills,
     coins: stats.coins,
     levels: stats.completedLevel ? 1 : 0,
-    enemyKills: stats.enemyKills,
-    score: stats.score,
-    victories: stats.completedLevel ? 1 : 0,
-    runs: 1,
-    bosses: stats.bossDefeated ? 1 : 0,
-    stars: stats.gotStar ? 1 : 0,
-  };
+    jumps: stats.jumps || 0,
+    abilities: stats.abilities || 0,
+    taxi: stats.taxi || 0,
+    roulette: stats.roulette || 0,
+    distanceBlocks: stats.distanceBlocks || 0,
+    airborneSeconds: stats.airborneSeconds || 0,
+  });
+}
+
+export function recordSecretMetrics(profileId: string, values: Partial<Record<SecretMission['metric'], number>>): SecretMissionState {
+  const state = loadSecretMissionState(profileId);
+  if (!state.unlocked) return state;
   for (const mission of SECRET_MISSIONS) {
+    const amount = Math.max(0, Number(values[mission.metric]) || 0);
     const before = Number(state.progress[mission.id]) || 0;
-    const next = Math.min(mission.target, before + values[mission.metric]);
+    const next = Math.min(mission.target, before + amount);
     state.progress[mission.id] = next;
     if (next >= mission.target && !state.claimed[mission.id]) {
       state.claimed[mission.id] = true;

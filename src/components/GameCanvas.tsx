@@ -30,6 +30,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   const rafRef = useRef<number>(0);
   const lastTimeRef = useRef<number>(0);
   const accumRef = useRef<number>(0);
+  const secretRunRef = useRef({ jumps: 0, abilities: 0, airborneSeconds: 0, wasAirborne: false });
   const [showMobileControls, setShowMobileControls] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const isMobile = useIsMobile();
@@ -49,6 +50,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     const state = createInitialState();
     state.selectedCharacter = selectedCharacter;
     stateRef.current = state;
+    secretRunRef.current = { jumps: 0, abilities: 0, airborneSeconds: 0, wasAirborne: false };
   }, [selectedCharacter]);
 
   // Background music
@@ -195,6 +197,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   }, []);
 
   const handleCoffeeClick = useCallback(() => {
+    secretRunRef.current.abilities += 1;
     if (isTheo) { openRhythm(); return; }
     inputRef.current.triggerCoffee();
   }, [isTheo, openRhythm]);
@@ -244,6 +247,9 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         score: s.score,
         completedLevel: !!s.levelComplete,
         bossDefeated: !!s.boss && s.boss.phase === 'defeated',
+        jumps: secretRunRef.current.jumps,
+        abilities: secretRunRef.current.abilities,
+        airborneSeconds: Math.floor(secretRunRef.current.airborneSeconds),
       });
     }
     if (s?.levelComplete && currentProfileId && activeLevelId) {
@@ -283,6 +289,10 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         if (state.needsReset) resetLevel();
         const inp = input.getInput();
         updateGame(state, inp);
+        const airborne = !state.player.isGrounded;
+        if (airborne && !secretRunRef.current.wasAirborne && state.player.vy < 0) secretRunRef.current.jumps += 1;
+        if (airborne) secretRunRef.current.airborneSeconds += 1 / 60;
+        secretRunRef.current.wasAirborne = airborne;
         const bossOn = !!(state.boss && state.boss.active && state.boss.phase !== 'defeated');
         if (bossOn !== bossMusicRef.current) { bossMusicRef.current = bossOn; playTrack(bossOn ? 'boss' : getActiveLevelTime()); }
         accumRef.current -= FIXED_DT;

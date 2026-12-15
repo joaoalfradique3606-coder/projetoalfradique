@@ -14,11 +14,11 @@ describe('secret missions', () => {
   it('records coins, cat kills and awards each completed mission once', () => {
     unlockSecretMissions('player-1');
     const state = recordSecretMissionRun('player-1', {
-      coins: 500, catKills: 30, enemyKills: 0, score: 0,
+      coins: 500, catKills: 20, enemyKills: 0, score: 0,
       completedLevel: false, bossDefeated: false, gotStar: false,
     });
     expect(state.progress.coins).toBe(500);
-    expect(state.progress.cats).toBe(30);
+    expect(state.progress.cats).toBe(20);
     expect(state.keys).toBe(2);
     expect(loadSecretMissionState('player-1').keys).toBe(2);
   });

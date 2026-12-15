@@ -160,6 +160,31 @@ export async function buyCharacter(profile: CloudProfile, key: keyof UnlockedMap
     pedroUnlocked: unlocked.pedro!, joaomiguelUnlocked: unlocked.joaomiguel!, bernardoUnlocked: unlocked.bernardo!, jeanUnlocked: unlocked.jean!, joaopauloUnlocked: unlocked.joaopaulo!, wallaceUnlocked: unlocked.wallace!, violonistaUnlocked: unlocked.violonista!, calendarioUnlocked: unlocked.calendario! } };
 }
 
+/** Libera um personagem pela chave da prisão; diferente da loja, não cobra moedas. */
+export async function unlockCharacterWithKey(profile: CloudProfile, id: keyof UnlockedMap) {
+  if (profile.isAdmin) return { success: true, profile };
+  const unlocked = {
+    henry: profile.hennryUnlocked, andrey: profile.andreyUnlocked, larissa: profile.larissaUnlocked,
+    davi: profile.daviUnlocked, emily: profile.emilyUnlocked, isabella: profile.isabellaUnlocked,
+    sther: profile.stherUnlocked, davisantos: profile.davisantosUnlocked, mariane: profile.marianeUnlocked,
+    pedro: profile.pedroUnlocked, joaomiguel: profile.joaomiguelUnlocked, bernardo: profile.bernardoUnlocked,
+    jean: profile.jeanUnlocked, joaopaulo: profile.joaopauloUnlocked, wallace: profile.wallaceUnlocked,
+    violonista: profile.violonistaUnlocked, calendario: profile.calendarioUnlocked, [id]: true,
+  } as UnlockedMap;
+  if (profile.id !== 'guest') {
+    const { error } = await supabase.from('profiles').update({ characters_unlocked: unlocked }).eq('id', profile.id);
+    if (error) return { success: false, profile };
+  }
+  return { success: true, profile: { ...profile,
+    hennryUnlocked: !!unlocked.henry, andreyUnlocked: !!unlocked.andrey, larissaUnlocked: !!unlocked.larissa,
+    daviUnlocked: !!unlocked.davi, emilyUnlocked: !!unlocked.emily, isabellaUnlocked: !!unlocked.isabella,
+    stherUnlocked: !!unlocked.sther, davisantosUnlocked: !!unlocked.davisantos, marianeUnlocked: !!unlocked.mariane,
+    pedroUnlocked: !!unlocked.pedro, joaomiguelUnlocked: !!unlocked.joaomiguel, bernardoUnlocked: !!unlocked.bernardo,
+    jeanUnlocked: !!unlocked.jean, joaopauloUnlocked: !!unlocked.joaopaulo, wallaceUnlocked: !!unlocked.wallace,
+    violonistaUnlocked: !!unlocked.violonista, calendarioUnlocked: !!unlocked.calendario,
+  } };
+}
+
 /** Save which freed characters are roaming the city for this account. */
 export async function saveSeenCharacters(profile: CloudProfile, seen: string[]) {
   if (profile.id === 'guest') return;
