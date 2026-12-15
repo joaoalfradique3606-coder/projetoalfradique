@@ -27,6 +27,8 @@ const isabellaSpriteUrl = isabellaSpriteAsset.url;
 import phoneWeaponUrl from '../assets/phone-weapon.png';
 import ufoBossUrl from '../assets/ufo-boss.png';
 import catKingUrl from '../assets/gato-rei-verde-pixel.png';
+import catKingStaffSheetUrl from '../assets/gato-rei-cajado-pixel-final-sheet.png';
+import catKingBattleSheetUrl from '../assets/gato-rei-batalha-pixel-final-sheet.png';
 import paperParrotAsset from '../assets/sprites/andrey-parrot-v2.png.asset.json';
 import enemyCatAsset from '../assets/enemies/alien-cat-v2.png.asset.json';
 const paperParrotUrl = paperParrotAsset.url;
@@ -239,6 +241,10 @@ const bossDogImg = new Image();
 bossDogImg.src = bossDogAsset.url;
 const catKingImg = new Image();
 catKingImg.src = catKingUrl;
+const catKingStaffSheetImg = new Image();
+catKingStaffSheetImg.src = catKingStaffSheetUrl;
+const catKingBattleSheetImg = new Image();
+catKingBattleSheetImg.src = catKingBattleSheetUrl;
 const paperParrotImg = new Image();
 paperParrotImg.src = paperParrotUrl;
 const ceramicPetImg = new Image();
@@ -1172,33 +1178,63 @@ function drawCatKingBoss(ctx: CanvasRenderingContext2D, state: GameState, b: Bos
   // visibly float above the floor between attacks.
   const bob = b.vy === 0 ? 0 : Math.sin(b.phaseTimer / 8) * 2;
   const jumpTilt = b.stage === 3 ? Math.sin(b.phaseTimer / 5) * 0.06 : 0;
-  // Normal characters are rendered at roughly 76px tall. Keep the boss
-  // readable without making it visually several times larger than them.
-  const drawH = 80;
-  const drawW = 54;
+  // The final sheets contain eight equal 512x1024 cells per sheet. Drawing
+  // the whole cell keeps every pose on one baseline while the visible cat
+  // remains close to the normal character height.
+  const cellW = 512, cellH = 1024;
+  const drawW = 64, drawH = 128;
+  const activeStaff = b.orbs.find(o => o.kind === 'staff');
+  let sprite = catKingBattleSheetImg;
+  let frame = 0;
+  if (b.phase === 'defeated') frame = 7;
+  else if ((b.paralyzeFrames ?? 0) > 0) frame = 5;
+  else if (b.hitInvincible > 0) frame = 6;
+  else if (b.vy < -1) frame = 1 + (Math.floor(b.phaseTimer / 5) % 2);
+  else if (b.vy > 1) frame = 3;
+  else if (b.stage >= 3 && b.phaseTimer % 24 > 12) frame = 2;
+  if (activeStaff) {
+    sprite = catKingStaffSheetImg;
+    const flightAge = 150 - activeStaff.life;
+    frame = activeStaff.returning
+      ? 4 + (Math.floor(flightAge / 7) % 4)
+      : 1 + (Math.floor(flightAge / 7) % 3);
+  }
   ctx.save();
   if (b.hitInvincible > 0 && Math.floor(b.hitInvincible / 4) % 2 === 0) ctx.globalAlpha = 0.45;
   ctx.translate(b.x, b.y + bob);
   ctx.rotate(jumpTilt);
   ctx.shadowColor = b.stage >= 3 ? '#a855f7' : '#166534';
   ctx.shadowBlur = b.stage >= 3 ? 18 : 10;
-  if (catKingImg.complete && catKingImg.naturalWidth > 0) ctx.drawImage(catKingImg, -drawW / 2, -drawH, drawW, drawH);
-  else { ctx.fillStyle = '#166534'; ctx.fillRect(-drawW / 2, -drawH, drawW, drawH); }
+  if (sprite.complete && sprite.naturalWidth > 0) {
+    const sx = (frame % 4) * cellW;
+    const sy = Math.floor(frame / 4) * cellH;
+    ctx.drawImage(sprite, sx, sy, cellW, cellH, -drawW / 2, -drawH, drawW, drawH);
+  } else if (catKingImg.complete && catKingImg.naturalWidth > 0) {
+    ctx.drawImage(catKingImg, -drawW * 0.42, -drawH, drawW * 0.84, drawH);
+  } else { ctx.fillStyle = '#166534'; ctx.fillRect(-drawW / 2, -drawH, drawW, drawH); }
   ctx.restore();
 
   b.orbs.forEach(o => {
     ctx.save();
     if (o.kind === 'staff') {
-      // Matte version of the exact staff held by the king: wooden/gold shaft,
-      // dark outline and the small purple ornament, with no neon glow.
-      ctx.translate(o.x, o.y); ctx.rotate(o.spin);
-      ctx.fillStyle = '#17131b'; ctx.fillRect(-31, -4, 62, 8);
-      ctx.fillStyle = '#8b5a24'; ctx.fillRect(-29, -2, 58, 4);
-      ctx.fillStyle = '#d39a32'; ctx.fillRect(-27, -1, 54, 2);
-      ctx.fillStyle = '#17131b'; ctx.fillRect(27, -10, 8, 20);
-      ctx.fillStyle = '#b87924'; ctx.fillRect(29, -8, 5, 16);
-      ctx.fillStyle = '#4c1d57'; ctx.fillRect(31, -4, 6, 8);
-      ctx.fillStyle = '#a855f7'; ctx.fillRect(32, -2, 4, 4);
+      // Use the actual matte staff frames from the pixel-art sheet: frame 3
+      // for the outward flight and frame 4 for the return.
+      if (catKingStaffSheetImg.complete && catKingStaffSheetImg.naturalWidth > 0) {
+        ctx.translate(o.x, o.y);
+        if (o.vx < 0) ctx.scale(-1, 1);
+        const staffFrame = o.returning ? 4 : 3;
+        ctx.drawImage(catKingStaffSheetImg, (staffFrame % 4) * 512, Math.floor(staffFrame / 4) * 1024, 512, 1024, -44, -40, 88, 80);
+      } else {
+        // Matte fallback while the sheet is loading; never use a glowing line.
+        ctx.translate(o.x, o.y); ctx.rotate(o.spin);
+        ctx.fillStyle = '#17131b'; ctx.fillRect(-31, -4, 62, 8);
+        ctx.fillStyle = '#8b5a24'; ctx.fillRect(-29, -2, 58, 4);
+        ctx.fillStyle = '#d39a32'; ctx.fillRect(-27, -1, 54, 2);
+        ctx.fillStyle = '#17131b'; ctx.fillRect(27, -10, 8, 20);
+        ctx.fillStyle = '#b87924'; ctx.fillRect(29, -8, 5, 16);
+        ctx.fillStyle = '#4c1d57'; ctx.fillRect(31, -4, 6, 8);
+        ctx.fillStyle = '#a855f7'; ctx.fillRect(32, -2, 4, 4);
+      }
     } else if (o.kind === 'shockwave') {
       ctx.fillStyle = '#a855f7'; ctx.shadowColor = '#4ade80'; ctx.shadowBlur = 12;
       ctx.fillRect(o.x - 18, o.y - 5, 36, 10); ctx.fillRect(o.x - 10, o.y - 12, 20, 24);
