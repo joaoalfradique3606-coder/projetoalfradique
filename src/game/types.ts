@@ -235,6 +235,7 @@ export interface BossOrb {
 export interface OrangeTire {
   x: number; y: number; vx: number; vy: number;
   spin: number; life: number;
+  hitPlayer?: boolean;
 }
 
 export interface Boss {
@@ -275,6 +276,7 @@ export interface Boss {
   orangeForm?: 'orange' | 'red';
   orangeRedPassesRemaining?: number;
   orangePassArmed?: boolean;
+  orangeOrangePassesRemaining?: number;
   orangeTirePending?: boolean;
   orangeTire?: OrangeTire;
 }

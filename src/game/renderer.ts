@@ -93,7 +93,7 @@ import shadowManFallUrl from '../assets/enemies/shadow-man-fall.png';
 import { getActiveLevelTime } from './level';
 import orangeBossUrl from '../assets/world/boss-orange-vehicle-pdf-restored.png';
 import redBossUrl from '../assets/world/boss-red-vehicle-pdf-restored.png';
-import tireUrl from '../assets/world/boss-tire-pdf.png';
+import tireUrl from '../assets/world/boss-tire-bounce.png';
 import pinkBirdUrl from '../assets/boss-pink-flying-pdf.png';
 import pinkSideUrl from '../assets/world/boss-pink-side-pdf.png';
 import featherUrl from '../assets/world/boss-pink-feather-pdf.png';
@@ -585,10 +585,10 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
         ctx.translate(b.orangeTire.x, b.orangeTire.y);
         ctx.rotate(b.orangeTire.spin);
         if (orangeTireImg.complete && orangeTireImg.naturalWidth > 0) {
-          ctx.drawImage(orangeTireImg, -18, -19, 36, 38);
+          ctx.drawImage(orangeTireImg, -29, -29, 58, 58);
         } else {
-          ctx.fillStyle = '#1f2937'; ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#94a3b8'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#1f2937'; ctx.beginPath(); ctx.arc(0, 0, 27, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#94a3b8'; ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
         }
         ctx.restore();
       }

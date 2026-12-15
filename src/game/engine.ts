@@ -1852,7 +1852,7 @@ export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange
         currentDirection: 1, currentStrength: 0.35,
         orangeManeuver: 'straight', orangeManeuverDone: false, orangeJumping: false, orangeFirstRun: kind === 'orange_runner',
         orangeForm: 'orange', orangeRedPassesRemaining: 0, orangePassArmed: false,
-        orangeTirePending: false,
+        orangeOrangePassesRemaining: 0, orangeTirePending: false,
       };
     }
   }
@@ -1916,6 +1916,7 @@ function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
     b.phase = 'defeated';
     b.defeatTimer = 150;
     b.cats = []; b.orbs = [];
+    if (b.kind === 'orange_runner') delete b.orangeTire;
     state.score += 3000;
     state.tempCoins += 20;
     addFloatingText(state, 'CHEFE DERROTADO! +20🪙', b.x, b.y);
@@ -1926,6 +1927,7 @@ function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
       b.orangeForm = 'red';
       b.orangeRedPassesRemaining = 3 + Math.floor(Math.random() * 4);
       b.orangePassArmed = false;
+      b.orangeOrangePassesRemaining = 0;
       b.orangeJumping = false;
       b.vy = 0;
       b.hitInvincible = 0;
@@ -2060,6 +2062,31 @@ function bossBodyHit(state: GameState, b: NonNullable<GameState['boss']>, width:
   } else if (!(state.coffeeActive && p.power === 'acting')) hurtPlayer(state, b.x);
 }
 
+function updateOrangeTire(state: GameState, b: NonNullable<GameState['boss']>, ground: number, left: number, right: number) {
+  const tire = b.orangeTire;
+  if (!tire) return;
+  const p = state.player;
+  tire.life--;
+  tire.x += tire.vx;
+  tire.y += tire.vy;
+  tire.vy += 0.48;
+  tire.spin += tire.vx * 0.12;
+  const tireGround = ground - 29;
+  if (tire.y >= tireGround) {
+    tire.y = tireGround;
+    tire.vy = -9.5;
+  }
+  if (tire.life <= 0 || tire.x < left - 60 || tire.x > right + 60) {
+    delete b.orangeTire;
+    return;
+  }
+  if (!tire.hitPlayer && p.invincibleFrames <= 0 && !p.isDead && p.x < tire.x + 28 && p.x + p.width > tire.x - 28
+    && p.y < tire.y + 28 && p.y + p.height > tire.y - 28) {
+    hurtPlayer(state, tire.x);
+    tire.hitPlayer = true;
+  }
+}
+
 function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>) {
   const p = state.player, ground = bossGroundY(state);
   const left = b.arenaLeftPx + 58, right = b.arenaRightPx - 58;
@@ -2073,6 +2100,13 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
     b.orangeManeuver = 'straight'; b.orangeManeuverDone = false;
     if (b.phaseTimer > 55) { b.phase = 'idle'; b.phaseTimer = 0; }
     return;
+  }
+  if (b.orangeTire) {
+    updateOrangeTire(state, b, ground, left, right);
+    if (b.orangeTire) {
+      bossBodyHit(state, b, 72, 60, true);
+      return;
+    }
   }
   b.phaseTimer++;
   const baseSpeed = 6.8 + (b.stage - 1) * 0.4;
@@ -2118,15 +2152,23 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
         if (b.orangeRedPassesRemaining <= 0) {
           b.orangeForm = 'orange';
           b.orangePassArmed = false;
+          b.orangeOrangePassesRemaining = 1;
           addFloatingText(state, 'FORMA LARANJA! AGORA PODE SER ACERTADO', b.x, b.y - 40);
         }
       }
+    } else if ((b.orangeOrangePassesRemaining ?? 0) > 0) {
+      b.orangeOrangePassesRemaining = 0;
+      b.orangeForm = 'red';
+      b.orangeRedPassesRemaining = 3 + Math.floor(Math.random() * 4);
+      b.orangePassArmed = true;
+      b.hitInvincible = 0;
+      addFloatingText(state, 'FORMA VERMELHA! INVENCÍVEL', b.x, b.y - 40);
     }
     if (b.orangeTirePending && !b.orangeTire && Math.random() < 0.5) {
       const tireDirection: 1 | -1 = Math.random() < 0.5 ? -1 : 1;
       b.orangeTire = {
         x: tireDirection > 0 ? left - 20 : right + 20,
-        y: ground - 18, vx: tireDirection * 6.4, vy: -8.5, spin: 0, life: 600,
+        y: ground - 29, vx: tireDirection * 6.4, vy: -9.5, spin: 0, life: 600,
       };
       b.orangeTirePending = false;
       addFloatingText(state, 'PNEU QUICANTE!', b.orangeTire.x, ground - 55);
@@ -2157,26 +2199,6 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
     b.y = ground;
   }
   bossBodyHit(state, b, 72, 60, true);
-  const tire = b.orangeTire;
-  if (tire) {
-    tire.life--;
-    tire.x += tire.vx;
-    tire.y += tire.vy;
-    tire.vy += 0.48;
-    tire.spin += tire.vx * 0.12;
-    const tireGround = ground - 18;
-    if (tire.y >= tireGround) {
-      tire.y = tireGround;
-      tire.vy = -Math.max(4.2, Math.abs(tire.vy) * 0.72);
-    }
-    if (tire.life <= 0 || tire.x < left - 60 || tire.x > right + 60) {
-      delete b.orangeTire;
-    } else if (p.invincibleFrames <= 0 && !p.isDead && p.x < tire.x + 18 && p.x + p.width > tire.x - 18
-      && p.y < tire.y + 18 && p.y + p.height > tire.y - 18) {
-      hurtPlayer(state, tire.x);
-      delete b.orangeTire;
-    }
-  }
 }
 
 function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
