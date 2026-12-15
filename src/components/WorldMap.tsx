@@ -56,6 +56,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const [msg, setMsg] = useState<string | null>(null);
   const [shopChar, setShopChar] = useState<CharacterId | null>(null);
   const [nearLevel, setNearLevel] = useState<{ index: number; level: LevelData } | null>(null);
+  const [nearRoulette, setNearRoulette] = useState(false);
   const [rouletteOpen, setRouletteOpen] = useState(false);
   const [rouletteTransition, setRouletteTransition] = useState<'closing' | 'closed' | 'opening' | 'open' | 'exitClosing' | 'exitOpening' | null>(null);
   const [roulettePos, setRoulettePos] = useState<{ x: number; y: number } | null>(null);
@@ -403,15 +404,12 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         const nearRoulette = Math.hypot(roulettePos.x - p.x, roulettePos.y - p.y) < 24;
         if (nearRoulette && !rouletteTouchRef.current && !shopRef.current && !taxiOpenRef.current) {
           rouletteTouchRef.current = true;
-          buttonKeysRef.current = {};
-          setHeldDirections({});
-          setRouletteResult(null);
-          setRouletteSpinning(false);
-          setRouletteTransition('closing');
-          setRouletteOpen(true);
-          recordSecretMetrics(profileRef.current.id, { roulette: 1 });
+          setNearRoulette(true);
         }
-        if (!nearRoulette) rouletteTouchRef.current = false;
+        if (!nearRoulette) {
+          rouletteTouchRef.current = false;
+          setNearRoulette(false);
+        }
       }
 
       for (const npc of roamingRef.current) {
@@ -448,10 +446,9 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       const time = performance.now() / 1000;
       if (roulettePos) {
         const pulse = 1 + Math.sin(time * 4) * 0.08;
-        ctx.beginPath(); ctx.arc(roulettePos.x, roulettePos.y, 14 * pulse, 0, Math.PI * 2);
+        ctx.beginPath(); ctx.arc(roulettePos.x, roulettePos.y, 11 * pulse, 0, Math.PI * 2);
         ctx.fillStyle = '#8b2be2'; ctx.fill(); ctx.strokeStyle = '#f0abfc'; ctx.lineWidth = 3; ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.font = 'bold 17px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', roulettePos.x, roulettePos.y + 1);
-        ctx.font = 'bold 8px system-ui'; ctx.fillStyle = '#f0abfc'; ctx.fillText('ROLETA', roulettePos.x, roulettePos.y - 23);
       }
       for (let i = 0; i < nodesRef.current.length; i++) {
         const lvl = levelsRef.current[i];
@@ -589,6 +586,18 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     }, 4400);
   };
 
+  const enterRoulette = () => {
+    if (rouletteOpen || !nearRoulette) return;
+    buttonKeysRef.current = {};
+    setHeldDirections({});
+    setRouletteResult(null);
+    setRouletteSpinning(false);
+    setRouletteTransition('closing');
+    setRouletteOpen(true);
+    setNearRoulette(false);
+    recordSecretMetrics(profileRef.current.id, { roulette: 1 });
+  };
+
   const closeRoulette = () => {
     if (rouletteSpinning || rouletteTransition !== 'open') return;
     setRouletteTransition('exitClosing');
@@ -680,6 +689,20 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
             className="animate-pulse rounded-xl border-4 border-green-400 bg-[#03260f] px-10 py-6 text-[22px] tracking-widest text-green-200 shadow-2xl active:translate-y-[2px]"
           >
             {!profile.isAdmin && nextLevelIndex >= 0 && nearLevel.index > nextLevelIndex ? 'BLOQUEADA' : 'JOGAR'}
+          </button>
+        </div>
+      )}
+
+      {nearRoulette && !rouletteOpen && !arrivalPhase && (
+        <div className="absolute bottom-6 right-5 flex flex-col items-end gap-3">
+          <span className="pointer-events-none rounded-lg border-4 border-fuchsia-300 bg-[#17103a]/95 px-5 py-3 text-[14px] leading-5 text-fuchsia-100 shadow-xl">
+            ROLETA SHOW
+          </span>
+          <button
+            onClick={enterRoulette}
+            className="animate-pulse rounded-xl border-4 border-yellow-300 bg-[#4b176b] px-8 py-5 text-[18px] tracking-widest text-yellow-100 shadow-2xl active:translate-y-[2px]"
+          >
+            JOGAR ROLETA
           </button>
         </div>
       )}
