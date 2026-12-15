@@ -169,20 +169,25 @@ export default function LevelEditor({ onBack }: Props) {
   async function save() {
     if (!map.some(r => r.includes('S'))) { setMsg('Coloque o início do jogador (🚩)'); return; }
     if (!map.some(r => r.includes('*'))) { setMsg('Coloque a estrela final (⭐)'); return; }
-    setSaving(true); setMsg('');
+    setSaving(true); setMsg(editingId ? 'Atualizando fase…' : 'Salvando fase…');
     try {
       const payload = {
         name, width: map[0].length, height: map.length, map_data: map, time_of_day: timeOfDay, world_slot: worldSlot,
         world_x: worldPos ? Math.round(worldPos.x) : null, world_y: worldPos ? Math.round(worldPos.y) : null,
         order_index: editingId ? (levels.find(l => l.id === editingId)?.order_index ?? levels.length) : levels.length,
       };
-      if (editingId) await updateLevel(editingId, payload);
+      let savedLocally = false;
+      if (editingId) {
+        const updated = await updateLevel(editingId, payload);
+        savedLocally = updated.localOnly === true;
+      }
       else {
         const created = await createLevel(payload);
         setEditingId(created.id);
+        savedLocally = created.id.startsWith('local-');
       }
-      setMsg('Salvo! ✓');
-      refresh();
+      setMsg(savedLocally ? 'Salvo neste dispositivo ✓ (servidor demorou)' : 'Salvo na nuvem! ✓');
+      void refresh();
     } catch (e: any) { setMsg('Erro: ' + e.message); }
     setSaving(false);
   }
@@ -332,7 +337,7 @@ export default function LevelEditor({ onBack }: Props) {
 
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
         <input value={name} onChange={(e) => setName(e.target.value)} style={{ padding: '6px 10px', borderRadius: 6, background: '#1f2937', color: '#fff', border: '1px solid #374151' }} />
-        <button onClick={save} disabled={saving} style={btn('#16a34a')}>{saving ? '...' : '💾 Salvar'}</button>
+        <button onClick={save} disabled={saving} style={btn(saving ? '#a16207' : '#16a34a')}>{saving ? '⏳ Salvando…' : '💾 Salvar'}</button>
         {editingId && <button onClick={remove} style={btn('#dc2626')}>🗑 Apagar</button>}
         <button onClick={() => setShowAI(true)} style={btn('#9333ea')}>🤖 IA Inimigos</button>
         <button onClick={() => resize(-10, 0)} style={btn('#374151')}>← W</button>

@@ -17,6 +17,7 @@ export interface LevelData {
   world_x?: number | null;
   world_y?: number | null;
   created_at?: string;
+  localOnly?: boolean;
 }
 
 
@@ -325,6 +326,15 @@ function withLocalLevels(levels: LevelData[]): LevelData[] {
   return [...merged.values()].sort((a, b) => a.order_index - b.order_index);
 }
 
+const SUPABASE_TIMEOUT_MS = 8000;
+
+function withTimeout<T>(request: PromiseLike<T>, timeoutMs = SUPABASE_TIMEOUT_MS): Promise<T> {
+  return Promise.race([
+    Promise.resolve(request),
+    new Promise<T>((_, reject) => setTimeout(() => reject(new Error('Tempo limite de conexão')), timeoutMs)),
+  ]);
+}
+
 function normalizeLevels(rows: any[]): LevelData[] {
   return rows.map((row, index) => {
     const recovery = RECOVERED_LEVELS.find(r =>
@@ -348,44 +358,61 @@ function normalizeLevels(rows: any[]): LevelData[] {
 
 
 export async function listLevels(): Promise<LevelData[]> {
-  const { data, error } = await supabase
-    .from('levels')
-    .select('*')
-    .order('order_index', { ascending: true });
-  // Se o banco estiver vazio ou temporariamente indisponível, preserva o jogo
-  // usando os mapas recuperados, sem apagar nem substituir dados do Supabase.
-  if (error || !data || data.length === 0) return withLocalLevels(RECOVERED_LEVELS);
-  return withLocalLevels(normalizeLevels(data as any[]));
+  try {
+    const { data, error } = await withTimeout(supabase
+      .from('levels')
+      .select('*')
+      .order('order_index', { ascending: true }));
+    // Se o banco estiver vazio ou temporariamente indisponível, preserva o jogo
+    // usando os mapas recuperados, sem apagar nem substituir dados do Supabase.
+    if (error || !data || data.length === 0) return withLocalLevels(RECOVERED_LEVELS);
+    return withLocalLevels(normalizeLevels(data as any[]));
+  } catch {
+    return withLocalLevels(RECOVERED_LEVELS);
+  }
 }
 
 export async function createLevel(input: LevelInput): Promise<LevelData> {
-  const { data, error } = await supabase
+  let data: any = null;
+  let error: any = null;
+  try {
+    ({ data, error } = await withTimeout(supabase
     .from('levels')
     .insert([{ ...input, author: input.author || 'joao' }])
     .select()
-    .single();
+    .single()));
+  } catch (requestError) {
+    error = requestError;
+  }
   if (!error && data) return data as any as LevelData;
   const local: LevelData = {
     ...input,
     id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     author: input.author || 'joao',
     created_at: new Date().toISOString(),
+    localOnly: true,
   };
   writeLocalLevels([...readLocalLevels(), local]);
   return local;
 }
 
 export async function updateLevel(id: string, patch: Partial<LevelInput>): Promise<LevelData> {
-  const { data, error } = await supabase
+  let data: any = null;
+  let error: any = null;
+  try {
+    ({ data, error } = await withTimeout(supabase
     .from('levels')
     .update(patch)
     .eq('id', id)
     .select()
-    .single();
+    .single()));
+  } catch (requestError) {
+    error = requestError;
+  }
   if (!error && data) return data as any as LevelData;
   const existing = [...readLocalLevels(), ...RECOVERED_LEVELS].find(level => level.id === id);
   if (!existing) throw error || new Error('Fase não encontrada');
-  const updated = { ...existing, ...patch, id } as LevelData;
+  const updated = { ...existing, ...patch, id, localOnly: true } as LevelData;
   writeLocalLevels(readLocalLevels().filter(level => level.id !== id).concat(updated));
   return updated;
 }
