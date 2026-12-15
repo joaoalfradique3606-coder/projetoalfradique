@@ -716,8 +716,10 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
           <style>{`@keyframes rouletteCurtainCloseLeft{from{transform:translateX(-102%)}to{transform:translateX(0)}}@keyframes rouletteCurtainCloseRight{from{transform:translateX(102%)}to{transform:translateX(0)}}`}</style>
           <div className="absolute inset-0 bg-cover bg-center transition-opacity duration-500" style={{ opacity: rouletteTransition === 'closing' || rouletteTransition === 'closed' || rouletteTransition === 'exitClosing' || rouletteTransition === 'exitOpening' ? 0 : 1, backgroundImage: `linear-gradient(rgba(8,5,28,.18), rgba(8,5,28,.18)), url(${rouletteRealityStageUrl})` }} />
           <div className="relative z-10 flex w-full max-w-lg flex-col items-center rounded-3xl border-4 border-yellow-300 bg-[#17103a]/90 px-5 py-5 text-center shadow-[0_0_55px_rgba(217,70,239,.55)] transition-opacity duration-300" style={{ opacity: rouletteTransition === 'open' ? 1 : 0 }}>
-            <div className="mb-2 text-[10px] tracking-[0.35em] text-yellow-200">JACKPOT • AO VIVO</div>
-            <h2 className="mb-1 text-xl font-black text-fuchsia-100" style={{ textShadow: '3px 3px 0 #7e22ce' }}>ROLETA SHOW</h2>
+            {!rouletteSpinning && <>
+              <div className="mb-2 text-[10px] tracking-[0.35em] text-yellow-200">JACKPOT • AO VIVO</div>
+              <h2 className="mb-1 text-xl font-black text-fuchsia-100" style={{ textShadow: '3px 3px 0 #7e22ce' }}>ROLETA SHOW</h2>
+            </>}
             <div className="relative mb-4 h-56 w-56">
               <div className="absolute left-1/2 top-[-12px] z-20 -translate-x-1/2 text-3xl text-yellow-200" style={{ textShadow: '2px 2px 0 #7e22ce' }}>▼</div>
               <div className="absolute inset-0 rounded-full border-[10px] border-yellow-300 bg-[#25113f] p-2 shadow-[8px_8px_0_#09051b]" style={{ transform: `rotate(${rouletteRotation}deg)`, transition: rouletteSpinning ? 'transform 4.4s cubic-bezier(.12,.7,.15,1)' : 'none' }}>
@@ -732,15 +734,15 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
                 </div>
               </div>
             </div>
-            <div className="absolute inset-x-3 bottom-3 rounded-xl border-2 border-yellow-300/70 bg-[#17103a]/95 px-2 py-2">
+            {!rouletteSpinning && <div className="absolute inset-x-3 bottom-3 rounded-xl border-2 border-yellow-300/70 bg-[#17103a]/95 px-2 py-2">
               <p className="mb-1 text-[8px] leading-4 text-purple-100">A roda gira devagar. Vença 3 fases para liberar um giro.</p>
               <p className="mb-1 text-[10px] text-yellow-300">{profile.isAdmin ? 'GIROS LIVRES' : `Vitórias: ${Math.min(3, rouletteWins)} / 3`}</p>
               {rouletteResult !== null && <p className="mb-1 text-lg font-black text-green-300" style={{ textShadow: '2px 2px 0 #14532d' }}>+{rouletteResult} MOEDAS!</p>}
               <div className="flex justify-center gap-2">
-              <button disabled={(!profile.isAdmin && rouletteWins < 3) || (!profile.isAdmin && rouletteResult !== null) || rouletteSpinning || rouletteTransition !== 'open'} onClick={spinRoulette} className="rounded-xl border-4 border-yellow-300 bg-fuchsia-600 px-6 py-3 text-sm font-black text-white shadow-[4px_4px_0_#701a75] disabled:cursor-not-allowed disabled:opacity-40">{rouletteSpinning ? 'GIRANDO...' : 'GIRAR'}</button>
-              <button disabled={rouletteSpinning || rouletteTransition !== 'open'} onClick={closeRoulette} className="rounded-xl border-2 border-slate-400 bg-slate-700 px-5 py-3 text-sm font-bold text-white disabled:opacity-40">FECHAR</button>
+              <button disabled={(!profile.isAdmin && rouletteWins < 3) || (!profile.isAdmin && rouletteResult !== null) || rouletteSpinning || rouletteTransition !== 'open'} onClick={spinRoulette} className="rounded-xl border-4 border-yellow-300 bg-fuchsia-600 px-6 py-3 text-sm font-black text-white shadow-[4px_4px_0_#701a75] disabled:cursor-not-allowed disabled:opacity-40">GIRAR</button>
+              <button onClick={closeRoulette} className="rounded-xl border-2 border-slate-400 bg-slate-700 px-5 py-3 text-sm font-bold text-white">FECHAR</button>
               </div>
-            </div>
+            </div>}
           </div>
           {rouletteTransition !== 'open' && <>
             <div className="absolute inset-y-0 left-0 z-30 w-1/2 border-r-8 border-[#5c1023] shadow-[inset_-18px_0_0_rgba(255,215,0,.18)]" style={{ background: 'repeating-linear-gradient(90deg, #7f1232 0 12px, #b91c46 12px 25px, #6b1029 25px 38px)', transform: rouletteTransition === 'opening' || rouletteTransition === 'exitOpening' ? 'translateX(-102%)' : 'translateX(0)', animation: rouletteTransition === 'closing' || rouletteTransition === 'exitClosing' ? 'rouletteCurtainCloseLeft 1400ms cubic-bezier(.7,0,.2,1) both' : undefined, transition: 'transform 1400ms cubic-bezier(.7,0,.2,1)' }} />
