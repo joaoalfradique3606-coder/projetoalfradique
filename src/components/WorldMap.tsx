@@ -9,8 +9,10 @@ import { createTaxi, loadTaxiStop, startTaxi, stepTaxi, taxiFare, TaxiState } fr
 import taxistaAsset from '../assets/world/taxista.png.asset.json';
 import rouletteRealityMusicUrl from '../assets/audio/roulette-reality-show.mp3';
 import rouletteRealityStageUrl from '../assets/world/roulette-reality-stage.jpg';
-import taxiFrontPdfUrl from '../assets/world/taxi-front-pdf.png';
-import taxiBackPdfUrl from '../assets/world/taxi-back-pdf.png';
+import taxiDownAsset from '../assets/world/taxi_down.png.asset.json';
+import taxiUpAsset from '../assets/world/taxi_up.png.asset.json';
+import taxiLeftAsset from '../assets/world/taxi_left.png.asset.json';
+import taxiRightAsset from '../assets/world/taxi_right.png.asset.json';
 import { playTrack, stop as stopMusic, playCoinSfx, playBlockHitSfx, playStompSfx } from '../game/music';
 import { CITY_SPEED, collisionMove, recoil } from '../game/cityTransit';
 import { TILE_SIZE } from '../game/constants';
@@ -153,9 +155,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     let alive = true;
     let n = 0;
     const done = () => { if (++n === WORLD_CHARACTERS.length + 1 && alive) setLoaded(true); };
-    // O PDF fornece as vistas frontal e traseira completas; elas também são
-    // usadas como fallback lateral para nunca voltar aos sprites remotos antigos.
-    for (const [d, url] of Object.entries({ down: taxiFrontPdfUrl, up: taxiBackPdfUrl, left: taxiFrontPdfUrl, right: taxiBackPdfUrl })) { const im = new Image(); im.src = url; taxiImgs.current[d] = im; }
+    for (const [d, url] of Object.entries({ down: taxiDownAsset.url, up: taxiUpAsset.url, left: taxiLeftAsset.url, right: taxiRightAsset.url })) { const im = new Image(); im.src = url; taxiImgs.current[d] = im; }
     const di = new Image(); di.src = taxistaAsset.url; driverImg.current = di;
     const a = new Image(); a.onload = done; a.onerror = done; a.src = CITY_MAP_URL; mapImg.current = a;
     for (const id of WORLD_CHARACTERS) {
