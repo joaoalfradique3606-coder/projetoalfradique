@@ -2,7 +2,8 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { CloudProfile, loadCurrentProfile, signOut, addCoins, addSpins, guestProfile } from '../game/cloudProfile';
 import { CharacterId } from '../game/types';
-import { LevelData } from '../game/levels';
+import { LevelData, listLevels, listProgress } from '../game/levels';
+import { unlockSecretMissions, recordSecretMissionRun } from '../game/secretMissions';
 import { setActiveLevelMap, setActiveLevelTime } from '../game/level';
 import { stop as stopMusic, playTrack } from '../game/music';
 
@@ -30,6 +31,7 @@ const Index = () => {
   const [profile, setProfile] = useState<CloudProfile | null>(null);
   const [character, setCharacter] = useState<CharacterId>('jp');
   const [activeLevel, setActiveLevel] = useState<LevelData | null>(null);
+  const [secretMissionsUnlocked, setSecretMissionsUnlocked] = useState(false);
 
   // Auth listener
   useEffect(() => {
@@ -49,6 +51,19 @@ const Index = () => {
     if (view === 'title') return; // title waits for first user interaction (autoplay policies)
     playTrack('menu');
   }, [view]);
+
+  useEffect(() => {
+    if (!profile) return;
+    let alive = true;
+    (async () => {
+      const [levels, progress] = await Promise.all([listLevels(), listProgress(profile.id)]);
+      const finished = levels.length > 0 && levels.every(level => progress.has(level.id));
+      if (!alive) return;
+      if (finished) { unlockSecretMissions(profile.id); setSecretMissionsUnlocked(true); }
+      else setSecretMissionsUnlocked(false);
+    })();
+    return () => { alive = false; };
+  }, [profile?.id, view]);
 
 
   const handleLogout = useCallback(async () => {
@@ -87,12 +102,13 @@ const Index = () => {
       onStory={() => setView('story')}
       onSettings={() => setView('settings')}
       onSecretMissions={() => setView('secretMissions')}
+      secretMissionsUnlocked={secretMissionsUnlocked}
       onContinue={() => setView('world')}
       onLogout={handleLogout}
     />
   );
 
-  if (view === 'secretMissions') return <SecretMissions onBack={() => setView('menu')} />;
+  if (view === 'secretMissions' && secretMissionsUnlocked) return <SecretMissions profile={profile} onBack={() => setView('menu')} />;
 
   if (view === 'story') return (
     <StoryMode onBack={() => setView('menu')} onSelectChapter={() => {
@@ -163,7 +179,10 @@ const Index = () => {
         setActiveLevel(null); setActiveLevelMap(null);
         setView(rewardPending.current ? 'reward' : 'world');
       }}
-      onGameEnd={(coins, star) => handleGameEnd(coins, !!star)}
+      onGameEnd={(coins, star, stats) => {
+        if (secretMissionsUnlocked) recordSecretMissionRun(profile.id, { ...stats, coins, gotStar: !!star });
+        return handleGameEnd(coins, !!star);
+      }}
       currentProfileId={profile.id}
       activeLevelId={activeLevel?.id}
     />

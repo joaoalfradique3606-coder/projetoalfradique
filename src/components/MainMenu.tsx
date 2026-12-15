@@ -7,18 +7,19 @@ interface Props {
   onStory: () => void;
   onSettings: () => void;
   onSecretMissions: () => void;
+  secretMissionsUnlocked: boolean;
   onContinue: () => void;
   onLogout: () => void;
 }
 
 type Tile = { id: string; label: string; color: string; icon: JSX.Element; onClick: () => void };
 
-export default function MainMenu({ profile, onSelectCharacter, onStory, onSettings, onSecretMissions, onContinue, onLogout }: Props) {
+export default function MainMenu({ profile, onSelectCharacter, onStory, onSettings, onSecretMissions, secretMissionsUnlocked, onContinue, onLogout }: Props) {
   const tiles: Tile[] = [
     { id: 'continue', label: 'CONTINUAR', color: '#eab308', icon: <Play className="h-16 w-16" />, onClick: onContinue },
     { id: 'chars', label: 'PERSONAGENS', color: '#2563eb', icon: <Users className="h-16 w-16" />, onClick: onSelectCharacter },
     { id: 'settings', label: 'CONFIGURAÇÕES', color: '#7c3aed', icon: <Settings className="h-16 w-16" />, onClick: onSettings },
-    { id: 'secret-missions', label: 'MISSÕES\nSECRETAS', color: '#16a34a', icon: <span className="flex h-16 w-16 items-center justify-center text-6xl leading-none text-green-100">?</span>, onClick: onSecretMissions },
+    { id: 'secret-missions', label: secretMissionsUnlocked ? 'MISSÕES\nSECRETAS' : 'MISSÕES\nSECRETAS\nBLOQUEADAS', color: '#16a34a', icon: <span className="flex h-16 w-16 items-center justify-center text-6xl leading-none text-green-100">?</span>, onClick: secretMissionsUnlocked ? onSecretMissions : () => {} },
   ];
 
 
@@ -45,7 +46,7 @@ export default function MainMenu({ profile, onSelectCharacter, onStory, onSettin
           <button
             key={t.id}
             onClick={t.onClick}
-            className="group relative flex h-full min-h-0 w-full flex-col items-center justify-center gap-2 rounded-none border-2 border-black/60 text-white shadow-[inset_0_-8px_0_rgba(0,0,0,0.35),inset_0_8px_0_rgba(255,255,255,0.18)] transition active:translate-y-1"
+            className={`group relative flex h-full min-h-0 w-full flex-col items-center justify-center gap-2 rounded-none border-2 border-black/60 text-white shadow-[inset_0_-8px_0_rgba(0,0,0,0.35),inset_0_8px_0_rgba(255,255,255,0.18)] transition active:translate-y-1 ${t.id === 'secret-missions' && !secretMissionsUnlocked ? 'opacity-50' : ''}`}
             style={{ background: t.color }}
           >
             <span className="opacity-90">{t.icon}</span>

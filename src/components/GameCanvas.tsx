@@ -17,7 +17,7 @@ import MusicToggle from './MusicToggle';
 interface GameCanvasProps {
   selectedCharacter: CharacterId;
   onBackToSelect: () => void;
-  onGameEnd?: (tempCoins: number, gotStar: boolean) => void;
+  onGameEnd?: (tempCoins: number, gotStar: boolean, stats: { catKills: number; enemyKills: number; score: number; completedLevel: boolean; bossDefeated: boolean }) => void;
   currentProfileId?: string;
   activeLevelId?: string;
 }
@@ -236,7 +236,15 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   const handleBack = useCallback(() => {
     const s = stateRef.current;
     if (s && (s.levelComplete || s.gameOver)) {
-      onGameEnd?.(s.tempCoins, !!s.levelComplete);
+      const catKills = s.enemies.filter(enemy => enemy.isDead && enemy.type.includes('cat')).length;
+      const enemyKills = s.enemies.filter(enemy => enemy.isDead && !enemy.type.startsWith('shadow_')).length;
+      onGameEnd?.(s.tempCoins, !!s.levelComplete, {
+        catKills,
+        enemyKills,
+        score: s.score,
+        completedLevel: !!s.levelComplete,
+        bossDefeated: !!s.boss && s.boss.phase === 'defeated',
+      });
     }
     if (s?.levelComplete && currentProfileId && activeLevelId) {
       markCompleted(currentProfileId, activeLevelId).catch(() => {});
