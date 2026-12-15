@@ -266,6 +266,7 @@ export interface Boss {
   orangeManeuver?: 'straight' | 'reverse' | 'jump';
   orangeManeuverDone?: boolean;
   orangeJumping?: boolean;
+  orangeFirstRun?: boolean;
 }
 
 export interface BossCopy {

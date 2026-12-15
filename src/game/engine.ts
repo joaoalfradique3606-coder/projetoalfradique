@@ -1840,14 +1840,14 @@ export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange
       state.alphabetLetters = [];
       state.starShots = [];
       state.boss = {
-        kind, active: true, x: state.cameraX + CANVAS_WIDTH / 2, y: p.y - (kind === 'cat_king' ? 150 : 180),
-        vx: kind === 'orange_runner' ? 6.2 : kind === 'pink_bird' ? 2.4 : 1.4, vy: 0, hp: 9, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
+        kind, active: true, x: state.cameraX + CANVAS_WIDTH / 2, y: kind === 'cat_king' ? p.y - 150 : kind === 'orange_runner' ? bossGroundY(state) : p.y - 180,
+        vx: kind === 'orange_runner' ? 6.8 : kind === 'pink_bird' ? 2.4 : 1.4, vy: 0, hp: 9, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
         attackTimer: 60, catsSpawned: 0, catsKilled: 0, diveTargetX: 0, hitInvincible: 0,
         arenaLeftPx: state.cameraX, arenaRightPx: state.cameraX + CANVAS_WIDTH,
         introTimer: 140, cats: [], orbs: [], dogTimer: 0, defeatTimer: 0, paralyzeFrames: 0,
         copies: [], eggs: [], feathers: [], attackCount: 0, vulnerableFrames: 0,
         currentDirection: 1, currentStrength: 0.35,
-        orangeManeuver: 'straight', orangeManeuverDone: false, orangeJumping: false,
+        orangeManeuver: 'straight', orangeManeuverDone: false, orangeJumping: false, orangeFirstRun: kind === 'orange_runner',
       };
     }
   }
@@ -2053,7 +2053,12 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
   b.phaseTimer++;
   const baseSpeed = 6.8 + (b.stage - 1) * 0.4;
   const speed = baseSpeed * (b.orangeManeuver === 'reverse' && b.orangeManeuverDone ? 1.4 : 1);
-  b.vx = Math.sign(b.vx || 1) * speed;
+  if (b.orangeFirstRun) {
+    b.vx = baseSpeed;
+    b.orangeFirstRun = false;
+  } else {
+    b.vx = Math.sign(b.vx || 1) * speed;
+  }
   if (!b.orangeManeuver) b.orangeManeuver = 'straight';
   const midpoint = (left + right) / 2;
   const previousX = b.x;
@@ -2094,7 +2099,7 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
   } else {
     b.y = ground;
   }
-  bossBodyHit(state, b, 42, 35, true);
+  bossBodyHit(state, b, 96, 78, true);
 }
 
 function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
