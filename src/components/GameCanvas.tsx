@@ -40,7 +40,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     coffeeActive: false, coffeeTimer: 0, coffeeCooldown: 900, coffeeTransforming: false,
     tempCoins: 0, playerPower: 'small' as string, damageFlashFrames: 0,
     phoneCount: 0, parcela: 0, parcelaFills: 0,
-    larissaShards: 0, ceramicPetTimer: 0, bossActive: false,
+    larissaShards: 0, ceramicPetTimer: 0, bossActive: false, pinkBossActive: false, pinkShieldCharges: 0,
     daviBreath: 0, stherWaffles: 0, pedroAmmo: 0, teleportFrozen: false, shadowCutsceneActive: false,
   });
 
@@ -197,7 +197,10 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   }, []);
 
   const handleCoffeeClick = useCallback(() => {
-    if (stateRef.current?.boss?.active) return;
+    const st = stateRef.current;
+    const pinkBossOn = !!(st?.boss?.active && st.boss.kind === 'pink_bird' && st.boss.phase !== 'defeated');
+    if (st?.boss?.active && st.boss.phase !== 'defeated' && !pinkBossOn) return;
+    if (pinkBossOn && (st?.pinkShieldCharges ?? 0) <= 0) return;
     secretRunRef.current.abilities += 1;
     if (isTheo) { openRhythm(); return; }
     inputRef.current.triggerCoffee();
@@ -327,6 +330,8 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         teleportFrozen: state.teleportFrozen,
         shadowCutsceneActive: !!state.shadowCutsceneActive,
         bossActive: !!(state.boss?.active && state.boss.phase !== 'defeated'),
+        pinkBossActive: !!(state.boss?.active && state.boss.kind === 'pink_bird' && state.boss.phase !== 'defeated'),
+        pinkShieldCharges: state.pinkShieldCharges ?? 0,
 
       });
 
@@ -352,6 +357,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   }, [selectedCharacter, resetLevel, restartGame, handleBack, currentProfileId, activeLevelId]);
 
   const coffeeReady = !hudState.coffeeActive && hudState.coffeeCooldown <= 0 && !hudState.coffeeTransforming;
+  const mobileAbilityReady = hudState.pinkBossActive ? hudState.pinkShieldCharges > 0 : coffeeReady;
   const isHenry = selectedCharacter === 'henry';
   const isAndrey = selectedCharacter === 'andrey';
   // Show shoot button only when JP has fire/coffee power active
@@ -414,6 +420,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             phoneCount={hudState.phoneCount} parcela={hudState.parcela} parcelaFills={hudState.parcelaFills}
             larissaShards={hudState.larissaShards} ceramicPetTimer={hudState.ceramicPetTimer}
             daviBreath={hudState.daviBreath} stherWaffles={hudState.stherWaffles} pedroAmmo={hudState.pedroAmmo}
+            pinkBossActive={hudState.pinkBossActive} pinkShieldCharges={hudState.pinkShieldCharges}
             paused={hudState.paused} onPause={hudState.gameOver || hudState.levelComplete || rhythmOpen ? undefined : togglePause}
           />}
 
@@ -426,12 +433,14 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
           <MobileControls
             onTouchChange={handleTouchChange}
             onCoffeeClick={handleCoffeeClick}
-            coffeeReady={coffeeReady}
+            coffeeReady={mobileAbilityReady}
             coffeeActive={hudState.coffeeActive}
             selectedCharacter={selectedCharacter}
+            pinkBossActive={hudState.pinkBossActive}
+            pinkShieldCharges={hudState.pinkShieldCharges}
             showShoot={showShootButton}
             hideControls={hudState.teleportFrozen || hudState.shadowCutsceneActive}
-            hideAbility={hudState.bossActive}
+            hideAbility={hudState.bossActive && !hudState.pinkBossActive}
 
           />
         )}

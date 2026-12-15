@@ -30,7 +30,7 @@ function startPinkBoss() {
 function stompBoss(state: GameState) {
   const boss = state.boss!;
   const player = state.player;
-  const bodyHeight = 62 * (boss.stage >= 3 ? 1.55 : boss.stage >= 2 ? 1.28 : 1);
+  const bodyHeight = 62 * (boss.stage >= 3 ? 1.55 : 1);
   player.x = boss.arenaLeftPx + 20;
   player.invincibleFrames = 10000;
   boss.pinkMode = 'stunned';
@@ -98,7 +98,7 @@ describe('chefe rosa', () => {
     expect(distanceAfter).toBeLessThan(distanceBefore);
   });
 
-  it('solta penas a cada dois ovos a partir da fase gigante', () => {
+  it('solta a primeira rajada 90 quadros após o segundo ovo e depois continua a cada 5 segundos', () => {
     const { state, boss } = startPinkBoss();
     boss.stage = 2;
     boss.pinkEggsLaid = 0;
@@ -110,7 +110,19 @@ describe('chefe rosa', () => {
     boss.attackTimer = 1;
     updateGame(state, idle);
     expect(boss.pinkEggsLaid).toBe(2);
+    expect(boss.feathers).toHaveLength(0);
+    for (let i = 0; i < 89; i++) updateGame(state, idle);
+    expect(boss.feathers).toHaveLength(0);
+    updateGame(state, idle);
     expect(boss.feathers).toHaveLength(8);
+    const firstBurstVx = boss.feathers!.map(feather => feather.vx);
+
+    boss.feathers = [{ x: boss.x, y: boss.y, vx: 0, vy: 0, kind: 'feather', life: 210, spin: 0 }];
+    const fallingFeather = boss.feathers[0];
+    const initialFeatherY = fallingFeather.y;
+    for (let i = 0; i < 5; i++) updateGame(state, idle);
+    expect(fallingFeather.vy).toBeCloseTo(0.5);
+    expect(fallingFeather.y).toBeGreaterThan(initialFeatherY);
 
     boss.feathers = [];
     boss.eggs = [];
@@ -120,6 +132,33 @@ describe('chefe rosa', () => {
     expect(boss.feathers).toHaveLength(0);
     updateGame(state, idle);
     expect(boss.feathers).toHaveLength(8);
+    expect(boss.feathers!.map(feather => feather.vx)).not.toEqual(firstBurstVx);
+  });
+
+  it('dá três cargas de escudo, cada uma protege por exatamente 60 quadros e substitui o especial na luta', () => {
+    const { state } = startPinkBoss();
+    state.player.invincibleFrames = 0;
+    expect(state.pinkShieldCharges).toBe(3);
+
+    updateGame(state, { ...idle, coffeePressed: true });
+    expect(state.pinkShieldCharges).toBe(2);
+    expect(state.player.invincibleFrames).toBe(60);
+    expect(state.coffeeActive).toBe(false);
+    for (let i = 0; i < 59; i++) updateGame(state, idle);
+    expect(state.player.invincibleFrames).toBe(1);
+    updateGame(state, idle);
+    expect(state.player.invincibleFrames).toBe(0);
+
+    for (const remaining of [1, 0]) {
+      updateGame(state, { ...idle, coffeePressed: true });
+      expect(state.pinkShieldCharges).toBe(remaining);
+      expect(state.player.invincibleFrames).toBe(60);
+      for (let i = 0; i < 60; i++) updateGame(state, idle);
+      expect(state.player.invincibleFrames).toBe(0);
+    }
+    updateGame(state, { ...idle, coffeePressed: true });
+    expect(state.pinkShieldCharges).toBe(0);
+    expect(state.coffeeActive).toBe(false);
   });
 
   it('só mergulha após quatro filhotes derrotados, espera 2 segundos e fica vulnerável no chão por 2 segundos', () => {

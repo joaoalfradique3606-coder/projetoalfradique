@@ -7,6 +7,8 @@ interface MobileControlsProps {
   coffeeReady: boolean;
   coffeeActive: boolean;
   selectedCharacter?: CharacterId;
+  pinkBossActive?: boolean;
+  pinkShieldCharges?: number;
   showShoot?: boolean;
   hideControls?: boolean;
   hideAbility?: boolean;
@@ -18,7 +20,7 @@ const ABILITY_ICON: Record<string, string> = {
   joaomiguel: 'S', bernardo: 'S', jean: 'S', joaopaulo: 'S', wallace: 'S', calendario: 'S',
 };
 
-export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeReady, coffeeActive, selectedCharacter = 'jp', showShoot = false, hideControls = false, hideAbility = false }: MobileControlsProps) {
+export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeReady, coffeeActive, selectedCharacter = 'jp', pinkBossActive = false, pinkShieldCharges = 0, showShoot = false, hideControls = false, hideAbility = false }: MobileControlsProps) {
   const handleTouch = useCallback((key: string, pressed: boolean) => (e: React.TouchEvent | React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -34,7 +36,7 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
     WebkitTapHighlightColor: 'transparent',
   };
 
-  const abilityIcon = ABILITY_ICON[selectedCharacter] ?? 'S';
+  const abilityIcon = pinkBossActive ? '🛡' : ABILITY_ICON[selectedCharacter] ?? 'S';
 
   if (hideControls) return null;
 
@@ -72,7 +74,7 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
       <div className="absolute right-4 bottom-4 flex gap-3 items-end pointer-events-auto">
         {/* Character-specific ability */}
         {!hideAbility && <button
-          className={`w-[56px] h-[56px] rounded-2xl border-2 flex items-center justify-center text-2xl active:scale-90 transition-transform ${
+          className={`relative w-[56px] h-[56px] rounded-2xl border-2 flex items-center justify-center text-2xl active:scale-90 transition-transform ${
             coffeeActive
               ? 'bg-yellow-600/60 border-yellow-400'
               : coffeeReady
@@ -86,6 +88,7 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
           disabled={!coffeeReady}
         >
           {abilityIcon}
+          {pinkBossActive && <span className="absolute -right-2 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full border border-cyan-200 bg-cyan-700 px-1 text-xs font-black text-white">{pinkShieldCharges}</span>}
         </button>}
 
         {/* Shoot - only visible when JP has fire/coffee power */}
