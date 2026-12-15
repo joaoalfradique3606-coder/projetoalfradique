@@ -121,7 +121,7 @@ describe('chefe rosa', () => {
     }
   });
 
-  it('sobe após o terceiro ovo, faz chover por cinco segundos e só mergulha quando as penas caem', () => {
+  it('espera três filhotes, sobe, aguarda as penas, desce suavemente, ataca e volta a voar', () => {
     const { state, boss } = startPinkBoss();
     boss.stage = 2;
     boss.pinkEggsLaid = 0;
@@ -139,8 +139,12 @@ describe('chefe rosa', () => {
     boss.attackTimer = 1;
     updateGame(state, idle);
     expect(boss.pinkEggsLaid).toBe(3);
-    expect(boss.pinkMode).toBe('feather_rise');
+    expect(boss.pinkMode).toBe('flying');
     expect(boss.feathers).toHaveLength(0);
+    boss.pinkChicksDefeated = 3;
+    updateGame(state, idle);
+    expect(boss.pinkMode).toBe('feather_rise');
+    const returnOffset = boss.pinkFeatherReturnOffset!;
     for (let i = 0; i < 100 && boss.pinkMode === 'feather_rise'; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('feather_rain');
     expect(boss.y).toBeLessThanOrEqual(state.cameraY - 24);
@@ -160,12 +164,24 @@ describe('chefe rosa', () => {
     expect(boss.pinkMode).toBe('feather_rain');
     expect(boss.pinkFeatherRainFrames).toBe(1);
     updateGame(state, idle);
-    expect(boss.pinkMode).toBe('flying');
+    expect(boss.pinkMode).toBe('feather_rain');
+    expect(boss.pinkFeatherRainFrames).toBe(0);
     expect(boss.feathers!.length).toBeGreaterThan(0);
-    boss.pinkChicksDefeated = 3;
-    for (let i = 0; i < 400 && boss.pinkMode === 'flying'; i++) updateGame(state, idle);
+    for (let i = 0; i < 500 && boss.pinkMode === 'feather_rain'; i++) updateGame(state, idle);
     expect(boss.feathers).toHaveLength(0);
+    expect(boss.pinkMode).toBe('feather_descend');
+    const screenYBeforeDescent = boss.y - state.cameraY;
+    updateGame(state, idle);
+    expect(Math.abs((boss.y - state.cameraY) - screenYBeforeDescent)).toBeLessThanOrEqual(6);
+    for (let i = 0; i < 80 && boss.pinkMode === 'feather_descend'; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('pre_dive');
+    expect(boss.y - state.cameraY).toBeCloseTo(returnOffset, 0);
+    for (let i = 0; i < 120; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('dive');
+    for (let i = 0; i < 20 && boss.pinkMode !== 'stunned'; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('stunned');
+    for (let i = 0; i < 120; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('flying');
   });
 
   it('dá três cargas de escudo, cada uma protege por exatamente 120 quadros e substitui o especial na luta', () => {
@@ -258,6 +274,13 @@ describe('chefe rosa', () => {
     boss.pinkEggsLaid = 3;
     boss.pinkChicksDefeated = 2;
     stompChick(state, boss, groundY);
+    state.player.invincibleFrames = 10000;
+    expect(boss.pinkMode).toBe('feather_rise');
+    for (let i = 0; i < 100 && boss.pinkMode === 'feather_rise'; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('feather_rain');
+    for (let i = 0; i < 700 && boss.pinkMode === 'feather_rain'; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('feather_descend');
+    for (let i = 0; i < 80 && boss.pinkMode === 'feather_descend'; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('pre_dive');
     for (let i = 0; i < 120; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('weight_windup');
