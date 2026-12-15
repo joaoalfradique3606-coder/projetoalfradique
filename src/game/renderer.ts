@@ -573,7 +573,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.save();
       if (isOrange && b.vx > 0) { ctx.translate(b.x * 2, 0); ctx.scale(-1, 1); }
       if (b.hitInvincible > 0 && Math.floor(b.hitInvincible / 4) % 2 === 0) ctx.globalAlpha = .4;
-      drawSprite(mainImg, b.x, b.y + (isOrange ? 2.3 : 0), isOrange ? 100 : 118, isOrange ? 82 : 72);
+      drawSprite(mainImg, b.x, b.y + (isOrange ? 1.8 : 0), isOrange ? 76 : 118, isOrange ? 63 : 72);
       ctx.restore();
       const bx = state.cameraX + CANVAS_WIDTH / 2 - 160, by = state.cameraY + 30, bwid = 320;
       ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(bx - 4, by - 4, bwid + 8, 22); ctx.fillStyle = isOrange ? '#7c2d12' : '#831843'; ctx.fillRect(bx, by, bwid, 14); ctx.fillStyle = isOrange ? '#f97316' : '#f472b6'; ctx.fillRect(bx, by, bwid * Math.max(0, b.hp) / 9, 14); ctx.fillStyle = '#fff'; for (let i = 1; i < 3; i++) ctx.fillRect(bx + (bwid * i) / 3 - 1.5, by - 3, 3, 20); ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillText(isOrange ? 'CORREDOR LARANJA' : 'PÁSSARO ROSA', bx + bwid / 2, by - 8);

@@ -1825,6 +1825,9 @@ function checkTileInteractions(state: GameState) {
 export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange_runner' | 'pink_bird' = 'alien') {
   const p = state.player;
   if (state.boss) return;
+  const bossStartX = state.cameraX + CANVAS_WIDTH / 2;
+  const playerCenterX = p.x + p.width / 2;
+  const orangeStartDirection: 1 | -1 = playerCenterX < bossStartX ? -1 : playerCenterX > bossStartX ? 1 : p.facing;
   {
     {
       const bossName = kind === 'cat_king' ? 'GATO-REI SOMBRIO' : kind === 'orange_runner' ? 'CORREDOR LARANJA' : kind === 'pink_bird' ? 'PÁSSARO ROSA' : 'CHEFE ALIENÍGENA';
@@ -1840,8 +1843,8 @@ export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange
       state.alphabetLetters = [];
       state.starShots = [];
       state.boss = {
-        kind, active: true, x: state.cameraX + CANVAS_WIDTH / 2, y: kind === 'cat_king' ? p.y - 150 : kind === 'orange_runner' ? bossGroundY(state) : p.y - 180,
-        vx: kind === 'orange_runner' ? 6.8 : kind === 'pink_bird' ? 2.4 : 1.4, vy: 0, hp: 9, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
+        kind, active: true, x: bossStartX, y: kind === 'cat_king' ? p.y - 150 : kind === 'orange_runner' ? bossGroundY(state) : p.y - 180,
+        vx: kind === 'orange_runner' ? orangeStartDirection * 6.8 : kind === 'pink_bird' ? 2.4 : 1.4, vy: 0, hp: 9, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
         attackTimer: 60, catsSpawned: 0, catsKilled: 0, diveTargetX: 0, hitInvincible: 0,
         arenaLeftPx: state.cameraX, arenaRightPx: state.cameraX + CANVAS_WIDTH,
         introTimer: 140, cats: [], orbs: [], dogTimer: 0, defeatTimer: 0, paralyzeFrames: 0,
@@ -2052,9 +2055,11 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
   }
   b.phaseTimer++;
   const baseSpeed = 6.8 + (b.stage - 1) * 0.4;
-  const speed = baseSpeed * (b.orangeManeuver === 'reverse' && b.orangeManeuverDone ? 1.4 : 1);
+  const speedMultiplier = b.orangeManeuver === 'dash' ? 2
+    : b.orangeManeuver === 'reverse' && b.orangeManeuverDone ? 1.5 : 1;
+  const speed = baseSpeed * speedMultiplier;
   if (b.orangeFirstRun) {
-    b.vx = baseSpeed;
+    b.vx = Math.sign(b.vx || 1) * baseSpeed;
     b.orangeFirstRun = false;
   } else {
     b.vx = Math.sign(b.vx || 1) * speed;
@@ -2078,7 +2083,7 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
   }
   const chooseNextManeuver = () => {
     const roll = Math.random();
-    b.orangeManeuver = roll < 0.72 ? 'straight' : roll < 0.9 ? 'reverse' : 'jump';
+    b.orangeManeuver = roll < 0.34 ? 'straight' : roll < 0.64 ? 'reverse' : roll < 0.89 ? 'jump' : 'dash';
     b.orangeManeuverDone = false;
   };
   // O original atravessa a arena, sai da tela e volta rapidamente pelo outro lado.
@@ -2099,7 +2104,7 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
   } else {
     b.y = ground;
   }
-  bossBodyHit(state, b, 96, 78, true);
+  bossBodyHit(state, b, 72, 60, true);
 }
 
 function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {

@@ -263,7 +263,7 @@ export interface Boss {
   vulnerableFrames?: number;
   currentDirection?: 1 | -1;
   currentStrength?: number;
-  orangeManeuver?: 'straight' | 'reverse' | 'jump';
+  orangeManeuver?: 'straight' | 'reverse' | 'jump' | 'dash';
   orangeManeuverDone?: boolean;
   orangeJumping?: boolean;
   orangeFirstRun?: boolean;
