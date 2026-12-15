@@ -1168,17 +1168,22 @@ function drawCloud(ctx: CanvasRenderingContext2D, x: number, y: number) {
 }
 
 function drawCatKingBoss(ctx: CanvasRenderingContext2D, state: GameState, b: Boss) {
-  const bob = b.phase === 'recover' ? 0 : Math.sin(b.phaseTimer / 8) * 3;
+  // Keep the feet fixed on b.y while grounded; bobbing here made the sprite
+  // visibly float above the floor between attacks.
+  const bob = b.vy === 0 ? 0 : Math.sin(b.phaseTimer / 8) * 2;
   const jumpTilt = b.stage === 3 ? Math.sin(b.phaseTimer / 5) * 0.06 : 0;
-  const size = 172;
+  // Normal characters are rendered at roughly 76px tall. Keep the boss
+  // readable without making it visually several times larger than them.
+  const drawH = 80;
+  const drawW = 54;
   ctx.save();
   if (b.hitInvincible > 0 && Math.floor(b.hitInvincible / 4) % 2 === 0) ctx.globalAlpha = 0.45;
   ctx.translate(b.x, b.y + bob);
   ctx.rotate(jumpTilt);
   ctx.shadowColor = b.stage >= 3 ? '#a855f7' : '#166534';
   ctx.shadowBlur = b.stage >= 3 ? 18 : 10;
-  if (catKingImg.complete && catKingImg.naturalWidth > 0) ctx.drawImage(catKingImg, -size * 0.38, -size * 0.74, size * 0.76, size * 1.45);
-  else { ctx.fillStyle = '#166534'; ctx.fillRect(-44, -92, 88, 150); }
+  if (catKingImg.complete && catKingImg.naturalWidth > 0) ctx.drawImage(catKingImg, -drawW / 2, -drawH, drawW, drawH);
+  else { ctx.fillStyle = '#166534'; ctx.fillRect(-drawW / 2, -drawH, drawW, drawH); }
   ctx.restore();
 
   b.orbs.forEach(o => {

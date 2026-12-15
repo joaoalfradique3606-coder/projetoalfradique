@@ -1929,9 +1929,8 @@ function spawnBossCat(state: GameState, b: NonNullable<GameState['boss']>) {
 
 function updateCatKingBoss(state: GameState, b: NonNullable<GameState['boss']>) {
   const p = state.player;
-  // The renderer draws the 172px boss at 145% height, so its visible
-  // bottom is about 125px below b.y. Keep that bottom flush with the floor.
-  const ground = bossGroundY(state) - 125;
+  // b.y is the feet anchor, matching the normal character sprites.
+  const ground = bossGroundY(state);
   const left = b.arenaLeftPx + 90;
   const right = b.arenaRightPx - 90;
 
@@ -1970,13 +1969,13 @@ function updateCatKingBoss(state: GameState, b: NonNullable<GameState['boss']>) 
     const attack = attacks[b.catsKilled++ % attacks.length];
     const dir = p.x + p.width / 2 >= b.x ? 1 : -1;
     if (attack === 'staff') {
-      b.orbs.push({ x: b.x + dir * 55, y: b.y - 8, vx: dir * (b.stage >= 3 ? 5.6 : 4.6), vy: 0, kind: 'staff', life: 150, spin: dir * 0.25 });
+      b.orbs.push({ x: b.x + dir * 35, y: b.y - 42, vx: dir * (b.stage >= 3 ? 5.6 : 4.6), vy: 0, kind: 'staff', life: 150, spin: dir * 0.25 });
       b.x = Math.max(left, Math.min(right, b.x - dir * 20));
     } else if (attack === 'shockwave') {
       b.orbs.push({ x: b.x, y: bossGroundY(state) - 12, vx: dir * 4.2, vy: 0, kind: 'shockwave', life: 110, spin: 0 });
       b.orbs.push({ x: b.x, y: bossGroundY(state) - 12, vx: -dir * 4.2, vy: 0, kind: 'shockwave', life: 110, spin: 0 });
     } else if (attack === 'paralysis') {
-      b.orbs.push({ x: b.x, y: b.y - 45, vx: dir * 4.5, vy: 0, kind: 'paralysis', life: 120, spin: 0 });
+      b.orbs.push({ x: b.x, y: b.y - 42, vx: dir * 4.5, vy: 0, kind: 'paralysis', life: 120, spin: 0 });
     } else if (attack === 'jump') {
       b.vy = -11 - b.stage;
       addParticles(state, b.x, b.y + 80, '#c084fc', 8);
@@ -1984,7 +1983,7 @@ function updateCatKingBoss(state: GameState, b: NonNullable<GameState['boss']>) 
     b.attackTimer = b.stage === 1 ? 150 : b.stage === 2 ? 115 : 78;
   }
 
-  const bossLeft = b.x - 58, bossRight = b.x + 58, bossTop = b.y - 105, bossBottom = b.y + 90;
+  const bossLeft = b.x - 28, bossRight = b.x + 28, bossTop = b.y - 76, bossBottom = b.y;
   if (p.invincibleFrames <= 0 && !p.isDead && p.x < bossRight && p.x + p.width > bossLeft && p.y < bossBottom && p.y + p.height > bossTop) {
     if (p.vy > 0 && p.y + p.height - bossTop < 28) {
       bossHit(state, b); p.vy = JUMP_IMPULSE * 0.72; p.isGrounded = false;
