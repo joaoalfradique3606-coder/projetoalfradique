@@ -1,4 +1,4 @@
-import { GameState } from './types';
+import { GameState, Boss } from './types';
 import { stageBackgroundY } from './camera';
 import bossUfoCatAsset from '../assets/boss-ufo-cat.png.asset.json';
 import bossDogAsset from '../assets/boss-dog.png.asset.json';
@@ -26,6 +26,7 @@ const emilySpriteUrl = emilySpriteAsset.url;
 const isabellaSpriteUrl = isabellaSpriteAsset.url;
 import phoneWeaponUrl from '../assets/phone-weapon.png';
 import ufoBossUrl from '../assets/ufo-boss.png';
+import catKingUrl from '../assets/gato-rei-verde-pixel.png';
 import paperParrotAsset from '../assets/sprites/andrey-parrot-v2.png.asset.json';
 import enemyCatAsset from '../assets/enemies/alien-cat-v2.png.asset.json';
 const paperParrotUrl = paperParrotAsset.url;
@@ -236,6 +237,8 @@ const bossUfoCatImg = new Image();
 bossUfoCatImg.src = bossUfoCatAsset.url;
 const bossDogImg = new Image();
 bossDogImg.src = bossDogAsset.url;
+const catKingImg = new Image();
+catKingImg.src = catKingUrl;
 const paperParrotImg = new Image();
 paperParrotImg.src = paperParrotUrl;
 const ceramicPetImg = new Image();
@@ -543,6 +546,8 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   // Boss UFO with the alien cat inside
   if (state.boss && state.boss.active) {
     const b = state.boss;
+    if (b.kind === 'cat_king') drawCatKingBoss(ctx, state, b);
+    else {
     const bw = 140, bh = 88;
     const img = bossUfoCatImg.complete && bossUfoCatImg.naturalWidth > 0 ? bossUfoCatImg : ufoBossImg;
 
@@ -607,6 +612,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.font = 'bold 22px monospace';
       ctx.textAlign = 'center';
       ctx.fillText('CHEFE ALIENÍGENA!', state.cameraX + CANVAS_WIDTH / 2, state.cameraY + 80);
+    }
     }
   }
 
@@ -1161,6 +1167,52 @@ function drawCloud(ctx: CanvasRenderingContext2D, x: number, y: number) {
   ctx.fill();
 }
 
+function drawCatKingBoss(ctx: CanvasRenderingContext2D, state: GameState, b: Boss) {
+  const bob = b.phase === 'recover' ? 0 : Math.sin(b.phaseTimer / 8) * 3;
+  const jumpTilt = b.stage === 3 ? Math.sin(b.phaseTimer / 5) * 0.06 : 0;
+  const size = 172;
+  ctx.save();
+  if (b.hitInvincible > 0 && Math.floor(b.hitInvincible / 4) % 2 === 0) ctx.globalAlpha = 0.45;
+  ctx.translate(b.x, b.y + bob);
+  ctx.rotate(jumpTilt);
+  ctx.shadowColor = b.stage >= 3 ? '#a855f7' : '#166534';
+  ctx.shadowBlur = b.stage >= 3 ? 18 : 10;
+  if (catKingImg.complete && catKingImg.naturalWidth > 0) ctx.drawImage(catKingImg, -size * 0.38, -size * 0.74, size * 0.76, size * 1.45);
+  else { ctx.fillStyle = '#166534'; ctx.fillRect(-44, -92, 88, 150); }
+  ctx.restore();
+
+  b.orbs.forEach(o => {
+    ctx.save();
+    if (o.kind === 'staff') {
+      ctx.translate(o.x, o.y); ctx.rotate(o.spin);
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 7; ctx.shadowColor = '#facc15'; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.moveTo(-32, 0); ctx.lineTo(32, 0); ctx.stroke();
+      ctx.fillStyle = '#c084fc'; ctx.beginPath(); ctx.arc(34, 0, 9, 0, Math.PI * 2); ctx.fill();
+    } else if (o.kind === 'shockwave') {
+      ctx.fillStyle = '#a855f7'; ctx.shadowColor = '#4ade80'; ctx.shadowBlur = 12;
+      ctx.fillRect(o.x - 18, o.y - 5, 36, 10); ctx.fillRect(o.x - 10, o.y - 12, 20, 24);
+    } else if (o.kind === 'paralysis') {
+      ctx.fillStyle = '#d8b4fe'; ctx.shadowColor = '#a855f7'; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.arc(o.x, o.y, 14 + Math.sin(o.spin) * 3, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#7e22ce'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(o.x - 18, o.y); ctx.lineTo(o.x + 18, o.y); ctx.stroke();
+    }
+    ctx.restore();
+  });
+
+  const bx = state.cameraX + CANVAS_WIDTH / 2 - 160, by = state.cameraY + 30, bwid = 320;
+  ctx.fillStyle = 'rgba(0,0,0,.78)'; ctx.fillRect(bx - 4, by - 4, bwid + 8, 22);
+  ctx.fillStyle = '#24113b'; ctx.fillRect(bx, by, bwid, 14);
+  ctx.fillStyle = b.stage >= 3 ? '#c084fc' : '#4ade80'; ctx.fillRect(bx, by, bwid * Math.max(0, b.hp) / 9, 14);
+  ctx.fillStyle = '#fef08a';
+  for (let i = 1; i < 3; i++) ctx.fillRect(bx + (bwid * i) / 3 - 1.5, by - 3, 3, 20);
+  ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#dcfce7';
+  ctx.fillText('GATO-REI SOMBRIO', bx + bwid / 2, by - 8);
+  if (b.introTimer > 0) {
+    ctx.font = 'bold 22px monospace'; ctx.fillStyle = '#d8b4fe';
+    ctx.fillText('GATO-REI SOMBRIO!', state.cameraX + CANVAS_WIDTH / 2, state.cameraY + 80);
+  }
+}
+
 export function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number, y: number, spikeDirection?: 'up' | 'right' | 'down' | 'left') {
   switch (type) {
     case 'ground':
@@ -1281,6 +1333,18 @@ export function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number,
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('💀', x + TILE_SIZE / 2, y + TILE_SIZE / 2);
+      break;
+    case 'cat_boss_trigger':
+      ctx.fillStyle = '#052e16';
+      ctx.fillRect(x + 6, y + 6, TILE_SIZE - 12, TILE_SIZE - 12);
+      ctx.strokeStyle = '#4ade80';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 7, y + 7, TILE_SIZE - 14, TILE_SIZE - 14);
+      ctx.fillStyle = '#86efac';
+      ctx.font = `${TILE_SIZE * 0.66}px serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('☠', x + TILE_SIZE / 2, y + TILE_SIZE / 2 + 1);
       break;
   }
 }

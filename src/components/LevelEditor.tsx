@@ -36,6 +36,7 @@ const TOOLS: { id: Tool; label: string; emoji: string; color: string }[] = [
   { id: 'J', label: 'Homem Sombrio 3 (Queda)', emoji: '⬇️', color: '#7f1d1d' },
   { id: '@', label: 'Marcação do Observador', emoji: '⚠️', color: '#b91c1c' },
   { id: 'K', label: 'Chefe (Caveira)', emoji: '💀', color: '#111827' },
+  { id: 'L', label: 'Gato-Rei (Caveirinha Verde)', emoji: '☠️', color: '#22c55e' },
   { id: '*', label: 'Estrela (Fim)', emoji: '⭐', color: '#fbbf24' },
   { id: 'S', label: 'Início Jogador', emoji: '🚩', color: '#22c55e' },
 ];

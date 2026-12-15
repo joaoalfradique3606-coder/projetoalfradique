@@ -21,7 +21,7 @@ export type TileType =
   | 'empty' | 'ground' | 'brick' | 'question' 
   | 'question_used' | 'pipe_tl' | 'pipe_tr' | 'pipe_bl' | 'pipe_br'
   | 'flag_pole' | 'flag_top' | 'star' | 'invisible'
-  | 'spring' | 'spikes' | 'boss_trigger';
+  | 'spring' | 'spikes' | 'boss_trigger' | 'cat_boss_trigger';
 
 export interface Tile {
   type: TileType;
@@ -224,11 +224,12 @@ export interface BossCat {
 // Boss projectiles: green fireball rain or heavy bowling orbs.
 export interface BossOrb {
   x: number; y: number; vx: number; vy: number;
-  kind: 'fire' | 'ball';
+  kind: 'fire' | 'ball' | 'staff' | 'shockwave' | 'paralysis';
   life: number; spin: number;
 }
 
 export interface Boss {
+  kind?: 'alien' | 'cat_king';
   active: boolean;
   x: number;
   y: number;
@@ -250,6 +251,7 @@ export interface Boss {
   orbs: BossOrb[];
   dogTimer: number;      // > 0 while the rescued dog cries for help
   defeatTimer: number;
+  paralyzeFrames?: number;
 }
 
 export interface GameState {

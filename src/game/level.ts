@@ -118,6 +118,9 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
         case 'K': // Caveira / Boss trigger
           tiles[r][c] = { type: 'boss_trigger' };
           break;
+        case 'L': // Caveirinha verde / Gato-rei
+          tiles[r][c] = { type: 'cat_boss_trigger' };
+          break;
         case 'g':
           tiles[r][c] = { type: 'empty' };
           enemies.push({

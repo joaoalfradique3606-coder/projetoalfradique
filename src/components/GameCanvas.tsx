@@ -40,7 +40,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     coffeeActive: false, coffeeTimer: 0, coffeeCooldown: 900, coffeeTransforming: false,
     tempCoins: 0, playerPower: 'small' as string, damageFlashFrames: 0,
     phoneCount: 0, parcela: 0, parcelaFills: 0,
-    larissaShards: 0, ceramicPetTimer: 0,
+    larissaShards: 0, ceramicPetTimer: 0, bossActive: false,
     daviBreath: 0, stherWaffles: 0, pedroAmmo: 0, teleportFrozen: false, shadowCutsceneActive: false,
   });
 
@@ -197,6 +197,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   }, []);
 
   const handleCoffeeClick = useCallback(() => {
+    if (stateRef.current?.boss?.active) return;
     secretRunRef.current.abilities += 1;
     if (isTheo) { openRhythm(); return; }
     inputRef.current.triggerCoffee();
@@ -325,6 +326,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         pedroAmmo: state.pedroAmmo,
         teleportFrozen: state.teleportFrozen,
         shadowCutsceneActive: !!state.shadowCutsceneActive,
+        bossActive: !!(state.boss?.active && state.boss.phase !== 'defeated'),
 
       });
 
@@ -353,7 +355,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   const isHenry = selectedCharacter === 'henry';
   const isAndrey = selectedCharacter === 'andrey';
   // Show shoot button only when JP has fire/coffee power active
-  const showShootButton = !isHenry && !isAndrey && (hudState.coffeeActive || hudState.playerPower === 'fire' || hudState.playerPower === 'bazooka');
+  const showShootButton = !hudState.bossActive && !isHenry && !isAndrey && (hudState.coffeeActive || hudState.playerPower === 'fire' || hudState.playerPower === 'bazooka');
 
   return (
     <div
@@ -407,7 +409,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             lives={hudState.lives} attempts={hudState.attempts}
             coffeeActive={hudState.coffeeActive} coffeeTimer={hudState.coffeeTimer}
             coffeeCooldown={hudState.coffeeCooldown} coffeeTransforming={hudState.coffeeTransforming}
-            onCoffeeClick={handleCoffeeClick} showCoffee={true}
+            onCoffeeClick={handleCoffeeClick} showCoffee={!hudState.bossActive}
             selectedCharacter={selectedCharacter} tempCoins={hudState.tempCoins}
             phoneCount={hudState.phoneCount} parcela={hudState.parcela} parcelaFills={hudState.parcelaFills}
             larissaShards={hudState.larissaShards} ceramicPetTimer={hudState.ceramicPetTimer}
@@ -429,6 +431,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             selectedCharacter={selectedCharacter}
             showShoot={showShootButton}
             hideControls={hudState.teleportFrozen || hudState.shadowCutsceneActive}
+            hideAbility={hudState.bossActive}
 
           />
         )}

@@ -9,6 +9,7 @@ interface MobileControlsProps {
   selectedCharacter?: CharacterId;
   showShoot?: boolean;
   hideControls?: boolean;
+  hideAbility?: boolean;
 }
 
 const ABILITY_ICON: Record<string, string> = {
@@ -17,7 +18,7 @@ const ABILITY_ICON: Record<string, string> = {
   joaomiguel: 'S', bernardo: 'S', jean: 'S', joaopaulo: 'S', wallace: 'S', calendario: 'S',
 };
 
-export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeReady, coffeeActive, selectedCharacter = 'jp', showShoot = false, hideControls = false }: MobileControlsProps) {
+export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeReady, coffeeActive, selectedCharacter = 'jp', showShoot = false, hideControls = false, hideAbility = false }: MobileControlsProps) {
   const handleTouch = useCallback((key: string, pressed: boolean) => (e: React.TouchEvent | React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -70,7 +71,7 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
       {/* Right side - Action buttons */}
       <div className="absolute right-4 bottom-4 flex gap-3 items-end pointer-events-auto">
         {/* Character-specific ability */}
-        <button
+        {!hideAbility && <button
           className={`w-[56px] h-[56px] rounded-2xl border-2 flex items-center justify-center text-2xl active:scale-90 transition-transform ${
             coffeeActive
               ? 'bg-yellow-600/60 border-yellow-400'
@@ -85,7 +86,7 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
           disabled={!coffeeReady}
         >
           {abilityIcon}
-        </button>
+        </button>}
 
         {/* Shoot - only visible when JP has fire/coffee power */}
         {showShoot && (

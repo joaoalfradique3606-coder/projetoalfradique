@@ -271,6 +271,12 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   if (state.cameraShakeFrames && state.cameraShakeFrames > 0) state.cameraShakeFrames--;
 
   const p = state.player;
+  const bossParalyzed = (state.boss?.paralyzeFrames ?? 0) > 0;
+  if (bossParalyzed) {
+    input = { ...input, left: false, right: false, jump: false, run: false, shoot: false, shootPressed: false, jumpPressed: false, coffeePressed: false };
+    p.vx = 0;
+    p.vy = 0;
+  }
 
   if (p.isDead) {
     p.deathAnimFrame++;
@@ -1790,7 +1796,11 @@ function checkTileInteractions(state: GameState) {
   if (!state.boss) {
     const pc = Math.floor((p.x + p.width / 2) / TILE_SIZE);
     for (let c = pc - 1; c <= pc; c++) for (let r = 0; r < state.levelHeight; r++) {
-      if (getTile(state, c, r).type === 'boss_trigger') { state.tiles[r][c] = { type: 'empty' } as any; startBoss(state); }
+      const tile = getTile(state, c, r);
+      if (tile.type === 'boss_trigger' || tile.type === 'cat_boss_trigger') {
+        state.tiles[r][c] = { type: 'empty' } as any;
+        startBoss(state, tile.type === 'cat_boss_trigger' ? 'cat_king' : 'alien');
+      }
     }
   }
 
@@ -1811,18 +1821,28 @@ function checkTileInteractions(state: GameState) {
   }
 }
 
-function startBoss(state: GameState) {
+function startBoss(state: GameState, kind: 'alien' | 'cat_king' = 'alien') {
   const p = state.player;
   if (state.boss) return;
   {
     {
-      addFloatingText(state, '⚠ CHEFE ALIENÍGENA!', p.x, p.y - 30);
+      addFloatingText(state, kind === 'cat_king' ? '⚠ GATO-REI SOMBRIO!' : '⚠ CHEFE ALIENÍGENA!', p.x, p.y - 30);
+      state.coffeeActive = false;
+      state.coffeeTimer = 0;
+      state.coffeeCooldown = 900;
+      state.coffeeTransforming = false;
+      state.player.power = 'small';
+      state.fireballs = [];
+      state.lasers = [];
+      state.phoneDrones = [];
+      state.alphabetLetters = [];
+      state.starShots = [];
       state.boss = {
-        active: true, x: state.cameraX + CANVAS_WIDTH / 2, y: p.y - 180,
+        kind, active: true, x: state.cameraX + CANVAS_WIDTH / 2, y: p.y - (kind === 'cat_king' ? 150 : 180),
         vx: 1.4, vy: 0, hp: 9, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
         attackTimer: 60, catsSpawned: 0, catsKilled: 0, diveTargetX: 0, hitInvincible: 0,
         arenaLeftPx: state.cameraX, arenaRightPx: state.cameraX + CANVAS_WIDTH,
-        introTimer: 140, cats: [], orbs: [], dogTimer: 0, defeatTimer: 0,
+        introTimer: 140, cats: [], orbs: [], dogTimer: 0, defeatTimer: 0, paralyzeFrames: 0,
       };
     }
   }
@@ -1892,10 +1912,10 @@ function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
   }
   if (b.hp % 3 === 0 && b.stage < 3) {
     b.stage = (b.stage + 1) as 1 | 2 | 3;
-    b.dogTimer = 200;           // the captured dog cries for help between stages
+    b.dogTimer = b.kind === 'cat_king' ? 0 : 200;
     b.phase = 'recover';
     b.phaseTimer = 0;
-    addFloatingText(state, '🐶 SOCORRO!', b.x, b.y + 60);
+    addFloatingText(state, b.kind === 'cat_king' ? `FASE ${b.stage}!` : '🐶 SOCORRO!', b.x, b.y + 60);
   }
 }
 
@@ -1907,9 +1927,88 @@ function spawnBossCat(state: GameState, b: NonNullable<GameState['boss']>) {
   b.catsSpawned++;
 }
 
+function updateCatKingBoss(state: GameState, b: NonNullable<GameState['boss']>) {
+  const p = state.player;
+  // The renderer draws the 172px boss at 145% height, so its visible
+  // bottom is about 125px below b.y. Keep that bottom flush with the floor.
+  const ground = bossGroundY(state) - 125;
+  const left = b.arenaLeftPx + 90;
+  const right = b.arenaRightPx - 90;
+
+  if (b.introTimer > 0) { b.introTimer--; b.y = ground - Math.max(0, b.introTimer - 60) * 1.2; return; }
+  if (b.hitInvincible > 0) b.hitInvincible--;
+  if ((b.paralyzeFrames ?? 0) > 0) b.paralyzeFrames = Math.max(0, (b.paralyzeFrames ?? 0) - 1);
+  b.phaseTimer++;
+
+  if (b.phase === 'defeated') {
+    b.defeatTimer--;
+    b.y += 1.2;
+    if (b.defeatTimer % 6 === 0) addParticles(state, b.x, b.y, ['#4ade80', '#facc15', '#c084fc'][b.defeatTimer % 3], 10);
+    if (b.defeatTimer <= 0) { b.active = false; addFloatingText(state, 'GATO-REI DERROTADO!', p.x, p.y - 40); }
+    return;
+  }
+
+  if (b.phase === 'recover') {
+    b.x += (state.cameraX + CANVAS_WIDTH / 2 - b.x) * 0.05;
+    b.y = ground;
+    if (b.phaseTimer > 70) { b.phase = 'idle'; b.phaseTimer = 0; b.attackTimer = 35; }
+  } else {
+    if (b.vy !== 0 || b.y < ground - 1) {
+      b.vy += 0.55;
+      b.y += b.vy;
+      b.x += Math.sign((p.x + p.width / 2) - b.x) * (b.stage >= 3 ? 2.2 : 1.1);
+      if (b.y >= ground) { b.y = ground; b.vy = 0; addParticles(state, b.x, ground + 85, '#4ade80', 12); state.cameraShakeFrames = 10; }
+    } else {
+      b.x += Math.sin(b.phaseTimer / (b.stage >= 3 ? 12 : 22)) * (b.stage >= 3 ? 1.8 : 0.8);
+      b.x = Math.max(left, Math.min(right, b.x));
+    }
+  }
+
+  b.attackTimer--;
+  if (b.attackTimer <= 0 && b.phase !== 'recover') {
+    const attacks = b.stage === 1 ? ['staff'] : b.stage === 2 ? ['staff', 'shockwave'] : ['jump', 'staff', 'paralysis', 'jump'];
+    const attack = attacks[b.catsKilled++ % attacks.length];
+    const dir = p.x + p.width / 2 >= b.x ? 1 : -1;
+    if (attack === 'staff') {
+      b.orbs.push({ x: b.x + dir * 55, y: b.y - 8, vx: dir * (b.stage >= 3 ? 5.6 : 4.6), vy: 0, kind: 'staff', life: 150, spin: dir * 0.25 });
+      b.x = Math.max(left, Math.min(right, b.x - dir * 20));
+    } else if (attack === 'shockwave') {
+      b.orbs.push({ x: b.x, y: bossGroundY(state) - 12, vx: dir * 4.2, vy: 0, kind: 'shockwave', life: 110, spin: 0 });
+      b.orbs.push({ x: b.x, y: bossGroundY(state) - 12, vx: -dir * 4.2, vy: 0, kind: 'shockwave', life: 110, spin: 0 });
+    } else if (attack === 'paralysis') {
+      b.orbs.push({ x: b.x, y: b.y - 45, vx: dir * 4.5, vy: 0, kind: 'paralysis', life: 120, spin: 0 });
+    } else if (attack === 'jump') {
+      b.vy = -11 - b.stage;
+      addParticles(state, b.x, b.y + 80, '#c084fc', 8);
+    }
+    b.attackTimer = b.stage === 1 ? 150 : b.stage === 2 ? 115 : 78;
+  }
+
+  const bossLeft = b.x - 58, bossRight = b.x + 58, bossTop = b.y - 105, bossBottom = b.y + 90;
+  if (p.invincibleFrames <= 0 && !p.isDead && p.x < bossRight && p.x + p.width > bossLeft && p.y < bossBottom && p.y + p.height > bossTop) {
+    if (p.vy > 0 && p.y + p.height - bossTop < 28) {
+      bossHit(state, b); p.vy = JUMP_IMPULSE * 0.72; p.isGrounded = false;
+    } else if (!(state.coffeeActive && p.power === 'acting')) hurtPlayer(state, b.x);
+  }
+
+  b.orbs = b.orbs.filter(o => {
+    o.life--; o.spin += o.kind === 'staff' ? 0.28 : 0.16; o.x += o.vx; o.y += o.vy;
+    const radius = o.kind === 'staff' ? 22 : o.kind === 'paralysis' ? 16 : 18;
+    if (o.kind === 'shockwave' && (o.x < left - 40 || o.x > right + 40)) return false;
+    if (o.life <= 0) return false;
+    if (p.invincibleFrames <= 0 && !p.isDead && p.x < o.x + radius && p.x + p.width > o.x - radius && p.y < o.y + radius && p.y + p.height > o.y - radius) {
+      if (o.kind === 'paralysis') b.paralyzeFrames = 70;
+      hurtPlayer(state, o.x);
+      return false;
+    }
+    return true;
+  });
+}
+
 function updateBoss(state: GameState) {
   const b = state.boss;
   if (!b || !b.active) return;
+  if (b.kind === 'cat_king') { updateCatKingBoss(state, b); return; }
   const p = state.player;
   const groundY = bossGroundY(state);
   const left = b.arenaLeftPx + 60;
