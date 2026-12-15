@@ -40,7 +40,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     coffeeActive: false, coffeeTimer: 0, coffeeCooldown: 900, coffeeTransforming: false,
     tempCoins: 0, playerPower: 'small' as string, damageFlashFrames: 0,
     phoneCount: 0, parcela: 0, parcelaFills: 0,
-    larissaShards: 0, ceramicPetTimer: 0, bossActive: false, pinkBossActive: false, pinkShieldCharges: 0,
+    larissaShards: 0, ceramicPetTimer: 0, bossActive: false, bossShieldCharges: 0,
     daviBreath: 0, stherWaffles: 0, pedroAmmo: 0, teleportFrozen: false, shadowCutsceneActive: false,
   });
 
@@ -145,7 +145,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     s.paused = false;
     s.coffeeActive = false; s.coffeeTimer = 0; s.coffeeCooldown = 900;
     s.coffeeTransforming = false; s.coffeeTransformFrame = 0; s.coffeeTransformPhase = 0;
-    s.pinkShieldFrames = 0;
+    s.bossShieldFrames = 0;
     s.attempts++;
     // Mid-fight death: the skull stays gone and the boss keeps its damage; respawn inside the arena.
     const b = s.boss;
@@ -199,9 +199,13 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
 
   const handleCoffeeClick = useCallback(() => {
     const st = stateRef.current;
-    const pinkBossOn = !!(st?.boss?.active && st.boss.kind === 'pink_bird' && st.boss.phase !== 'defeated');
-    if (st?.boss?.active && st.boss.phase !== 'defeated' && !pinkBossOn) return;
-    if (pinkBossOn && (st?.pinkShieldCharges ?? 0) <= 0) return;
+    const bossShieldOn = !!(st?.boss?.active && st.boss.phase !== 'defeated');
+    if (bossShieldOn) {
+      if ((st?.bossShieldCharges ?? 0) <= 0) return;
+      secretRunRef.current.abilities += 1;
+      inputRef.current.triggerCoffee();
+      return;
+    }
     secretRunRef.current.abilities += 1;
     if (isTheo) { openRhythm(); return; }
     inputRef.current.triggerCoffee();
@@ -209,10 +213,15 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
 
   useEffect(() => {
     if (!isTheo) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 's' || e.key === 'S') openRhythm(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 's' && e.key !== 'S') return;
+      const st = stateRef.current;
+      if (st?.boss?.active && st.boss.phase !== 'defeated') handleCoffeeClick();
+      else openRhythm();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isTheo, openRhythm]);
+  }, [isTheo, openRhythm, handleCoffeeClick]);
   const handleTouchChange = useCallback((key: string, pressed: boolean) => { inputRef.current.setTouchKey(key, pressed); }, []);
 
   const togglePause = useCallback(() => {
@@ -331,8 +340,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         teleportFrozen: state.teleportFrozen,
         shadowCutsceneActive: !!state.shadowCutsceneActive,
         bossActive: !!(state.boss?.active && state.boss.phase !== 'defeated'),
-        pinkBossActive: !!(state.boss?.active && state.boss.kind === 'pink_bird' && state.boss.phase !== 'defeated'),
-        pinkShieldCharges: state.pinkShieldCharges ?? 0,
+        bossShieldCharges: state.bossShieldCharges ?? 0,
 
       });
 
@@ -358,7 +366,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   }, [selectedCharacter, resetLevel, restartGame, handleBack, currentProfileId, activeLevelId]);
 
   const coffeeReady = !hudState.coffeeActive && hudState.coffeeCooldown <= 0 && !hudState.coffeeTransforming;
-  const mobileAbilityReady = hudState.pinkBossActive ? hudState.pinkShieldCharges > 0 : coffeeReady;
+  const mobileAbilityReady = hudState.bossActive ? hudState.bossShieldCharges > 0 : coffeeReady;
   const isHenry = selectedCharacter === 'henry';
   const isAndrey = selectedCharacter === 'andrey';
   // Show shoot button only when JP has fire/coffee power active
@@ -436,11 +444,10 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
             coffeeReady={mobileAbilityReady}
             coffeeActive={hudState.coffeeActive}
             selectedCharacter={selectedCharacter}
-            pinkBossActive={hudState.pinkBossActive}
-            pinkShieldCharges={hudState.pinkShieldCharges}
+            bossShieldActive={hudState.bossActive}
+            bossShieldCharges={hudState.bossShieldCharges}
             showShoot={showShootButton}
             hideControls={hudState.teleportFrozen || hudState.shadowCutsceneActive}
-            hideAbility={hudState.bossActive && !hudState.pinkBossActive}
 
           />
         )}

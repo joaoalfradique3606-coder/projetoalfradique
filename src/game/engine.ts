@@ -271,14 +271,14 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   if (state.cameraShakeFrames && state.cameraShakeFrames > 0) state.cameraShakeFrames--;
 
   const p = state.player;
-  const activePinkBoss = state.boss?.active && state.boss.kind === 'pink_bird' && state.boss.phase !== 'defeated';
-  if (activePinkBoss && input.coffeePressed) {
-    const charges = state.pinkShieldCharges ?? 0;
+  const activeBossShield = state.boss?.active && state.boss.phase !== 'defeated';
+  if (activeBossShield && input.coffeePressed) {
+    const charges = state.bossShieldCharges ?? 0;
     if (!p.isDead && charges > 0 && p.invincibleFrames <= 0) {
-      state.pinkShieldCharges = charges - 1;
+      state.bossShieldCharges = charges - 1;
       // The timer is decremented later in this same frame; 121 leaves exactly 120 protected frames.
       p.invincibleFrames = 121;
-      state.pinkShieldFrames = 121;
+      state.bossShieldFrames = 121;
       addFloatingText(state, `ESCUDO! ${charges - 1}/3`, p.x + p.width / 2, p.y - 14);
       addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#67e8f9', 16);
     } else if (!p.isDead && charges > 0) {
@@ -286,7 +286,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     } else if (!p.isDead) {
       addFloatingText(state, 'SEM ESCUDOS!', p.x + p.width / 2, p.y - 14);
     }
-    // During this boss fight, S is reserved for shields instead of character specials.
+    // During every boss fight, S is reserved for shields instead of character specials.
     input = { ...input, coffeePressed: false };
   }
   const bossParalyzed = (state.boss?.paralyzeFrames ?? 0) > 0;
@@ -905,7 +905,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
 
   // Invincibility timer
   if (p.invincibleFrames > 0) p.invincibleFrames--;
-  if ((state.pinkShieldFrames ?? 0) > 0) state.pinkShieldFrames!--;
+  if ((state.bossShieldFrames ?? 0) > 0) state.bossShieldFrames!--;
 
   // Camera X - follows player forward and backward within the stage bounds.
   // During the boss fight the screen is frozen on the arena.
@@ -1875,9 +1875,10 @@ export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange
         pinkMode: kind === 'pink_bird' ? 'flying' : undefined, pinkModeTimer: 0, pinkEggsLaid: 0, pinkChicksDefeated: 0, pinkFeatherTimer: 300,
         pinkFacing: 1,
         pinkSlamDirection: 1, pinkSlideFrames: 0, pinkTremorJumpTimer: 0, pinkHeavySlamPending: false,
+        pinkFeatherRainFrames: 0, pinkFeatherSpawnTimer: 0,
       };
-      state.pinkShieldCharges = kind === 'pink_bird' ? 3 : 0;
-      state.pinkShieldFrames = 0;
+      state.bossShieldCharges = 3;
+      state.bossShieldFrames = 0;
     }
   }
 }
@@ -2257,14 +2258,16 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
   bossBodyHit(state, b, 72, 60, true);
 }
 
-function spawnPinkFeatherBurst(b: NonNullable<GameState['boss']>, x: number, y: number) {
+function spawnPinkFeatherRain(state: GameState, b: NonNullable<GameState['boss']>, count = 6) {
   const feathers = b.feathers ?? (b.feathers = []);
-  const count = 8;
-  const burstRotation = Math.random() * Math.PI * 2;
+  const minX = b.arenaLeftPx + 24;
+  const spread = Math.max(1, b.arenaRightPx - b.arenaLeftPx - 48);
   for (let i = 0; i < count; i++) {
-    const angle = burstRotation + (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.14;
-    const speed = 2.7 + Math.random() * 1.1;
-    feathers.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, kind: 'feather', life: 210, spin: angle });
+    const x = minX + Math.random() * spread;
+    const y = state.cameraY - 18 - Math.random() * 72;
+    const vx = (Math.random() - 0.5) * 2.4;
+    const vy = 3.2 + Math.random() * 1.8;
+    feathers.push({ x, y, vx, vy, kind: 'feather', life: 360, spin: Math.atan2(vy, vx) });
   }
 }
 
@@ -2293,6 +2296,15 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     state.cameraShakeFrames = Math.max(state.cameraShakeFrames ?? 0, heavy ? 24 : 14);
     addParticles(state, b.x, b.y - 2, '#f472b6', heavy ? 24 : 14);
     addFloatingText(state, heavy ? 'IMPACTO PESADO! PULE NA CABEÇA!' : 'ATORDOADO! PULE NA CABEÇA!', b.x, b.y - 44);
+  };
+  const beginFeatherRain = () => {
+    b.pinkMode = 'feather_rise';
+    b.pinkModeTimer = 0;
+    b.pinkFeatherRainFrames = 0;
+    b.pinkFeatherSpawnTimer = 0;
+    if ((b.pinkEggsLaid ?? 0) >= 4) b.pinkFeatherTimer = 300;
+    else b.pinkFeatherTimer = -1;
+    addFloatingText(state, 'O PÁSSARO VAI SUBIR! PREPARE-SE!', b.x, b.y - 48);
   };
 
   if (mode === 'flying') {
@@ -2340,6 +2352,37 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     b.vy = 24;
     const landingY = floorAt(b.x, b.y);
     if (b.y >= landingY) setStunned(false);
+  } else if (mode === 'feather_rise') {
+    const offscreenY = state.cameraY - 24;
+    b.vx = 0;
+    b.y = Math.max(offscreenY, b.y - 12);
+    if ((b.pinkEggsLaid ?? 0) >= 4 && (b.pinkFeatherTimer ?? 0) > 0) b.pinkFeatherTimer!--;
+    if (b.y <= offscreenY) {
+      b.pinkMode = 'feather_rain';
+      b.pinkModeTimer = 0;
+      b.pinkFeatherRainFrames = 300;
+      b.pinkFeatherSpawnTimer = 0;
+      addFloatingText(state, 'CHUVA DE PENAS! PULE!', b.x, state.cameraY + 44);
+    }
+  } else if (mode === 'feather_rain') {
+    b.vx = 0;
+    b.vy = 0;
+    b.y = state.cameraY - 24;
+    if ((b.pinkEggsLaid ?? 0) >= 4 && (b.pinkFeatherTimer ?? 0) > 0) b.pinkFeatherTimer!--;
+    b.pinkFeatherRainFrames = Math.max(0, (b.pinkFeatherRainFrames ?? 0) - 1);
+    if (b.pinkFeatherRainFrames > 0) {
+      b.pinkFeatherSpawnTimer = (b.pinkFeatherSpawnTimer ?? 0) - 1;
+      if (b.pinkFeatherSpawnTimer <= 0) {
+        spawnPinkFeatherRain(state, b, 6);
+        b.pinkFeatherSpawnTimer = 8;
+      }
+    }
+    if (b.pinkFeatherRainFrames <= 0) {
+      b.pinkMode = 'flying';
+      b.pinkModeTimer = 0;
+      b.y = ground - 220;
+      b.vy = 0;
+    }
   } else if (mode === 'stunned') {
     b.y = groundedY; b.vy = 0;
     if (b.pinkModeTimer >= 120) {
@@ -2400,14 +2443,14 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     if (timer > 0) {
       b.pinkFeatherTimer = timer - 1;
       if (b.pinkFeatherTimer <= 0) {
-        spawnPinkFeatherBurst(b, b.x, b.y + 16);
-        b.pinkFeatherTimer = -1;
+        beginFeatherRain();
       }
     }
   } else if (mode === 'flying' && b.stage >= 2 && (b.pinkEggsLaid ?? 0) >= 4 && !laidFourthEggThisFrame) {
-    b.pinkFeatherTimer = (b.pinkFeatherTimer ?? 300) - 1;
-    if (b.pinkFeatherTimer <= 0) {
-      spawnPinkFeatherBurst(b, b.x, b.y + 16);
+    const timer = b.pinkFeatherTimer ?? 300;
+    if (timer > 0) b.pinkFeatherTimer = timer - 1;
+    if ((b.pinkFeatherTimer ?? 0) <= 0) {
+      beginFeatherRain();
       b.pinkFeatherTimer = 300;
     }
   }
@@ -2467,8 +2510,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
   b.feathers = (b.feathers ?? []).filter(o => {
     o.life--;
     if (o.life <= 0) return false;
-    o.vy = Math.min(8, o.vy + 0.28);
-    o.vx *= 0.985;
+    // Fixed-velocity trajectories keep each feather moving in one direction without gravity.
     o.x += o.vx; o.y += o.vy;
     const radius = 10;
     if (p.invincibleFrames <= 0 && !p.isDead && p.x < o.x + radius && p.x + p.width > o.x - radius && p.y < o.y + radius && p.y + p.height > o.y - radius) {

@@ -7,8 +7,8 @@ interface MobileControlsProps {
   coffeeReady: boolean;
   coffeeActive: boolean;
   selectedCharacter?: CharacterId;
-  pinkBossActive?: boolean;
-  pinkShieldCharges?: number;
+  bossShieldActive?: boolean;
+  bossShieldCharges?: number;
   showShoot?: boolean;
   hideControls?: boolean;
   hideAbility?: boolean;
@@ -20,7 +20,7 @@ const ABILITY_ICON: Record<string, string> = {
   joaomiguel: 'S', bernardo: 'S', jean: 'S', joaopaulo: 'S', wallace: 'S', calendario: 'S',
 };
 
-export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeReady, coffeeActive, selectedCharacter = 'jp', pinkBossActive = false, pinkShieldCharges = 0, showShoot = false, hideControls = false, hideAbility = false }: MobileControlsProps) {
+export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeReady, coffeeActive, selectedCharacter = 'jp', bossShieldActive = false, bossShieldCharges = 0, showShoot = false, hideControls = false, hideAbility = false }: MobileControlsProps) {
   const handleTouch = useCallback((key: string, pressed: boolean) => (e: React.TouchEvent | React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -36,7 +36,9 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
     WebkitTapHighlightColor: 'transparent',
   };
 
-  const abilityIcon = pinkBossActive ? '🛡' : ABILITY_ICON[selectedCharacter] ?? 'S';
+  const abilityIcon = bossShieldActive ? '🛡' : ABILITY_ICON[selectedCharacter] ?? 'S';
+  const canUseAbility = bossShieldActive ? bossShieldCharges > 0 : coffeeReady;
+  const abilityActive = !bossShieldActive && coffeeActive;
 
   if (hideControls) return null;
 
@@ -75,9 +77,9 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
         {/* Character-specific ability */}
         {!hideAbility && <button
           className={`relative w-[56px] h-[56px] rounded-2xl border-2 flex items-center justify-center text-2xl active:scale-90 transition-transform ${
-            coffeeActive
+            abilityActive
               ? 'bg-yellow-600/60 border-yellow-400'
-              : coffeeReady
+              : canUseAbility
                 ? 'bg-black/40 border-white/20'
                 : 'bg-black/30 border-white/10 opacity-40'
           }`}
@@ -85,10 +87,10 @@ export default function MobileControls({ onTouchChange, onCoffeeClick, coffeeRea
           onContextMenu={noCtx}
           onTouchStart={(e) => { e.preventDefault(); e.stopPropagation(); onCoffeeClick(); }}
           onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); onCoffeeClick(); }}
-          disabled={!coffeeReady}
+          disabled={!canUseAbility}
         >
           {abilityIcon}
-          {pinkBossActive && <span className="absolute -right-2 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full border border-cyan-200 bg-cyan-700 px-1 text-xs font-black text-white">{pinkShieldCharges}</span>}
+          {bossShieldActive && <span className="absolute -right-2 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full border border-cyan-200 bg-cyan-700 px-1 text-xs font-black text-white">{bossShieldCharges}</span>}
         </button>}
 
         {/* Shoot - only visible when JP has fire/coffee power */}

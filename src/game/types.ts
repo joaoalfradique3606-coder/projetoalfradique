@@ -279,12 +279,14 @@ export interface Boss {
   orangeOrangePassesRemaining?: number;
   orangeTirePending?: boolean;
   orangeTire?: OrangeTire;
-  pinkMode?: 'flying' | 'pre_dive' | 'dive' | 'stunned' | 'weight_windup' | 'weight_dive' | 'central_windup' | 'central_dive' | 'central_tremor';
+  pinkMode?: 'flying' | 'pre_dive' | 'dive' | 'stunned' | 'weight_windup' | 'weight_dive' | 'central_windup' | 'central_dive' | 'central_tremor' | 'feather_rise' | 'feather_rain';
   pinkModeTimer?: number;
   pinkFacing?: 1 | -1;
   pinkEggsLaid?: number;
   pinkChicksDefeated?: number;
   pinkFeatherTimer?: number;
+  pinkFeatherRainFrames?: number;
+  pinkFeatherSpawnTimer?: number;
   pinkSlamDirection?: 1 | -1;
   pinkHeavySlamPending?: boolean;
   pinkSlideFrames?: number;
@@ -330,8 +332,8 @@ export interface GameState {
   paperParrot: PaperParrot | null;
   phoneOrbit: PhoneOrbit | null;
   boss: Boss | null;
-  pinkShieldCharges?: number;
-  pinkShieldFrames?: number;
+  bossShieldCharges?: number;
+  bossShieldFrames?: number;
   // Larissa's ceramic system
   larissaShards: number;       // collected shards counter
   ceramicShards: CeramicShard[];

@@ -380,12 +380,14 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   const pinkTiltBoss = state.boss;
   const pinkFloorTilting = !!(pinkTiltBoss?.active && pinkTiltBoss.kind === 'pink_bird' && pinkTiltBoss.stage >= 3 &&
     (pinkTiltBoss.pinkMode === 'weight_dive' || (pinkTiltBoss.pinkMode === 'stunned' && (pinkTiltBoss.pinkSlideFrames ?? 0) > 0)));
+  const pinkSlideFade = Math.max(0, Math.min(1, (pinkTiltBoss?.pinkSlideFrames ?? 0) / 120));
   ctx.save();
   if (pinkFloorTilting && pinkTiltBoss) {
     const pivotX = camX + CANVAS_WIDTH / 2;
     const pivotY = camY + CANVAS_HEIGHT - 72;
     ctx.translate(pivotX, pivotY);
-    ctx.rotate((pinkTiltBoss.pinkSlamDirection ?? 1) * 0.035);
+    const tiltStrength = pinkTiltBoss.pinkMode === 'weight_dive' ? 1 : pinkSlideFade;
+    ctx.rotate((pinkTiltBoss.pinkSlamDirection ?? 1) * 0.035 * tiltStrength);
     ctx.translate(-pivotX, -pivotY);
   }
   for (let r = 0; r < state.levelHeight; r++) {
@@ -599,6 +601,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       (b.eggs ?? []).forEach(o => { if (eggImg.complete && eggImg.naturalWidth) ctx.drawImage(eggImg, o.x - eggSize / 2, o.y - eggSize / 2, eggSize, eggSize); else { ctx.fillStyle = '#fff1f2'; ctx.beginPath(); ctx.ellipse(o.x, o.y, eggSize * 0.35, eggSize * 0.5, 0, 0, Math.PI * 2); ctx.fill(); } });
       (b.feathers ?? []).forEach(o => { ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(Math.atan2(o.vy, o.vx)); if (featherImg.complete && featherImg.naturalWidth) ctx.drawImage(featherImg, -16, -8, 32, 16); else { ctx.fillStyle = '#f9a8d4'; ctx.fillRect(-12, -3, 24, 6); } ctx.restore(); });
       ctx.save();
+      // Os PNGs originais apontam para a esquerda: espelha somente ao olhar para a direita.
       const pinkFacing = b.pinkFacing ?? (b.vx >= 0 ? 1 : -1);
       if ((isOrange && b.vx > 0) || (!isOrange && pinkFacing > 0)) { ctx.translate(b.x * 2, 0); ctx.scale(-1, 1); }
       if (b.hitInvincible > 0 && Math.floor(b.hitInvincible / 4) % 2 === 0) ctx.globalAlpha = .4;
@@ -1058,9 +1061,9 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
 
   // Player
   drawPlayer(ctx, state);
-  if ((state.pinkShieldFrames ?? 0) > 0) {
+  if ((state.bossShieldFrames ?? 0) > 0) {
     const player = state.player;
-    const pulse = Math.sin((state.pinkShieldFrames ?? 0) / 4) * 2;
+    const pulse = Math.sin((state.bossShieldFrames ?? 0) / 4) * 2;
     const radius = Math.max(player.width, player.height) * 0.62 + pulse;
     ctx.save();
     ctx.beginPath();

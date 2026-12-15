@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { TILE_SIZE } from './constants';
 import { createInitialState } from './level';
 import { startBoss, updateGame } from './engine';
-import type { GameState, InputState } from './types';
+import type { BossKind, GameState, InputState } from './types';
 
 vi.mock('./music', () => ({
   playJumpSfx: vi.fn(), playSpringSfx: vi.fn(), playBlockHitSfx: vi.fn(), playStompSfx: vi.fn(),
@@ -108,7 +108,7 @@ describe('chefe rosa', () => {
     expect(distanceAfter).toBeLessThan(distanceBefore);
   });
 
-  it('solta a primeira rajada 90 quadros após o segundo ovo e depois continua a cada 5 segundos', () => {
+  it('sobe para fora da tela e faz chover penas em toda a arena por cinco segundos', () => {
     const { state, boss } = startPinkBoss();
     boss.stage = 2;
     boss.pinkEggsLaid = 0;
@@ -124,29 +124,44 @@ describe('chefe rosa', () => {
     for (let i = 0; i < 89; i++) updateGame(state, idle);
     expect(boss.feathers).toHaveLength(0);
     updateGame(state, idle);
-    expect(boss.feathers).toHaveLength(8);
-    const firstBurstVx = boss.feathers!.map(feather => feather.vx);
-
-    boss.feathers = [{ x: boss.x, y: boss.y, vx: 0, vy: 0, kind: 'feather', life: 210, spin: 0 }];
-    const fallingFeather = boss.feathers[0];
-    const initialFeatherY = fallingFeather.y;
-    for (let i = 0; i < 5; i++) updateGame(state, idle);
-    expect(fallingFeather.vy).toBeCloseTo(1.4);
-    expect(fallingFeather.y).toBeGreaterThan(initialFeatherY);
-
-    boss.feathers = [{ x: boss.x, y: boss.y, vx: 0, vy: 0, kind: 'feather', life: 210, spin: 0 }];
-    for (let i = 0; i < 60; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('feather_rise');
     expect(boss.feathers).toHaveLength(0);
+    for (let i = 0; i < 100 && boss.pinkMode === 'feather_rise'; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('feather_rain');
+    expect(boss.y).toBeLessThanOrEqual(state.cameraY - 24);
+    expect(boss.pinkFeatherRainFrames).toBe(300);
 
-    boss.feathers = [];
-    boss.eggs = [];
+    updateGame(state, idle);
+    expect(boss.feathers).toHaveLength(6);
+    expect(boss.feathers!.every(feather => feather.x >= boss.arenaLeftPx + 22 && feather.x <= boss.arenaRightPx - 22)).toBe(true);
+    const straightFeather = { x: boss.arenaLeftPx + 120, y: state.cameraY + 120, vx: 1.25, vy: 3.5, kind: 'feather' as const, life: 360, spin: 0 };
+    boss.feathers = [straightFeather];
+    for (let i = 0; i < 4; i++) updateGame(state, idle);
+    expect(straightFeather.vx).toBe(1.25);
+    expect(straightFeather.vy).toBe(3.5);
+
+    for (let i = 5; i < 299; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('feather_rain');
+    expect(boss.pinkFeatherRainFrames).toBe(1);
+    updateGame(state, idle);
+    expect(boss.pinkMode).toBe('flying');
+    expect(boss.pinkFeatherTimer).toBe(-1);
+
     boss.pinkEggsLaid = 4;
+    boss.attackTimer = 10000;
     boss.pinkFeatherTimer = 300;
     for (let i = 0; i < 299; i++) updateGame(state, idle);
-    expect(boss.feathers).toHaveLength(0);
+    expect(boss.pinkMode).toBe('flying');
+    expect(boss.pinkFeatherTimer).toBe(1);
     updateGame(state, idle);
-    expect(boss.feathers).toHaveLength(8);
-    expect(boss.feathers!.map(feather => feather.vx)).not.toEqual(firstBurstVx);
+    expect(boss.pinkMode).toBe('feather_rise');
+    for (let i = 0; i < 100 && boss.pinkMode === 'feather_rise'; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('feather_rain');
+    for (let i = 0; i < 300; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('flying');
+    expect(boss.pinkFeatherTimer).toBe(0);
+    updateGame(state, idle);
+    expect(boss.pinkMode).toBe('feather_rise');
   });
 
   it('dá três cargas de escudo, cada uma protege por exatamente 120 quadros e substitui o especial na luta', () => {
@@ -154,24 +169,24 @@ describe('chefe rosa', () => {
     state.player.invincibleFrames = 0;
     state.enemies = [];
     state.lasers = [];
-    expect(state.pinkShieldCharges).toBe(3);
+    expect(state.bossShieldCharges).toBe(3);
 
     updateGame(state, { ...idle, coffeePressed: true });
-    expect(state.pinkShieldCharges).toBe(2);
+    expect(state.bossShieldCharges).toBe(2);
     expect(state.player.invincibleFrames).toBe(120);
-    expect(state.pinkShieldFrames).toBe(120);
+    expect(state.bossShieldFrames).toBe(120);
     expect(state.coffeeActive).toBe(false);
     boss.active = false;
     for (let i = 0; i < 119; i++) updateGame(state, idle);
     expect(state.player.invincibleFrames).toBe(1);
     updateGame(state, idle);
     expect(state.player.invincibleFrames).toBe(0);
-    expect(state.pinkShieldFrames).toBe(0);
+    expect(state.bossShieldFrames).toBe(0);
 
     for (const remaining of [1, 0]) {
       boss.active = true;
       updateGame(state, { ...idle, coffeePressed: true });
-      expect(state.pinkShieldCharges).toBe(remaining);
+      expect(state.bossShieldCharges).toBe(remaining);
       expect(state.player.invincibleFrames).toBe(120);
       boss.active = false;
       for (let i = 0; i < 120; i++) updateGame(state, idle);
@@ -179,8 +194,23 @@ describe('chefe rosa', () => {
     }
     boss.active = true;
     updateGame(state, { ...idle, coffeePressed: true });
-    expect(state.pinkShieldCharges).toBe(0);
+    expect(state.bossShieldCharges).toBe(0);
     expect(state.coffeeActive).toBe(false);
+  });
+
+  it('inicializa três cargas e ativa o escudo em todos os tipos de chefe', () => {
+    const bossKinds: BossKind[] = ['alien', 'cat_king', 'orange_runner', 'pink_bird'];
+    for (const kind of bossKinds) {
+      const state = createInitialState();
+      startBoss(state, kind);
+      state.player.invincibleFrames = 0;
+      expect(state.bossShieldCharges).toBe(3);
+      updateGame(state, { ...idle, coffeePressed: true });
+      expect(state.bossShieldCharges).toBe(2);
+      expect(state.bossShieldFrames).toBe(120);
+      expect(state.player.invincibleFrames).toBe(120);
+      expect(state.coffeeActive).toBe(false);
+    }
   });
 
   it('só mergulha após quatro filhotes derrotados, espera 2 segundos e fica vulnerável no chão por 2 segundos', () => {
