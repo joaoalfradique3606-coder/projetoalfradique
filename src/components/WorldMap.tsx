@@ -12,6 +12,7 @@ import taxiLeft from '../assets/world/taxi_left.png.asset.json';
 import taxiRight from '../assets/world/taxi_right.png.asset.json';
 import taxistaAsset from '../assets/world/taxista.png.asset.json';
 import rouletteRealityMusicUrl from '../assets/audio/roulette-reality-show.mp3';
+import rouletteRealityStageUrl from '../assets/world/roulette-reality-stage.jpg';
 import { playTrack, stop as stopMusic, playCoinSfx, playBlockHitSfx, playStompSfx } from '../game/music';
 import { CITY_SPEED, collisionMove, recoil } from '../game/cityTransit';
 import { TILE_SIZE } from '../game/constants';
@@ -708,9 +709,9 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       )}
 
       {rouletteOpen && (
-        <div className="absolute inset-0 z-40 overflow-hidden" style={{ background: rouletteTransition === 'exitOpening' ? 'transparent' : '#09051bf2' }}>
+        <div className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden p-4" style={{ background: rouletteTransition === 'exitOpening' ? 'transparent' : '#09051bf2' }}>
           <style>{`@keyframes rouletteCurtainCloseLeft{from{transform:translateX(-102%)}to{transform:translateX(0)}}@keyframes rouletteCurtainCloseRight{from{transform:translateX(102%)}to{transform:translateX(0)}}`}</style>
-          <div className="absolute inset-0 transition-opacity duration-500" style={{ opacity: rouletteTransition === 'closing' || rouletteTransition === 'closed' || rouletteTransition === 'exitClosing' || rouletteTransition === 'exitOpening' ? 0 : 1, background: 'radial-gradient(circle at 50% 18%, #f0a4ff 0 2%, #71308f 7%, transparent 24%), radial-gradient(circle at 50% 55%, #52206c 0 12%, #1b164c 42%, #08051c 82%)' }} />
+          <div className="absolute inset-0 bg-cover bg-center transition-opacity duration-500" style={{ opacity: rouletteTransition === 'closing' || rouletteTransition === 'closed' || rouletteTransition === 'exitClosing' || rouletteTransition === 'exitOpening' ? 0 : 1, backgroundImage: `linear-gradient(rgba(8,5,28,.18), rgba(8,5,28,.18)), url(${rouletteRealityStageUrl})` }} />
           <div className="absolute inset-0 transition-opacity duration-500" style={{ opacity: rouletteTransition === 'open' || rouletteTransition === 'opening' ? 1 : 0, backgroundImage: 'linear-gradient(180deg, transparent 0 68%, rgba(239,68,68,.28) 68% 71%, transparent 71%), repeating-linear-gradient(90deg, transparent 0 11px, rgba(253,224,71,.55) 11px 15px, transparent 15px 37px), linear-gradient(0deg, #190d35 0 24%, #3d1557 24% 26%, transparent 26%), radial-gradient(ellipse at 50% 100%, #d946ef55 0 28%, transparent 58%)' }} />
           <div className="absolute inset-x-0 top-0 h-24 border-b-8 border-yellow-300/70 bg-[#241044]" style={{ opacity: rouletteTransition === 'open' || rouletteTransition === 'opening' ? 1 : 0, backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,.13) 0 3px, transparent 3px 18px), linear-gradient(#3b1760,#1b0c37)' }} />
           <div className="absolute inset-x-0 bottom-0 h-[30%]" style={{ opacity: rouletteTransition === 'open' || rouletteTransition === 'opening' ? 1 : 0, background: 'linear-gradient(170deg, transparent 0 42%, #f0abfc33 43% 44%, transparent 45%), repeating-linear-gradient(90deg, #210e3c 0 7%, #4c1764 7% 7.4%, #210e3c 7.4% 14%)', clipPath: 'polygon(0 35%,100% 0,100% 100%,0 100%)' }} />
