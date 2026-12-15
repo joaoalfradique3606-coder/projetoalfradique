@@ -1846,7 +1846,7 @@ export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange
         arenaLeftPx: state.cameraX, arenaRightPx: state.cameraX + CANVAS_WIDTH,
         introTimer: 140, cats: [], orbs: [], dogTimer: 0, defeatTimer: 0, paralyzeFrames: 0,
         copies: [], tires: [], eggs: [], feathers: [], attackCount: 0, vulnerableFrames: 0,
-        currentDirection: 1, currentStrength: 0.35,
+        currentDirection: 1, currentStrength: 0.35, sequenceTotal: 0, sequencePassed: 0,
       };
     }
   }
@@ -2043,16 +2043,27 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
   if (b.phase === 'defeated') { b.defeatTimer--; b.y += 1.5; if (b.defeatTimer <= 0) { b.active = false; addFloatingText(state, 'CORREDOR DERROTADO!', p.x, p.y - 40); } return; }
   if (b.phase === 'recover') { b.phaseTimer++; b.x += (state.cameraX + CANVAS_WIDTH / 2 - b.x) * 0.08; b.y = ground; if (b.phaseTimer > 55) { b.phase = 'idle'; b.phaseTimer = 0; } return; }
   b.phaseTimer++; b.y = ground;
-  b.x += b.vx; if (b.x <= left || b.x >= right) { b.vx *= -1; b.x = Math.max(left, Math.min(right, b.x)); }
-  if (b.stage >= 2 && (b.copies?.length ?? 0) === 0 && b.phaseTimer % 80 === 0) {
-    const count = 3 + Math.floor(Math.random() * 5);
-    b.copies = Array.from({ length: count }, (_, i) => ({ x: left + ((right - left) * i) / Math.max(1, count - 1), y: ground, vx: i % 2 ? -2 : 2, vy: 0, width: 54, height: 58, life: 520 }));
+  b.x += b.vx;
+  // O original atravessa a arena, sai da tela e volta rapidamente pelo outro lado.
+  if (b.x < left - 120) b.x = right + 90;
+  if (b.x > right + 120) b.x = left - 90;
+  if (b.stage >= 2 && (b.sequenceTotal ?? 0) === 0 && (b.copies?.length ?? 0) === 0 && b.phaseTimer % 170 === 0) {
+    b.sequenceTotal = 3 + Math.floor(Math.random() * 5);
+    b.sequencePassed = 0;
+  }
+  // As cópias passam em fila, nunca todas empilhadas ao mesmo tempo.
+  if (b.stage >= 2 && (b.sequenceTotal ?? 0) > 0 && (b.copies?.length ?? 0) === 0) {
+    b.copies = [{ x: left - 45, y: ground, vx: 5.8, vy: 0, width: 78, height: 62, life: 220 }];
   }
   if (b.stage >= 3 && (b.tires?.length ?? 0) === 0 && b.phaseTimer % 105 === 0) {
     const count = 3 + Math.floor(Math.random() * 4);
     b.tires = Array.from({ length: count }, (_, i) => ({ x: i % 2 ? right : left, y: ground - 12, vx: i % 2 ? -4 : 4, vy: -2 - Math.random() * 2, kind: 'tire', life: 300, spin: 0 }));
   }
-  b.copies = (b.copies ?? []).filter(c => { c.life--; c.x += c.vx; if (c.x < left || c.x > right) c.vx *= -1; if (p.invincibleFrames <= 0 && p.x < c.x + c.width / 2 && p.x + p.width > c.x - c.width / 2 && p.y + p.height > c.y - c.height) hurtPlayer(state, c.x); return c.life > 0; });
+  b.copies = (b.copies ?? []).filter(c => { c.life--; c.x += c.vx; if (p.invincibleFrames <= 0 && p.x < c.x + c.width / 2 && p.x + p.width > c.x - c.width / 2 && p.y + p.height > c.y - c.height) hurtPlayer(state, c.x); return c.life > 0 && c.x < right + 65; });
+  if ((b.sequenceTotal ?? 0) > 0 && (b.copies?.length ?? 0) === 0) {
+    b.sequencePassed = (b.sequencePassed ?? 0) + 1;
+    if ((b.sequencePassed ?? 0) >= (b.sequenceTotal ?? 0)) { b.sequenceTotal = 0; b.sequencePassed = 0; }
+  }
   b.tires = (b.tires ?? []).filter(o => { o.life--; o.spin += 0.2; o.vy += 0.25; o.x += o.vx; o.y += o.vy; if (o.y >= ground - 10) { o.y = ground - 10; o.vy = -Math.abs(o.vy) * 0.75; } const r = 18; if (p.invincibleFrames <= 0 && p.x < o.x + r && p.x + p.width > o.x - r && p.y < o.y + r && p.y + p.height > o.y - r) { hurtPlayer(state, o.x); return false; } return o.life > 0 && o.x > left - 80 && o.x < right + 80; });
   bossBodyHit(state, b, 82, 70, true);
 }
@@ -2064,11 +2075,13 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
   if ((b.vulnerableFrames ?? 0) > 0) b.vulnerableFrames!--;
   if (b.phase === 'defeated') { b.defeatTimer--; b.y -= 0.5; if (b.defeatTimer <= 0) { b.active = false; addFloatingText(state, 'PÁSSARO DERROTADO!', p.x, p.y - 40); } return; }
   b.phaseTimer++; b.x += b.vx; if (b.x <= left || b.x >= right) { b.vx *= -1; b.x = Math.max(left, Math.min(right, b.x)); } b.y = Math.max(state.cameraY + 90, ground - 245 + Math.sin(b.phaseTimer / 22) * 22);
-  b.attackTimer--; if (b.attackTimer <= 0) { b.attackCount = (b.attackCount ?? 0) + 1; const dive = (b.attackCount % 5) === 0; if (dive) { b.vulnerableFrames = 75; b.vy = 7; } else if (b.stage >= 2) { for (let i = -2; i <= 2; i++) b.feathers?.push({ x: b.x, y: b.y, vx: i * 1.6, vy: 2.5 + Math.abs(i) * .3, kind: 'feather', life: 180, spin: 0 }); } else b.eggs?.push({ x: b.x, y: b.y + 25, vx: 0, vy: 1.2, kind: 'egg', life: 260, spin: 0 }); b.attackTimer = b.stage === 1 ? 95 : b.stage === 2 ? 80 : 65; }
+  b.attackTimer--; if (b.attackTimer <= 0) { b.attackCount = (b.attackCount ?? 0) + 1; const dive = (b.attackCount % 5) === 0; if (dive) { b.vulnerableFrames = 75; b.vy = 7; } else if (b.stage >= 2 && b.attackCount % 2 === 0) { for (let i = -2; i <= 2; i++) b.feathers?.push({ x: b.x, y: b.y, vx: i * 1.6, vy: 2.5 + Math.abs(i) * .3, kind: 'feather', life: 180, spin: 0 }); } else b.eggs?.push({ x: b.x, y: b.y + 25, vx: 0, vy: 1.2, kind: 'egg', life: 260, spin: 0 }); b.attackTimer = b.stage === 1 ? 95 : b.stage === 2 ? 80 : 65; }
   if ((b.vulnerableFrames ?? 0) > 0) { b.vy += 0.35; b.y += b.vy; if (b.y >= ground - 45) { b.y = ground - 45; b.vy = 0; } } else b.vy = 0;
-  if (b.stage >= 3) { const dx = p.x + p.width / 2 < b.x ? -1 : 1; p.x += dx * (b.currentStrength ?? 0.35); p.x = Math.max(b.arenaLeftPx, Math.min(b.arenaRightPx - p.width, p.x)); }
+  if (b.stage >= 3) { if (Math.abs(p.vx) > 0.05) b.currentDirection = p.vx > 0 ? 1 : -1; p.x += (b.currentDirection ?? 1) * (b.currentStrength ?? 0.35); p.x = Math.max(b.arenaLeftPx, Math.min(b.arenaRightPx - p.width, p.x)); }
   const updateProjectile = (o: any, gravity: number) => { o.life--; o.vy += gravity; o.x += o.vx; o.y += o.vy; const r = o.kind === 'feather' ? 10 : 14; if (p.invincibleFrames <= 0 && p.x < o.x + r && p.x + p.width > o.x - r && p.y < o.y + r && p.y + p.height > o.y - r) { hurtPlayer(state, o.x); return false; } return o.life > 0 && o.y < ground + 50; };
-  b.eggs = (b.eggs ?? []).filter(o => updateProjectile(o, 0.22)); b.feathers = (b.feathers ?? []).filter(o => updateProjectile(o, 0.04));
+  b.eggs = (b.eggs ?? []).filter(o => { const alive = updateProjectile(o, 0.22); if (alive && o.y >= ground - 18) { b.copies?.push({ x: o.x, y: ground, vx: o.x < p.x ? 1.1 : -1.1, vy: 0, width: 34, height: 32, life: 300 }); return false; } return alive; });
+  b.copies = (b.copies ?? []).filter(c => { c.x += c.vx; c.life--; if (p.invincibleFrames <= 0 && p.x < c.x + c.width / 2 && p.x + p.width > c.x - c.width / 2 && p.y + p.height > c.y - c.height) hurtPlayer(state, c.x); return c.life > 0; });
+  b.feathers = (b.feathers ?? []).filter(o => updateProjectile(o, 0.04));
   bossBodyHit(state, b, 74, 62, true);
 }
 

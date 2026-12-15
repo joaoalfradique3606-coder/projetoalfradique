@@ -264,6 +264,8 @@ export interface Boss {
   vulnerableFrames?: number;
   currentDirection?: 1 | -1;
   currentStrength?: number;
+  sequenceTotal?: number;
+  sequencePassed?: number;
 }
 
 export interface BossCopy {

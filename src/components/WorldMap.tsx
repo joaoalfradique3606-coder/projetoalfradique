@@ -6,10 +6,6 @@ import { Button } from '@/components/ui/button';
 import { LevelData, listLevels, listProgress } from '../game/levels';
 import { CloudProfile, addCoins, buyCharacter, payTaxi, saveSeenCharacters } from '../game/cloudProfile';
 import { createTaxi, loadTaxiStop, startTaxi, stepTaxi, taxiFare, TaxiState } from '../game/cityTransit';
-import taxiDown from '../assets/world/taxi_down.png.asset.json';
-import taxiUp from '../assets/world/taxi_up.png.asset.json';
-import taxiLeft from '../assets/world/taxi_left.png.asset.json';
-import taxiRight from '../assets/world/taxi_right.png.asset.json';
 import taxistaAsset from '../assets/world/taxista.png.asset.json';
 import rouletteRealityMusicUrl from '../assets/audio/roulette-reality-show.mp3';
 import rouletteRealityStageUrl from '../assets/world/roulette-reality-stage.jpg';
@@ -157,7 +153,9 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     let alive = true;
     let n = 0;
     const done = () => { if (++n === WORLD_CHARACTERS.length + 1 && alive) setLoaded(true); };
-    for (const [d, a] of Object.entries({ down: { url: taxiFrontPdfUrl }, up: { url: taxiBackPdfUrl }, left: taxiLeft, right: taxiRight })) { const im = new Image(); im.src = a.url; taxiImgs.current[d] = im; }
+    // O PDF fornece as vistas frontal e traseira completas; elas também são
+    // usadas como fallback lateral para nunca voltar aos sprites remotos antigos.
+    for (const [d, url] of Object.entries({ down: taxiFrontPdfUrl, up: taxiBackPdfUrl, left: taxiFrontPdfUrl, right: taxiBackPdfUrl })) { const im = new Image(); im.src = url; taxiImgs.current[d] = im; }
     const di = new Image(); di.src = taxistaAsset.url; driverImg.current = di;
     const a = new Image(); a.onload = done; a.onerror = done; a.src = CITY_MAP_URL; mapImg.current = a;
     for (const id of WORLD_CHARACTERS) {
@@ -541,7 +539,11 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
           g.addColorStop(0, 'rgba(255,230,120,0.55)'); g.addColorStop(1, 'rgba(255,230,120,0)');
           ctx.fillStyle = g; ctx.beginPath(); ctx.arc(taxi.position.x, taxi.position.y, r, 0, Math.PI * 2); ctx.fill();
         }
-        if (ti?.complete && ti.naturalWidth) ctx.drawImage(ti, taxi.position.x - 18, taxi.position.y - 18, 36, 36);
+        if (ti?.complete && ti.naturalWidth) {
+          const taxiHeight = 38;
+          const taxiWidth = Math.round(taxiHeight * ti.naturalWidth / ti.naturalHeight);
+          ctx.drawImage(ti, taxi.position.x - taxiWidth / 2, taxi.position.y - taxiHeight / 2, taxiWidth, taxiHeight);
+        }
         // driver: stands beside the taxi, walks in when a ride is paid
         const di = driverImg.current;
         if (di?.complete && di.naturalWidth && (taxi.phase === 'idle' || boardRef.current)) {
