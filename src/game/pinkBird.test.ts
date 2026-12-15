@@ -69,7 +69,7 @@ function stompChick(state: GameState, boss: NonNullable<GameState['boss']>, grou
   boss.x = (boss.arenaLeftPx + boss.arenaRightPx) / 2;
   boss.vx = 0;
   boss.pinkMode = 'flying';
-  boss.pinkEggsLaid = 4;
+  boss.pinkEggsLaid = 3;
   boss.attackTimer = 10000;
   boss.copies = [{ x: chickX, y: groundY, vx: 0, vy: 0, width: 34, height: 32, life: 3600 }];
   player.invincibleFrames = 0;
@@ -82,7 +82,7 @@ function stompChick(state: GameState, boss: NonNullable<GameState['boss']>, grou
 }
 
 describe('chefe rosa', () => {
-  it('solta ovos a cada 3 segundos, limita a quatro e continua voando enquanto os filhotes perseguem o jogador', () => {
+  it('solta ovos a cada 3 segundos, limita a três e continua voando enquanto os filhotes perseguem o jogador', () => {
     const { state, boss } = startPinkBoss();
     for (let i = 0; i < 179; i++) updateGame(state, idle);
     expect(boss.pinkEggsLaid).toBe(0);
@@ -90,7 +90,7 @@ describe('chefe rosa', () => {
     expect(boss.pinkEggsLaid).toBe(1);
 
     for (let i = 0; i < 540; i++) updateGame(state, idle);
-    expect(boss.pinkEggsLaid).toBe(4);
+    expect(boss.pinkEggsLaid).toBe(3);
     expect(boss.pinkMode).toBe('flying');
     expect(boss.copies!.length).toBeGreaterThan(0);
 
@@ -108,7 +108,7 @@ describe('chefe rosa', () => {
     expect(distanceAfter).toBeLessThan(distanceBefore);
   });
 
-  it('sobe para fora da tela e faz chover penas em toda a arena por cinco segundos', () => {
+  it('sobe após o terceiro ovo, faz chover por cinco segundos e só mergulha quando as penas caem', () => {
     const { state, boss } = startPinkBoss();
     boss.stage = 2;
     boss.pinkEggsLaid = 0;
@@ -120,10 +120,12 @@ describe('chefe rosa', () => {
     boss.attackTimer = 1;
     updateGame(state, idle);
     expect(boss.pinkEggsLaid).toBe(2);
+    expect(boss.pinkMode).toBe('flying');
     expect(boss.feathers).toHaveLength(0);
-    for (let i = 0; i < 89; i++) updateGame(state, idle);
-    expect(boss.feathers).toHaveLength(0);
+
+    boss.attackTimer = 1;
     updateGame(state, idle);
+    expect(boss.pinkEggsLaid).toBe(3);
     expect(boss.pinkMode).toBe('feather_rise');
     expect(boss.feathers).toHaveLength(0);
     for (let i = 0; i < 100 && boss.pinkMode === 'feather_rise'; i++) updateGame(state, idle);
@@ -146,23 +148,11 @@ describe('chefe rosa', () => {
     expect(boss.pinkFeatherRainFrames).toBe(1);
     updateGame(state, idle);
     expect(boss.pinkMode).toBe('flying');
-    expect(boss.pinkFeatherTimer).toBe(-1);
-
-    boss.pinkEggsLaid = 4;
-    boss.attackTimer = 10000;
-    boss.pinkFeatherTimer = 300;
-    for (let i = 0; i < 299; i++) updateGame(state, idle);
-    expect(boss.pinkMode).toBe('flying');
-    expect(boss.pinkFeatherTimer).toBe(1);
-    updateGame(state, idle);
-    expect(boss.pinkMode).toBe('feather_rise');
-    for (let i = 0; i < 100 && boss.pinkMode === 'feather_rise'; i++) updateGame(state, idle);
-    expect(boss.pinkMode).toBe('feather_rain');
-    for (let i = 0; i < 300; i++) updateGame(state, idle);
-    expect(boss.pinkMode).toBe('flying');
-    expect(boss.pinkFeatherTimer).toBe(0);
-    updateGame(state, idle);
-    expect(boss.pinkMode).toBe('feather_rise');
+    expect(boss.feathers!.length).toBeGreaterThan(0);
+    boss.pinkChicksDefeated = 3;
+    for (let i = 0; i < 400 && boss.pinkMode === 'flying'; i++) updateGame(state, idle);
+    expect(boss.feathers).toHaveLength(0);
+    expect(boss.pinkMode).toBe('pre_dive');
   });
 
   it('dá três cargas de escudo, cada uma protege por exatamente 120 quadros e substitui o especial na luta', () => {
@@ -218,7 +208,7 @@ describe('chefe rosa', () => {
     const { state, boss } = startPinkBoss();
     settlePlayer(state, boss);
     const groundY = state.player.y + state.player.height;
-    boss.pinkEggsLaid = 4;
+    boss.pinkEggsLaid = 3;
     boss.pinkChicksDefeated = 0;
 
     for (let i = 1; i <= 3; i++) {
@@ -252,7 +242,7 @@ describe('chefe rosa', () => {
 
     settlePlayer(state, boss);
     const groundY = state.player.y + state.player.height;
-    boss.pinkEggsLaid = 4;
+    boss.pinkEggsLaid = 3;
     boss.pinkChicksDefeated = 2;
     stompChick(state, boss, groundY);
     expect(boss.pinkMode).toBe('pre_dive');
@@ -299,7 +289,7 @@ describe('chefe rosa', () => {
     const floorY = floorYAt(state, boss.x, boss.y);
     boss.pinkMode = 'flying';
     boss.pinkModeTimer = 0;
-    boss.pinkEggsLaid = 4;
+    boss.pinkEggsLaid = 3;
     boss.pinkChicksDefeated = 0;
     boss.pinkHeavySlamPending = false;
     boss.attackTimer = 10000;

@@ -2287,8 +2287,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
   b.pinkModeTimer = (b.pinkModeTimer ?? 0) + 1;
   const floorAt = (x: number, fromY: number) => tileFloorAt(state, x, fromY) ?? ground;
   const groundedY = floorAt(b.x, b.y);
-  let laidSecondEggThisFrame = false;
-  let laidFourthEggThisFrame = false;
+  let laidThirdEggThisFrame = false;
   const setStunned = (heavy: boolean) => {
     b.pinkMode = 'stunned'; b.pinkModeTimer = 0; b.vulnerableFrames = 120;
     b.y = floorAt(b.x, b.y); b.vy = 0;
@@ -2302,8 +2301,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     b.pinkModeTimer = 0;
     b.pinkFeatherRainFrames = 0;
     b.pinkFeatherSpawnTimer = 0;
-    if ((b.pinkEggsLaid ?? 0) >= 4) b.pinkFeatherTimer = 300;
-    else b.pinkFeatherTimer = -1;
+    b.pinkFeatherTimer = -1;
     addFloatingText(state, 'O PÁSSARO VAI SUBIR! PREPARE-SE!', b.x, b.y - 48);
   };
 
@@ -2313,20 +2311,15 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     if (b.x <= left || b.x >= right) { b.vx *= -1; b.x = Math.max(left, Math.min(right, b.x)); }
     if (b.vx !== 0) b.pinkFacing = b.vx > 0 ? 1 : -1;
     b.y = Math.max(state.cameraY + 90, ground - (b.stage >= 2 ? 220 : 245) + Math.sin(b.phaseTimer / 22) * 20);
-    if ((b.pinkEggsLaid ?? 0) < 4) b.attackTimer--;
-    if ((b.pinkEggsLaid ?? 0) < 4 && b.attackTimer <= 0) {
+    if ((b.pinkEggsLaid ?? 0) < 3) b.attackTimer--;
+    if ((b.pinkEggsLaid ?? 0) < 3 && b.attackTimer <= 0) {
       const laid = (b.pinkEggsLaid ?? 0) + 1;
       b.pinkEggsLaid = laid;
       (b.eggs ?? (b.eggs = [])).push({ x: b.x, y: b.y + (b.stage >= 3 ? 34 : 24), vx: (Math.random() - 0.5) * 0.35, vy: 1.8, kind: 'egg', life: 300, spin: 0 });
       b.attackCount = (b.attackCount ?? 0) + 1;
-      if (b.stage >= 2 && laid === 2) {
-        b.pinkFeatherTimer = 90;
-        laidSecondEggThisFrame = true;
-      }
       b.attackTimer = 180;
-      if (laid >= 4) {
-        b.pinkFeatherTimer = 300;
-        laidFourthEggThisFrame = true;
+      if (laid >= 3) {
+        laidThirdEggThisFrame = true;
         addFloatingText(state, 'DERROTE 3 FILHOTES PARA FAZÊ-LO MERGULHAR!', b.x, b.y - 42);
       }
     }
@@ -2356,7 +2349,6 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     const offscreenY = state.cameraY - 24;
     b.vx = 0;
     b.y = Math.max(offscreenY, b.y - 12);
-    if ((b.pinkEggsLaid ?? 0) >= 4 && (b.pinkFeatherTimer ?? 0) > 0) b.pinkFeatherTimer!--;
     if (b.y <= offscreenY) {
       b.pinkMode = 'feather_rain';
       b.pinkModeTimer = 0;
@@ -2368,7 +2360,6 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     b.vx = 0;
     b.vy = 0;
     b.y = state.cameraY - 24;
-    if ((b.pinkEggsLaid ?? 0) >= 4 && (b.pinkFeatherTimer ?? 0) > 0) b.pinkFeatherTimer!--;
     b.pinkFeatherRainFrames = Math.max(0, (b.pinkFeatherRainFrames ?? 0) - 1);
     if (b.pinkFeatherRainFrames > 0) {
       b.pinkFeatherSpawnTimer = (b.pinkFeatherSpawnTimer ?? 0) - 1;
@@ -2438,22 +2429,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     }
   }
 
-  if (mode === 'flying' && b.stage >= 2 && (b.pinkEggsLaid ?? 0) === 2 && !laidSecondEggThisFrame) {
-    const timer = b.pinkFeatherTimer ?? 0;
-    if (timer > 0) {
-      b.pinkFeatherTimer = timer - 1;
-      if (b.pinkFeatherTimer <= 0) {
-        beginFeatherRain();
-      }
-    }
-  } else if (mode === 'flying' && b.stage >= 2 && (b.pinkEggsLaid ?? 0) >= 4 && !laidFourthEggThisFrame) {
-    const timer = b.pinkFeatherTimer ?? 300;
-    if (timer > 0) b.pinkFeatherTimer = timer - 1;
-    if ((b.pinkFeatherTimer ?? 0) <= 0) {
-      beginFeatherRain();
-      b.pinkFeatherTimer = 300;
-    }
-  }
+  if (mode === 'flying' && b.stage >= 2 && laidThirdEggThisFrame) beginFeatherRain();
 
   if ((b.pinkSlideFrames ?? 0) > 0) {
     b.pinkSlideFrames!--;
@@ -2497,10 +2473,6 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
         p.vy = JUMP_IMPULSE * 0.6; p.isGrounded = false; state.score += 100; playStompSfx();
         b.pinkChicksDefeated = (b.pinkChicksDefeated ?? 0) + 1;
         addFloatingText(state, `FILHOTES ${b.pinkChicksDefeated}/3`, c.x, c.y - 20);
-        if (b.pinkChicksDefeated >= 3 && b.pinkMode === 'flying') {
-          b.pinkMode = 'pre_dive'; b.pinkModeTimer = 0;
-          addFloatingText(state, 'TRÊS FILHOTES DERROTADOS! PREPARE-SE!', b.x, b.y - 44);
-        }
         return false;
       }
       hurtPlayer(state, c.x);
@@ -2525,6 +2497,13 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     }
     return o.life > 0 && o.y < ground + 50 && o.x > left - 80 && o.x < right + 80;
   });
+
+  if (b.pinkMode === 'flying' && (b.pinkEggsLaid ?? 0) >= 3 && (b.pinkChicksDefeated ?? 0) >= 3 && b.feathers.length === 0) {
+    b.pinkMode = 'pre_dive';
+    b.pinkModeTimer = 0;
+    b.copies = [];
+    addFloatingText(state, 'TRÊS FILHOTES DERROTADOS! PREPARE-SE!', b.x, b.y - 44);
+  }
 
   const pinkScale = b.stage >= 3 ? 1.55 : 1;
   const canStomp = b.pinkMode === 'stunned' || b.pinkMode === 'central_tremor';
