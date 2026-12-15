@@ -91,15 +91,15 @@ export default function GameHUD({ score, coins, time, lives, attempts, coffeeAct
 
 
   return (
-    <div className="absolute inset-x-0 top-0 flex items-start justify-between p-4 pointer-events-none select-none">
+    <div className="absolute inset-x-0 top-0 flex items-start justify-between p-3 pointer-events-none select-none">
       {/* Hearts + coins */}
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-1 rounded-lg bg-black/55 px-2 py-1 shadow-[0_2px_0_rgba(0,0,0,0.85),0_0_12px_rgba(239,68,68,0.45)]" aria-label={`${lives} vidas`}>
+      <div className="flex flex-col gap-0.5">
+        <div className="flex items-center gap-0.5 rounded-md bg-black/55 px-1.5 py-0.5 shadow-[0_2px_0_rgba(0,0,0,0.85),0_0_12px_rgba(239,68,68,0.45)]" aria-label={`${lives} vidas`}>
           {[0, 1, 2].map(i => (
-            <span key={i} aria-hidden="true" style={{ color: i < lives ? '#ff3b4f' : '#4b5563', fontSize: 29, lineHeight: 1, textShadow: i < lives ? '0 2px 0 #8f172a, 0 0 6px rgba(255,59,79,0.7)' : '0 2px 0 #111827' }}>♥</span>
+            <span key={i} aria-hidden="true" style={{ color: i < lives ? '#ff3b4f' : '#4b5563', fontSize: 25, lineHeight: 1, textShadow: i < lives ? '0 2px 0 #8f172a, 0 0 6px rgba(255,59,79,0.7)' : '0 2px 0 #111827' }}>♥</span>
           ))}
         </div>
-        <span className="hud-value rounded-md bg-black/55 px-2 py-1 text-yellow-300 shadow-[0_2px_0_rgba(0,0,0,0.8)]" aria-label={`${tempCoins} moedas`}>🪙 x{tempCoins.toString().padStart(2, '0')}</span>
+        <span className="hud-value rounded-md bg-black/55 px-1.5 py-0.5 text-sm text-yellow-300 shadow-[0_2px_0_rgba(0,0,0,0.8)]" aria-label={`${tempCoins} moedas`}>🪙 x{tempCoins.toString().padStart(2, '0')}</span>
         {onPause && <button
           onClick={onPause}
           className="pointer-events-auto rounded-md border border-white/25 bg-black/65 px-2 py-1 text-left text-[10px] font-bold text-white shadow-[0_2px_0_rgba(0,0,0,0.8)] hover:brightness-125"

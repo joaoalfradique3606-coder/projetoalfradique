@@ -276,9 +276,9 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     const charges = state.pinkShieldCharges ?? 0;
     if (!p.isDead && charges > 0 && p.invincibleFrames <= 0) {
       state.pinkShieldCharges = charges - 1;
-      // The timer is decremented later in this same frame; 61 leaves exactly 60 protected frames.
-      p.invincibleFrames = 61;
-      state.pinkShieldFrames = 61;
+      // The timer is decremented later in this same frame; 121 leaves exactly 120 protected frames.
+      p.invincibleFrames = 121;
+      state.pinkShieldFrames = 121;
       addFloatingText(state, `ESCUDO! ${charges - 1}/3`, p.x + p.width / 2, p.y - 14);
       addParticles(state, p.x + p.width / 2, p.y + p.height / 2, '#67e8f9', 16);
     } else if (!p.isDead && charges > 0) {
@@ -2283,15 +2283,15 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
   b.pinkMode = mode;
   b.pinkModeTimer = (b.pinkModeTimer ?? 0) + 1;
   const floorAt = (x: number, fromY: number) => tileFloorAt(state, x, fromY) ?? ground;
-  const groundedY = floorAt(b.x, b.y) - 8;
+  const groundedY = floorAt(b.x, b.y);
   let laidSecondEggThisFrame = false;
   let laidFourthEggThisFrame = false;
   const setStunned = (heavy: boolean) => {
     b.pinkMode = 'stunned'; b.pinkModeTimer = 0; b.vulnerableFrames = 120;
-    b.y = floorAt(b.x, b.y) - 8; b.vy = 0;
+    b.y = floorAt(b.x, b.y); b.vy = 0;
     b.pinkSlideFrames = heavy ? 120 : 0;
     state.cameraShakeFrames = Math.max(state.cameraShakeFrames ?? 0, heavy ? 24 : 14);
-    addParticles(state, b.x, b.y + 10, '#f472b6', heavy ? 24 : 14);
+    addParticles(state, b.x, b.y - 2, '#f472b6', heavy ? 24 : 14);
     addFloatingText(state, heavy ? 'IMPACTO PESADO! PULE NA CABEÇA!' : 'ATORDOADO! PULE NA CABEÇA!', b.x, b.y - 44);
   };
 
@@ -2305,7 +2305,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     if ((b.pinkEggsLaid ?? 0) < 4 && b.attackTimer <= 0) {
       const laid = (b.pinkEggsLaid ?? 0) + 1;
       b.pinkEggsLaid = laid;
-      (b.eggs ?? (b.eggs = [])).push({ x: b.x, y: b.y + 24, vx: (Math.random() - 0.5) * 0.35, vy: 1.8, kind: 'egg', life: 300, spin: 0 });
+      (b.eggs ?? (b.eggs = [])).push({ x: b.x, y: b.y + (b.stage >= 3 ? 34 : 24), vx: (Math.random() - 0.5) * 0.35, vy: 1.8, kind: 'egg', life: 300, spin: 0 });
       b.attackCount = (b.attackCount ?? 0) + 1;
       if (b.stage >= 2 && laid === 2) {
         b.pinkFeatherTimer = 90;
@@ -2337,13 +2337,14 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     b.x += Math.max(-16, Math.min(16, (targetX - b.x) * 0.18));
     b.y += 24;
     b.vy = 24;
-    const landingY = floorAt(b.x, b.y) - 8;
+    const landingY = floorAt(b.x, b.y);
     if (b.y >= landingY) setStunned(false);
   } else if (mode === 'stunned') {
     b.y = groundedY; b.vy = 0;
     if (b.pinkModeTimer >= 120) {
       b.vulnerableFrames = 0;
       b.pinkMode = 'flying';
+      if ((b.pinkSlideFrames ?? 0) > 0 && p.isGrounded && !p.isDead) p.vx = 0;
       b.pinkEggsLaid = 0; b.pinkChicksDefeated = 0; b.attackTimer = 180; b.pinkSlideFrames = 0;
       b.pinkModeTimer = 0;
     }
@@ -2359,7 +2360,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     }
   } else if (mode === 'weight_dive') {
     b.y += 28; b.vy = 28;
-    const landingY = floorAt(b.x, b.y) - 8;
+    const landingY = floorAt(b.x, b.y);
     if (b.y >= landingY) setStunned(true);
   } else if (mode === 'central_windup') {
     const centerX = (left + right) / 2;
@@ -2369,12 +2370,12 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     if (b.pinkModeTimer >= 38) { b.x = centerX; b.pinkMode = 'central_dive'; b.pinkModeTimer = 0; }
   } else if (mode === 'central_dive') {
     b.y += 32; b.vy = 32;
-    const landingY = floorAt(b.x, b.y) - 8;
+    const landingY = floorAt(b.x, b.y);
     if (b.y >= landingY) {
       b.y = landingY; b.vy = 0; b.pinkMode = 'central_tremor'; b.pinkModeTimer = 0; b.pinkTremorJumpTimer = 0;
       b.vulnerableFrames = 120;
       state.cameraShakeFrames = Math.max(state.cameraShakeFrames ?? 0, 36);
-      addParticles(state, b.x, b.y + 10, '#f9a8d4', 32);
+      addParticles(state, b.x, b.y - 2, '#f9a8d4', 32);
       addFloatingText(state, 'O CHÃO TREME! PULE!', b.x, b.y - 45);
     }
   } else if (mode === 'central_tremor') {
@@ -2388,6 +2389,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     if (p.isGrounded && !p.isDead) p.vx = Math.max(-5.5, Math.min(5.5, p.vx + (b.pinkSlamDirection ?? 1) * 0.16));
     if (b.pinkModeTimer >= 120) {
       b.vulnerableFrames = 0;
+      if (!p.isDead) p.vx = 0;
       b.pinkMode = 'flying'; b.pinkModeTimer = 0; b.pinkEggsLaid = 0; b.pinkChicksDefeated = 0; b.attackTimer = 180;
     }
   }
@@ -2412,17 +2414,18 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
   if ((b.pinkSlideFrames ?? 0) > 0) {
     b.pinkSlideFrames!--;
     if (p.isGrounded && !p.isDead) p.vx = Math.max(-5.5, Math.min(5.5, p.vx + (b.pinkSlamDirection ?? 1) * 0.2));
+    if ((b.pinkSlideFrames ?? 0) === 0 && p.isGrounded && !p.isDead) p.vx = 0;
   }
 
   b.eggs = (b.eggs ?? []).filter(o => {
     o.life--; o.vy += 0.22; o.x += o.vx; o.y += o.vy;
-    const radius = 11;
+    const radius = b.stage >= 3 ? 13 : 11;
     if (p.invincibleFrames <= 0 && !p.isDead && p.x < o.x + radius && p.x + p.width > o.x - radius && p.y < o.y + radius && p.y + p.height > o.y - radius) {
       hurtPlayer(state, o.x);
     }
     const eggFloor = floorAt(o.x, Math.min(o.y, ground));
-    if (o.y >= eggFloor - 12) {
-      (b.copies ?? (b.copies = [])).push({ x: o.x, y: eggFloor, vx: o.x < p.x ? 1.1 : -1.1, vy: -0.4, width: 34, height: 32, life: 3600, flyPhase: 0 });
+    if (o.y >= eggFloor - (b.stage >= 3 ? 14 : 12)) {
+      (b.copies ?? (b.copies = [])).push({ x: o.x, y: eggFloor, vx: o.x < p.x ? 1.1 : -1.1, vy: -0.4, width: b.stage >= 3 ? 40 : 34, height: b.stage >= 3 ? 38 : 32, life: 3600, flyPhase: 0 });
       addParticles(state, o.x, eggFloor - 4, '#fbcfe8', 7);
       return false;
     }

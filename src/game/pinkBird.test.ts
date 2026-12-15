@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { TILE_SIZE } from './constants';
 import { createInitialState } from './level';
 import { startBoss, updateGame } from './engine';
 import type { GameState, InputState } from './types';
@@ -13,6 +14,15 @@ const idle: InputState = {
   left: false, right: false, jump: false, run: false,
   shoot: false, shootPressed: false, jumpPressed: false, coffeePressed: false,
 };
+
+function floorYAt(state: GameState, x: number, fromY = 0) {
+  const column = Math.floor(x / TILE_SIZE);
+  const solid = ['ground', 'brick', 'question', 'question_used', 'pipe_tl', 'pipe_tr', 'pipe_bl', 'pipe_br'];
+  for (let row = Math.max(0, Math.floor(fromY / TILE_SIZE)); row < state.tiles.length; row++) {
+    if (solid.includes(state.tiles[row]?.[column]?.type ?? '')) return row * TILE_SIZE;
+  }
+  throw new Error(`Piso não encontrado na coluna ${column}`);
+}
 
 function startPinkBoss() {
   const state = createInitialState();
@@ -139,29 +149,35 @@ describe('chefe rosa', () => {
     expect(boss.feathers!.map(feather => feather.vx)).not.toEqual(firstBurstVx);
   });
 
-  it('dá três cargas de escudo, cada uma protege por exatamente 60 quadros e substitui o especial na luta', () => {
-    const { state } = startPinkBoss();
+  it('dá três cargas de escudo, cada uma protege por exatamente 120 quadros e substitui o especial na luta', () => {
+    const { state, boss } = startPinkBoss();
     state.player.invincibleFrames = 0;
+    state.enemies = [];
+    state.lasers = [];
     expect(state.pinkShieldCharges).toBe(3);
 
     updateGame(state, { ...idle, coffeePressed: true });
     expect(state.pinkShieldCharges).toBe(2);
-    expect(state.player.invincibleFrames).toBe(60);
-    expect(state.pinkShieldFrames).toBe(60);
+    expect(state.player.invincibleFrames).toBe(120);
+    expect(state.pinkShieldFrames).toBe(120);
     expect(state.coffeeActive).toBe(false);
-    for (let i = 0; i < 59; i++) updateGame(state, idle);
+    boss.active = false;
+    for (let i = 0; i < 119; i++) updateGame(state, idle);
     expect(state.player.invincibleFrames).toBe(1);
     updateGame(state, idle);
     expect(state.player.invincibleFrames).toBe(0);
     expect(state.pinkShieldFrames).toBe(0);
 
     for (const remaining of [1, 0]) {
+      boss.active = true;
       updateGame(state, { ...idle, coffeePressed: true });
       expect(state.pinkShieldCharges).toBe(remaining);
-      expect(state.player.invincibleFrames).toBe(60);
-      for (let i = 0; i < 60; i++) updateGame(state, idle);
+      expect(state.player.invincibleFrames).toBe(120);
+      boss.active = false;
+      for (let i = 0; i < 120; i++) updateGame(state, idle);
       expect(state.player.invincibleFrames).toBe(0);
     }
+    boss.active = true;
     updateGame(state, { ...idle, coffeePressed: true });
     expect(state.pinkShieldCharges).toBe(0);
     expect(state.coffeeActive).toBe(false);
@@ -186,6 +202,7 @@ describe('chefe rosa', () => {
 
     for (let i = 0; i < 20 && boss.pinkMode !== 'stunned'; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('stunned');
+    expect(boss.y).toBe(floorYAt(state, boss.x, boss.y));
     expect(boss.vulnerableFrames).toBe(120);
     for (let i = 0; i < 119; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('stunned');
@@ -215,12 +232,36 @@ describe('chefe rosa', () => {
     expect(boss.pinkMode).toBe('weight_dive');
     for (let i = 0; i < 12 && boss.pinkMode !== 'stunned'; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('stunned');
+    expect(boss.y).toBe(floorYAt(state, boss.x, boss.y));
     expect(boss.pinkSlideFrames).toBeGreaterThan(0);
+    for (let i = 0; i < 120; i++) updateGame(state, idle);
+    expect(boss.pinkSlideFrames).toBe(0);
 
     stompBoss(state);
     expect(boss.hp).toBe(2);
     expect(boss.pinkMode).toBe('flying');
     expect(boss.pinkSlamDirection).toBe(firstDirection === 1 ? -1 : 1);
     expect(boss.pinkHeavySlamPending).toBe(true);
+  });
+
+  it('faz ovos e filhotes um pouco maiores após a forma grande ser ativada', () => {
+    const { state, boss } = startPinkBoss();
+    for (let i = 0; i < 6; i++) stompBoss(state);
+    expect(boss.stage).toBe(3);
+
+    const floorY = floorYAt(state, boss.x, boss.y);
+    boss.pinkMode = 'flying';
+    boss.pinkModeTimer = 0;
+    boss.pinkEggsLaid = 4;
+    boss.pinkChicksDefeated = 0;
+    boss.pinkHeavySlamPending = false;
+    boss.attackTimer = 10000;
+    boss.copies = [];
+    boss.eggs = [{ x: boss.x, y: floorY - 20, vx: 0, vy: 1.8, kind: 'egg', life: 300, spin: 0 }];
+    for (let i = 0; i < 4; i++) updateGame(state, idle);
+
+    expect(boss.copies).toHaveLength(1);
+    expect(boss.copies![0].width).toBe(40);
+    expect(boss.copies![0].height).toBe(38);
   });
 });
