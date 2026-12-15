@@ -2310,7 +2310,8 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     b.x += b.vx;
     if (b.x <= left || b.x >= right) { b.vx *= -1; b.x = Math.max(left, Math.min(right, b.x)); }
     if (b.vx !== 0) b.pinkFacing = b.vx > 0 ? 1 : -1;
-    b.y = Math.max(state.cameraY + 90, ground - (b.stage >= 2 ? 220 : 245) + Math.sin(b.phaseTimer / 22) * 20);
+    const pinkSpriteHeight = 72 * (b.stage >= 3 ? 1.55 : 1);
+    b.y = Math.max(state.cameraY + 90 + pinkSpriteHeight, ground - (b.stage >= 2 ? 220 : 245) + Math.sin(b.phaseTimer / 22) * 20);
     if ((b.pinkEggsLaid ?? 0) < 3) b.attackTimer--;
     if ((b.pinkEggsLaid ?? 0) < 3 && b.attackTimer <= 0) {
       const laid = (b.pinkEggsLaid ?? 0) + 1;

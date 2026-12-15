@@ -108,6 +108,19 @@ describe('chefe rosa', () => {
     expect(distanceAfter).toBeLessThan(distanceBefore);
   });
 
+  it('mantém o pássaro rosa abaixo das barras de vida e de filhotes nas duas formas', () => {
+    const { state, boss } = startPinkBoss();
+    boss.pinkEggsLaid = 3;
+    boss.attackTimer = 10000;
+    for (const stage of [1, 3]) {
+      boss.stage = stage;
+      boss.pinkMode = 'flying';
+      updateGame(state, idle);
+      const spriteHeight = 72 * (stage >= 3 ? 1.55 : 1);
+      expect(boss.y - spriteHeight).toBeGreaterThanOrEqual(state.cameraY + 90);
+    }
+  });
+
   it('sobe após o terceiro ovo, faz chover por cinco segundos e só mergulha quando as penas caem', () => {
     const { state, boss } = startPinkBoss();
     boss.stage = 2;
