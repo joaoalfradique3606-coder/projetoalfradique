@@ -232,6 +232,11 @@ export interface BossOrb {
   returning?: boolean;
 }
 
+export interface OrangeTire {
+  x: number; y: number; vx: number; vy: number;
+  spin: number; life: number;
+}
+
 export interface Boss {
   kind?: BossKind;
   active: boolean;
@@ -267,6 +272,11 @@ export interface Boss {
   orangeManeuverDone?: boolean;
   orangeJumping?: boolean;
   orangeFirstRun?: boolean;
+  orangeForm?: 'orange' | 'red';
+  orangeRedPassesRemaining?: number;
+  orangePassArmed?: boolean;
+  orangeTirePending?: boolean;
+  orangeTire?: OrangeTire;
 }
 
 export interface BossCopy {

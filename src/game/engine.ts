@@ -1851,6 +1851,8 @@ export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange
         copies: [], eggs: [], feathers: [], attackCount: 0, vulnerableFrames: 0,
         currentDirection: 1, currentStrength: 0.35,
         orangeManeuver: 'straight', orangeManeuverDone: false, orangeJumping: false, orangeFirstRun: kind === 'orange_runner',
+        orangeForm: 'orange', orangeRedPassesRemaining: 0, orangePassArmed: false,
+        orangeTirePending: false,
       };
     }
   }
@@ -1902,6 +1904,7 @@ function bossGroundY(state: GameState): number {
 }
 
 function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
+  if (b.kind === 'orange_runner' && b.orangeForm === 'red') return;
   if (b.hitInvincible > 0) return;
   b.hp--;
   b.hitInvincible = 70;
@@ -1916,6 +1919,23 @@ function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
     state.score += 3000;
     state.tempCoins += 20;
     addFloatingText(state, 'CHEFE DERROTADO! +20🪙', b.x, b.y);
+    return;
+  }
+  if (b.kind === 'orange_runner') {
+    if (b.hp === 6) {
+      b.orangeForm = 'red';
+      b.orangeRedPassesRemaining = 3 + Math.floor(Math.random() * 4);
+      b.orangePassArmed = false;
+      b.orangeJumping = false;
+      b.vy = 0;
+      b.hitInvincible = 0;
+      b.phase = 'idle';
+      b.phaseTimer = 0;
+      addFloatingText(state, 'FORMA VERMELHA! INVENCÍVEL', b.x, b.y - 40);
+    } else if (b.hp === 3) {
+      b.orangeTirePending = true;
+      addFloatingText(state, 'UM PNEU VEM AÍ!', b.x, b.y - 40);
+    }
     return;
   }
   if (b.hp % 3 === 0 && b.stage < 3) {
@@ -2034,6 +2054,7 @@ function bossBodyHit(state: GameState, b: NonNullable<GameState['boss']>, width:
   const p = state.player;
   const left = b.x - width / 2, right = b.x + width / 2, top = b.y - height, bottom = b.y;
   if (p.invincibleFrames > 0 || p.isDead || p.x >= right || p.x + p.width <= left || p.y >= bottom || p.y + p.height <= top) return;
+  if (b.kind === 'orange_runner' && b.orangeForm === 'red') { hurtPlayer(state, b.x); return; }
   if (stompVulnerable && p.vy > 0 && p.y + p.height - top < 28 && ((b.vulnerableFrames ?? 0) > 0 || b.kind === 'orange_runner')) {
     bossHit(state, b); p.vy = JUMP_IMPULSE * 0.72; p.isGrounded = false;
   } else if (!(state.coffeeActive && p.power === 'acting')) hurtPlayer(state, b.x);
@@ -2086,12 +2107,43 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
     b.orangeManeuver = roll < 0.34 ? 'straight' : roll < 0.64 ? 'reverse' : roll < 0.89 ? 'jump' : 'dash';
     b.orangeManeuverDone = false;
   };
-  // O original atravessa a arena, sai da tela e volta rapidamente pelo outro lado.
+  // Cada passagem completa conta como turno; a primeira travessia da forma vermelha
+  // pode ter começado antes da transformação, então só as seguintes são contabilizadas.
+  const completePass = () => {
+    if (b.orangeForm === 'red') {
+      if (!b.orangePassArmed) {
+        b.orangePassArmed = true;
+      } else {
+        b.orangeRedPassesRemaining = Math.max(0, (b.orangeRedPassesRemaining ?? 0) - 1);
+        if (b.orangeRedPassesRemaining <= 0) {
+          b.orangeForm = 'orange';
+          b.orangePassArmed = false;
+          addFloatingText(state, 'FORMA LARANJA! AGORA PODE SER ACERTADO', b.x, b.y - 40);
+        }
+      }
+    }
+    if (b.orangeTirePending && !b.orangeTire && Math.random() < 0.5) {
+      const tireDirection: 1 | -1 = Math.random() < 0.5 ? -1 : 1;
+      b.orangeTire = {
+        x: tireDirection > 0 ? left - 20 : right + 20,
+        y: ground - 18, vx: tireDirection * 6.4, vy: -8.5, spin: 0, life: 600,
+      };
+      b.orangeTirePending = false;
+      addFloatingText(state, 'PNEU QUICANTE!', b.orangeTire.x, ground - 55);
+    }
+  };
+  // Ao terminar cada passagem, sorteia o lado de entrada e a próxima manobra.
   if (b.x < left - 120) {
-    b.x = right + 90;
+    completePass();
+    const direction: 1 | -1 = Math.random() < 0.5 ? -1 : 1;
+    b.x = direction > 0 ? left - 90 : right + 90;
+    b.vx = direction * speed;
     chooseNextManeuver();
   } else if (b.x > right + 120) {
-    b.x = left - 90;
+    completePass();
+    const direction: 1 | -1 = Math.random() < 0.5 ? -1 : 1;
+    b.x = direction > 0 ? left - 90 : right + 90;
+    b.vx = direction * speed;
     chooseNextManeuver();
   }
   if (b.orangeJumping) {
@@ -2105,6 +2157,26 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
     b.y = ground;
   }
   bossBodyHit(state, b, 72, 60, true);
+  const tire = b.orangeTire;
+  if (tire) {
+    tire.life--;
+    tire.x += tire.vx;
+    tire.y += tire.vy;
+    tire.vy += 0.48;
+    tire.spin += tire.vx * 0.12;
+    const tireGround = ground - 18;
+    if (tire.y >= tireGround) {
+      tire.y = tireGround;
+      tire.vy = -Math.max(4.2, Math.abs(tire.vy) * 0.72);
+    }
+    if (tire.life <= 0 || tire.x < left - 60 || tire.x > right + 60) {
+      delete b.orangeTire;
+    } else if (p.invincibleFrames <= 0 && !p.isDead && p.x < tire.x + 18 && p.x + p.width > tire.x - 18
+      && p.y < tire.y + 18 && p.y + p.height > tire.y - 18) {
+      hurtPlayer(state, tire.x);
+      delete b.orangeTire;
+    }
+  }
 }
 
 function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
