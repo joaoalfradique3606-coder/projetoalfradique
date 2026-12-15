@@ -379,15 +379,16 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
 
   const pinkTiltBoss = state.boss;
   const pinkFloorTilting = !!(pinkTiltBoss?.active && pinkTiltBoss.kind === 'pink_bird' && pinkTiltBoss.stage >= 3 &&
-    (pinkTiltBoss.pinkMode === 'weight_dive' || (pinkTiltBoss.pinkMode === 'stunned' && (pinkTiltBoss.pinkSlideFrames ?? 0) > 0)));
-  const pinkSlideFade = Math.max(0, Math.min(1, (pinkTiltBoss?.pinkSlideFrames ?? 0) / 120));
+    (pinkTiltBoss.pinkMode === 'weight_dive' || pinkTiltBoss.pinkGroundTiltDirection !== undefined));
   ctx.save();
   if (pinkFloorTilting && pinkTiltBoss) {
     const pivotX = camX + CANVAS_WIDTH / 2;
     const pivotY = camY + CANVAS_HEIGHT - 72;
     ctx.translate(pivotX, pivotY);
-    const tiltStrength = pinkTiltBoss.pinkMode === 'weight_dive' ? 1 : pinkSlideFade;
-    ctx.rotate((pinkTiltBoss.pinkSlamDirection ?? 1) * 0.035 * tiltStrength);
+    const tiltDirection = pinkTiltBoss.pinkMode === 'weight_dive'
+      ? (pinkTiltBoss.pinkSlamDirection ?? 1)
+      : (pinkTiltBoss.pinkGroundTiltDirection ?? 1);
+    ctx.rotate(tiltDirection * 0.035);
     ctx.translate(-pivotX, -pivotY);
   }
   for (let r = 0; r < state.levelHeight; r++) {
@@ -597,7 +598,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
         drawSprite(pinkChickImg, c.x, c.y, chickWidth, chickHeight);
         ctx.restore();
       });
-      const eggSize = largePinkForm ? 32 : 26;
+      const eggSize = largePinkForm ? 44 : 26;
       (b.eggs ?? []).forEach(o => { if (eggImg.complete && eggImg.naturalWidth) ctx.drawImage(eggImg, o.x - eggSize / 2, o.y - eggSize / 2, eggSize, eggSize); else { ctx.fillStyle = '#fff1f2'; ctx.beginPath(); ctx.ellipse(o.x, o.y, eggSize * 0.35, eggSize * 0.5, 0, 0, Math.PI * 2); ctx.fill(); } });
       (b.feathers ?? []).forEach(o => { ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(Math.atan2(o.vy, o.vx)); if (featherImg.complete && featherImg.naturalWidth) ctx.drawImage(featherImg, -16, -8, 32, 16); else { ctx.fillStyle = '#f9a8d4'; ctx.fillRect(-12, -3, 24, 6); } ctx.restore(); });
       ctx.save();

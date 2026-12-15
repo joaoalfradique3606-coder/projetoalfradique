@@ -2114,6 +2114,13 @@ function bossBodyHit(state: GameState, b: NonNullable<GameState['boss']>, width:
   if (p.invincibleFrames > 0 || p.isDead || p.x >= right || p.x + p.width <= left || p.y >= bottom || p.y + p.height <= top) return;
   if (b.kind === 'orange_runner' && b.orangeForm === 'red') { hurtPlayer(state, b.x); return; }
   const pinkStompOpen = b.kind === 'pink_bird' && (b.pinkMode === 'stunned' || b.pinkMode === 'central_tremor');
+  const pinkTopStomp = b.kind === 'pink_bird' && p.vy > 0 && p.y + p.height - top < 28;
+  if (pinkTopStomp) {
+    if (stompVulnerable && ((b.vulnerableFrames ?? 0) > 0 || pinkStompOpen)) bossHit(state, b);
+    p.vy = JUMP_IMPULSE * 0.72;
+    p.isGrounded = false;
+    return;
+  }
   if (stompVulnerable && p.vy > 0 && p.y + p.height - top < 28 && ((b.vulnerableFrames ?? 0) > 0 || b.kind === 'orange_runner' || pinkStompOpen)) {
     bossHit(state, b); p.vy = JUMP_IMPULSE * 0.72; p.isGrounded = false;
   } else if (!(state.coffeeActive && p.power === 'acting')) hurtPlayer(state, b.x);
@@ -2291,6 +2298,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     b.pinkMode = 'stunned'; b.pinkModeTimer = 0; b.vulnerableFrames = 120;
     b.y = floorAt(b.x, b.y); b.vy = 0;
     b.pinkSlideFrames = heavy ? 120 : 0;
+    if (heavy) b.pinkGroundTiltDirection = b.pinkSlamDirection ?? 1;
     state.cameraShakeFrames = Math.max(state.cameraShakeFrames ?? 0, heavy ? 24 : 14);
     addParticles(state, b.x, b.y - 2, '#f472b6', heavy ? 24 : 14);
     addFloatingText(state, heavy ? 'IMPACTO PESADO! PULE NA CABEÇA!' : 'ATORDOADO! PULE NA CABEÇA!', b.x, b.y - 44);
@@ -2306,6 +2314,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
   };
 
   if (mode === 'flying') {
+    if (Math.abs(b.vx) < 0.1) b.vx = (b.pinkFacing ?? 1) * 2.4;
     b.phaseTimer++;
     b.x += b.vx;
     if (b.x <= left || b.x >= right) { b.vx *= -1; b.x = Math.max(left, Math.min(right, b.x)); }
@@ -2445,12 +2454,12 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
 
   b.eggs = (b.eggs ?? []).filter(o => {
     o.life--; o.vy += 0.22; o.x += o.vx; o.y += o.vy;
-    const radius = b.stage >= 3 ? 13 : 11;
+    const radius = b.stage >= 3 ? 18 : 11;
     if (p.invincibleFrames <= 0 && !p.isDead && p.x < o.x + radius && p.x + p.width > o.x - radius && p.y < o.y + radius && p.y + p.height > o.y - radius) {
       hurtPlayer(state, o.x);
     }
     const eggFloor = floorAt(o.x, Math.min(o.y, ground));
-    if (o.y >= eggFloor - (b.stage >= 3 ? 14 : 12)) {
+    if (o.y >= eggFloor - (b.stage >= 3 ? 20 : 12)) {
       (b.copies ?? (b.copies = [])).push({ x: o.x, y: eggFloor, vx: o.x < p.x ? 1.1 : -1.1, vy: -0.4, width: b.stage >= 3 ? 40 : 34, height: b.stage >= 3 ? 38 : 32, life: 3600, flyPhase: 0 });
       addParticles(state, o.x, eggFloor - 4, '#fbcfe8', 7);
       return false;
@@ -2521,7 +2530,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
 
   const pinkScale = b.stage >= 3 ? 1.55 : 1;
   const canStomp = b.pinkMode === 'stunned' || b.pinkMode === 'central_tremor';
-  bossBodyHit(state, b, 74 * pinkScale, 62 * pinkScale, canStomp);
+  bossBodyHit(state, b, 118 * pinkScale, 72 * pinkScale, canStomp);
 }
 
 function updateBoss(state: GameState) {

@@ -108,6 +108,24 @@ describe('chefe rosa', () => {
     expect(distanceAfter).toBeLessThan(distanceBefore);
   });
 
+  it('continua voando de lado enquanto põe os três ovos após a mudança de fase', () => {
+    const { state, boss } = startPinkBoss();
+    boss.stage = 2;
+    boss.pinkEggsLaid = 0;
+    boss.pinkChicksDefeated = 0;
+    boss.pinkFacing = 1;
+    boss.vx = 0;
+
+    for (let egg = 1; egg <= 3; egg++) {
+      const xBeforeEgg = boss.x;
+      boss.attackTimer = 1;
+      updateGame(state, idle);
+      expect(boss.pinkEggsLaid).toBe(egg);
+      expect(boss.pinkMode).toBe('flying');
+      expect(boss.x).toBeGreaterThan(xBeforeEgg);
+    }
+  });
+
   it('mantém o pássaro rosa abaixo das barras de vida e de filhotes nas duas formas', () => {
     const { state, boss } = startPinkBoss();
     boss.pinkEggsLaid = 3;
@@ -290,9 +308,11 @@ describe('chefe rosa', () => {
     for (let i = 0; i < 12 && boss.pinkMode !== 'stunned'; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('stunned');
     expect(boss.y).toBe(floorYAt(state, boss.x, boss.y));
+    expect(boss.pinkGroundTiltDirection).toBe(firstDirection);
     expect(boss.pinkSlideFrames).toBeGreaterThan(0);
     for (let i = 0; i < 120; i++) updateGame(state, idle);
     expect(boss.pinkSlideFrames).toBe(0);
+    expect(boss.pinkGroundTiltDirection).toBe(firstDirection);
 
     stompBoss(state);
     expect(boss.hp).toBe(2);
@@ -336,5 +356,51 @@ describe('chefe rosa', () => {
     expect(boss.copies).toHaveLength(1);
     expect(boss.copies![0].width).toBe(40);
     expect(boss.copies![0].height).toBe(38);
+  });
+
+  it('não fere o jogador que pousa nas asas grandes enquanto o chefe está vulnerável', () => {
+    const { state, boss } = startPinkBoss();
+    boss.stage = 3;
+    boss.pinkMode = 'stunned';
+    boss.vulnerableFrames = 120;
+    boss.hitInvincible = 0;
+    boss.y = floorYAt(state, boss.x, boss.y);
+    state.player.invincibleFrames = 0;
+    state.player.x = boss.x + 75;
+    state.player.y = boss.y - 72 * 1.55 - state.player.height + 5;
+    state.player.vy = 4;
+    state.player.isGrounded = false;
+    const hpBefore = boss.hp;
+    const livesBefore = state.lives;
+
+    updateGame(state, idle);
+
+    expect(boss.hp).toBe(hpBefore - 1);
+    expect(state.lives).toBe(livesBefore);
+    expect(state.player.vy).toBeLessThan(0);
+  });
+
+  it('deixa o jogador pular na cabeça da forma grande sem dano fora da janela vulnerável', () => {
+    const { state, boss } = startPinkBoss();
+    boss.stage = 3;
+    boss.pinkMode = 'flying';
+    boss.pinkEggsLaid = 3;
+    boss.attackTimer = 10000;
+    boss.vx = 0;
+    state.player.invincibleFrames = 10000;
+    updateGame(state, idle);
+    state.player.invincibleFrames = 0;
+    state.player.x = boss.x - state.player.width / 2;
+    state.player.y = boss.y - 72 * 1.55 - state.player.height + 5;
+    state.player.vy = 4;
+    state.player.isGrounded = false;
+    const hpBefore = boss.hp;
+    const livesBefore = state.lives;
+
+    updateGame(state, idle);
+
+    expect(boss.hp).toBe(hpBefore);
+    expect(state.lives).toBe(livesBefore);
+    expect(state.player.vy).toBeLessThan(0);
   });
 });
