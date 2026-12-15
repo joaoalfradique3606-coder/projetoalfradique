@@ -540,7 +540,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
           ctx.fillStyle = g; ctx.beginPath(); ctx.arc(taxi.position.x, taxi.position.y, r, 0, Math.PI * 2); ctx.fill();
         }
         if (ti?.complete && ti.naturalWidth) {
-          const taxiHeight = 38;
+          const taxiHeight = 30;
           const taxiWidth = Math.round(taxiHeight * ti.naturalWidth / ti.naturalHeight);
           ctx.drawImage(ti, taxi.position.x - taxiWidth / 2, taxi.position.y - taxiHeight / 2, taxiWidth, taxiHeight);
         }
