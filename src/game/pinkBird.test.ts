@@ -121,8 +121,12 @@ describe('chefe rosa', () => {
     const fallingFeather = boss.feathers[0];
     const initialFeatherY = fallingFeather.y;
     for (let i = 0; i < 5; i++) updateGame(state, idle);
-    expect(fallingFeather.vy).toBeCloseTo(0.5);
+    expect(fallingFeather.vy).toBeCloseTo(1.4);
     expect(fallingFeather.y).toBeGreaterThan(initialFeatherY);
+
+    boss.feathers = [{ x: boss.x, y: boss.y, vx: 0, vy: 0, kind: 'feather', life: 210, spin: 0 }];
+    for (let i = 0; i < 60; i++) updateGame(state, idle);
+    expect(boss.feathers).toHaveLength(0);
 
     boss.feathers = [];
     boss.eggs = [];

@@ -2461,10 +2461,19 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     return c.life > 0;
   });
   b.feathers = (b.feathers ?? []).filter(o => {
-    o.life--; o.vy = Math.min(7, o.vy + 0.1); o.x += o.vx; o.y += o.vy;
+    o.life--;
+    if (o.life <= 0) return false;
+    o.vy = Math.min(8, o.vy + 0.28);
+    o.vx *= 0.985;
+    o.x += o.vx; o.y += o.vy;
     const radius = 10;
     if (p.invincibleFrames <= 0 && !p.isDead && p.x < o.x + radius && p.x + p.width > o.x - radius && p.y < o.y + radius && p.y + p.height > o.y - radius) {
       hurtPlayer(state, o.x); return false;
+    }
+    const featherFloor = floorAt(o.x, o.y);
+    if (o.y >= featherFloor - 8) {
+      addParticles(state, o.x, featherFloor - 4, '#f9a8d4', 4);
+      return false;
     }
     return o.life > 0 && o.y < ground + 50 && o.x > left - 80 && o.x < right + 80;
   });
