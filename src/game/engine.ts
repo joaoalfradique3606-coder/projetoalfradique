@@ -2258,15 +2258,15 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
   bossBodyHit(state, b, 72, 60, true);
 }
 
-function spawnPinkFeatherRain(state: GameState, b: NonNullable<GameState['boss']>, count = 6) {
+function spawnPinkFeatherRain(state: GameState, b: NonNullable<GameState['boss']>, count = 2) {
   const feathers = b.feathers ?? (b.feathers = []);
   const minX = b.arenaLeftPx + 24;
   const spread = Math.max(1, b.arenaRightPx - b.arenaLeftPx - 48);
   for (let i = 0; i < count; i++) {
     const x = minX + Math.random() * spread;
     const y = state.cameraY - 18 - Math.random() * 72;
-    const vx = (Math.random() - 0.5) * 2.4;
-    const vy = 3.2 + Math.random() * 1.8;
+    const vx = (Math.random() - 0.5) * 0.7;
+    const vy = 1.2 + Math.random() * 0.6;
     feathers.push({ x, y, vx, vy, kind: 'feather', life: 360, spin: Math.atan2(vy, vx) });
   }
 }
@@ -2327,7 +2327,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
       if (laid >= 4) {
         b.pinkFeatherTimer = 300;
         laidFourthEggThisFrame = true;
-        addFloatingText(state, 'DERROTE 4 FILHOTES PARA FAZÊ-LO MERGULHAR!', b.x, b.y - 42);
+        addFloatingText(state, 'DERROTE 3 FILHOTES PARA FAZÊ-LO MERGULHAR!', b.x, b.y - 42);
       }
     }
   } else if (mode === 'pre_dive') {
@@ -2373,8 +2373,8 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     if (b.pinkFeatherRainFrames > 0) {
       b.pinkFeatherSpawnTimer = (b.pinkFeatherSpawnTimer ?? 0) - 1;
       if (b.pinkFeatherSpawnTimer <= 0) {
-        spawnPinkFeatherRain(state, b, 6);
-        b.pinkFeatherSpawnTimer = 8;
+        spawnPinkFeatherRain(state, b, 2);
+        b.pinkFeatherSpawnTimer = 18;
       }
     }
     if (b.pinkFeatherRainFrames <= 0) {
@@ -2496,10 +2496,10 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
       if (p.vy > 0 && p.y + p.height - (c.y - c.height) < 18) {
         p.vy = JUMP_IMPULSE * 0.6; p.isGrounded = false; state.score += 100; playStompSfx();
         b.pinkChicksDefeated = (b.pinkChicksDefeated ?? 0) + 1;
-        addFloatingText(state, `FILHOTES ${b.pinkChicksDefeated}/4`, c.x, c.y - 20);
-        if (b.pinkChicksDefeated >= 4 && b.pinkMode === 'flying') {
+        addFloatingText(state, `FILHOTES ${b.pinkChicksDefeated}/3`, c.x, c.y - 20);
+        if (b.pinkChicksDefeated >= 3 && b.pinkMode === 'flying') {
           b.pinkMode = 'pre_dive'; b.pinkModeTimer = 0;
-          addFloatingText(state, 'TODOS OS FILHOTES DERROTADOS! PREPARE-SE!', b.x, b.y - 44);
+          addFloatingText(state, 'TRÊS FILHOTES DERROTADOS! PREPARE-SE!', b.x, b.y - 44);
         }
         return false;
       }
@@ -2507,6 +2507,8 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     }
     return c.life > 0;
   });
+  // Clear the fourth chick when three defeats trigger the dive, so it cannot accumulate into the next cycle.
+  if (b.pinkMode === 'pre_dive') b.copies = [];
   b.feathers = (b.feathers ?? []).filter(o => {
     o.life--;
     if (o.life <= 0) return false;

@@ -132,13 +132,14 @@ describe('chefe rosa', () => {
     expect(boss.pinkFeatherRainFrames).toBe(300);
 
     updateGame(state, idle);
-    expect(boss.feathers).toHaveLength(6);
+    expect(boss.feathers).toHaveLength(2);
     expect(boss.feathers!.every(feather => feather.x >= boss.arenaLeftPx + 22 && feather.x <= boss.arenaRightPx - 22)).toBe(true);
-    const straightFeather = { x: boss.arenaLeftPx + 120, y: state.cameraY + 120, vx: 1.25, vy: 3.5, kind: 'feather' as const, life: 360, spin: 0 };
+    expect(boss.feathers!.every(feather => Math.abs(feather.vx) <= 0.35 && feather.vy >= 1.2 && feather.vy <= 1.8)).toBe(true);
+    const straightFeather = { x: boss.arenaLeftPx + 120, y: state.cameraY + 120, vx: 0.2, vy: 1.6, kind: 'feather' as const, life: 360, spin: 0 };
     boss.feathers = [straightFeather];
     for (let i = 0; i < 4; i++) updateGame(state, idle);
-    expect(straightFeather.vx).toBe(1.25);
-    expect(straightFeather.vy).toBe(3.5);
+    expect(straightFeather.vx).toBe(0.2);
+    expect(straightFeather.vy).toBe(1.6);
 
     for (let i = 5; i < 299; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('feather_rain');
@@ -213,14 +214,14 @@ describe('chefe rosa', () => {
     }
   });
 
-  it('só mergulha após quatro filhotes derrotados, espera 2 segundos e fica vulnerável no chão por 2 segundos', () => {
+  it('só mergulha após três filhotes derrotados, espera 2 segundos e fica vulnerável no chão por 2 segundos', () => {
     const { state, boss } = startPinkBoss();
     settlePlayer(state, boss);
     const groundY = state.player.y + state.player.height;
     boss.pinkEggsLaid = 4;
     boss.pinkChicksDefeated = 0;
 
-    for (let i = 1; i <= 4; i++) {
+    for (let i = 1; i <= 3; i++) {
       stompChick(state, boss, groundY);
       expect(boss.pinkChicksDefeated).toBe(i);
     }
@@ -252,7 +253,7 @@ describe('chefe rosa', () => {
     settlePlayer(state, boss);
     const groundY = state.player.y + state.player.height;
     boss.pinkEggsLaid = 4;
-    boss.pinkChicksDefeated = 3;
+    boss.pinkChicksDefeated = 2;
     stompChick(state, boss, groundY);
     expect(boss.pinkMode).toBe('pre_dive');
     for (let i = 0; i < 120; i++) updateGame(state, idle);
