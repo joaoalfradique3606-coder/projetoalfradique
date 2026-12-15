@@ -279,17 +279,20 @@ export interface Boss {
   orangeOrangePassesRemaining?: number;
   orangeTirePending?: boolean;
   orangeTire?: OrangeTire;
-  pinkMode?: 'flying' | 'dive' | 'stunned' | 'weight_windup' | 'weight_dive' | 'central_windup' | 'central_dive' | 'central_tremor';
+  pinkMode?: 'flying' | 'pre_dive' | 'dive' | 'stunned' | 'weight_windup' | 'weight_dive' | 'central_windup' | 'central_dive' | 'central_tremor';
   pinkModeTimer?: number;
   pinkEggsLaid?: number;
+  pinkChicksDefeated?: number;
+  pinkFeatherTimer?: number;
   pinkSlamDirection?: 1 | -1;
+  pinkHeavySlamPending?: boolean;
   pinkSlideFrames?: number;
   pinkTremorJumpTimer?: number;
 }
 
 export interface BossCopy {
   x: number; y: number; vx: number; vy: number;
-  width: number; height: number; life: number; isOriginal?: boolean;
+  width: number; height: number; life: number; isOriginal?: boolean; flyPhase?: number;
 }
 
 export interface GameState {

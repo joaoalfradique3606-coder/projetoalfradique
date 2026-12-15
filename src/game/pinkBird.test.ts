@@ -21,7 +21,7 @@ function startPinkBoss() {
   boss.introTimer = 0;
   boss.phase = 'idle';
   boss.pinkMode = 'flying';
-  boss.attackTimer = 1;
+  boss.attackTimer = 180;
   state.player.x = boss.arenaLeftPx + 24;
   state.player.invincibleFrames = 10000;
   return { state, boss };
@@ -30,78 +30,152 @@ function startPinkBoss() {
 function stompBoss(state: GameState) {
   const boss = state.boss!;
   const player = state.player;
+  const bodyHeight = 62 * (boss.stage >= 3 ? 1.55 : boss.stage >= 2 ? 1.28 : 1);
   player.x = boss.arenaLeftPx + 20;
   player.invincibleFrames = 10000;
   boss.pinkMode = 'stunned';
   boss.pinkModeTimer = 0;
   boss.hitInvincible = 0;
-  boss.vulnerableFrames = 80;
-  updateGame(state, idle); // settle the stunned boss onto the arena floor
+  boss.vulnerableFrames = 120;
+  updateGame(state, idle);
 
   player.invincibleFrames = 0;
   player.x = boss.x - player.width / 2;
-  player.y = boss.y - 62 - player.height + 5;
+  player.y = boss.y - bodyHeight - player.height + 5;
+  player.vy = 4;
+  player.isGrounded = false;
+  updateGame(state, idle);
+}
+
+function settlePlayer(state: GameState, boss: NonNullable<GameState['boss']>) {
+  state.player.invincibleFrames = 10000;
+  boss.attackTimer = 10000;
+  for (let i = 0; i < 30; i++) updateGame(state, idle);
+}
+
+function stompChick(state: GameState, boss: NonNullable<GameState['boss']>, groundY: number) {
+  const player = state.player;
+  const chickX = boss.arenaLeftPx + 120;
+  boss.x = (boss.arenaLeftPx + boss.arenaRightPx) / 2;
+  boss.vx = 0;
+  boss.pinkMode = 'flying';
+  boss.pinkEggsLaid = 4;
+  boss.attackTimer = 10000;
+  boss.copies = [{ x: chickX, y: groundY, vx: 0, vy: 0, width: 34, height: 32, life: 3600 }];
+  player.invincibleFrames = 0;
+  player.x = chickX - player.width / 2;
+  player.y = groundY - 32 - player.height - 1;
+  player.vx = 0;
   player.vy = 4;
   player.isGrounded = false;
   updateGame(state, idle);
 }
 
 describe('chefe rosa', () => {
-  it('solta quatro ovos antes de mergulhar e só fica vulnerável ao aterrissar', () => {
+  it('solta ovos a cada 3 segundos, limita a quatro e continua voando enquanto os filhotes perseguem o jogador', () => {
     const { state, boss } = startPinkBoss();
-    for (let i = 0; i < 240 && boss.pinkMode === 'flying'; i++) updateGame(state, idle);
-    expect(boss.pinkEggsLaid).toBe(4);
-    expect(boss.pinkMode).toBe('dive');
+    for (let i = 0; i < 179; i++) updateGame(state, idle);
+    expect(boss.pinkEggsLaid).toBe(0);
+    updateGame(state, idle);
+    expect(boss.pinkEggsLaid).toBe(1);
 
-    for (let i = 0; i < 20 && boss.pinkMode !== 'stunned'; i++) updateGame(state, idle);
-    expect(boss.pinkMode).toBe('stunned');
-    expect(boss.vulnerableFrames).toBeGreaterThan(0);
+    for (let i = 0; i < 540; i++) updateGame(state, idle);
+    expect(boss.pinkEggsLaid).toBe(4);
+    expect(boss.pinkMode).toBe('flying');
+    expect(boss.copies!.length).toBeGreaterThan(0);
+
+    const chick = boss.copies![0];
+    const targetX = boss.arenaRightPx - 80;
+    const targetY = state.cameraY + 170;
+    const distanceBefore = Math.hypot(targetX - chick.x, targetY - chick.y);
+    state.player.x = targetX - state.player.width / 2;
+    state.player.y = targetY - state.player.height / 2;
+    state.player.vy = 0;
+    state.player.isGrounded = false;
+    for (let i = 0; i < 30; i++) updateGame(state, idle);
+    const trackedChick = boss.copies!.find(c => c === chick) ?? boss.copies![0];
+    const distanceAfter = Math.hypot(targetX - trackedChick.x, targetY - trackedChick.y);
+    expect(distanceAfter).toBeLessThan(distanceBefore);
   });
 
-  it('solta penas em todas as direções junto dos ovos depois de ficar gigante', () => {
+  it('solta penas a cada dois ovos a partir da fase gigante', () => {
     const { state, boss } = startPinkBoss();
     boss.stage = 2;
     boss.pinkEggsLaid = 0;
     boss.attackTimer = 1;
     updateGame(state, idle);
-    expect(boss.eggs).toHaveLength(1);
+    expect(boss.pinkEggsLaid).toBe(1);
+    expect(boss.feathers).toHaveLength(0);
+
+    boss.attackTimer = 1;
+    updateGame(state, idle);
+    expect(boss.pinkEggsLaid).toBe(2);
     expect(boss.feathers).toHaveLength(8);
-    expect(boss.feathers!.some(f => f.vx < 0)).toBe(true);
-    expect(boss.feathers!.some(f => f.vx > 0)).toBe(true);
-    expect(boss.feathers!.some(f => f.vy < 0)).toBe(true);
-    expect(boss.feathers!.some(f => f.vy > 0)).toBe(true);
+
+    boss.feathers = [];
+    boss.eggs = [];
+    boss.pinkEggsLaid = 4;
+    boss.pinkFeatherTimer = 300;
+    for (let i = 0; i < 299; i++) updateGame(state, idle);
+    expect(boss.feathers).toHaveLength(0);
+    updateGame(state, idle);
+    expect(boss.feathers).toHaveLength(8);
   });
 
-  it('após três danos ativa a fase gigante e após mais três inicia o tremor central', () => {
+  it('só mergulha após quatro filhotes derrotados, espera 2 segundos e fica vulnerável no chão por 2 segundos', () => {
     const { state, boss } = startPinkBoss();
-    for (let i = 0; i < 3; i++) {
-      stompBoss(state);
-      expect(boss.hp).toBe(8 - i);
-    }
-    expect(boss.stage).toBe(2);
-    expect(boss.pinkMode).toBe('flying');
+    settlePlayer(state, boss);
+    const groundY = state.player.y + state.player.height;
+    boss.pinkEggsLaid = 4;
+    boss.pinkChicksDefeated = 0;
 
-    const firstDirection = boss.pinkSlamDirection;
-    stompBoss(state);
-    expect(boss.pinkSlamDirection).toBe(firstDirection === 1 ? -1 : 1);
-    for (let i = 0; i < 2; i++) stompBoss(state);
+    for (let i = 1; i <= 4; i++) {
+      stompChick(state, boss, groundY);
+      expect(boss.pinkChicksDefeated).toBe(i);
+    }
+    expect(boss.pinkMode).toBe('pre_dive');
+    for (let i = 0; i < 119; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('pre_dive');
+    updateGame(state, idle);
+    expect(boss.pinkMode).toBe('dive');
+
+    for (let i = 0; i < 20 && boss.pinkMode !== 'stunned'; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('stunned');
+    expect(boss.vulnerableFrames).toBe(120);
+    for (let i = 0; i < 119; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('stunned');
+    updateGame(state, idle);
+    expect(boss.pinkMode).toBe('flying');
+  });
+
+  it('ativa a investida inclinadora após seis danos, faz uma por dano e alterna o lado', () => {
+    const { state, boss } = startPinkBoss();
+    for (let i = 0; i < 6; i++) stompBoss(state);
     expect(boss.hp).toBe(3);
     expect(boss.stage).toBe(3);
-    expect(boss.pinkMode).toBe('central_windup');
+    expect(boss.pinkMode).toBe('flying');
+    expect(boss.pinkHeavySlamPending).toBe(true);
+    const firstDirection = boss.pinkSlamDirection;
 
-    state.player.x = boss.arenaLeftPx + 20;
-    state.player.vx = 0;
-    state.player.invincibleFrames = 10000;
-    for (let i = 0; i < 55 && boss.pinkMode !== 'central_tremor'; i++) updateGame(state, idle);
-    expect(boss.pinkMode).toBe('central_tremor');
-    expect(state.cameraShakeFrames).toBeGreaterThan(0);
+    settlePlayer(state, boss);
+    const groundY = state.player.y + state.player.height;
+    boss.pinkEggsLaid = 4;
+    boss.pinkChicksDefeated = 3;
+    stompChick(state, boss, groundY);
+    expect(boss.pinkMode).toBe('pre_dive');
+    for (let i = 0; i < 120; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('weight_windup');
+    expect(boss.pinkHeavySlamPending).toBe(false);
+    for (let i = 0; i < 48; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('weight_dive');
+    for (let i = 0; i < 12 && boss.pinkMode !== 'stunned'; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('stunned');
+    expect(boss.pinkSlideFrames).toBeGreaterThan(0);
 
-    state.player.x = boss.arenaLeftPx + 20;
-    state.player.y = boss.y + 8 - state.player.height;
-    state.player.isGrounded = true;
-    state.player.vy = 0;
-    boss.pinkTremorJumpTimer = 0;
-    updateGame(state, idle);
-    expect(state.player.vy).toBeLessThan(0);
+    stompBoss(state);
+    expect(boss.hp).toBe(2);
+    expect(boss.pinkMode).toBe('flying');
+    expect(boss.pinkSlamDirection).toBe(firstDirection === 1 ? -1 : 1);
+    expect(boss.pinkHeavySlamPending).toBe(true);
   });
 });

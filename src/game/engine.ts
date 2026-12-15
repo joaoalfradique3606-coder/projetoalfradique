@@ -1845,7 +1845,7 @@ export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange
       state.boss = {
         kind, active: true, x: bossStartX, y: kind === 'cat_king' ? p.y - 150 : kind === 'orange_runner' ? bossGroundY(state) : p.y - 180,
         vx: kind === 'orange_runner' ? orangeStartDirection * 6.8 : kind === 'pink_bird' ? 2.4 : 1.4, vy: 0, hp: 9, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
-        attackTimer: 60, catsSpawned: 0, catsKilled: 0, diveTargetX: 0, hitInvincible: 0,
+        attackTimer: kind === 'pink_bird' ? 180 : 60, catsSpawned: 0, catsKilled: 0, diveTargetX: 0, hitInvincible: 0,
         arenaLeftPx: state.cameraX, arenaRightPx: state.cameraX + CANVAS_WIDTH,
         introTimer: 140, cats: [], orbs: [], dogTimer: 0, defeatTimer: 0, paralyzeFrames: 0,
         copies: [], eggs: [], feathers: [], attackCount: 0, vulnerableFrames: 0,
@@ -1853,8 +1853,8 @@ export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange
         orangeManeuver: 'straight', orangeManeuverDone: false, orangeJumping: false, orangeFirstRun: kind === 'orange_runner',
         orangeForm: 'orange', orangeRedPassesRemaining: 0, orangePassArmed: false,
         orangeOrangePassesRemaining: 0, orangeTirePending: false,
-        pinkMode: kind === 'pink_bird' ? 'flying' : undefined, pinkModeTimer: 0, pinkEggsLaid: 0,
-        pinkSlamDirection: 1, pinkSlideFrames: 0, pinkTremorJumpTimer: 0,
+        pinkMode: kind === 'pink_bird' ? 'flying' : undefined, pinkModeTimer: 0, pinkEggsLaid: 0, pinkChicksDefeated: 0, pinkFeatherTimer: 300,
+        pinkSlamDirection: 1, pinkSlideFrames: 0, pinkTremorJumpTimer: 0, pinkHeavySlamPending: false,
       };
     }
   }
@@ -1914,7 +1914,7 @@ function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
   state.score += 500;
   addParticles(state, b.x, b.y, '#4ade80', 20);
   addFloatingText(state, 'ACERTOU!', b.x, b.y - 40);
-  try { import('./music').then(m => m.playAlienKillSfx()); } catch {}
+  playAlienKillSfx();
   if (b.hp <= 0) {
     b.phase = 'defeated';
     b.defeatTimer = 150;
@@ -1929,29 +1929,29 @@ function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
   if (b.kind === 'pink_bird') {
     b.vulnerableFrames = 0;
     b.pinkModeTimer = 0;
+    b.pinkEggsLaid = 0;
+    b.pinkChicksDefeated = 0;
+    b.pinkSlideFrames = 0;
+    b.attackTimer = 180;
+    b.pinkFeatherTimer = 300;
+    b.eggs = []; b.copies = [];
     if (b.hp === 6) {
       b.stage = 2;
       b.pinkMode = 'flying';
-      b.pinkEggsLaid = 0;
-      b.attackTimer = 45;
+      b.pinkHeavySlamPending = false;
       addFloatingText(state, 'ASAS GIGANTES! CHUVA DE PENAS!', b.x, b.y - 45);
     } else if (b.hp === 3) {
       b.stage = 3;
-      b.pinkMode = 'central_windup';
+      b.pinkMode = 'flying';
+      b.pinkHeavySlamPending = true;
       b.pinkTremorJumpTimer = 0;
       addFloatingText(state, 'TREMOR FINAL! PREPARE-SE!', b.x, b.y - 45);
-    } else if (b.stage === 1) {
-      b.pinkMode = 'flying';
-      b.pinkEggsLaid = 0;
-      b.attackTimer = 45;
-    } else if (b.stage === 2) {
-      b.pinkSlamDirection = b.pinkSlamDirection === 1 ? -1 : 1;
-      b.pinkMode = 'flying';
-      b.pinkEggsLaid = 0;
-      b.attackTimer = 45;
     } else {
-      b.pinkMode = 'central_tremor';
-      b.pinkTremorJumpTimer = 0;
+      if (b.stage >= 3) {
+        b.pinkSlamDirection = b.pinkSlamDirection === 1 ? -1 : 1;
+        b.pinkHeavySlamPending = true;
+      }
+      b.pinkMode = 'flying';
     }
     return;
   }
@@ -2260,10 +2260,11 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
   b.pinkModeTimer = (b.pinkModeTimer ?? 0) + 1;
   const floorAt = (x: number, fromY: number) => tileFloorAt(state, x, fromY) ?? ground;
   const groundedY = floorAt(b.x, b.y) - 8;
+  let laidFourthEggThisFrame = false;
   const setStunned = (heavy: boolean) => {
-    b.pinkMode = 'stunned'; b.pinkModeTimer = 0; b.vulnerableFrames = 72;
+    b.pinkMode = 'stunned'; b.pinkModeTimer = 0; b.vulnerableFrames = 120;
     b.y = floorAt(b.x, b.y) - 8; b.vy = 0;
-    b.pinkSlideFrames = heavy ? 72 : 0;
+    b.pinkSlideFrames = heavy ? 120 : 0;
     state.cameraShakeFrames = Math.max(state.cameraShakeFrames ?? 0, heavy ? 24 : 14);
     addParticles(state, b.x, b.y + 10, '#f472b6', heavy ? 24 : 14);
     addFloatingText(state, heavy ? 'IMPACTO PESADO! PULE NA CABEÇA!' : 'ATORDOADO! PULE NA CABEÇA!', b.x, b.y - 44);
@@ -2274,19 +2275,31 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     b.x += b.vx;
     if (b.x <= left || b.x >= right) { b.vx *= -1; b.x = Math.max(left, Math.min(right, b.x)); }
     b.y = Math.max(state.cameraY + 90, ground - (b.stage >= 2 ? 220 : 245) + Math.sin(b.phaseTimer / 22) * 20);
-    b.attackTimer--;
-    if (b.attackTimer <= 0) {
+    if ((b.pinkEggsLaid ?? 0) < 4) b.attackTimer--;
+    if ((b.pinkEggsLaid ?? 0) < 4 && b.attackTimer <= 0) {
       const laid = (b.pinkEggsLaid ?? 0) + 1;
       b.pinkEggsLaid = laid;
       (b.eggs ?? (b.eggs = [])).push({ x: b.x, y: b.y + 24, vx: (Math.random() - 0.5) * 0.35, vy: 1.8, kind: 'egg', life: 300, spin: 0 });
       b.attackCount = (b.attackCount ?? 0) + 1;
-      if (b.stage >= 2) spawnPinkFeatherBurst(b, b.x, b.y + 16);
-      b.attackTimer = b.stage >= 2 ? 48 : 55;
+      if (b.stage >= 2 && laid % 2 === 0) spawnPinkFeatherBurst(b, b.x, b.y + 16);
+      b.attackTimer = 180;
       if (laid >= 4) {
-        b.pinkMode = b.stage === 1 ? 'dive' : 'weight_windup';
-        b.pinkModeTimer = 0;
-        if (b.stage === 1) b.diveTargetX = Math.max(left + 32, Math.min(right - 32, p.x + p.width / 2));
-        else addFloatingText(state, 'SE PREPARA PARA O IMPACTO!', b.x, b.y - 42);
+        b.pinkFeatherTimer = 300;
+        laidFourthEggThisFrame = true;
+        addFloatingText(state, 'DERROTE 4 FILHOTES PARA FAZÊ-LO MERGULHAR!', b.x, b.y - 42);
+      }
+    }
+  } else if (mode === 'pre_dive') {
+    if (b.pinkModeTimer >= 120) {
+      b.pinkModeTimer = 0;
+      if (b.stage >= 3 && b.pinkHeavySlamPending) {
+        b.pinkMode = 'weight_windup';
+        b.pinkHeavySlamPending = false;
+        addFloatingText(state, 'INVESTIDA PESADA!', b.x, b.y - 42);
+      } else {
+        b.pinkMode = 'dive';
+        b.diveTargetX = Math.max(left + 32, Math.min(right - 32, p.x + p.width / 2));
+        addFloatingText(state, 'MERGULHO!', b.x, b.y - 42);
       }
     }
   } else if (mode === 'dive') {
@@ -2298,10 +2311,10 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     if (b.y >= landingY) setStunned(false);
   } else if (mode === 'stunned') {
     b.y = groundedY; b.vy = 0;
-    if (b.pinkModeTimer >= 72) {
+    if (b.pinkModeTimer >= 120) {
       b.vulnerableFrames = 0;
-      if (b.stage === 1) { b.pinkMode = 'flying'; b.pinkEggsLaid = 0; b.attackTimer = 45; }
-      else if (b.stage === 2) b.pinkMode = 'weight_windup';
+      b.pinkMode = 'flying';
+      b.pinkEggsLaid = 0; b.pinkChicksDefeated = 0; b.attackTimer = 180; b.pinkSlideFrames = 0;
       b.pinkModeTimer = 0;
     }
   } else if (mode === 'weight_windup') {
@@ -2327,6 +2340,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     const landingY = floorAt(b.x, b.y) - 8;
     if (b.y >= landingY) {
       b.y = landingY; b.vy = 0; b.pinkMode = 'central_tremor'; b.pinkModeTimer = 0; b.pinkTremorJumpTimer = 0;
+      b.vulnerableFrames = 120;
       state.cameraShakeFrames = Math.max(state.cameraShakeFrames ?? 0, 36);
       addParticles(state, b.x, b.y + 10, '#f9a8d4', 32);
       addFloatingText(state, 'O CHÃO TREME! PULE!', b.x, b.y - 45);
@@ -2340,6 +2354,18 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
       b.pinkTremorJumpTimer = 34;
     }
     if (p.isGrounded && !p.isDead) p.vx = Math.max(-5.5, Math.min(5.5, p.vx + (b.pinkSlamDirection ?? 1) * 0.16));
+    if (b.pinkModeTimer >= 120) {
+      b.vulnerableFrames = 0;
+      b.pinkMode = 'flying'; b.pinkModeTimer = 0; b.pinkEggsLaid = 0; b.pinkChicksDefeated = 0; b.attackTimer = 180;
+    }
+  }
+
+  if (mode === 'flying' && b.stage >= 2 && (b.pinkEggsLaid ?? 0) >= 4 && !laidFourthEggThisFrame) {
+    b.pinkFeatherTimer = (b.pinkFeatherTimer ?? 300) - 1;
+    if (b.pinkFeatherTimer <= 0) {
+      spawnPinkFeatherBurst(b, b.x, b.y + 16);
+      b.pinkFeatherTimer = 300;
+    }
   }
 
   if ((b.pinkSlideFrames ?? 0) > 0) {
@@ -2351,22 +2377,43 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     o.life--; o.vy += 0.22; o.x += o.vx; o.y += o.vy;
     const radius = 11;
     if (p.invincibleFrames <= 0 && !p.isDead && p.x < o.x + radius && p.x + p.width > o.x - radius && p.y < o.y + radius && p.y + p.height > o.y - radius) {
-      hurtPlayer(state, o.x); return false;
+      hurtPlayer(state, o.x);
     }
     const eggFloor = floorAt(o.x, Math.min(o.y, ground));
     if (o.y >= eggFloor - 12) {
-      (b.copies ?? (b.copies = [])).push({ x: o.x, y: eggFloor, vx: o.x < p.x ? 1.1 : -1.1, vy: 0, width: 34, height: 32, life: 360 });
+      (b.copies ?? (b.copies = [])).push({ x: o.x, y: eggFloor, vx: o.x < p.x ? 1.1 : -1.1, vy: -0.4, width: 34, height: 32, life: 3600, flyPhase: 0 });
       addParticles(state, o.x, eggFloor - 4, '#fbcfe8', 7);
       return false;
     }
     return o.life > 0 && o.y < ground + 60;
   });
   b.copies = (b.copies ?? []).filter(c => {
-    c.x += c.vx; c.life--;
-    if (c.x < left || c.x > right) c.vx *= -1;
+    const dx = p.x + p.width / 2 - c.x;
+    const dy = p.y + p.height / 2 - (c.y - c.height / 2);
+    const distance = Math.hypot(dx, dy) || 1;
+    c.flyPhase = (c.flyPhase ?? 0) + 0.08;
+    c.vx += (dx / distance) * 0.08;
+    c.vy += (dy / distance) * 0.08;
+    c.vx = Math.max(-1.6, Math.min(1.6, c.vx));
+    c.vy = Math.max(-1.6, Math.min(1.6, c.vy));
+    c.x += c.vx;
+    c.y += c.vy + Math.sin(c.flyPhase) * 0.5;
+    c.life--;
+    if (c.x < left + c.width / 2) { c.x = left + c.width / 2; c.vx = Math.abs(c.vx); }
+    if (c.x > right - c.width / 2) { c.x = right - c.width / 2; c.vx = -Math.abs(c.vx); }
+    const ceiling = state.cameraY + 48 + c.height;
+    if (c.y < ceiling) { c.y = ceiling; c.vy = Math.abs(c.vy); }
+    if (c.y > ground) { c.y = ground; c.vy = -Math.abs(c.vy); }
     if (p.invincibleFrames <= 0 && !p.isDead && p.x < c.x + c.width / 2 && p.x + p.width > c.x - c.width / 2 && p.y < c.y && p.y + p.height > c.y - c.height) {
       if (p.vy > 0 && p.y + p.height - (c.y - c.height) < 18) {
-        p.vy = JUMP_IMPULSE * 0.6; p.isGrounded = false; state.score += 100; playStompSfx(); return false;
+        p.vy = JUMP_IMPULSE * 0.6; p.isGrounded = false; state.score += 100; playStompSfx();
+        b.pinkChicksDefeated = (b.pinkChicksDefeated ?? 0) + 1;
+        addFloatingText(state, `FILHOTES ${b.pinkChicksDefeated}/4`, c.x, c.y - 20);
+        if (b.pinkChicksDefeated >= 4 && b.pinkMode === 'flying') {
+          b.pinkMode = 'pre_dive'; b.pinkModeTimer = 0;
+          addFloatingText(state, 'TODOS OS FILHOTES DERROTADOS! PREPARE-SE!', b.x, b.y - 44);
+        }
+        return false;
       }
       hurtPlayer(state, c.x);
     }
