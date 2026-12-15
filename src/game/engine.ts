@@ -1969,7 +1969,9 @@ function updateCatKingBoss(state: GameState, b: NonNullable<GameState['boss']>) 
     const attack = attacks[b.catsKilled++ % attacks.length];
     const dir = p.x + p.width / 2 >= b.x ? 1 : -1;
     if (attack === 'staff') {
-      b.orbs.push({ x: b.x + dir * 35, y: b.y - 42, vx: dir * (b.stage >= 3 ? 5.6 : 4.6), vy: 0, kind: 'staff', life: 150, spin: dir * 0.25 });
+      // The staff starts at the king's hand, crosses the arena, then turns
+      // around and flies back to the same hand instead of disappearing.
+      b.orbs.push({ x: b.x + dir * 27, y: b.y - 42, vx: dir * (b.stage >= 3 ? 5.6 : 4.6), vy: 0, kind: 'staff', life: 150, spin: dir * 0.25, returning: false });
       b.x = Math.max(left, Math.min(right, b.x - dir * 20));
     } else if (attack === 'shockwave') {
       b.orbs.push({ x: b.x, y: bossGroundY(state) - 12, vx: dir * 4.2, vy: 0, kind: 'shockwave', life: 110, spin: 0 });
@@ -1991,7 +1993,23 @@ function updateCatKingBoss(state: GameState, b: NonNullable<GameState['boss']>) 
   }
 
   b.orbs = b.orbs.filter(o => {
-    o.life--; o.spin += o.kind === 'staff' ? 0.28 : 0.16; o.x += o.vx; o.y += o.vy;
+    o.life--;
+    if (o.kind === 'staff') {
+      // After the outward leg, home in on the king's hand. The return leg
+      // uses the same matte staff sprite and ends only when it reaches him.
+      if (!o.returning && o.life <= 78) o.returning = true;
+      if (o.returning) {
+        const handX = b.x + (o.x < b.x ? -27 : 27);
+        const handY = b.y - 42;
+        o.vx = Math.sign(handX - o.x) * 6.5;
+        o.vy = (handY - o.y) * 0.18;
+        if (Math.abs(handX - o.x) < 10 && Math.abs(handY - o.y) < 10) return false;
+      }
+      o.spin = Math.atan2(o.vy, o.vx);
+    } else {
+      o.spin += 0.16;
+    }
+    o.x += o.vx; o.y += o.vy;
     const radius = o.kind === 'staff' ? 22 : o.kind === 'paralysis' ? 16 : 18;
     if (o.kind === 'shockwave' && (o.x < left - 40 || o.x > right + 40)) return false;
     if (o.life <= 0) return false;

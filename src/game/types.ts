@@ -226,6 +226,7 @@ export interface BossOrb {
   x: number; y: number; vx: number; vy: number;
   kind: 'fire' | 'ball' | 'staff' | 'shockwave' | 'paralysis';
   life: number; spin: number;
+  returning?: boolean;
 }
 
 export interface Boss {

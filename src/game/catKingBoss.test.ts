@@ -38,4 +38,20 @@ describe('gato-rei sombrio', () => {
     updateGame(state, { ...idle, right: true });
     expect(state.player.vx).toBe(0);
   });
+
+  it('lança o cajado e inicia o retorno para a mão do Gato-Rei', () => {
+    const state = createInitialState();
+    const col = Math.floor((state.player.x + state.player.width / 2) / TILE_SIZE);
+    state.tiles[0][col] = { type: 'cat_boss_trigger' };
+    updateGame(state, idle);
+
+    let sawReturningStaff = false;
+    for (let i = 0; i < 360; i++) {
+      state.player.invincibleFrames = 10;
+      updateGame(state, idle);
+      if (state.boss?.orbs.some(o => o.kind === 'staff' && o.returning)) sawReturningStaff = true;
+    }
+
+    expect(sawReturningStaff).toBe(true);
+  });
 });

@@ -1189,10 +1189,16 @@ function drawCatKingBoss(ctx: CanvasRenderingContext2D, state: GameState, b: Bos
   b.orbs.forEach(o => {
     ctx.save();
     if (o.kind === 'staff') {
+      // Matte version of the exact staff held by the king: wooden/gold shaft,
+      // dark outline and the small purple ornament, with no neon glow.
       ctx.translate(o.x, o.y); ctx.rotate(o.spin);
-      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 7; ctx.shadowColor = '#facc15'; ctx.shadowBlur = 14;
-      ctx.beginPath(); ctx.moveTo(-32, 0); ctx.lineTo(32, 0); ctx.stroke();
-      ctx.fillStyle = '#c084fc'; ctx.beginPath(); ctx.arc(34, 0, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#17131b'; ctx.fillRect(-31, -4, 62, 8);
+      ctx.fillStyle = '#8b5a24'; ctx.fillRect(-29, -2, 58, 4);
+      ctx.fillStyle = '#d39a32'; ctx.fillRect(-27, -1, 54, 2);
+      ctx.fillStyle = '#17131b'; ctx.fillRect(27, -10, 8, 20);
+      ctx.fillStyle = '#b87924'; ctx.fillRect(29, -8, 5, 16);
+      ctx.fillStyle = '#4c1d57'; ctx.fillRect(31, -4, 6, 8);
+      ctx.fillStyle = '#a855f7'; ctx.fillRect(32, -2, 4, 4);
     } else if (o.kind === 'shockwave') {
       ctx.fillStyle = '#a855f7'; ctx.shadowColor = '#4ade80'; ctx.shadowBlur = 12;
       ctx.fillRect(o.x - 18, o.y - 5, 36, 10); ctx.fillRect(o.x - 10, o.y - 12, 20, 24);
