@@ -11,6 +11,7 @@ import taxiUp from '../assets/world/taxi_up.png.asset.json';
 import taxiLeft from '../assets/world/taxi_left.png.asset.json';
 import taxiRight from '../assets/world/taxi_right.png.asset.json';
 import taxistaAsset from '../assets/world/taxista.png.asset.json';
+import rouletteRealityMusicUrl from '../assets/audio/roulette-reality-show.mp3';
 import { playTrack, stop as stopMusic, playCoinSfx, playBlockHitSfx, playStompSfx } from '../game/music';
 import { CITY_SPEED, collisionMove, recoil } from '../game/cityTransit';
 import { TILE_SIZE } from '../game/constants';
@@ -39,6 +40,8 @@ interface Props {
 const ZOOM = 2.6;
 const PLAYER_H = 30;
 const NPC_H = PLAYER_H;
+const ROULETTE_PRIZES = [30, 60, 100, 150, 220, 300] as const;
+const ROULETTE_WEIGHTS = [35, 28, 18, 10, 6, 3] as const;
 
 const unlockedKey = (p: CloudProfile, id: CharacterId) => {
   if (id === 'jp') return true;
@@ -54,9 +57,12 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const [shopChar, setShopChar] = useState<CharacterId | null>(null);
   const [nearLevel, setNearLevel] = useState<{ index: number; level: LevelData } | null>(null);
   const [rouletteOpen, setRouletteOpen] = useState(false);
+  const [rouletteTransition, setRouletteTransition] = useState<'curtains' | 'opening' | 'open' | null>(null);
   const [roulettePos, setRoulettePos] = useState<{ x: number; y: number } | null>(null);
   const [rouletteResult, setRouletteResult] = useState<number | null>(null);
   const [rouletteWins, setRouletteWins] = useState(0);
+  const [rouletteSpinning, setRouletteSpinning] = useState(false);
+  const [rouletteRotation, setRouletteRotation] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const loadedRef = useRef(false); loadedRef.current = loaded;
   const [arrivalPhase, setArrivalPhase] = useState<CityArrivalPhase | null>(() =>
@@ -92,6 +98,8 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const taxiOpenRef = useRef(false); taxiOpenRef.current = taxiOpen;
   const rouletteOpenRef = useRef(false); rouletteOpenRef.current = rouletteOpen;
   const rouletteTouchRef = useRef(false);
+  const rouletteMusicRef = useRef<HTMLAudioElement | null>(null);
+  const rouletteSpinTimerRef = useRef<number | null>(null);
   useEffect(() => { if (!taxiOpen) return; const id = setInterval(() => setMapTick(t => t + 1), 150); return () => clearInterval(id); }, [taxiOpen]);
   const profileRef = useRef(profile); profileRef.current = profile;
   const impactRef = useRef({ soundAt: 0, recoilUntil: 0, flashUntil: 0 });
@@ -158,6 +166,37 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   useEffect(() => {
     playTrack('world');
     return () => { stopMusic(); };
+  }, []);
+
+  useEffect(() => {
+    if (rouletteTransition === 'curtains') {
+      const timer = window.setTimeout(() => setRouletteTransition('opening'), 650);
+      return () => window.clearTimeout(timer);
+    }
+    if (rouletteTransition === 'opening') {
+      const timer = window.setTimeout(() => setRouletteTransition('open'), 850);
+      return () => window.clearTimeout(timer);
+    }
+  }, [rouletteTransition]);
+
+  useEffect(() => {
+    if (!rouletteOpen) return;
+    stopMusic();
+    const audio = new Audio(rouletteRealityMusicUrl);
+    audio.loop = true;
+    audio.volume = 0.42;
+    rouletteMusicRef.current = audio;
+    audio.play().catch(() => {});
+    return () => {
+      audio.pause();
+      audio.currentTime = 0;
+      if (rouletteMusicRef.current === audio) rouletteMusicRef.current = null;
+      if (supported) playTrack('world');
+    };
+  }, [rouletteOpen, supported]);
+
+  useEffect(() => () => {
+    if (rouletteSpinTimerRef.current !== null) window.clearTimeout(rouletteSpinTimerRef.current);
   }, []);
 
   // Map each world node to a level (respects the slot chosen in the level editor)
@@ -332,7 +371,12 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         const nearRoulette = Math.hypot(roulettePos.x - p.x, roulettePos.y - p.y) < 24;
         if (nearRoulette && !rouletteTouchRef.current && !shopRef.current && !taxiOpenRef.current) {
           rouletteTouchRef.current = true;
-          buttonKeysRef.current = {}; setHeldDirections({}); setRouletteResult(null); setRouletteOpen(true);
+          buttonKeysRef.current = {};
+          setHeldDirections({});
+          setRouletteResult(null);
+          setRouletteSpinning(false);
+          setRouletteTransition('curtains');
+          setRouletteOpen(true);
           recordSecretMetrics(profileRef.current.id, { roulette: 1 });
         }
         if (!nearRoulette) rouletteTouchRef.current = false;
@@ -485,6 +529,40 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     return () => window.clearInterval(id);
   }, []);
 
+  const spinRoulette = () => {
+    if (rouletteTransition !== 'open' || rouletteSpinning || rouletteWins < 3) return;
+    let roll = Math.random() * ROULETTE_WEIGHTS.reduce((a, b) => a + b, 0);
+    let index = 0;
+    while (roll >= ROULETTE_WEIGHTS[index] && index < ROULETTE_WEIGHTS.length - 1) roll -= ROULETTE_WEIGHTS[index++];
+    const prize = ROULETTE_PRIZES[index];
+    const segmentCenter = (index + 0.5) * (360 / ROULETTE_PRIZES.length);
+    const targetRotation = rouletteRotation + 360 * 6 + (360 - segmentCenter);
+    setRouletteResult(null);
+    setRouletteSpinning(true);
+    setRouletteRotation(targetRotation);
+    rouletteSpinTimerRef.current = window.setTimeout(async () => {
+      const updated = await addCoins(profileRef.current, prize);
+      onProfileChange(updated);
+      setRouletteResult(prize);
+      setRouletteWins(current => {
+        const remaining = Math.max(0, current - 3);
+        try {
+          localStorage.setItem(rouletteWinsKey, String(remaining));
+          localStorage.setItem(`jp-roulette-claimed-at:${profileRef.current.id}`, String(completed.size));
+        } catch {}
+        return remaining;
+      });
+      setRouletteSpinning(false);
+      playCoinSfx();
+    }, 4400);
+  };
+
+  const closeRoulette = () => {
+    if (rouletteSpinning || rouletteTransition !== 'open') return;
+    setRouletteOpen(false);
+    setRouletteTransition(null);
+  };
+
   const doBuy = async () => {
     if (!shopChar) return;
     const price = CHAR_PRICES[shopChar] ?? 100;
@@ -576,33 +654,34 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       )}
 
       {rouletteOpen && (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#12051d]/90 p-4">
-          <div className="w-full max-w-md rounded-2xl border-4 border-fuchsia-400 bg-[#26103c] p-5 text-center shadow-2xl">
-            <div className="mx-auto mb-3 flex h-24 w-24 items-center justify-center rounded-full border-8 border-yellow-300 bg-purple-700 text-5xl font-black text-white shadow-[0_0_30px_#d946ef]">?</div>
-            <h2 className="mb-2 text-xl font-black text-fuchsia-200">ÁREA DA ROLETA</h2>
-            <p className="mb-4 text-xs leading-5 text-purple-100">Vença 3 fases para liberar um giro. Prêmios maiores são mais raros.</p>
-            <p className="mb-4 text-sm text-yellow-300">Vitórias: {Math.min(3, rouletteWins)} / 3</p>
-            {rouletteResult !== null && <p className="mb-4 text-2xl font-black text-green-300">+{rouletteResult} MOEDAS!</p>}
+        <div className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-[#09051b]/95 p-4">
+          <style>{`@keyframes rouletteCurtainCloseLeft{from{transform:translateX(-102%)}to{transform:translateX(0)}}@keyframes rouletteCurtainCloseRight{from{transform:translateX(102%)}to{transform:translateX(0)}}`}</style>
+          <div className="absolute inset-0" style={{ background: 'radial-gradient(circle at 50% 28%, #54206f 0 8%, #1b164c 34%, #08051c 78%)' }} />
+          <div className="absolute inset-x-0 top-0 h-24 border-b-8 border-yellow-300/70 bg-[#241044]" style={{ backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,.08) 0 3px, transparent 3px 18px)' }} />
+          <div className="relative z-10 flex w-full max-w-lg flex-col items-center rounded-3xl border-4 border-yellow-300 bg-[#17103a]/90 px-5 py-5 text-center shadow-[0_0_55px_rgba(217,70,239,.55)]">
+            <div className="mb-2 text-[10px] tracking-[0.35em] text-yellow-200">JACKPOT • AO VIVO</div>
+            <h2 className="mb-4 text-2xl font-black text-fuchsia-100" style={{ textShadow: '3px 3px 0 #7e22ce' }}>ROLETA SHOW</h2>
+            <div className="relative mb-4 h-56 w-56">
+              <div className="absolute left-1/2 top-[-12px] z-20 -translate-x-1/2 text-3xl text-yellow-200" style={{ textShadow: '2px 2px 0 #7e22ce' }}>▼</div>
+              <div className="absolute inset-0 rounded-full border-[10px] border-yellow-300 bg-[#25113f] p-2 shadow-[8px_8px_0_#09051b]" style={{ transform: `rotate(${rouletteRotation}deg)`, transition: rouletteSpinning ? 'transform 4.4s cubic-bezier(.12,.7,.15,1)' : 'none' }}>
+                <div className="relative h-full w-full overflow-hidden rounded-full border-4 border-fuchsia-200" style={{ background: 'conic-gradient(#e879f9 0deg 60deg, #7c3aed 60deg 120deg, #22c55e 120deg 180deg, #f59e0b 180deg 240deg, #ef4444 240deg 300deg, #38bdf8 300deg 360deg)' }}>
+                  {ROULETTE_PRIZES.map((prize, index) => <span key={prize} className="absolute left-1/2 top-1/2 font-black text-white" style={{ transform: `rotate(${index * 60 + 30}deg) translateY(-78px) rotate(-${index * 60 + 30}deg) translate(-50%, -50%)`, textShadow: '2px 2px 0 #111827' }}>{prize}</span>)}
+                  <div className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-yellow-200 bg-fuchsia-700" />
+                </div>
+              </div>
+            </div>
+            <p className="mb-2 text-xs leading-5 text-purple-100">Vença 3 fases para liberar um giro. A roda gira de verdade até parar no prêmio.</p>
+            <p className="mb-3 text-sm text-yellow-300">Vitórias: {Math.min(3, rouletteWins)} / 3</p>
+            {rouletteResult !== null && <p className="mb-3 text-2xl font-black text-green-300" style={{ textShadow: '2px 2px 0 #14532d' }}>+{rouletteResult} MOEDAS!</p>}
             <div className="flex justify-center gap-3">
-              <button disabled={rouletteWins < 3 || rouletteResult !== null} onClick={async () => {
-                const prizes = [30, 60, 100, 150, 220, 300];
-                const weights = [35, 28, 18, 10, 6, 3];
-                let roll = Math.random() * weights.reduce((a, b) => a + b, 0), index = 0;
-                while (roll >= weights[index] && index < weights.length - 1) roll -= weights[index++];
-                const prize = prizes[index];
-                const updated = await addCoins(profileRef.current, prize);
-                onProfileChange(updated); setRouletteResult(prize);
-                const remainingWins = Math.max(0, rouletteWins - 3);
-                setRouletteWins(remainingWins);
-                try {
-                  localStorage.setItem(rouletteWinsKey, String(remainingWins));
-                  localStorage.setItem(`jp-roulette-claimed-at:${profileRef.current.id}`, String(completed.size));
-                } catch {}
-                playCoinSfx();
-              }} className="rounded-xl border-4 border-yellow-300 bg-fuchsia-600 px-6 py-3 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-40">GIRAR</button>
-              <button onClick={() => setRouletteOpen(false)} className="rounded-xl border-2 border-slate-400 bg-slate-700 px-5 py-3 text-sm font-bold text-white">FECHAR</button>
+              <button disabled={rouletteWins < 3 || rouletteResult !== null || rouletteSpinning || rouletteTransition !== 'open'} onClick={spinRoulette} className="rounded-xl border-4 border-yellow-300 bg-fuchsia-600 px-6 py-3 text-sm font-black text-white shadow-[4px_4px_0_#701a75] disabled:cursor-not-allowed disabled:opacity-40">{rouletteSpinning ? 'GIRANDO...' : 'GIRAR'}</button>
+              <button disabled={rouletteSpinning || rouletteTransition !== 'open'} onClick={closeRoulette} className="rounded-xl border-2 border-slate-400 bg-slate-700 px-5 py-3 text-sm font-bold text-white disabled:opacity-40">FECHAR</button>
             </div>
           </div>
+          {rouletteTransition !== 'open' && <>
+            <div className="absolute inset-y-0 left-0 z-30 w-1/2 border-r-8 border-[#5c1023] shadow-[inset_-18px_0_0_rgba(255,215,0,.18)]" style={{ background: 'repeating-linear-gradient(90deg, #7f1232 0 12px, #b91c46 12px 25px, #6b1029 25px 38px)', transform: rouletteTransition === 'opening' ? 'translateX(-102%)' : 'translateX(0)', animation: rouletteTransition === 'curtains' ? 'rouletteCurtainCloseLeft 650ms ease-in-out both' : undefined, transition: 'transform 850ms cubic-bezier(.7,0,.2,1)' }} />
+            <div className="absolute inset-y-0 right-0 z-30 w-1/2 border-l-8 border-[#5c1023] shadow-[inset_18px_0_0_rgba(255,215,0,.18)]" style={{ background: 'repeating-linear-gradient(90deg, #6b1029 0 12px, #b91c46 12px 25px, #7f1232 25px 38px)', transform: rouletteTransition === 'opening' ? 'translateX(102%)' : 'translateX(0)', animation: rouletteTransition === 'curtains' ? 'rouletteCurtainCloseRight 650ms ease-in-out both' : undefined, transition: 'transform 850ms cubic-bezier(.7,0,.2,1)' }} />
+          </>}
         </div>
       )}
 
