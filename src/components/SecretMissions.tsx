@@ -48,6 +48,7 @@ export default function SecretMissions({ profile, onBack, onProfileChange }: Pro
   const roster = useMemo(() => secretPrisonRoster(profile.id, profile as any, WORLD_CHARACTERS), [profile]);
   const completed = SECRET_MISSIONS.filter(mission => state.claimed[mission.id]).length;
   const released = new Set(getReleasedSecretCharacters(profile.id));
+  const imprisonedRoster = roster.filter(id => !released.has(id));
 
   const release = async (id: string) => {
     if (state.keys <= 0 || released.has(id)) return;
@@ -87,7 +88,7 @@ export default function SecretMissions({ profile, onBack, onProfileChange }: Pro
               <span className="text-right text-[7px] leading-4 text-emerald-500">NOVE CELAS<br />NOVE DESTINOS</span>
             </div>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
-              {roster.map((id, index) => <PrisonCell key={`${id}-${index}`} id={id} profile={profile} released={released.has(id)} onRelease={() => release(id)} />)}
+              {imprisonedRoster.map((id, index) => <PrisonCell key={`${id}-${index}`} id={id} profile={profile} onRelease={() => release(id)} />)}
             </div>
           </section>
 
@@ -115,7 +116,7 @@ export default function SecretMissions({ profile, onBack, onProfileChange }: Pro
   );
 }
 
-function PrisonCell({ id, profile, released, onRelease }: { id: string; profile: CloudProfile; released: boolean; onRelease: () => void }) {
+function PrisonCell({ id, profile, onRelease }: { id: string; profile: CloudProfile; onRelease: () => void }) {
   const unlocked = isCharacterUnlocked(profile as any, id as any);
   return <div className="group relative min-h-[180px] overflow-hidden border-2 border-emerald-950 bg-[#020a06] px-1 pb-12 pt-3 shadow-[inset_0_0_20px_rgba(0,0,0,.9)] sm:min-h-[235px] sm:pb-14">
     <p className="absolute inset-x-1 top-2 z-30 truncate text-center text-[7px] text-emerald-200">{NAMES[id] ?? id}</p>
@@ -125,7 +126,7 @@ function PrisonCell({ id, profile, released, onRelease }: { id: string; profile:
     </div>
     <div className="absolute left-1/2 top-1 h-2 w-9 -translate-x-1/2 rounded-full bg-emerald-950" />
     <div className="absolute inset-x-1 bottom-2 z-30 flex justify-center">
-      {released ? <span className="text-[6px] text-emerald-400">LIBERADO</span> : <button onClick={onRelease} className="w-full border border-yellow-800 bg-yellow-950/60 px-1 py-2 text-[6px] leading-none text-yellow-200 transition hover:border-yellow-400 hover:bg-yellow-900/70">USAR CHAVE</button>}
+      <button onClick={onRelease} className="w-full border border-yellow-800 bg-yellow-950/60 px-1 py-2 text-[6px] leading-none text-yellow-200 transition hover:border-yellow-400 hover:bg-yellow-900/70">USAR CHAVE</button>
     </div>
     {unlocked ? <Check className="absolute right-1 top-1 z-30 h-3 w-3 text-emerald-400" /> : <LockKeyhole className="absolute right-1 top-1 z-30 h-3 w-3 text-emerald-700" />}
   </div>;
