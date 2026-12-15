@@ -291,6 +291,7 @@ export interface Boss {
   pinkSlamDirection?: 1 | -1;
   pinkHeavySlamPending?: boolean;
   pinkSlideFrames?: number;
+  pinkStompGraceFrames?: number;
   pinkGroundTiltDirection?: 1 | -1;
   pinkTremorJumpTimer?: number;
 }
