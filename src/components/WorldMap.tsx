@@ -518,7 +518,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         <p className="text-[9px] leading-4 text-yellow-300">
           Escolha João ou outro personagem na seleção.
         </p>
-        <button onClick={onBack} className="rounded border-2 border-sky-400 bg-[#0a1230] px-3 py-2 text-[9px]">VOLTAR</button>
+        <button onClick={onBack} className="rounded border-2 border-sky-400 bg-[#0a1230] px-3 py-2 text-[9px]">MENU</button>
       </div>
     );
   }
@@ -535,8 +535,8 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       {!arrivalPhase && <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-2">
         <button onClick={onBack}
           className="pointer-events-auto inline-flex h-9 items-center gap-1 rounded border-2 border-yellow-300 bg-[#0a1230]/95 px-2 text-[8px] text-yellow-200 shadow-lg"
-          aria-label="Voltar ao capítulo" title="Voltar ao capítulo">
-          <ArrowLeft className="h-4 w-4" /> VOLTAR
+          aria-label="Abrir menu principal" title="Abrir menu principal">
+          <ArrowLeft className="h-4 w-4" /> MENU
         </button>
         <span className="rounded border-2 border-yellow-400/70 bg-[#0a1230]/90 px-2 py-1 text-[9px] text-yellow-300">
           <Coins className="mr-1 inline h-3 w-3" />{profile.coinBank}

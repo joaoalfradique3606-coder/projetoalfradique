@@ -18,8 +18,9 @@ import StoryMode from '../components/StoryMode';
 import RewardScreen from '../components/RewardScreen';
 import IntroCutscene from '../components/IntroCutscene';
 import PostLoginParade from '../components/PostLoginParade';
+import SecretMissions from '../components/SecretMissions';
 
-type View = 'title' | 'auth' | 'menu' | 'chars' | 'levels' | 'world' | 'game' | 'editor' | 'roleta' | 'settings' | 'story' | 'reward' | 'intro' | 'postLoginParade';
+type View = 'title' | 'auth' | 'menu' | 'chars' | 'levels' | 'world' | 'game' | 'editor' | 'roleta' | 'settings' | 'story' | 'reward' | 'intro' | 'postLoginParade' | 'secretMissions';
 
 
 const INTRO_SEEN_KEY = 'gato_intro_seen_v1';
@@ -85,10 +86,13 @@ const Index = () => {
       onSelectCharacter={() => setView('chars')}
       onStory={() => setView('story')}
       onSettings={() => setView('settings')}
+      onSecretMissions={() => setView('secretMissions')}
       onContinue={() => setView('world')}
       onLogout={handleLogout}
     />
   );
+
+  if (view === 'secretMissions') return <SecretMissions onBack={() => setView('menu')} />;
 
   if (view === 'story') return (
     <StoryMode onBack={() => setView('menu')} onSelectChapter={() => {

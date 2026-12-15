@@ -1,22 +1,29 @@
 import { Users, Settings, LogOut, Crown, Play } from 'lucide-react';
 import { CloudProfile } from '../game/cloudProfile';
+import shadowManSpriteUrl from '../assets/enemies/shadow-man.png';
 
 interface Props {
   profile: CloudProfile;
   onSelectCharacter: () => void;
   onStory: () => void;
   onSettings: () => void;
+  onSecretMissions: () => void;
   onContinue: () => void;
   onLogout: () => void;
 }
 
 type Tile = { id: string; label: string; color: string; icon: JSX.Element; onClick: () => void };
 
-export default function MainMenu({ profile, onSelectCharacter, onStory, onSettings, onContinue, onLogout }: Props) {
+export default function MainMenu({ profile, onSelectCharacter, onStory, onSettings, onSecretMissions, onContinue, onLogout }: Props) {
   const tiles: Tile[] = [
     { id: 'continue', label: 'CONTINUAR', color: '#eab308', icon: <Play className="h-16 w-16" />, onClick: onContinue },
     { id: 'chars', label: 'PERSONAGENS', color: '#2563eb', icon: <Users className="h-16 w-16" />, onClick: onSelectCharacter },
     { id: 'settings', label: 'CONFIGURAÇÕES', color: '#7c3aed', icon: <Settings className="h-16 w-16" />, onClick: onSettings },
+    { id: 'secret-missions', label: 'MISSÕES\nSECRETAS', color: '#16a34a', icon: (
+      <span className="relative h-16 w-16 overflow-hidden rounded-full border-2 border-green-200/70 bg-[#071b11] shadow-[0_0_18px_rgba(187,247,208,0.35)]">
+        <img src={shadowManSpriteUrl} alt="Rosto encapuzado do Homem Sombrio" className="absolute left-1/2 top-[-3%] h-[145%] w-[145%] max-w-none -translate-x-1/2 object-contain object-top" style={{ filter: 'brightness(.32) contrast(1.5)' }} />
+      </span>
+    ), onClick: onSecretMissions },
   ];
 
 
