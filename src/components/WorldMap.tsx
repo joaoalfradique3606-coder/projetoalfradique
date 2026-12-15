@@ -57,7 +57,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const [shopChar, setShopChar] = useState<CharacterId | null>(null);
   const [nearLevel, setNearLevel] = useState<{ index: number; level: LevelData } | null>(null);
   const [rouletteOpen, setRouletteOpen] = useState(false);
-  const [rouletteTransition, setRouletteTransition] = useState<'curtains' | 'opening' | 'open' | null>(null);
+  const [rouletteTransition, setRouletteTransition] = useState<'closing' | 'closed' | 'opening' | 'open' | 'exitClosing' | 'exitOpening' | null>(null);
   const [roulettePos, setRoulettePos] = useState<{ x: number; y: number } | null>(null);
   const [rouletteResult, setRouletteResult] = useState<number | null>(null);
   const [rouletteWins, setRouletteWins] = useState(0);
@@ -169,35 +169,67 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   }, []);
 
   useEffect(() => {
-    if (rouletteTransition === 'curtains') {
-      const timer = window.setTimeout(() => setRouletteTransition('opening'), 650);
+    if (rouletteTransition === 'closing') {
+      const timer = window.setTimeout(() => setRouletteTransition('closed'), 1400);
+      return () => window.clearTimeout(timer);
+    }
+    if (rouletteTransition === 'closed') {
+      // The game music remains audible while the curtains close. Only after
+      // the room is completely hidden do we wait three seconds and switch to
+      // the reality-show track before revealing the wheel.
+      const timer = window.setTimeout(() => {
+        stopMusic();
+        const audio = new Audio(rouletteRealityMusicUrl);
+        audio.loop = true;
+        audio.volume = 0.42;
+        rouletteMusicRef.current = audio;
+        audio.play().catch(() => {});
+        setRouletteTransition('opening');
+      }, 3000);
       return () => window.clearTimeout(timer);
     }
     if (rouletteTransition === 'opening') {
-      const timer = window.setTimeout(() => setRouletteTransition('open'), 850);
+      const timer = window.setTimeout(() => setRouletteTransition('open'), 900);
       return () => window.clearTimeout(timer);
     }
-  }, [rouletteTransition]);
+    if (rouletteTransition === 'exitClosing') {
+      const timer = window.setTimeout(() => setRouletteTransition('exitOpening'), 1400);
+      return () => window.clearTimeout(timer);
+    }
+    if (rouletteTransition === 'exitOpening') {
+      const timer = window.setTimeout(() => {
+        setRouletteOpen(false);
+        setRouletteTransition(null);
+        rouletteMusicRef.current?.pause();
+        rouletteMusicRef.current = null;
+        if (supported) playTrack('world');
+      }, 900);
+      return () => window.clearTimeout(timer);
+    }
+  }, [rouletteTransition, supported]);
 
-  useEffect(() => {
-    if (!rouletteOpen) return;
-    stopMusic();
-    const audio = new Audio(rouletteRealityMusicUrl);
-    audio.loop = true;
-    audio.volume = 0.42;
-    rouletteMusicRef.current = audio;
-    audio.play().catch(() => {});
-    return () => {
-      audio.pause();
-      audio.currentTime = 0;
-      if (rouletteMusicRef.current === audio) rouletteMusicRef.current = null;
-      if (supported) playTrack('world');
-    };
-  }, [rouletteOpen, supported]);
+  useEffect(() => () => {
+    rouletteMusicRef.current?.pause();
+    rouletteMusicRef.current = null;
+  }, []);
 
   useEffect(() => () => {
     if (rouletteSpinTimerRef.current !== null) window.clearTimeout(rouletteSpinTimerRef.current);
   }, []);
+
+  useEffect(() => {
+    if (rouletteTransition !== 'open' || rouletteSpinning || rouletteResult !== null) return;
+    let raf = 0;
+    let previous = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(40, now - previous);
+      previous = now;
+      setRouletteRotation(rotation => rotation + dt * 0.018);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [rouletteTransition, rouletteSpinning, rouletteResult]);
 
   // Map each world node to a level (respects the slot chosen in the level editor)
   // Unlimited levels: ordered by the number chosen in the editor, then creation order
@@ -375,7 +407,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
           setHeldDirections({});
           setRouletteResult(null);
           setRouletteSpinning(false);
-          setRouletteTransition('curtains');
+          setRouletteTransition('closing');
           setRouletteOpen(true);
           recordSecretMetrics(profileRef.current.id, { roulette: 1 });
         }
@@ -559,8 +591,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
   const closeRoulette = () => {
     if (rouletteSpinning || rouletteTransition !== 'open') return;
-    setRouletteOpen(false);
-    setRouletteTransition(null);
+    setRouletteTransition('exitClosing');
   };
 
   const doBuy = async () => {
@@ -654,33 +685,37 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       )}
 
       {rouletteOpen && (
-        <div className="absolute inset-0 z-40 flex items-center justify-center overflow-hidden bg-[#09051b]/95 p-4">
+        <div className="absolute inset-0 z-40 overflow-hidden" style={{ background: rouletteTransition === 'exitOpening' ? 'transparent' : '#09051bf2' }}>
           <style>{`@keyframes rouletteCurtainCloseLeft{from{transform:translateX(-102%)}to{transform:translateX(0)}}@keyframes rouletteCurtainCloseRight{from{transform:translateX(102%)}to{transform:translateX(0)}}`}</style>
-          <div className="absolute inset-0" style={{ background: 'radial-gradient(circle at 50% 28%, #54206f 0 8%, #1b164c 34%, #08051c 78%)' }} />
-          <div className="absolute inset-x-0 top-0 h-24 border-b-8 border-yellow-300/70 bg-[#241044]" style={{ backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,.08) 0 3px, transparent 3px 18px)' }} />
-          <div className="relative z-10 flex w-full max-w-lg flex-col items-center rounded-3xl border-4 border-yellow-300 bg-[#17103a]/90 px-5 py-5 text-center shadow-[0_0_55px_rgba(217,70,239,.55)]">
+          <div className="absolute inset-0 transition-opacity duration-500" style={{ opacity: rouletteTransition === 'closing' || rouletteTransition === 'closed' || rouletteTransition === 'exitClosing' || rouletteTransition === 'exitOpening' ? 0 : 1, background: 'radial-gradient(circle at 50% 18%, #f0a4ff 0 2%, #71308f 7%, transparent 24%), radial-gradient(circle at 50% 55%, #52206c 0 12%, #1b164c 42%, #08051c 82%)' }} />
+          <div className="absolute inset-0 transition-opacity duration-500" style={{ opacity: rouletteTransition === 'open' || rouletteTransition === 'opening' ? 1 : 0, backgroundImage: 'linear-gradient(180deg, transparent 0 68%, rgba(239,68,68,.28) 68% 71%, transparent 71%), repeating-linear-gradient(90deg, transparent 0 11px, rgba(253,224,71,.55) 11px 15px, transparent 15px 37px), linear-gradient(0deg, #190d35 0 24%, #3d1557 24% 26%, transparent 26%), radial-gradient(ellipse at 50% 100%, #d946ef55 0 28%, transparent 58%)' }} />
+          <div className="absolute inset-x-0 top-0 h-24 border-b-8 border-yellow-300/70 bg-[#241044]" style={{ opacity: rouletteTransition === 'open' || rouletteTransition === 'opening' ? 1 : 0, backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,.13) 0 3px, transparent 3px 18px), linear-gradient(#3b1760,#1b0c37)' }} />
+          <div className="absolute inset-x-0 bottom-0 h-[30%]" style={{ opacity: rouletteTransition === 'open' || rouletteTransition === 'opening' ? 1 : 0, background: 'linear-gradient(170deg, transparent 0 42%, #f0abfc33 43% 44%, transparent 45%), repeating-linear-gradient(90deg, #210e3c 0 7%, #4c1764 7% 7.4%, #210e3c 7.4% 14%)', clipPath: 'polygon(0 35%,100% 0,100% 100%,0 100%)' }} />
+          <div className="relative z-10 flex h-full w-full flex-col items-center px-3 pt-20 text-center transition-opacity duration-300" style={{ opacity: rouletteTransition === 'open' ? 1 : 0 }}>
             <div className="mb-2 text-[10px] tracking-[0.35em] text-yellow-200">JACKPOT • AO VIVO</div>
-            <h2 className="mb-4 text-2xl font-black text-fuchsia-100" style={{ textShadow: '3px 3px 0 #7e22ce' }}>ROLETA SHOW</h2>
-            <div className="relative mb-4 h-56 w-56">
+            <h2 className="mb-1 text-xl font-black text-fuchsia-100" style={{ textShadow: '3px 3px 0 #7e22ce' }}>ROLETA SHOW</h2>
+            <div className="relative mt-1 h-[58vh] w-full max-w-[680px]">
               <div className="absolute left-1/2 top-[-12px] z-20 -translate-x-1/2 text-3xl text-yellow-200" style={{ textShadow: '2px 2px 0 #7e22ce' }}>▼</div>
-              <div className="absolute inset-0 rounded-full border-[10px] border-yellow-300 bg-[#25113f] p-2 shadow-[8px_8px_0_#09051b]" style={{ transform: `rotate(${rouletteRotation}deg)`, transition: rouletteSpinning ? 'transform 4.4s cubic-bezier(.12,.7,.15,1)' : 'none' }}>
+              <div className="absolute left-1/2 top-[47%] h-[min(92vw,680px)] w-[min(92vw,680px)] -translate-x-1/2 -translate-y-1/2 rounded-full border-[10px] border-yellow-300 bg-[#25113f] p-2 shadow-[8px_8px_0_#09051b]" style={{ transform: `translate(-50%, -50%) rotate(${rouletteRotation}deg)`, transition: rouletteSpinning ? 'transform 4.4s cubic-bezier(.12,.7,.15,1)' : 'none' }}>
                 <div className="relative h-full w-full overflow-hidden rounded-full border-4 border-fuchsia-200" style={{ background: 'conic-gradient(#e879f9 0deg 60deg, #7c3aed 60deg 120deg, #22c55e 120deg 180deg, #f59e0b 180deg 240deg, #ef4444 240deg 300deg, #38bdf8 300deg 360deg)' }}>
-                  {ROULETTE_PRIZES.map((prize, index) => <span key={prize} className="absolute left-1/2 top-1/2 font-black text-white" style={{ transform: `rotate(${index * 60 + 30}deg) translateY(-78px) rotate(-${index * 60 + 30}deg) translate(-50%, -50%)`, textShadow: '2px 2px 0 #111827' }}>{prize}</span>)}
+                  {ROULETTE_PRIZES.map((prize, index) => <span key={prize} className="absolute left-1/2 top-1/2 text-sm font-black text-white" style={{ transform: `rotate(${index * 60 + 30}deg) translateY(-min(38vw,270px)) rotate(-${index * 60 + 30}deg) translate(-50%, -50%)`, textShadow: '2px 2px 0 #111827' }}>{prize}</span>)}
                   <div className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-yellow-200 bg-fuchsia-700" />
                 </div>
               </div>
             </div>
-            <p className="mb-2 text-xs leading-5 text-purple-100">Vença 3 fases para liberar um giro. A roda gira de verdade até parar no prêmio.</p>
-            <p className="mb-3 text-sm text-yellow-300">Vitórias: {Math.min(3, rouletteWins)} / 3</p>
-            {rouletteResult !== null && <p className="mb-3 text-2xl font-black text-green-300" style={{ textShadow: '2px 2px 0 #14532d' }}>+{rouletteResult} MOEDAS!</p>}
-            <div className="flex justify-center gap-3">
+            <div className="absolute inset-x-3 bottom-3 rounded-xl border-2 border-yellow-300/70 bg-[#17103a]/95 px-2 py-2">
+              <p className="mb-1 text-[8px] leading-4 text-purple-100">A roda gira devagar. Vença 3 fases para liberar um giro.</p>
+              <p className="mb-1 text-[10px] text-yellow-300">Vitórias: {Math.min(3, rouletteWins)} / 3</p>
+              {rouletteResult !== null && <p className="mb-1 text-lg font-black text-green-300" style={{ textShadow: '2px 2px 0 #14532d' }}>+{rouletteResult} MOEDAS!</p>}
+              <div className="flex justify-center gap-2">
               <button disabled={rouletteWins < 3 || rouletteResult !== null || rouletteSpinning || rouletteTransition !== 'open'} onClick={spinRoulette} className="rounded-xl border-4 border-yellow-300 bg-fuchsia-600 px-6 py-3 text-sm font-black text-white shadow-[4px_4px_0_#701a75] disabled:cursor-not-allowed disabled:opacity-40">{rouletteSpinning ? 'GIRANDO...' : 'GIRAR'}</button>
               <button disabled={rouletteSpinning || rouletteTransition !== 'open'} onClick={closeRoulette} className="rounded-xl border-2 border-slate-400 bg-slate-700 px-5 py-3 text-sm font-bold text-white disabled:opacity-40">FECHAR</button>
+              </div>
             </div>
           </div>
           {rouletteTransition !== 'open' && <>
-            <div className="absolute inset-y-0 left-0 z-30 w-1/2 border-r-8 border-[#5c1023] shadow-[inset_-18px_0_0_rgba(255,215,0,.18)]" style={{ background: 'repeating-linear-gradient(90deg, #7f1232 0 12px, #b91c46 12px 25px, #6b1029 25px 38px)', transform: rouletteTransition === 'opening' ? 'translateX(-102%)' : 'translateX(0)', animation: rouletteTransition === 'curtains' ? 'rouletteCurtainCloseLeft 650ms ease-in-out both' : undefined, transition: 'transform 850ms cubic-bezier(.7,0,.2,1)' }} />
-            <div className="absolute inset-y-0 right-0 z-30 w-1/2 border-l-8 border-[#5c1023] shadow-[inset_18px_0_0_rgba(255,215,0,.18)]" style={{ background: 'repeating-linear-gradient(90deg, #6b1029 0 12px, #b91c46 12px 25px, #7f1232 25px 38px)', transform: rouletteTransition === 'opening' ? 'translateX(102%)' : 'translateX(0)', animation: rouletteTransition === 'curtains' ? 'rouletteCurtainCloseRight 650ms ease-in-out both' : undefined, transition: 'transform 850ms cubic-bezier(.7,0,.2,1)' }} />
+            <div className="absolute inset-y-0 left-0 z-30 w-1/2 border-r-8 border-[#5c1023] shadow-[inset_-18px_0_0_rgba(255,215,0,.18)]" style={{ background: 'repeating-linear-gradient(90deg, #7f1232 0 12px, #b91c46 12px 25px, #6b1029 25px 38px)', transform: rouletteTransition === 'opening' || rouletteTransition === 'exitOpening' ? 'translateX(-102%)' : 'translateX(0)', transition: 'transform 1400ms cubic-bezier(.7,0,.2,1)' }} />
+            <div className="absolute inset-y-0 right-0 z-30 w-1/2 border-l-8 border-[#5c1023] shadow-[inset_18px_0_0_rgba(255,215,0,.18)]" style={{ background: 'repeating-linear-gradient(90deg, #6b1029 0 12px, #b91c46 12px 25px, #7f1232 25px 38px)', transform: rouletteTransition === 'opening' || rouletteTransition === 'exitOpening' ? 'translateX(102%)' : 'translateX(0)', transition: 'transform 1400ms cubic-bezier(.7,0,.2,1)' }} />
           </>}
         </div>
       )}
