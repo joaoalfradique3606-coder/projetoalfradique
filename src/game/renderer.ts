@@ -600,7 +600,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       (b.feathers ?? []).forEach(o => { ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(Math.atan2(o.vy, o.vx)); if (featherImg.complete && featherImg.naturalWidth) ctx.drawImage(featherImg, -16, -8, 32, 16); else { ctx.fillStyle = '#f9a8d4'; ctx.fillRect(-12, -3, 24, 6); } ctx.restore(); });
       ctx.save();
       const pinkFacing = b.pinkFacing ?? (b.vx >= 0 ? 1 : -1);
-      if ((isOrange && b.vx > 0) || (!isOrange && pinkFacing < 0)) { ctx.translate(b.x * 2, 0); ctx.scale(-1, 1); }
+      if ((isOrange && b.vx > 0) || (!isOrange && pinkFacing > 0)) { ctx.translate(b.x * 2, 0); ctx.scale(-1, 1); }
       if (b.hitInvincible > 0 && Math.floor(b.hitInvincible / 4) % 2 === 0) ctx.globalAlpha = .4;
       const pinkScale = !isOrange && b.stage >= 3 ? 1.55 : 1;
       drawSprite(mainImg, b.x, b.y + (isOrange ? 1.8 : 0), isOrange ? 76 : 118 * pinkScale, isOrange ? 63 : 72 * pinkScale);

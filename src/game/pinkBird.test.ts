@@ -244,6 +244,22 @@ describe('chefe rosa', () => {
     expect(boss.pinkHeavySlamPending).toBe(true);
   });
 
+  it('vira para o alvo antes do mergulho e mantém o lado do sprite durante a queda', () => {
+    const { state, boss } = startPinkBoss();
+    boss.x = (boss.arenaLeftPx + boss.arenaRightPx) / 2;
+    boss.pinkMode = 'pre_dive';
+    boss.pinkModeTimer = 119;
+    boss.pinkHeavySlamPending = false;
+    state.player.x = boss.arenaLeftPx + 20;
+
+    updateGame(state, idle);
+    expect(boss.pinkMode).toBe('dive');
+    expect(boss.pinkFacing).toBe(-1);
+    boss.diveTargetX = boss.x + 150;
+    updateGame(state, idle);
+    expect(boss.pinkFacing).toBe(-1);
+  });
+
   it('faz ovos e filhotes um pouco maiores após a forma grande ser ativada', () => {
     const { state, boss } = startPinkBoss();
     for (let i = 0; i < 6; i++) stompBoss(state);

@@ -2326,14 +2326,15 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
         b.pinkHeavySlamPending = false;
         addFloatingText(state, 'INVESTIDA PESADA!', b.x, b.y - 42);
       } else {
+        const diveTargetX = Math.max(left + 32, Math.min(right - 32, p.x + p.width / 2));
         b.pinkMode = 'dive';
-        b.diveTargetX = Math.max(left + 32, Math.min(right - 32, p.x + p.width / 2));
+        b.diveTargetX = diveTargetX;
+        if (Math.abs(diveTargetX - b.x) > 1) b.pinkFacing = diveTargetX > b.x ? 1 : -1;
         addFloatingText(state, 'MERGULHO!', b.x, b.y - 42);
       }
     }
   } else if (mode === 'dive') {
     const targetX = Math.max(left + 32, Math.min(right - 32, b.diveTargetX || p.x + p.width / 2));
-    if (Math.abs(targetX - b.x) > 1) b.pinkFacing = targetX > b.x ? 1 : -1;
     b.x += Math.max(-16, Math.min(16, (targetX - b.x) * 0.18));
     b.y += 24;
     b.vy = 24;
