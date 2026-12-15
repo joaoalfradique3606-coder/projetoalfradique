@@ -175,7 +175,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     }
     if (rouletteTransition === 'closed') {
       // The game music remains audible while the curtains close. Only after
-      // the room is completely hidden do we wait three seconds and switch to
+      // the room is completely hidden do we wait one second and switch to
       // the reality-show track before revealing the wheel.
       const timer = window.setTimeout(() => {
         stopMusic();
@@ -185,7 +185,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
         rouletteMusicRef.current = audio;
         audio.play().catch(() => {});
         setRouletteTransition('opening');
-      }, 3000);
+      }, 1000);
       return () => window.clearTimeout(timer);
     }
     if (rouletteTransition === 'opening') {
@@ -691,14 +691,14 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
           <div className="absolute inset-0 transition-opacity duration-500" style={{ opacity: rouletteTransition === 'open' || rouletteTransition === 'opening' ? 1 : 0, backgroundImage: 'linear-gradient(180deg, transparent 0 68%, rgba(239,68,68,.28) 68% 71%, transparent 71%), repeating-linear-gradient(90deg, transparent 0 11px, rgba(253,224,71,.55) 11px 15px, transparent 15px 37px), linear-gradient(0deg, #190d35 0 24%, #3d1557 24% 26%, transparent 26%), radial-gradient(ellipse at 50% 100%, #d946ef55 0 28%, transparent 58%)' }} />
           <div className="absolute inset-x-0 top-0 h-24 border-b-8 border-yellow-300/70 bg-[#241044]" style={{ opacity: rouletteTransition === 'open' || rouletteTransition === 'opening' ? 1 : 0, backgroundImage: 'repeating-linear-gradient(90deg, rgba(255,255,255,.13) 0 3px, transparent 3px 18px), linear-gradient(#3b1760,#1b0c37)' }} />
           <div className="absolute inset-x-0 bottom-0 h-[30%]" style={{ opacity: rouletteTransition === 'open' || rouletteTransition === 'opening' ? 1 : 0, background: 'linear-gradient(170deg, transparent 0 42%, #f0abfc33 43% 44%, transparent 45%), repeating-linear-gradient(90deg, #210e3c 0 7%, #4c1764 7% 7.4%, #210e3c 7.4% 14%)', clipPath: 'polygon(0 35%,100% 0,100% 100%,0 100%)' }} />
-          <div className="relative z-10 flex h-full w-full flex-col items-center px-3 pt-20 text-center transition-opacity duration-300" style={{ opacity: rouletteTransition === 'open' ? 1 : 0 }}>
+          <div className="relative z-10 flex w-full max-w-lg flex-col items-center rounded-3xl border-4 border-yellow-300 bg-[#17103a]/90 px-5 py-5 text-center shadow-[0_0_55px_rgba(217,70,239,.55)] transition-opacity duration-300" style={{ opacity: rouletteTransition === 'open' ? 1 : 0 }}>
             <div className="mb-2 text-[10px] tracking-[0.35em] text-yellow-200">JACKPOT • AO VIVO</div>
             <h2 className="mb-1 text-xl font-black text-fuchsia-100" style={{ textShadow: '3px 3px 0 #7e22ce' }}>ROLETA SHOW</h2>
-            <div className="relative mt-1 h-[58vh] w-full max-w-[680px]">
+            <div className="relative mb-4 h-56 w-56">
               <div className="absolute left-1/2 top-[-12px] z-20 -translate-x-1/2 text-3xl text-yellow-200" style={{ textShadow: '2px 2px 0 #7e22ce' }}>▼</div>
-              <div className="absolute left-1/2 top-[47%] h-[min(92vw,680px)] w-[min(92vw,680px)] -translate-x-1/2 -translate-y-1/2 rounded-full border-[10px] border-yellow-300 bg-[#25113f] p-2 shadow-[8px_8px_0_#09051b]" style={{ transform: `translate(-50%, -50%) rotate(${rouletteRotation}deg)`, transition: rouletteSpinning ? 'transform 4.4s cubic-bezier(.12,.7,.15,1)' : 'none' }}>
+              <div className="absolute inset-0 rounded-full border-[10px] border-yellow-300 bg-[#25113f] p-2 shadow-[8px_8px_0_#09051b]" style={{ transform: `rotate(${rouletteRotation}deg)`, transition: rouletteSpinning ? 'transform 4.4s cubic-bezier(.12,.7,.15,1)' : 'none' }}>
                 <div className="relative h-full w-full overflow-hidden rounded-full border-4 border-fuchsia-200" style={{ background: 'conic-gradient(#e879f9 0deg 60deg, #7c3aed 60deg 120deg, #22c55e 120deg 180deg, #f59e0b 180deg 240deg, #ef4444 240deg 300deg, #38bdf8 300deg 360deg)' }}>
-                  {ROULETTE_PRIZES.map((prize, index) => <span key={prize} className="absolute left-1/2 top-1/2 text-sm font-black text-white" style={{ transform: `rotate(${index * 60 + 30}deg) translateY(-min(38vw,270px)) rotate(-${index * 60 + 30}deg) translate(-50%, -50%)`, textShadow: '2px 2px 0 #111827' }}>{prize}</span>)}
+                  {ROULETTE_PRIZES.map((prize, index) => <span key={prize} className="absolute left-1/2 top-1/2 font-black text-white" style={{ transform: `rotate(${index * 60 + 30}deg) translateY(-78px) rotate(-${index * 60 + 30}deg) translate(-50%, -50%)`, textShadow: '2px 2px 0 #111827' }}>{prize}</span>)}
                   <div className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-yellow-200 bg-fuchsia-700" />
                 </div>
               </div>
@@ -714,8 +714,8 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
             </div>
           </div>
           {rouletteTransition !== 'open' && <>
-            <div className="absolute inset-y-0 left-0 z-30 w-1/2 border-r-8 border-[#5c1023] shadow-[inset_-18px_0_0_rgba(255,215,0,.18)]" style={{ background: 'repeating-linear-gradient(90deg, #7f1232 0 12px, #b91c46 12px 25px, #6b1029 25px 38px)', transform: rouletteTransition === 'opening' || rouletteTransition === 'exitOpening' ? 'translateX(-102%)' : 'translateX(0)', transition: 'transform 1400ms cubic-bezier(.7,0,.2,1)' }} />
-            <div className="absolute inset-y-0 right-0 z-30 w-1/2 border-l-8 border-[#5c1023] shadow-[inset_18px_0_0_rgba(255,215,0,.18)]" style={{ background: 'repeating-linear-gradient(90deg, #6b1029 0 12px, #b91c46 12px 25px, #7f1232 25px 38px)', transform: rouletteTransition === 'opening' || rouletteTransition === 'exitOpening' ? 'translateX(102%)' : 'translateX(0)', transition: 'transform 1400ms cubic-bezier(.7,0,.2,1)' }} />
+            <div className="absolute inset-y-0 left-0 z-30 w-1/2 border-r-8 border-[#5c1023] shadow-[inset_-18px_0_0_rgba(255,215,0,.18)]" style={{ background: 'repeating-linear-gradient(90deg, #7f1232 0 12px, #b91c46 12px 25px, #6b1029 25px 38px)', transform: rouletteTransition === 'opening' || rouletteTransition === 'exitOpening' ? 'translateX(-102%)' : 'translateX(0)', animation: rouletteTransition === 'closing' || rouletteTransition === 'exitClosing' ? 'rouletteCurtainCloseLeft 1400ms cubic-bezier(.7,0,.2,1) both' : undefined, transition: 'transform 1400ms cubic-bezier(.7,0,.2,1)' }} />
+            <div className="absolute inset-y-0 right-0 z-30 w-1/2 border-l-8 border-[#5c1023] shadow-[inset_18px_0_0_rgba(255,215,0,.18)]" style={{ background: 'repeating-linear-gradient(90deg, #6b1029 0 12px, #b91c46 12px 25px, #7f1232 25px 38px)', transform: rouletteTransition === 'opening' || rouletteTransition === 'exitOpening' ? 'translateX(102%)' : 'translateX(0)', animation: rouletteTransition === 'closing' || rouletteTransition === 'exitClosing' ? 'rouletteCurtainCloseRight 1400ms cubic-bezier(.7,0,.2,1) both' : undefined, transition: 'transform 1400ms cubic-bezier(.7,0,.2,1)' }} />
           </>}
         </div>
       )}
