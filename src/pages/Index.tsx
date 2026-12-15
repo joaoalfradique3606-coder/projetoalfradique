@@ -57,7 +57,7 @@ const Index = () => {
     let alive = true;
     (async () => {
       const [levels, progress] = await Promise.all([listLevels(), listProgress(profile.id)]);
-      const finished = levels.length > 0 && levels.every(level => progress.has(level.id));
+      const finished = profile.isAdmin || (levels.length > 0 && levels.every(level => progress.has(level.id)));
       if (!alive) return;
       if (finished) { unlockSecretMissions(profile.id); setSecretMissionsUnlocked(true); }
       else setSecretMissionsUnlocked(false);

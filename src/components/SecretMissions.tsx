@@ -3,7 +3,7 @@ import { KeyRound, LockKeyhole, Skull, Target } from 'lucide-react';
 import type { CloudProfile } from '../game/cloudProfile';
 import { WORLD_CHARACTERS } from '../game/worldSprites';
 import {
-  SECRET_MISSIONS, isCharacterUnlocked, loadSecretMissionState, secretPrisonRoster,
+  SECRET_MISSIONS, isCharacterUnlocked, loadSecretMissionState, unlockSecretMissions, secretPrisonRoster,
   type SecretMissionState,
 } from '../game/secretMissions';
 import jp from '../assets/select-icons/jp.png.asset.json';
@@ -42,8 +42,8 @@ const NAMES: Record<string, string> = {
 };
 
 export default function SecretMissions({ profile, onBack }: Props) {
-  const [state, setState] = useState<SecretMissionState>(() => loadSecretMissionState(profile.id));
-  useEffect(() => setState(loadSecretMissionState(profile.id)), [profile.id]);
+  const [state, setState] = useState<SecretMissionState>(() => profile.isAdmin ? unlockSecretMissions(profile.id) : loadSecretMissionState(profile.id));
+  useEffect(() => setState(profile.isAdmin ? unlockSecretMissions(profile.id) : loadSecretMissionState(profile.id)), [profile.id, profile.isAdmin]);
   const roster = useMemo(() => secretPrisonRoster(profile.id, profile as any, WORLD_CHARACTERS), [profile]);
 
   return (
