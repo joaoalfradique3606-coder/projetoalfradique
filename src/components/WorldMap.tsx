@@ -43,6 +43,7 @@ const PLAYER_H = 30;
 const NPC_H = PLAYER_H;
 const ROULETTE_PRIZES = [30, 60, 100, 150, 220, 300] as const;
 const ROULETTE_WEIGHTS = [35, 28, 18, 10, 6, 3] as const;
+const ROULETTE_NUMBER_COLORS = ['#fef08a', '#bae6fd', '#bbf7d0', '#fed7aa', '#fecaca', '#f5d0fe'] as const;
 
 const unlockedKey = (p: CloudProfile, id: CharacterId) => {
   if (id === 'jp') return true;
@@ -560,7 +561,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   }, []);
 
   const spinRoulette = () => {
-    if (rouletteTransition !== 'open' || rouletteSpinning || rouletteWins < 3) return;
+    if (rouletteTransition !== 'open' || rouletteSpinning || (!profileRef.current.isAdmin && rouletteWins < 3)) return;
     let roll = Math.random() * ROULETTE_WEIGHTS.reduce((a, b) => a + b, 0);
     let index = 0;
     while (roll >= ROULETTE_WEIGHTS[index] && index < ROULETTE_WEIGHTS.length - 1) roll -= ROULETTE_WEIGHTS[index++];
@@ -574,14 +575,16 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       const updated = await addCoins(profileRef.current, prize);
       onProfileChange(updated);
       setRouletteResult(prize);
-      setRouletteWins(current => {
-        const remaining = Math.max(0, current - 3);
-        try {
-          localStorage.setItem(rouletteWinsKey, String(remaining));
-          localStorage.setItem(`jp-roulette-claimed-at:${profileRef.current.id}`, String(completed.size));
-        } catch {}
-        return remaining;
-      });
+      if (!profileRef.current.isAdmin) {
+        setRouletteWins(current => {
+          const remaining = Math.max(0, current - 3);
+          try {
+            localStorage.setItem(rouletteWinsKey, String(remaining));
+            localStorage.setItem(`jp-roulette-claimed-at:${profileRef.current.id}`, String(completed.size));
+          } catch {}
+          return remaining;
+        });
+      }
       setRouletteSpinning(false);
       playCoinSfx();
     }, 4400);
@@ -721,7 +724,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
                 <div className="relative h-full w-full overflow-hidden rounded-full border-4 border-fuchsia-200" style={{ background: 'conic-gradient(#e879f9 0deg 60deg, #7c3aed 60deg 120deg, #22c55e 120deg 180deg, #f59e0b 180deg 240deg, #ef4444 240deg 300deg, #38bdf8 300deg 360deg)' }}>
                   {ROULETTE_PRIZES.map((prize, index) => {
                     const angle = (index * 60 + 30) * Math.PI / 180;
-                    return <span key={prize} className="absolute text-[10px] font-black leading-none text-white" style={{ left: `${50 + Math.cos(angle) * 34}%`, top: `${50 + Math.sin(angle) * 34}%`, transform: 'translate(-50%, -50%)', whiteSpace: 'nowrap', textShadow: '2px 2px 0 #111827' }}>{prize}</span>;
+                    return <span key={prize} className="absolute text-[10px] font-black leading-none" style={{ left: `${50 + Math.cos(angle) * 34}%`, top: `${50 + Math.sin(angle) * 34}%`, transform: 'translate(-50%, -50%)', whiteSpace: 'nowrap', color: ROULETTE_NUMBER_COLORS[index], textShadow: '2px 2px 0 #111827' }}>{prize}</span>;
                   })}
                   <div className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-yellow-200 bg-fuchsia-700" />
                 </div>
@@ -729,10 +732,10 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
             </div>
             <div className="absolute inset-x-3 bottom-3 rounded-xl border-2 border-yellow-300/70 bg-[#17103a]/95 px-2 py-2">
               <p className="mb-1 text-[8px] leading-4 text-purple-100">A roda gira devagar. Vença 3 fases para liberar um giro.</p>
-              <p className="mb-1 text-[10px] text-yellow-300">Vitórias: {Math.min(3, rouletteWins)} / 3</p>
+              <p className="mb-1 text-[10px] text-yellow-300">{profile.isAdmin ? 'GIROS LIVRES' : `Vitórias: ${Math.min(3, rouletteWins)} / 3`}</p>
               {rouletteResult !== null && <p className="mb-1 text-lg font-black text-green-300" style={{ textShadow: '2px 2px 0 #14532d' }}>+{rouletteResult} MOEDAS!</p>}
               <div className="flex justify-center gap-2">
-              <button disabled={rouletteWins < 3 || rouletteResult !== null || rouletteSpinning || rouletteTransition !== 'open'} onClick={spinRoulette} className="rounded-xl border-4 border-yellow-300 bg-fuchsia-600 px-6 py-3 text-sm font-black text-white shadow-[4px_4px_0_#701a75] disabled:cursor-not-allowed disabled:opacity-40">{rouletteSpinning ? 'GIRANDO...' : 'GIRAR'}</button>
+              <button disabled={(!profile.isAdmin && rouletteWins < 3) || (!profile.isAdmin && rouletteResult !== null) || rouletteSpinning || rouletteTransition !== 'open'} onClick={spinRoulette} className="rounded-xl border-4 border-yellow-300 bg-fuchsia-600 px-6 py-3 text-sm font-black text-white shadow-[4px_4px_0_#701a75] disabled:cursor-not-allowed disabled:opacity-40">{rouletteSpinning ? 'GIRANDO...' : 'GIRAR'}</button>
               <button disabled={rouletteSpinning || rouletteTransition !== 'open'} onClick={closeRoulette} className="rounded-xl border-2 border-slate-400 bg-slate-700 px-5 py-3 text-sm font-bold text-white disabled:opacity-40">FECHAR</button>
               </div>
             </div>
