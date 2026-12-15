@@ -1,5 +1,6 @@
-export const CITY_TUNNEL_START = { x: 727, y: 38 } as const;
-export const CITY_TUNNEL_EXIT = { x: 727, y: 126 } as const;
+// Center of the tunnel road after scaling the 954px reference map to 1402px.
+export const CITY_TUNNEL_START = { x: 722, y: 38 } as const;
+export const CITY_TUNNEL_EXIT = { x: 722, y: 126 } as const;
 export const CITY_TUNNEL_EXIT_SECONDS = 2.4;
 
 export type CityArrivalPhase = 'exiting' | 'message1' | 'message2';
