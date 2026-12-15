@@ -723,7 +723,9 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
               <div className="absolute inset-0 rounded-full border-[10px] border-yellow-300 bg-[#25113f] p-2 shadow-[8px_8px_0_#09051b]" style={{ transform: `rotate(${rouletteRotation}deg)`, transition: rouletteSpinning ? 'transform 4.4s cubic-bezier(.12,.7,.15,1)' : 'none' }}>
                 <div className="relative h-full w-full overflow-hidden rounded-full border-4 border-fuchsia-200" style={{ background: 'conic-gradient(#e879f9 0deg 60deg, #7c3aed 60deg 120deg, #22c55e 120deg 180deg, #f59e0b 180deg 240deg, #ef4444 240deg 300deg, #38bdf8 300deg 360deg)' }}>
                   {ROULETTE_PRIZES.map((prize, index) => {
-                    const angle = (index * 60 + 30) * Math.PI / 180;
+                    // O conic-gradient começa no topo; subtraímos 90 graus
+                    // para manter cada valor no centro do seu próprio setor.
+                    const angle = (index * 60 + 30 - 90) * Math.PI / 180;
                     return <span key={prize} className="absolute text-[10px] font-black leading-none" style={{ left: `${50 + Math.cos(angle) * 34}%`, top: `${50 + Math.sin(angle) * 34}%`, transform: 'translate(-50%, -50%)', whiteSpace: 'nowrap', color: ROULETTE_NUMBER_COLORS[index], textShadow: '2px 2px 0 #111827' }}>{prize}</span>;
                   })}
                   <div className="absolute left-1/2 top-1/2 h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-yellow-200 bg-fuchsia-700" />
