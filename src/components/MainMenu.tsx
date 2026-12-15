@@ -21,7 +21,7 @@ export default function MainMenu({ profile, onSelectCharacter, onStory, onSettin
     { id: 'settings', label: 'CONFIGURAÇÕES', color: '#7c3aed', icon: <Settings className="h-16 w-16" />, onClick: onSettings },
     { id: 'secret-missions', label: 'MISSÕES\nSECRETAS', color: '#16a34a', icon: (
       <span className="relative h-16 w-16 overflow-hidden rounded-full border-2 border-green-200/70 bg-[#071b11] shadow-[0_0_18px_rgba(187,247,208,0.35)]">
-        <img src={shadowManSpriteUrl} alt="Rosto encapuzado do Homem Sombrio" className="absolute left-1/2 top-[-3%] h-[145%] w-[145%] max-w-none -translate-x-1/2 object-contain object-top" style={{ filter: 'brightness(.32) contrast(1.5)' }} />
+        <img src={shadowManSpriteUrl} alt="Rosto encapuzado do Homem Sombrio" className="absolute left-1/2 top-[-6px] h-auto w-[104px] max-w-none -translate-x-1/2" style={{ filter: 'brightness(.68) contrast(1.35)' }} />
       </span>
     ), onClick: onSecretMissions },
   ];
@@ -44,13 +44,13 @@ export default function MainMenu({ profile, onSelectCharacter, onStory, onSettin
         </button>
       </div>
 
-      {/* Grid — 4 giant tiles */}
-      <div className="grid flex-1 grid-cols-1 gap-2 p-2 sm:grid-cols-3">
+      {/* Cartões altos, como no menu original */}
+      <div className="grid flex-1 grid-cols-2 items-center justify-items-center gap-3 p-3 sm:grid-cols-4">
         {tiles.map(t => (
           <button
             key={t.id}
             onClick={t.onClick}
-            className="group relative flex flex-col items-center justify-center gap-3 rounded-md border-4 border-black/60 text-white shadow-[inset_0_-8px_0_rgba(0,0,0,0.35),inset_0_8px_0_rgba(255,255,255,0.18)] transition active:translate-y-1"
+            className="group relative flex h-[36vh] w-full max-w-[260px] flex-col items-center justify-center gap-3 rounded-md border-4 border-black/60 text-white shadow-[inset_0_-8px_0_rgba(0,0,0,0.35),inset_0_8px_0_rgba(255,255,255,0.18)] transition active:translate-y-1 sm:h-[72vh]"
             style={{ background: t.color }}
           >
             <span className="opacity-90">{t.icon}</span>
