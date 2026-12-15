@@ -1,6 +1,5 @@
 import { Users, Settings, LogOut, Crown, Play } from 'lucide-react';
 import { CloudProfile } from '../game/cloudProfile';
-import shadowManSpriteUrl from '../assets/enemies/shadow-man.png';
 
 interface Props {
   profile: CloudProfile;
@@ -19,11 +18,7 @@ export default function MainMenu({ profile, onSelectCharacter, onStory, onSettin
     { id: 'continue', label: 'CONTINUAR', color: '#eab308', icon: <Play className="h-16 w-16" />, onClick: onContinue },
     { id: 'chars', label: 'PERSONAGENS', color: '#2563eb', icon: <Users className="h-16 w-16" />, onClick: onSelectCharacter },
     { id: 'settings', label: 'CONFIGURAÇÕES', color: '#7c3aed', icon: <Settings className="h-16 w-16" />, onClick: onSettings },
-    { id: 'secret-missions', label: 'MISSÕES\nSECRETAS', color: '#16a34a', icon: (
-      <span className="relative h-16 w-16 overflow-hidden rounded-full border-2 border-green-200/70 bg-[#071b11] shadow-[0_0_18px_rgba(187,247,208,0.35)]">
-        <img src={shadowManSpriteUrl} alt="Rosto encapuzado do Homem Sombrio" className="absolute left-1/2 top-[-6px] h-auto w-[104px] max-w-none -translate-x-1/2" style={{ filter: 'brightness(.68) contrast(1.35)' }} />
-      </span>
-    ), onClick: onSecretMissions },
+    { id: 'secret-missions', label: 'MISSÕES\nSECRETAS', color: '#16a34a', icon: <span className="flex h-16 w-16 items-center justify-center text-6xl leading-none text-green-100">?</span>, onClick: onSecretMissions },
   ];
 
 
@@ -45,17 +40,17 @@ export default function MainMenu({ profile, onSelectCharacter, onStory, onSettin
       </div>
 
       {/* Cartões altos, como no menu original */}
-      <div className="grid flex-1 grid-cols-2 items-center justify-items-center gap-3 p-3 sm:grid-cols-4">
+      <div className="grid min-h-0 flex-1 grid-cols-2 gap-0 p-0 sm:grid-cols-4">
         {tiles.map(t => (
           <button
             key={t.id}
             onClick={t.onClick}
-            className="group relative flex h-[36vh] w-full max-w-[260px] flex-col items-center justify-center gap-3 rounded-md border-4 border-black/60 text-white shadow-[inset_0_-8px_0_rgba(0,0,0,0.35),inset_0_8px_0_rgba(255,255,255,0.18)] transition active:translate-y-1 sm:h-[72vh]"
+            className="group relative flex h-full min-h-0 w-full flex-col items-center justify-center gap-2 rounded-none border-2 border-black/60 text-white shadow-[inset_0_-8px_0_rgba(0,0,0,0.35),inset_0_8px_0_rgba(255,255,255,0.18)] transition active:translate-y-1"
             style={{ background: t.color }}
           >
             <span className="opacity-90">{t.icon}</span>
             <span
-              className="whitespace-pre-line px-2 text-center text-sm sm:text-lg md:text-xl"
+              className="max-w-full whitespace-pre-line break-words px-1 text-center text-[10px] leading-4 sm:px-2 sm:text-sm sm:leading-5 md:text-base lg:text-lg"
               style={{ WebkitTextStroke: '1px rgba(0,0,0,0.6)', textShadow: '0 2px 0 rgba(0,0,0,0.4)' }}
             >
               {t.label}
