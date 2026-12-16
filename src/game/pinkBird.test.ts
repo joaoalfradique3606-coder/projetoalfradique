@@ -380,6 +380,28 @@ describe('chefe rosa', () => {
     expect(state.player.vy).toBeLessThan(0);
   });
 
+  it('conta o pisão na borda da asa grande quando a chefe está caída, sem ferir o jogador', () => {
+    const { state, boss } = startPinkBoss();
+    boss.stage = 3;
+    boss.pinkMode = 'stunned';
+    boss.vulnerableFrames = 120;
+    boss.hitInvincible = 0;
+    boss.y = floorYAt(state, boss.x, boss.y);
+    state.player.invincibleFrames = 0;
+    state.player.x = boss.x + 100;
+    state.player.y = boss.y - 72 * 1.55 - state.player.height + 5;
+    state.player.vy = 4;
+    state.player.isGrounded = false;
+    const hpBefore = boss.hp;
+    const livesBefore = state.lives;
+
+    updateGame(state, idle);
+
+    expect(boss.hp).toBe(hpBefore - 1);
+    expect(state.lives).toBe(livesBefore);
+    expect(state.player.vy).toBeLessThan(0);
+  });
+
   it('deixa o jogador pular na cabeça da forma grande sem dano fora da janela vulnerável', () => {
     const { state, boss } = startPinkBoss();
     boss.stage = 3;

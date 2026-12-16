@@ -2108,15 +2108,19 @@ function updateCatKingBoss(state: GameState, b: NonNullable<GameState['boss']>) 
   });
 }
 
-function bossBodyHit(state: GameState, b: NonNullable<GameState['boss']>, width: number, height: number, stompVulnerable = true) {
+function bossBodyHit(state: GameState, b: NonNullable<GameState['boss']>, width: number, height: number, stompVulnerable = true, stompPadding = 0) {
   const p = state.player;
   const left = b.x - width / 2, right = b.x + width / 2, top = b.y - height, bottom = b.y;
-  if (p.invincibleFrames > 0 || p.isDead || p.x >= right || p.x + p.width <= left || p.y >= bottom || p.y + p.height <= top) return;
+  const pinkWingStompCandidate = b.kind === 'pink_bird' && stompPadding > 0 && p.vy > 0 &&
+    p.x < right + stompPadding && p.x + p.width > left - stompPadding &&
+    p.y + p.height > top - 36 && p.y + p.height < bottom;
+  if (p.invincibleFrames > 0 || p.isDead || (!pinkWingStompCandidate &&
+      (p.x >= right || p.x + p.width <= left || p.y >= bottom || p.y + p.height <= top))) return;
   if (b.kind === 'orange_runner' && b.orangeForm === 'red') { hurtPlayer(state, b.x); return; }
   const pinkIsAirborne = b.kind === 'pink_bird' && b.pinkMode !== 'stunned' && b.pinkMode !== 'central_tremor';
   if (b.kind === 'pink_bird' && (b.pinkStompGraceFrames ?? 0) > 0 && p.vy <= 0) return;
   const pinkStompOpen = b.kind === 'pink_bird' && (b.pinkMode === 'stunned' || b.pinkMode === 'central_tremor');
-  const pinkTopStomp = b.kind === 'pink_bird' && p.vy > 0 && p.y + p.height - top < 28;
+  const pinkTopStomp = b.kind === 'pink_bird' && p.vy > 0 && p.y + p.height - top < (b.stage >= 3 ? 36 : 28);
   if (pinkIsAirborne) {
     if (pinkTopStomp) {
       p.vy = JUMP_IMPULSE * 0.72;
@@ -2546,7 +2550,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
 
   const pinkScale = b.stage >= 3 ? 1.55 : 1;
   const canStomp = b.pinkMode === 'stunned' || b.pinkMode === 'central_tremor';
-  bossBodyHit(state, b, 118 * pinkScale, 72 * pinkScale, canStomp);
+  bossBodyHit(state, b, 118 * pinkScale, 72 * pinkScale, canStomp, b.stage >= 3 ? 18 : 0);
 }
 
 function updateBoss(state: GameState) {

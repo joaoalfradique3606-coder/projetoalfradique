@@ -377,18 +377,13 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   const startCol = Math.max(0, Math.floor(camX / TILE_SIZE) - 1);
   const endCol = Math.min(state.levelWidth, Math.ceil((camX + CANVAS_WIDTH) / TILE_SIZE) + 1);
 
-  const pinkTiltBoss = state.boss;
-  const pinkFloorTilting = !!(pinkTiltBoss?.active && pinkTiltBoss.kind === 'pink_bird' && pinkTiltBoss.stage >= 3 &&
-    (pinkTiltBoss.pinkMode === 'weight_dive' || pinkTiltBoss.pinkGroundTiltDirection !== undefined));
+  const pinkFloorAngle = getPinkFloorTiltAngle(state);
   ctx.save();
-  if (pinkFloorTilting && pinkTiltBoss) {
+  if (pinkFloorAngle !== 0) {
     const pivotX = camX + CANVAS_WIDTH / 2;
     const pivotY = camY + CANVAS_HEIGHT - 72;
     ctx.translate(pivotX, pivotY);
-    const tiltDirection = pinkTiltBoss.pinkMode === 'weight_dive'
-      ? (pinkTiltBoss.pinkSlamDirection ?? 1)
-      : (pinkTiltBoss.pinkGroundTiltDirection ?? 1);
-    ctx.rotate(tiltDirection * 0.08);
+    ctx.rotate(pinkFloorAngle);
     ctx.translate(-pivotX, -pivotY);
   }
   for (let r = 0; r < state.levelHeight; r++) {
@@ -1641,7 +1636,29 @@ function drawSpecialHeadBars(ctx: CanvasRenderingContext2D, state: GameState) {
   ctx.restore();
 }
 
+function getPinkFloorTiltAngle(state: GameState): number {
+  const boss = state.boss;
+  if (!boss?.active || boss.kind !== 'pink_bird' || boss.stage < 3) return 0;
+  if (boss.pinkMode === 'weight_dive') return (boss.pinkSlamDirection ?? 1) * 0.08;
+  return boss.pinkGroundTiltDirection === undefined ? 0 : boss.pinkGroundTiltDirection * 0.08;
+}
+
 function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
+  const p = state.player;
+  const angle = p.isGrounded ? getPinkFloorTiltAngle(state) : 0;
+  if (angle === 0) {
+    drawPlayerSprite(ctx, state);
+    return;
+  }
+  ctx.save();
+  ctx.translate(p.x + p.width / 2, p.y + p.height);
+  ctx.rotate(angle);
+  ctx.translate(-(p.x + p.width / 2), -(p.y + p.height));
+  drawPlayerSprite(ctx, state);
+  ctx.restore();
+}
+
+function drawPlayerSprite(ctx: CanvasRenderingContext2D, state: GameState) {
   const p = state.player;
 
   // All normalized v2/v3 character sheets share a 220x220 cell with feet at y=212 (8px bottom margin)
