@@ -1,4 +1,4 @@
-const CACHE = 'jogo-do-joao-app-v3';
+const CACHE = 'jogo-do-joao-app-v4';
 
 self.addEventListener('install', () => self.skipWaiting());
 
