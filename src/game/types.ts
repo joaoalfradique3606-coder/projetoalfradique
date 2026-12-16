@@ -290,6 +290,7 @@ export interface Boss {
   pinkFeatherReturnOffset?: number;
   pinkSlamDirection?: 1 | -1;
   pinkSlamSequence?: 0 | 1 | 2 | 3;
+  pinkSlamCyclePending?: boolean;
   pinkStompGraceFrames?: number;
   pinkGroundTiltDirection?: 1 | -1;
   pinkTremorJumpTimer?: number;

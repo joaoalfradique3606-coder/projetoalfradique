@@ -585,15 +585,15 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       const largePinkForm = !isOrange && b.stage >= 3;
       const mainImg = isOrange ? (orangeRedForm ? redBossImg : orangeBossImg) : largePinkForm ? pinkBirdImg : pinkSideImg;
       const drawSprite = (img: HTMLImageElement, x: number, y: number, w: number, h: number) => img.complete && img.naturalWidth ? ctx.drawImage(img, x - w / 2, y - h, w, h) : (ctx.fillStyle = orangeRedForm ? '#ef4444' : isOrange ? '#f97316' : '#ec4899', ctx.fillRect(x - w / 2, y - h, w, h));
-      const chickWidth = 42;
-      const chickHeight = 38;
       if (!isOrange) (b.copies ?? []).forEach(c => {
         ctx.save();
         if (c.vx > 0) { ctx.translate(c.x * 2, 0); ctx.scale(-1, 1); }
+        const chickWidth = largePinkForm ? c.width + 2 : 42;
+        const chickHeight = largePinkForm ? c.height + 2 : 38;
         drawSprite(pinkChickImg, c.x, c.y, chickWidth, chickHeight);
         ctx.restore();
       });
-      const eggSize = largePinkForm ? 44 : 26;
+      const eggSize = 26;
       (b.eggs ?? []).forEach(o => { if (eggImg.complete && eggImg.naturalWidth) ctx.drawImage(eggImg, o.x - eggSize / 2, o.y - eggSize / 2, eggSize, eggSize); else { ctx.fillStyle = '#fff1f2'; ctx.beginPath(); ctx.ellipse(o.x, o.y, eggSize * 0.35, eggSize * 0.5, 0, 0, Math.PI * 2); ctx.fill(); } });
       (b.feathers ?? []).forEach(o => { ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(Math.atan2(o.vy, o.vx)); if (featherImg.complete && featherImg.naturalWidth) ctx.drawImage(featherImg, -16, -8, 32, 16); else { ctx.fillStyle = '#f9a8d4'; ctx.fillRect(-12, -3, 24, 6); } ctx.restore(); });
       ctx.save();

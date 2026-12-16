@@ -778,9 +778,9 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   const pinkTilt = pinkFloorTiltAngle(state);
   const pinkTiltDirection = state.boss?.pinkGroundTiltDirection;
   if (p.isGrounded && pinkTilt !== 0 && pinkTiltDirection && !p.isDead && !input.left && !input.right) {
-    // FRICTION is 0.1 px/frame; keep the slope force below it so idle drift
-    // settles at a barely noticeable speed instead of accelerating into a run.
-    p.vx += pinkTiltDirection * 0.04;
+    // Nudge position directly so the floor gently carries an idle player
+    // without adding walking velocity or switching the sprite to its walk pose.
+    p.x += pinkTiltDirection * 0.22;
   }
 
   // Jump
@@ -2032,11 +2032,15 @@ function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
       b.pinkSlamSequence = 0;
       b.pinkSlamDirection = 1;
       b.pinkGroundTiltDirection = undefined;
+      b.pinkSlamCyclePending = false;
       b.pinkMode = 'flying';
       b.pinkTremorJumpTimer = 0;
       addFloatingText(state, 'ASAS GIGANTES! CHUVA DE PENAS!', b.x, b.y - 45);
     } else {
-      if (b.stage >= 3 && b.pinkSlamSequence === 1) {
+      if (b.stage >= 3 && b.pinkSlamSequence === 1 && b.pinkSlamCyclePending) {
+        // The first corner only tilts the floor. After the full regular attack
+        // cycle and a normal vulnerable dive, the next stomp triggers the other side.
+        b.pinkSlamCyclePending = false;
         b.pinkSlamDirection = b.pinkSlamDirection === 1 ? -1 : 1;
         b.pinkSlamSequence = 2;
         b.pinkMode = 'weight_windup';
@@ -2522,13 +2526,18 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     b.y = groundedY; b.vy = 0;
     if (b.pinkModeTimer >= 23) {
       b.pinkModeTimer = 0;
-      if (b.pinkSlamSequence === 1) {
+      if (b.pinkSlamSequence === 1 && !b.pinkSlamCyclePending) {
+        // First corner hit is invulnerable: it only tilts the floor. Resume
+        // the full normal attack loop before inviting the next head stomp.
+        b.pinkSlamCyclePending = true;
+        b.pinkMode = 'flying';
+        b.vulnerableFrames = 0;
+        b.pinkEggsLaid = 0; b.pinkChicksDefeated = 0; b.attackTimer = 180;
+        addFloatingText(state, 'A AVE VOLTA A ATACAR!', b.x, b.y - 44);
+      } else {
         b.pinkMode = 'stunned';
         b.vulnerableFrames = 120;
         addFloatingText(state, 'AGORA! PULE NA CABEÇA!', b.x, b.y - 44);
-      } else {
-        b.pinkMode = 'flying';
-        b.pinkEggsLaid = 0; b.pinkChicksDefeated = 0; b.attackTimer = 180;
       }
     }
   } else if (mode === 'central_windup') {
@@ -2565,13 +2574,15 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
 
   b.eggs = (b.eggs ?? []).filter(o => {
     o.life--; o.vy += 0.22; o.x += o.vx; o.y += o.vy;
-    const radius = b.stage >= 3 ? 18 : 11;
+    const radius = 11;
     if (p.invincibleFrames <= 0 && !p.isDead && p.x < o.x + radius && p.x + p.width > o.x - radius && p.y < o.y + radius && p.y + p.height > o.y - radius) {
       hurtPlayer(state, o.x);
     }
     const eggFloor = floorAt(o.x, Math.min(o.y, ground));
-    if (o.y >= eggFloor - (b.stage >= 3 ? 20 : 12)) {
-      (b.copies ?? (b.copies = [])).push({ x: o.x, y: eggFloor, vx: o.x < p.x ? 1.1 : -1.1, vy: -0.4, width: 34, height: 32, life: 3600, flyPhase: 0 });
+    if (o.y >= eggFloor - 12) {
+      const chickWidth = b.stage >= 3 ? 24 : 34;
+      const chickHeight = b.stage >= 3 ? 22 : 32;
+      (b.copies ?? (b.copies = [])).push({ x: o.x, y: eggFloor, vx: o.x < p.x ? 1.1 : -1.1, vy: -0.4, width: chickWidth, height: chickHeight, life: 3600, flyPhase: 0 });
       addParticles(state, o.x, eggFloor - 4, '#fbcfe8', 7);
       return false;
     }
