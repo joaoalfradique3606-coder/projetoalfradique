@@ -95,7 +95,6 @@ import orangeBossUrl from '../assets/world/boss-orange-vehicle-pdf-restored.png'
 import redBossUrl from '../assets/world/boss-red-vehicle-pdf-restored.png';
 import tireUrl from '../assets/world/boss-tire-bounce.png';
 import pinkBirdUrl from '../assets/boss-pink-flying-pdf.png';
-import pinkBirdLoopUrl from '../assets/boss-pink-flight-loop.webp';
 import pinkSideUrl from '../assets/world/boss-pink-side-pdf.png';
 import featherUrl from '../assets/world/boss-pink-feather-pdf.png';
 import pinkChickUrl from '../assets/world/boss-pink-chick-pdf.png';
@@ -119,7 +118,6 @@ const orangeBossImg = new Image(); orangeBossImg.src = orangeBossUrl;
 const redBossImg = new Image(); redBossImg.src = redBossUrl;
 const orangeTireImg = new Image(); orangeTireImg.src = tireUrl;
 const pinkBirdImg = new Image(); pinkBirdImg.src = pinkBirdUrl;
-const pinkBirdLoopImg = new Image(); pinkBirdLoopImg.src = pinkBirdLoopUrl;
 const pinkSideImg = new Image(); pinkSideImg.src = pinkSideUrl;
 const featherImg = new Image(); featherImg.src = featherUrl;
 const pinkChickImg = new Image(); pinkChickImg.src = pinkChickUrl;
@@ -590,8 +588,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       const isOrange = b.kind === 'orange_runner';
       const orangeRedForm = isOrange && b.orangeForm === 'red';
       const largePinkForm = !isOrange && b.stage >= 3;
-      const pinkAnimatedReady = pinkBirdLoopImg.complete && pinkBirdLoopImg.naturalWidth > 0;
-      const mainImg = isOrange ? (orangeRedForm ? redBossImg : orangeBossImg) : largePinkForm ? (pinkAnimatedReady ? pinkBirdLoopImg : pinkBirdImg) : pinkSideImg;
+      const mainImg = isOrange ? (orangeRedForm ? redBossImg : orangeBossImg) : largePinkForm ? pinkBirdImg : pinkSideImg;
       const drawSprite = (img: HTMLImageElement, x: number, y: number, w: number, h: number) => img.complete && img.naturalWidth ? ctx.drawImage(img, x - w / 2, y - h, w, h) : (ctx.fillStyle = orangeRedForm ? '#ef4444' : isOrange ? '#f97316' : '#ec4899', ctx.fillRect(x - w / 2, y - h, w, h));
       const chickWidth = largePinkForm ? 48 : 42;
       const chickHeight = largePinkForm ? 44 : 38;
@@ -610,7 +607,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       if ((isOrange && b.vx > 0) || (!isOrange && pinkFacing > 0)) { ctx.translate(b.x * 2, 0); ctx.scale(-1, 1); }
       if (b.hitInvincible > 0 && Math.floor(b.hitInvincible / 4) % 2 === 0) ctx.globalAlpha = .4;
       const pinkScale = !isOrange && b.stage >= 3 ? 1.55 : 1;
-      drawSprite(mainImg, b.x, b.y + (isOrange ? 1.8 : 0), isOrange ? 76 : 118 * pinkScale, isOrange ? 63 : (largePinkForm ? 91 : 72) * pinkScale);
+      drawSprite(mainImg, b.x, b.y + (isOrange ? 1.8 : 0), isOrange ? 76 : 118 * pinkScale, isOrange ? 63 : 72 * pinkScale);
       ctx.restore();
       if (isOrange && b.orangeTire) {
         ctx.save();

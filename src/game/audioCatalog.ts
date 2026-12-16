@@ -16,6 +16,8 @@ import enemy from '../assets/audio/06_inimigo_derrotado.mp3.asset.json';
 export const RECORDED_TRACKS = {
   menu: menu.url, level1: day.url, day: day.url, sunset: sunset.url,
   night: night.url, green_sky: greenSky.url, boss: boss.url,
+  boss_orange: '/audio/boss-orange-day-epic.mp3',
+  boss_pink: '/audio/boss-pink-sunset-epic.mp3',
 } as const;
 
 export const RECORDED_EFFECTS = {

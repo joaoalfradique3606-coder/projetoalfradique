@@ -40,7 +40,7 @@ function startPinkBoss() {
 function stompBoss(state: GameState) {
   const boss = state.boss!;
   const player = state.player;
-  const bodyHeight = boss.stage >= 3 ? 91 * 1.55 : 62;
+  const bodyHeight = 62 * (boss.stage >= 3 ? 1.55 : 1);
   player.x = boss.arenaLeftPx + 20;
   player.invincibleFrames = 10000;
   boss.pinkMode = 'stunned';
@@ -134,7 +134,7 @@ describe('chefe rosa', () => {
       boss.stage = stage;
       boss.pinkMode = 'flying';
       updateGame(state, idle);
-      const spriteHeight = (stage >= 3 ? 91 : 72) * (stage >= 3 ? 1.55 : 1);
+      const spriteHeight = 72 * (stage >= 3 ? 1.55 : 1);
       expect(boss.y - spriteHeight).toBeGreaterThanOrEqual(state.cameraY + 90);
     }
   });
@@ -367,7 +367,7 @@ describe('chefe rosa', () => {
     boss.y = floorYAt(state, boss.x, boss.y);
     state.player.invincibleFrames = 0;
     state.player.x = boss.x + 75;
-    state.player.y = boss.y - 91 * 1.55 - state.player.height + 5;
+    state.player.y = boss.y - 72 * 1.55 - state.player.height + 5;
     state.player.vy = 4;
     state.player.isGrounded = false;
     const hpBefore = boss.hp;
@@ -391,7 +391,7 @@ describe('chefe rosa', () => {
     updateGame(state, idle);
     state.player.invincibleFrames = 0;
     state.player.x = boss.x - state.player.width / 2;
-    state.player.y = boss.y - 91 * 1.55 - state.player.height + 5;
+    state.player.y = boss.y - 72 * 1.55 - state.player.height + 5;
     state.player.vy = 4;
     state.player.isGrounded = false;
     const hpBefore = boss.hp;
@@ -413,7 +413,7 @@ describe('chefe rosa', () => {
     boss.y = floorYAt(state, boss.x, boss.y);
     state.player.invincibleFrames = 0;
     state.player.x = boss.x + 68;
-    state.player.y = boss.y - 91 * 1.55 - state.player.height + 18;
+    state.player.y = boss.y - 72 * 1.55 - state.player.height + 18;
     state.player.vy = 4;
     state.player.isGrounded = false;
     const livesBefore = state.lives;
@@ -424,6 +424,44 @@ describe('chefe rosa', () => {
     expect(state.lives).toBe(livesBefore);
 
     updateGame(state, idle);
+    expect(state.lives).toBe(livesBefore);
+  });
+
+  it('não fere o jogador por contato enquanto a forma grande permanece voando', () => {
+    const { state, boss } = startPinkBoss();
+    boss.stage = 3;
+    boss.pinkMode = 'flying';
+    boss.pinkEggsLaid = 3;
+    boss.attackTimer = 10000;
+    boss.vx = 2.4;
+    state.player.invincibleFrames = 0;
+    state.player.x = boss.x + 70;
+    state.player.y = boss.y - 32;
+    state.player.vx = 0;
+    state.player.vy = 0;
+    state.player.isGrounded = false;
+    const livesBefore = state.lives;
+
+    updateGame(state, idle);
+
+    expect(boss.pinkMode).toBe('flying');
+    expect(state.lives).toBe(livesBefore);
+  });
+
+  it('protege o jogador no sexto acerto que transforma a forma rosa em asas grandes', () => {
+    const { state, boss } = startPinkBoss();
+    for (let i = 0; i < 5; i++) stompBoss(state);
+    expect(boss.hp).toBe(4);
+    expect(boss.stage).toBe(2);
+    const livesBefore = state.lives;
+
+    stompBoss(state);
+
+    expect(boss.hp).toBe(3);
+    expect(boss.stage).toBe(3);
+    expect(state.player.invincibleFrames).toBeGreaterThan(0);
+    expect(state.lives).toBe(livesBefore);
+    for (let i = 0; i < 8; i++) updateGame(state, idle);
     expect(state.lives).toBe(livesBefore);
   });
 });

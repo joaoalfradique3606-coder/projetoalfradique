@@ -10,7 +10,7 @@ import RhythmMinigame from './RhythmMinigame';
 import MobileControls from './MobileControls';
 import { useIsMobile } from '../hooks/use-mobile';
 import { markCompleted } from '../game/levels';
-import { playTrack, stop as stopMusic, playVictoryJingle } from '../game/music';
+import { playTrack, stop as stopMusic, playVictoryJingle, getBossTrackForKind } from '../game/music';
 import { getActiveLevelTime } from '../game/level';
 import MusicToggle from './MusicToggle';
 
@@ -111,7 +111,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
 
-  const bossMusicRef = useRef(false);
+  const bossMusicRef = useRef<string | null>(null);
   const resetLevel = useCallback(() => {
     const level = buildLevel();
     const s = stateRef.current;
@@ -307,8 +307,14 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         if (airborne && !secretRunRef.current.wasAirborne && state.player.vy < 0) secretRunRef.current.jumps += 1;
         if (airborne) secretRunRef.current.airborneSeconds += 1 / 60;
         secretRunRef.current.wasAirborne = airborne;
-        const bossOn = !!(state.boss && state.boss.active && state.boss.phase !== 'defeated');
-        if (bossOn !== bossMusicRef.current) { bossMusicRef.current = bossOn; playTrack(bossOn ? 'boss' : getActiveLevelTime()); }
+        const activeBoss = state.boss && state.boss.active && state.boss.phase !== 'defeated' ? state.boss : null;
+        const bossTrack = activeBoss ? getBossTrackForKind(activeBoss.kind) : null;
+        if (bossTrack !== bossMusicRef.current) {
+          const wasBossTrackPlaying = bossMusicRef.current !== null;
+          bossMusicRef.current = bossTrack;
+          if (bossTrack) playTrack(bossTrack);
+          else if (wasBossTrackPlaying) playTrack(getActiveLevelTime());
+        }
         accumRef.current -= FIXED_DT;
       }
 

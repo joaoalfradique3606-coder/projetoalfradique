@@ -2113,14 +2113,27 @@ function bossBodyHit(state: GameState, b: NonNullable<GameState['boss']>, width:
   const left = b.x - width / 2, right = b.x + width / 2, top = b.y - height, bottom = b.y;
   if (p.invincibleFrames > 0 || p.isDead || p.x >= right || p.x + p.width <= left || p.y >= bottom || p.y + p.height <= top) return;
   if (b.kind === 'orange_runner' && b.orangeForm === 'red') { hurtPlayer(state, b.x); return; }
+  const pinkIsAirborne = b.kind === 'pink_bird' && b.pinkMode !== 'stunned' && b.pinkMode !== 'central_tremor';
   if (b.kind === 'pink_bird' && (b.pinkStompGraceFrames ?? 0) > 0 && p.vy <= 0) return;
   const pinkStompOpen = b.kind === 'pink_bird' && (b.pinkMode === 'stunned' || b.pinkMode === 'central_tremor');
   const pinkTopStomp = b.kind === 'pink_bird' && p.vy > 0 && p.y + p.height - top < 28;
+  if (pinkIsAirborne) {
+    if (pinkTopStomp) {
+      p.vy = JUMP_IMPULSE * 0.72;
+      p.isGrounded = false;
+      p.invincibleFrames = Math.max(p.invincibleFrames, 45);
+      b.pinkStompGraceFrames = 10;
+    }
+    return;
+  }
   if (pinkTopStomp) {
     if (stompVulnerable && ((b.vulnerableFrames ?? 0) > 0 || pinkStompOpen)) bossHit(state, b);
     p.vy = JUMP_IMPULSE * 0.72;
     p.isGrounded = false;
-    if (b.kind === 'pink_bird') b.pinkStompGraceFrames = 10;
+    if (b.kind === 'pink_bird') {
+      b.pinkStompGraceFrames = 10;
+      p.invincibleFrames = Math.max(p.invincibleFrames, 45);
+    }
     return;
   }
   if (stompVulnerable && p.vy > 0 && p.y + p.height - top < 28 && ((b.vulnerableFrames ?? 0) > 0 || b.kind === 'orange_runner' || pinkStompOpen)) {
@@ -2322,7 +2335,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     b.x += b.vx;
     if (b.x <= left || b.x >= right) { b.vx *= -1; b.x = Math.max(left, Math.min(right, b.x)); }
     if (b.vx !== 0) b.pinkFacing = b.vx > 0 ? 1 : -1;
-    const pinkSpriteHeight = (b.stage >= 3 ? 91 : 72) * (b.stage >= 3 ? 1.55 : 1);
+    const pinkSpriteHeight = 72 * (b.stage >= 3 ? 1.55 : 1);
     b.y = Math.max(state.cameraY + 90 + pinkSpriteHeight, ground - (b.stage >= 2 ? 220 : 245) + Math.sin(b.phaseTimer / 22) * 20);
     if ((b.pinkEggsLaid ?? 0) < 3) b.attackTimer--;
     if ((b.pinkEggsLaid ?? 0) < 3 && b.attackTimer <= 0) {
@@ -2533,7 +2546,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
 
   const pinkScale = b.stage >= 3 ? 1.55 : 1;
   const canStomp = b.pinkMode === 'stunned' || b.pinkMode === 'central_tremor';
-  bossBodyHit(state, b, 118 * pinkScale, (b.stage >= 3 ? 91 : 72) * pinkScale, canStomp);
+  bossBodyHit(state, b, 118 * pinkScale, 72 * pinkScale, canStomp);
 }
 
 function updateBoss(state: GameState) {

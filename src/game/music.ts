@@ -3,8 +3,15 @@
 
 import { RECORDED_TRACKS, RECORDED_EFFECTS } from './audioCatalog';
 import shadowSceneMusicUrl from '../assets/audio/shadow-scene-slow.mp3';
+import type { BossKind } from './types';
 
-type TrackId = 'menu' | 'level1' | 'day' | 'sunset' | 'night' | 'green_sky' | 'world' | 'boss' | 'shadow_scene';
+type TrackId = 'menu' | 'level1' | 'day' | 'sunset' | 'night' | 'green_sky' | 'world' | 'boss' | 'boss_orange' | 'boss_pink' | 'shadow_scene';
+
+export function getBossTrackForKind(kind: BossKind): 'boss' | 'boss_orange' | 'boss_pink' {
+  if (kind === 'orange_runner') return 'boss_orange';
+  if (kind === 'pink_bird') return 'boss_pink';
+  return 'boss';
+}
 
 const MUSIC_MUTED_KEY = 'game.music.muted';
 const SFX_MUTED_KEY = 'game.sfx.muted';

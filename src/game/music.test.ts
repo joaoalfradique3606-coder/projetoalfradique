@@ -28,6 +28,8 @@ describe('uploaded game audio', () => {
     ['night', '05_fase_noite_piano.mp3'],
     ['green_sky', '07_ceu_verde_epico.mp3'],
     ['boss', '08_batalha_chefao_tensa.mp3'],
+    ['boss_orange', 'boss-orange-day-epic.mp3'],
+    ['boss_pink', 'boss-pink-sunset-epic.mp3'],
   ] as const)('loops the correct recording for %s', async (track, filename) => {
     const music = await import('./music');
     music.playTrack(track);
@@ -101,6 +103,27 @@ describe('uploaded game audio', () => {
     music.playTrack('boss');
     expect(TestAudio.instances[0].paused).toBe(true);
     expect(TestAudio.instances[1].src).toBe(RECORDED_TRACKS.boss);
+    music.stop();
+  });
+
+  it.each([
+    ['orange_runner', 'boss_orange'],
+    ['pink_bird', 'boss_pink'],
+    ['alien', 'boss'],
+    ['cat_king', 'boss'],
+  ] as const)('selects the right boss music for %s', async (kind, expectedTrack) => {
+    const music = await import('./music');
+    expect(music.getBossTrackForKind(kind)).toBe(expectedTrack);
+  });
+
+  it('crossfades by stopping the previous theme when the active boss changes', async () => {
+    const music = await import('./music');
+    music.playTrack('boss_orange');
+    const orangeTheme = TestAudio.instances[0];
+    music.playTrack('boss_pink');
+    expect(orangeTheme.paused).toBe(true);
+    expect(TestAudio.instances[1].src).toBe(RECORDED_TRACKS.boss_pink);
+    expect(TestAudio.instances[1].loop).toBe(true);
     music.stop();
   });
 });
