@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { TILE_SIZE } from './constants';
+import { CANVAS_HEIGHT, CANVAS_WIDTH, TILE_SIZE } from './constants';
 import { createInitialState } from './level';
 import { startBoss, updateGame } from './engine';
 import type { BossKind, GameState, InputState } from './types';
@@ -22,6 +22,14 @@ function floorYAt(state: GameState, x: number, fromY = 0) {
     if (solid.includes(state.tiles[row]?.[column]?.type ?? '')) return row * TILE_SIZE;
   }
   throw new Error(`Piso não encontrado na coluna ${column}`);
+}
+
+function tiltedFloorYAt(state: GameState, x: number, direction: 1 | -1, fromY: number) {
+  const baseFloor = floorYAt(state, x, fromY);
+  const angle = direction * 0.08;
+  const pivotX = state.cameraX + CANVAS_WIDTH / 2;
+  const pivotY = state.cameraY + CANVAS_HEIGHT - 72;
+  return pivotY + (baseFloor - pivotY) / Math.cos(angle) + Math.tan(angle) * (x - pivotX);
 }
 
 function startPinkBoss() {
@@ -286,47 +294,97 @@ describe('chefe rosa', () => {
     expect(boss.pinkMode).toBe('flying');
   });
 
-  it('ativa a investida inclinadora após seis danos, faz uma por dano e alterna o lado', () => {
+  it('inicia o primeiro slam ao entrar na fase três, alterna o lado e termina com o slam central', () => {
     const { state, boss } = startPinkBoss();
     for (let i = 0; i < 6; i++) stompBoss(state);
     expect(boss.hp).toBe(3);
     expect(boss.stage).toBe(3);
-    expect(boss.pinkMode).toBe('flying');
-    expect(boss.pinkHeavySlamPending).toBe(true);
+    expect(boss.pinkMode).toBe('weight_windup');
+    expect(boss.pinkSlamSequence).toBe(1);
+    expect(boss.vulnerableFrames).toBe(0);
     const firstDirection = boss.pinkSlamDirection;
 
-    settlePlayer(state, boss);
-    const groundY = state.player.y + state.player.height;
-    boss.pinkEggsLaid = 3;
-    boss.pinkChicksDefeated = 2;
-    stompChick(state, boss, groundY);
-    state.player.invincibleFrames = 10000;
-    expect(boss.pinkMode).toBe('feather_rise');
-    for (let i = 0; i < 100 && boss.pinkMode === 'feather_rise'; i++) updateGame(state, idle);
-    expect(boss.pinkMode).toBe('feather_rain');
-    for (let i = 0; i < 700 && boss.pinkMode === 'feather_rain'; i++) updateGame(state, idle);
-    expect(boss.pinkMode).toBe('feather_descend');
-    for (let i = 0; i < 80 && boss.pinkMode === 'feather_descend'; i++) updateGame(state, idle);
-    expect(boss.pinkMode).toBe('pre_dive');
-    for (let i = 0; i < 120; i++) updateGame(state, idle);
-    expect(boss.pinkMode).toBe('weight_windup');
-    expect(boss.pinkHeavySlamPending).toBe(false);
     for (let i = 0; i < 48; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('weight_dive');
-    for (let i = 0; i < 12 && boss.pinkMode !== 'stunned'; i++) updateGame(state, idle);
-    expect(boss.pinkMode).toBe('stunned');
-    expect(boss.y).toBe(floorYAt(state, boss.x, boss.y));
+    for (let i = 0; i < 12 && boss.pinkMode !== 'weight_recover'; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('weight_recover');
+    expect(boss.y).toBeCloseTo(tiltedFloorYAt(state, boss.x, firstDirection!, boss.y - TILE_SIZE * 3), 0);
     expect(boss.pinkGroundTiltDirection).toBe(firstDirection);
-    expect(boss.pinkSlideFrames).toBeGreaterThan(0);
-    for (let i = 0; i < 120; i++) updateGame(state, idle);
-    expect(boss.pinkSlideFrames).toBe(0);
+    expect(boss.vulnerableFrames).toBe(0);
+    for (let i = 0; i < 24; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('flying');
+
+    // A regular dive still stuns the boss but does not create another tilt.
+    boss.pinkMode = 'dive';
+    boss.y = tiltedFloorYAt(state, boss.x, firstDirection!, boss.y - TILE_SIZE * 3) - 10;
+    boss.diveTargetX = boss.x;
+    for (let i = 0; i < 3 && boss.pinkMode !== 'stunned'; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('stunned');
     expect(boss.pinkGroundTiltDirection).toBe(firstDirection);
 
     stompBoss(state);
     expect(boss.hp).toBe(2);
-    expect(boss.pinkMode).toBe('flying');
-    expect(boss.pinkSlamDirection).toBe(firstDirection === 1 ? -1 : 1);
-    expect(boss.pinkHeavySlamPending).toBe(true);
+    expect(boss.pinkMode).toBe('weight_windup');
+    const oppositeDirection = firstDirection === 1 ? -1 : 1;
+    expect(boss.pinkSlamDirection).toBe(oppositeDirection);
+    expect(boss.pinkSlamSequence).toBe(2);
+    for (let i = 0; i < 48; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('weight_dive');
+    for (let i = 0; i < 12 && boss.pinkMode !== 'weight_recover'; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('weight_recover');
+    expect(boss.pinkGroundTiltDirection).toBe(oppositeDirection);
+    for (let i = 0; i < 24; i++) updateGame(state, idle);
+
+    stompBoss(state);
+    expect(boss.hp).toBe(1);
+    expect(boss.pinkMode).toBe('central_windup');
+    expect(boss.pinkSlamSequence).toBe(3);
+    for (let i = 0; i < 38; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('central_dive');
+    for (let i = 0; i < 12 && boss.pinkMode !== 'central_tremor'; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('central_tremor');
+    expect(boss.pinkGroundTiltDirection).toBeUndefined();
+
+    // The center tremor remains vulnerable for the final damaging stomp.
+    stompBoss(state);
+    expect(boss.hp).toBe(0);
+    expect(boss.phase).toBe('defeated');
+    expect(boss.pinkGroundTiltDirection).toBeUndefined();
+  });
+
+  it('puxa lentamente quem fica parado e faz ovos e penas colidirem com o chão inclinado', () => {
+    const { state, boss } = startPinkBoss();
+    for (let i = 0; i < 6; i++) stompBoss(state);
+    boss.stage = 3;
+    boss.pinkMode = 'flying';
+    boss.pinkGroundTiltDirection = 1;
+    boss.pinkEggsLaid = 0;
+    boss.pinkChicksDefeated = 0;
+    boss.attackTimer = 10000;
+
+    const eggX = boss.arenaRightPx - 140;
+    const eggFloor = tiltedFloorYAt(state, eggX, 1, boss.y - TILE_SIZE * 3);
+    boss.eggs = [{ x: eggX, y: eggFloor - 20, vx: 0, vy: 1.8, kind: 'egg', life: 300, spin: 0 }];
+    const featherX = boss.arenaRightPx - 200;
+    const featherFloor = tiltedFloorYAt(state, featherX, 1, boss.y - TILE_SIZE * 3);
+    boss.feathers = [{ x: featherX, y: featherFloor - 11, vx: 0, vy: 2, kind: 'feather', life: 360, spin: 0 }];
+
+    const player = state.player;
+    const pivotX = state.cameraX + CANVAS_WIDTH / 2;
+    player.x = pivotX - player.width / 2;
+    const centerFloor = tiltedFloorYAt(state, pivotX, 1, player.y - TILE_SIZE * 3);
+    player.y = centerFloor - player.height;
+    player.vx = 0; player.vy = 0; player.isGrounded = true;
+    player.invincibleFrames = 10000;
+    const xBeforeSlide = player.x;
+
+    updateGame(state, idle);
+    expect(boss.eggs).toHaveLength(0);
+    expect(boss.copies).toHaveLength(1);
+    expect(boss.copies![0].width).toBe(34);
+    expect(boss.feathers).toHaveLength(0);
+    for (let i = 0; i < 19; i++) updateGame(state, idle);
+    expect(player.x).toBeGreaterThan(xBeforeSlide);
   });
 
   it('vira para o alvo antes do mergulho e mantém o lado do sprite durante a queda', () => {
@@ -334,7 +392,6 @@ describe('chefe rosa', () => {
     boss.x = (boss.arenaLeftPx + boss.arenaRightPx) / 2;
     boss.pinkMode = 'pre_dive';
     boss.pinkModeTimer = 119;
-    boss.pinkHeavySlamPending = false;
     state.player.x = boss.arenaLeftPx + 20;
 
     updateGame(state, idle);
@@ -345,7 +402,7 @@ describe('chefe rosa', () => {
     expect(boss.pinkFacing).toBe(-1);
   });
 
-  it('faz ovos e filhotes um pouco maiores após a forma grande ser ativada', () => {
+  it('mantém os ovos da forma grande maiores e os filhotes no tamanho pequeno normal', () => {
     const { state, boss } = startPinkBoss();
     for (let i = 0; i < 6; i++) stompBoss(state);
     expect(boss.stage).toBe(3);
@@ -355,15 +412,14 @@ describe('chefe rosa', () => {
     boss.pinkModeTimer = 0;
     boss.pinkEggsLaid = 3;
     boss.pinkChicksDefeated = 0;
-    boss.pinkHeavySlamPending = false;
     boss.attackTimer = 10000;
     boss.copies = [];
     boss.eggs = [{ x: boss.x, y: floorY - 20, vx: 0, vy: 1.8, kind: 'egg', life: 300, spin: 0 }];
     for (let i = 0; i < 4; i++) updateGame(state, idle);
 
     expect(boss.copies).toHaveLength(1);
-    expect(boss.copies![0].width).toBe(40);
-    expect(boss.copies![0].height).toBe(38);
+    expect(boss.copies![0].width).toBe(34);
+    expect(boss.copies![0].height).toBe(32);
   });
 
   it('não fere o jogador que pousa nas asas grandes enquanto o chefe está vulnerável', () => {

@@ -585,8 +585,8 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       const largePinkForm = !isOrange && b.stage >= 3;
       const mainImg = isOrange ? (orangeRedForm ? redBossImg : orangeBossImg) : largePinkForm ? pinkBirdImg : pinkSideImg;
       const drawSprite = (img: HTMLImageElement, x: number, y: number, w: number, h: number) => img.complete && img.naturalWidth ? ctx.drawImage(img, x - w / 2, y - h, w, h) : (ctx.fillStyle = orangeRedForm ? '#ef4444' : isOrange ? '#f97316' : '#ec4899', ctx.fillRect(x - w / 2, y - h, w, h));
-      const chickWidth = largePinkForm ? 48 : 42;
-      const chickHeight = largePinkForm ? 44 : 38;
+      const chickWidth = 42;
+      const chickHeight = 38;
       if (!isOrange) (b.copies ?? []).forEach(c => {
         ctx.save();
         if (c.vx > 0) { ctx.translate(c.x * 2, 0); ctx.scale(-1, 1); }
@@ -1638,7 +1638,7 @@ function drawSpecialHeadBars(ctx: CanvasRenderingContext2D, state: GameState) {
 
 function getPinkFloorTiltAngle(state: GameState): number {
   const boss = state.boss;
-  if (!boss?.active || boss.kind !== 'pink_bird' || boss.stage < 3) return 0;
+  if (!boss?.active || boss.kind !== 'pink_bird' || boss.stage < 3 || boss.phase === 'defeated') return 0;
   if (boss.pinkMode === 'weight_dive') return (boss.pinkSlamDirection ?? 1) * 0.08;
   return boss.pinkGroundTiltDirection === undefined ? 0 : boss.pinkGroundTiltDirection * 0.08;
 }

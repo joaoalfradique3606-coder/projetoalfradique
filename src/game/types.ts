@@ -279,7 +279,7 @@ export interface Boss {
   orangeOrangePassesRemaining?: number;
   orangeTirePending?: boolean;
   orangeTire?: OrangeTire;
-  pinkMode?: 'flying' | 'pre_dive' | 'dive' | 'stunned' | 'weight_windup' | 'weight_dive' | 'central_windup' | 'central_dive' | 'central_tremor' | 'feather_rise' | 'feather_rain' | 'feather_descend';
+  pinkMode?: 'flying' | 'pre_dive' | 'dive' | 'stunned' | 'weight_windup' | 'weight_dive' | 'weight_recover' | 'central_windup' | 'central_dive' | 'central_tremor' | 'feather_rise' | 'feather_rain' | 'feather_descend';
   pinkModeTimer?: number;
   pinkFacing?: 1 | -1;
   pinkEggsLaid?: number;
@@ -289,8 +289,7 @@ export interface Boss {
   pinkFeatherSpawnTimer?: number;
   pinkFeatherReturnOffset?: number;
   pinkSlamDirection?: 1 | -1;
-  pinkHeavySlamPending?: boolean;
-  pinkSlideFrames?: number;
+  pinkSlamSequence?: 0 | 1 | 2 | 3;
   pinkStompGraceFrames?: number;
   pinkGroundTiltDirection?: 1 | -1;
   pinkTremorJumpTimer?: number;
