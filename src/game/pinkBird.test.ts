@@ -294,14 +294,30 @@ describe('chefe rosa', () => {
     expect(boss.pinkMode).toBe('flying');
   });
 
-  it('inicia o primeiro slam ao entrar na fase três, alterna o lado e termina com o slam central', () => {
+  it('espera a chuva de penas para o primeiro slam, alterna o lado e termina com o slam central', () => {
     const { state, boss } = startPinkBoss();
     for (let i = 0; i < 6; i++) stompBoss(state);
     expect(boss.hp).toBe(3);
     expect(boss.stage).toBe(3);
+    expect(boss.pinkMode).toBe('flying');
+    expect(boss.pinkSlamSequence).toBe(0);
+    expect(boss.pinkGroundTiltDirection).toBeUndefined();
+    expect(boss.vulnerableFrames).toBe(0);
+
+    // The floor stays level through the feather rain; the first tilt begins
+    // only when the bird has returned after the last feather is gone.
+    boss.pinkMode = 'feather_rain';
+    boss.pinkFeatherRainFrames = 1;
+    boss.pinkFeatherSpawnTimer = 18;
+    boss.feathers = [];
+    boss.pinkFeatherReturnOffset = 180;
+    boss.y = state.cameraY - 24;
+    updateGame(state, idle);
+    expect(boss.pinkMode).toBe('feather_descend');
+    expect(boss.pinkGroundTiltDirection).toBeUndefined();
+    for (let i = 0; i < 50 && boss.pinkMode === 'feather_descend'; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('weight_windup');
     expect(boss.pinkSlamSequence).toBe(1);
-    expect(boss.vulnerableFrames).toBe(0);
     const firstDirection = boss.pinkSlamDirection;
 
     for (let i = 0; i < 48; i++) updateGame(state, idle);
@@ -312,7 +328,8 @@ describe('chefe rosa', () => {
     expect(boss.pinkGroundTiltDirection).toBe(firstDirection);
     expect(boss.vulnerableFrames).toBe(0);
     for (let i = 0; i < 24; i++) updateGame(state, idle);
-    expect(boss.pinkMode).toBe('flying');
+    expect(boss.pinkMode).toBe('stunned');
+    expect(boss.vulnerableFrames).toBeGreaterThan(0);
 
     // A regular dive still stuns the boss but does not create another tilt.
     boss.pinkMode = 'dive';
@@ -398,6 +415,36 @@ describe('chefe rosa', () => {
     expect(Math.abs(player.y - walkStartY)).toBeLessThan(10);
     const playerFloor = tiltedFloorYAt(state, player.x + player.width / 2, 1, player.y + player.height - 1);
     expect(Math.abs(player.y + player.height - playerFloor)).toBeLessThan(3);
+  });
+
+  it('atravessa o meio da arena sem ser empurrado para trás nos dois sentidos da inclinação', () => {
+    for (const direction of [1, -1] as const) {
+      const { state, boss } = startPinkBoss();
+      for (let i = 0; i < 6; i++) stompBoss(state);
+      boss.stage = 3;
+      boss.pinkMode = 'flying';
+      boss.pinkGroundTiltDirection = direction;
+      boss.attackTimer = 10000;
+
+      const player = state.player;
+      player.x = boss.arenaLeftPx + 120;
+      player.y = tiltedFloorYAt(state, player.x + player.width / 2, direction, player.y) - player.height;
+      player.vx = 0; player.vy = 0; player.isGrounded = true;
+      player.invincibleFrames = 10000;
+
+      let crossedCenter = false;
+      for (let i = 0; i < 180; i++) {
+        const previousX = player.x;
+        updateGame(state, { ...idle, right: true });
+        expect(player.x).toBeGreaterThanOrEqual(previousX - 0.01);
+        expect(player.isGrounded).toBe(true);
+        if (player.x > boss.arenaLeftPx + CANVAS_WIDTH / 2 + 80) {
+          crossedCenter = true;
+          break;
+        }
+      }
+      expect(crossedCenter).toBe(true);
+    }
   });
 
   it('pula e aterrissa nas duas inclinações, sem suspender durante a caminhada', () => {

@@ -1084,18 +1084,14 @@ function resolveCollisionX(state: GameState) {
   const p = state.player;
   const top = Math.floor(p.y / TILE_SIZE);
   const bottom = Math.floor((p.y + p.height - 1) / TILE_SIZE);
+  // The floor graphics are rotated but the tile cells are not. Their stale
+  // side collisions can snap the player backward mid-arena; arena bounds are
+  // clamped separately and vertical landing uses the sloped-floor solver.
+  if (pinkFloorTiltAngle(state) !== 0) return;
   const left = Math.floor(p.x / TILE_SIZE);
   const right = Math.floor((p.x + p.width - 1) / TILE_SIZE);
-  const tiltedFloorRow = pinkFloorTiltAngle(state) !== 0
-    ? Math.floor((bottomConnectedFloorAt(state, p.x + p.width / 2) ?? Infinity) / TILE_SIZE)
-    : -1;
 
   for (let r = top; r <= bottom; r++) {
-    // The visible floor is rotated, but its tile collision cells are not.
-    // The whole solid mass below the visible slope is still unrotated in the
-    // tile map. It must not behave like a stack of vertical walls while the
-    // character is walking or jumping over the inclined floor.
-    if (tiltedFloorRow >= 0 && r >= tiltedFloorRow) continue;
     // Right collision
     const rightTile = getTile(state, right, r);
     if (isSolid(rightTile) && p.vx > 0) {
@@ -1970,16 +1966,6 @@ function tileFloorAt(state: GameState, x: number, fromY: number): number | null 
   return null;
 }
 
-// Top of the solid ground mass connected to the bottom edge of the level.
-// Unlike tileFloorAt, this deliberately ignores floating platforms above it.
-function bottomConnectedFloorAt(state: GameState, x: number): number | null {
-  const col = Math.floor(x / TILE_SIZE);
-  let row = state.levelHeight - 1;
-  if (!isSolid(getTile(state, col, row))) return null;
-  while (row > 0 && isSolid(getTile(state, col, row - 1))) row--;
-  return row * TILE_SIZE;
-}
-
 function pinkFloorTiltAngle(state: GameState): number {
   const boss = state.boss;
   if (!boss?.active || boss.kind !== 'pink_bird' || boss.stage < 3 || boss.phase === 'defeated') return 0;
@@ -2043,11 +2029,12 @@ function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
       addFloatingText(state, 'CHUVA DE PENAS ROSAS!', b.x, b.y - 45);
     } else if (b.hp === 3) {
       b.stage = 3;
-      b.pinkSlamSequence = 1;
+      b.pinkSlamSequence = 0;
       b.pinkSlamDirection = 1;
-      b.pinkMode = 'weight_windup';
+      b.pinkGroundTiltDirection = undefined;
+      b.pinkMode = 'flying';
       b.pinkTremorJumpTimer = 0;
-      addFloatingText(state, 'ASAS GIGANTES! IMPACTO!', b.x, b.y - 45);
+      addFloatingText(state, 'ASAS GIGANTES! CHUVA DE PENAS!', b.x, b.y - 45);
     } else {
       if (b.stage >= 3 && b.pinkSlamSequence === 1) {
         b.pinkSlamDirection = b.pinkSlamDirection === 1 ? -1 : 1;
@@ -2487,10 +2474,18 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     const deltaY = targetY - b.y;
     if (Math.abs(deltaY) <= 6) {
       b.y = targetY;
-      b.pinkMode = 'pre_dive';
       b.pinkModeTimer = 0;
       b.copies = [];
-      addFloatingText(state, 'TRÊS FILHOTES DERROTADOS! PREPARE-SE!', b.x, b.y - 44);
+      if (b.stage >= 3 && b.pinkSlamSequence === 0) {
+        // The first floor-tilting slam is delayed until the feather rain ends.
+        b.pinkSlamSequence = 1;
+        b.pinkSlamDirection = 1;
+        b.pinkMode = 'weight_windup';
+        addFloatingText(state, 'ASAS GIGANTES! O CHÃO VAI INCLINAR!', b.x, b.y - 44);
+      } else {
+        b.pinkMode = 'pre_dive';
+        addFloatingText(state, 'TRÊS FILHOTES DERROTADOS! PREPARE-SE!', b.x, b.y - 44);
+      }
     } else {
       b.y += Math.sign(deltaY) * 6;
     }
@@ -2526,8 +2521,15 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
   } else if (mode === 'weight_recover') {
     b.y = groundedY; b.vy = 0;
     if (b.pinkModeTimer >= 23) {
-      b.pinkMode = 'flying'; b.pinkModeTimer = 0;
-      b.pinkEggsLaid = 0; b.pinkChicksDefeated = 0; b.attackTimer = 180;
+      b.pinkModeTimer = 0;
+      if (b.pinkSlamSequence === 1) {
+        b.pinkMode = 'stunned';
+        b.vulnerableFrames = 120;
+        addFloatingText(state, 'AGORA! PULE NA CABEÇA!', b.x, b.y - 44);
+      } else {
+        b.pinkMode = 'flying';
+        b.pinkEggsLaid = 0; b.pinkChicksDefeated = 0; b.attackTimer = 180;
+      }
     }
   } else if (mode === 'central_windup') {
     const centerX = (left + right) / 2;
