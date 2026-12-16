@@ -1863,7 +1863,7 @@ export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange
       state.starShots = [];
       state.boss = {
         kind, active: true, x: bossStartX, y: kind === 'cat_king' ? p.y - 150 : kind === 'orange_runner' ? bossGroundY(state) : p.y - 180,
-        vx: kind === 'orange_runner' ? orangeStartDirection * 6.8 : kind === 'pink_bird' ? 2.4 : 1.4, vy: 0, hp: 9, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
+        vx: kind === 'orange_runner' ? orangeStartDirection * 6.8 : kind === 'pink_bird' ? 2.4 : 1.4, vy: 0, hp: kind === 'pink_bird' ? 4 : 9, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
         attackTimer: kind === 'pink_bird' ? 180 : 60, catsSpawned: 0, catsKilled: 0, diveTargetX: 0, hitInvincible: 0,
         arenaLeftPx: state.cameraX, arenaRightPx: state.cameraX + CANVAS_WIDTH,
         introTimer: 140, cats: [], orbs: [], dogTimer: 0, defeatTimer: 0, paralyzeFrames: 0,

@@ -28,6 +28,7 @@ function startPinkBoss() {
   const state = createInitialState();
   startBoss(state, 'pink_bird');
   const boss = state.boss!;
+  boss.hp = 9; // Os testes de sequência usam a vida cheia; o jogo real inicia em 4/9 para teste.
   boss.introTimer = 0;
   boss.phase = 'idle';
   boss.pinkMode = 'flying';
@@ -82,6 +83,12 @@ function stompChick(state: GameState, boss: NonNullable<GameState['boss']>, grou
 }
 
 describe('chefe rosa', () => {
+  it('começa com 4 de 9 pontos de vida para facilitar o teste', () => {
+    const state = createInitialState();
+    startBoss(state, 'pink_bird');
+    expect(state.boss?.hp).toBe(4);
+  });
+
   it('solta ovos a cada 3 segundos, limita a três e continua voando enquanto os filhotes perseguem o jogador', () => {
     const { state, boss } = startPinkBoss();
     for (let i = 0; i < 179; i++) updateGame(state, idle);
