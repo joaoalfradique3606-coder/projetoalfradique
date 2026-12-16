@@ -898,7 +898,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   // instead of being left below a side that has risen.
   if (p.isGrounded && pinkTilt !== 0) {
     const footX = p.x + p.width / 2;
-    const baseFloor = tileFloorAt(state, footX, Math.max(0, p.y + p.height - 1));
+    const baseFloor = tileFloorAt(state, footX, p.y);
     if (baseFloor !== null) p.y = pinkFloorYAt(state, footX, baseFloor) - p.height;
   }
 
@@ -1085,7 +1085,7 @@ function resolveCollisionX(state: GameState) {
   const left = Math.floor(p.x / TILE_SIZE);
   const right = Math.floor((p.x + p.width - 1) / TILE_SIZE);
   const tiltedFloorRow = p.isGrounded && pinkFloorTiltAngle(state) !== 0
-    ? Math.floor((tileFloorAt(state, p.x + p.width / 2, p.y + p.height - 1) ?? Infinity) / TILE_SIZE)
+    ? Math.floor((tileFloorAt(state, p.x + p.width / 2, p.y) ?? Infinity) / TILE_SIZE)
     : -1;
 
   for (let r = top; r <= bottom; r++) {
@@ -1118,21 +1118,21 @@ function resolveCollisionY(state: GameState) {
     if (tilt !== 0) {
       const previousFeet = p.y + p.height - p.vy;
       const nextFeet = p.y + p.height;
-      const firstRow = Math.max(0, Math.floor((previousFeet - TILE_SIZE * 2) / TILE_SIZE));
-      const lastRow = Math.min(state.levelHeight - 1, Math.floor((nextFeet + TILE_SIZE * 2) / TILE_SIZE));
+      const previousTop = p.y - p.vy;
       const centerX = p.x + p.width / 2;
-      for (let row = firstRow; row <= lastRow; row++) {
-        for (let col = left; col <= right; col++) {
-          if (!isSolid(getTile(state, col, row))) continue;
-          const footX = Math.max(col * TILE_SIZE + 1, Math.min((col + 1) * TILE_SIZE - 1, centerX));
-          const floorY = pinkFloorYAt(state, footX, row * TILE_SIZE);
-          if (previousFeet <= floorY + 0.01 && nextFeet >= floorY - 0.01) {
-            p.y = floorY - p.height;
-            p.vy = 0;
-            p.isGrounded = true;
-            p.isJumping = false;
-            return;
-          }
+      for (let col = left; col <= right; col++) {
+        const footX = Math.max(col * TILE_SIZE + 1, Math.min((col + 1) * TILE_SIZE - 1, centerX));
+        // Find the first supporting tile below the player's previous top. The
+        // lower solid rows are the ground's body, not extra floating platforms.
+        const baseFloor = tileFloorAt(state, footX, Math.max(0, previousTop));
+        if (baseFloor === null) continue;
+        const floorY = pinkFloorYAt(state, footX, baseFloor);
+        if (previousFeet <= floorY + 0.01 && nextFeet >= floorY - 0.01) {
+          p.y = floorY - p.height;
+          p.vy = 0;
+          p.isGrounded = true;
+          p.isJumping = false;
+          return;
         }
       }
       return;

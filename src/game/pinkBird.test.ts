@@ -395,6 +395,35 @@ describe('chefe rosa', () => {
     expect(Math.abs(player.y + player.height - playerFloor)).toBeLessThan(3);
   });
 
+  it('pula da superfície inclinada e aterrissa nela sem continuar suspenso no ar', () => {
+    const { state, boss } = startPinkBoss();
+    for (let i = 0; i < 6; i++) stompBoss(state);
+    boss.stage = 3;
+    boss.pinkMode = 'flying';
+    boss.pinkGroundTiltDirection = 1;
+    boss.pinkEggsLaid = 0;
+    boss.pinkChicksDefeated = 0;
+    boss.attackTimer = 10000;
+
+    const player = state.player;
+    player.x = boss.arenaLeftPx + 200;
+    const footX = player.x + player.width / 2;
+    player.y = tiltedFloorYAt(state, footX, 1, player.y) - player.height;
+    player.vx = 0; player.vy = 0; player.isGrounded = true;
+    player.invincibleFrames = 10000;
+
+    updateGame(state, { ...idle, jump: true, jumpPressed: true });
+    expect(player.isGrounded).toBe(false);
+    let landed = false;
+    for (let i = 0; i < 120; i++) {
+      updateGame(state, idle);
+      if (player.isGrounded) { landed = true; break; }
+    }
+    expect(landed).toBe(true);
+    const landingFloor = tiltedFloorYAt(state, player.x + player.width / 2, 1, player.y);
+    expect(Math.abs(player.y + player.height - landingFloor)).toBeLessThan(3);
+  });
+
   it('vira para o alvo antes do mergulho e mantém o lado do sprite durante a queda', () => {
     const { state, boss } = startPinkBoss();
     boss.x = (boss.arenaLeftPx + boss.arenaRightPx) / 2;
