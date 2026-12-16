@@ -1644,13 +1644,17 @@ function getPinkFloorTiltAngle(state: GameState): number {
 }
 
 function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
-  const angle = state.player.isGrounded ? getPinkFloorTiltAngle(state) : 0;
+  const p = state.player;
+  const angle = p.isGrounded ? getPinkFloorTiltAngle(state) : 0;
   if (angle === 0) {
     drawPlayerSprite(ctx, state);
     return;
   }
-  const pivotX = state.cameraX + CANVAS_WIDTH / 2;
-  const pivotY = state.cameraY + CANVAS_HEIGHT - 72;
+  // Rotate the character around its feet, not the arena's camera pivot. This
+  // keeps the collision position fixed under the sprite while matching the
+  // slope angle, instead of visually sliding the character sideways.
+  const pivotX = p.x + p.width / 2;
+  const pivotY = p.y + p.height;
   ctx.save();
   ctx.translate(pivotX, pivotY);
   ctx.rotate(angle);

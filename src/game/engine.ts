@@ -778,7 +778,9 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   const pinkTilt = pinkFloorTiltAngle(state);
   const pinkTiltDirection = state.boss?.pinkGroundTiltDirection;
   if (p.isGrounded && pinkTilt !== 0 && pinkTiltDirection && !p.isDead && !input.left && !input.right) {
-    p.vx = Math.max(-2.4, Math.min(2.4, p.vx + pinkTiltDirection * 0.2));
+    // FRICTION is 0.1 px/frame; keep the slope force below it so idle drift
+    // settles at a barely noticeable speed instead of accelerating into a run.
+    p.vx += pinkTiltDirection * 0.04;
   }
 
   // Jump
@@ -1084,15 +1086,16 @@ function resolveCollisionX(state: GameState) {
   const bottom = Math.floor((p.y + p.height - 1) / TILE_SIZE);
   const left = Math.floor(p.x / TILE_SIZE);
   const right = Math.floor((p.x + p.width - 1) / TILE_SIZE);
-  const tiltedFloorRow = p.isGrounded && pinkFloorTiltAngle(state) !== 0
-    ? Math.floor((tileFloorAt(state, p.x + p.width / 2, p.y) ?? Infinity) / TILE_SIZE)
+  const tiltedFloorRow = pinkFloorTiltAngle(state) !== 0
+    ? Math.floor((bottomConnectedFloorAt(state, p.x + p.width / 2) ?? Infinity) / TILE_SIZE)
     : -1;
 
   for (let r = top; r <= bottom; r++) {
     // The visible floor is rotated, but its tile collision cells are not.
-    // Ignore only the supporting row while grounded so it cannot act like a
-    // vertical wall and push the player backward on the slope.
-    if (r === tiltedFloorRow) continue;
+    // The whole solid mass below the visible slope is still unrotated in the
+    // tile map. It must not behave like a stack of vertical walls while the
+    // character is walking or jumping over the inclined floor.
+    if (tiltedFloorRow >= 0 && r >= tiltedFloorRow) continue;
     // Right collision
     const rightTile = getTile(state, right, r);
     if (isSolid(rightTile) && p.vx > 0) {
@@ -1965,6 +1968,16 @@ function tileFloorAt(state: GameState, x: number, fromY: number): number | null 
     if (isSolid(getTile(state, col, r))) return r * TILE_SIZE;
   }
   return null;
+}
+
+// Top of the solid ground mass connected to the bottom edge of the level.
+// Unlike tileFloorAt, this deliberately ignores floating platforms above it.
+function bottomConnectedFloorAt(state: GameState, x: number): number | null {
+  const col = Math.floor(x / TILE_SIZE);
+  let row = state.levelHeight - 1;
+  if (!isSolid(getTile(state, col, row))) return null;
+  while (row > 0 && isSolid(getTile(state, col, row - 1))) row--;
+  return row * TILE_SIZE;
 }
 
 function pinkFloorTiltAngle(state: GameState): number {
