@@ -249,6 +249,7 @@ describe('chefe rosa', () => {
       const state = createInitialState();
       startBoss(state, kind);
       state.player.invincibleFrames = 0;
+      expect(state.boss?.hp).toBe(4);
       expect(state.bossShieldCharges).toBe(3);
       updateGame(state, { ...idle, coffeePressed: true });
       expect(state.bossShieldCharges).toBe(2);
