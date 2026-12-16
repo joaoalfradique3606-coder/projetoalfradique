@@ -778,7 +778,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   const pinkTilt = pinkFloorTiltAngle(state);
   const pinkTiltDirection = state.boss?.pinkGroundTiltDirection;
   if (p.isGrounded && pinkTilt !== 0 && pinkTiltDirection && !p.isDead && !input.left && !input.right) {
-    p.vx = Math.max(-1.8, Math.min(1.8, p.vx + pinkTiltDirection * 0.055));
+    p.vx = Math.max(-2.4, Math.min(2.4, p.vx + pinkTiltDirection * 0.2));
   }
 
   // Jump
@@ -898,7 +898,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   // instead of being left below a side that has risen.
   if (p.isGrounded && pinkTilt !== 0) {
     const footX = p.x + p.width / 2;
-    const baseFloor = tileFloorAt(state, footX, Math.max(0, p.y - TILE_SIZE * 3));
+    const baseFloor = tileFloorAt(state, footX, Math.max(0, p.y + p.height - 1));
     if (baseFloor !== null) p.y = pinkFloorYAt(state, footX, baseFloor) - p.height;
   }
 
@@ -1084,8 +1084,15 @@ function resolveCollisionX(state: GameState) {
   const bottom = Math.floor((p.y + p.height - 1) / TILE_SIZE);
   const left = Math.floor(p.x / TILE_SIZE);
   const right = Math.floor((p.x + p.width - 1) / TILE_SIZE);
+  const tiltedFloorRow = p.isGrounded && pinkFloorTiltAngle(state) !== 0
+    ? Math.floor((tileFloorAt(state, p.x + p.width / 2, p.y + p.height - 1) ?? Infinity) / TILE_SIZE)
+    : -1;
 
   for (let r = top; r <= bottom; r++) {
+    // The visible floor is rotated, but its tile collision cells are not.
+    // Ignore only the supporting row while grounded so it cannot act like a
+    // vertical wall and push the player backward on the slope.
+    if (r === tiltedFloorRow) continue;
     // Right collision
     const rightTile = getTile(state, right, r);
     if (isSolid(rightTile) && p.vx > 0) {
@@ -1980,7 +1987,7 @@ function pinkFloorYAt(state: GameState, x: number, floorY: number): number {
 function bossGroundY(state: GameState): number {
   const p = state.player;
   const footX = p.x + p.width / 2;
-  const f = tileFloorAt(state, footX, Math.max(0, p.y - TILE_SIZE * 3));
+  const f = tileFloorAt(state, footX, p.y);
   return pinkFloorYAt(state, footX, f ?? state.levelHeight * TILE_SIZE - TILE_SIZE * 2);
 }
 
@@ -2379,7 +2386,9 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
   b.pinkMode = mode;
   b.pinkModeTimer = (b.pinkModeTimer ?? 0) + 1;
   const floorAt = (x: number, fromY: number) => {
-    const baseFloor = tileFloorAt(state, x, Math.max(0, fromY - TILE_SIZE * 2)) ?? ground;
+    // Start at the object's actual height, or the arena floor if it has already
+    // passed it. Searching several tiles above caused false floating platforms.
+    const baseFloor = tileFloorAt(state, x, Math.min(fromY, ground)) ?? ground;
     return pinkFloorYAt(state, x, baseFloor);
   };
   const groundedY = floorAt(b.x, b.y);

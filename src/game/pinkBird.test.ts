@@ -372,7 +372,7 @@ describe('chefe rosa', () => {
     const player = state.player;
     const pivotX = state.cameraX + CANVAS_WIDTH / 2;
     player.x = pivotX - player.width / 2;
-    const centerFloor = tiltedFloorYAt(state, pivotX, 1, player.y - TILE_SIZE * 3);
+    const centerFloor = tiltedFloorYAt(state, pivotX, 1, player.y + player.height - 1);
     player.y = centerFloor - player.height;
     player.vx = 0; player.vy = 0; player.isGrounded = true;
     player.invincibleFrames = 10000;
@@ -385,6 +385,14 @@ describe('chefe rosa', () => {
     expect(boss.feathers).toHaveLength(0);
     for (let i = 0; i < 19; i++) updateGame(state, idle);
     expect(player.x).toBeGreaterThan(xBeforeSlide);
+
+    const walkStartX = player.x;
+    const walkStartY = player.y;
+    for (let i = 0; i < 8; i++) updateGame(state, { ...idle, right: true });
+    expect(player.x).toBeGreaterThan(walkStartX);
+    expect(Math.abs(player.y - walkStartY)).toBeLessThan(10);
+    const playerFloor = tiltedFloorYAt(state, player.x + player.width / 2, 1, player.y + player.height - 1);
+    expect(Math.abs(player.y + player.height - playerFloor)).toBeLessThan(3);
   });
 
   it('vira para o alvo antes do mergulho e mantém o lado do sprite durante a queda', () => {
