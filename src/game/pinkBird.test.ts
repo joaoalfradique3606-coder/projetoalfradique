@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { CANVAS_HEIGHT, CANVAS_WIDTH, TILE_SIZE } from './constants';
+import { CANVAS_HEIGHT, CANVAS_WIDTH, JUMP_IMPULSE, TILE_SIZE } from './constants';
 import { createInitialState } from './level';
 import { startBoss, updateGame } from './engine';
 import type { BossKind, GameState, InputState } from './types';
@@ -296,30 +296,16 @@ describe('chefe rosa', () => {
     expect(boss.pinkMode).toBe('flying');
   });
 
-  it('espera a chuva de penas para o primeiro slam, alterna o lado e termina com o slam central', () => {
+  it('bate no chão antes dos ovos na fase três, alterna o lado e mantém o terremoto até a derrota', () => {
     const { state, boss } = startPinkBoss();
     for (let i = 0; i < 6; i++) stompBoss(state);
     expect(boss.hp).toBe(3);
     expect(boss.stage).toBe(3);
-    expect(boss.pinkMode).toBe('flying');
-    expect(boss.pinkSlamSequence).toBe(0);
+    expect(boss.pinkMode).toBe('weight_windup');
+    expect(boss.pinkSlamSequence).toBe(1);
     expect(boss.pinkGroundTiltDirection).toBeUndefined();
     expect(boss.vulnerableFrames).toBe(0);
 
-    // The floor stays level through the feather rain; the first tilt begins
-    // only when the bird has returned after the last feather is gone.
-    boss.pinkMode = 'feather_rain';
-    boss.pinkFeatherRainFrames = 1;
-    boss.pinkFeatherSpawnTimer = 18;
-    boss.feathers = [];
-    boss.pinkFeatherReturnOffset = 180;
-    boss.y = state.cameraY - 24;
-    updateGame(state, idle);
-    expect(boss.pinkMode).toBe('feather_descend');
-    expect(boss.pinkGroundTiltDirection).toBeUndefined();
-    for (let i = 0; i < 50 && boss.pinkMode === 'feather_descend'; i++) updateGame(state, idle);
-    expect(boss.pinkMode).toBe('weight_windup');
-    expect(boss.pinkSlamSequence).toBe(1);
     const firstDirection = boss.pinkSlamDirection;
 
     for (let i = 0; i < 48; i++) updateGame(state, idle);
@@ -333,6 +319,7 @@ describe('chefe rosa', () => {
     expect(boss.pinkMode).toBe('flying');
     expect(boss.pinkSlamCyclePending).toBe(true);
     expect(boss.vulnerableFrames).toBe(0);
+    expect(boss.eggs).toHaveLength(0);
 
     // Repeat the full egg/chick/feather cycle while the same side stays tilted.
     const chickX = boss.arenaLeftPx + 120;
@@ -382,7 +369,30 @@ describe('chefe rosa', () => {
     expect(boss.pinkMode).toBe('central_tremor');
     expect(boss.pinkGroundTiltDirection).toBeUndefined();
 
-    // The center tremor remains vulnerable for the final damaging stomp.
+    // The quake and automatic hops continue past the old two-second cutoff.
+    const player = state.player;
+    player.x = boss.x - player.width / 2;
+    player.y = floorYAt(state, player.x + player.width / 2, player.y) - player.height;
+    player.vx = 0; player.vy = 0; player.isGrounded = true;
+    player.invincibleFrames = 10000;
+    let autoHops = 0;
+    for (let i = 0; i < 150; i++) {
+      const wasGrounded = player.isGrounded;
+      updateGame(state, idle);
+      if (wasGrounded && !player.isGrounded && player.vy < 0) autoHops++;
+      expect(boss.pinkMode).toBe('central_tremor');
+      expect(state.cameraShakeFrames).toBeGreaterThan(0);
+    }
+    expect(autoHops).toBeGreaterThan(4);
+
+    // A manual input while grounded gets the normal, full jump impulse.
+    player.y = floorYAt(state, player.x + player.width / 2, player.y) - player.height;
+    player.vx = 0; player.vy = 0; player.isGrounded = true;
+    updateGame(state, { ...idle, jump: true, jumpPressed: true });
+    expect(player.isGrounded).toBe(false);
+    expect(player.vy).toBeLessThan(JUMP_IMPULSE * 0.5);
+
+    // The earthquake remains vulnerable for the final damaging stomp.
     stompBoss(state);
     expect(boss.hp).toBe(0);
     expect(boss.phase).toBe('defeated');
@@ -423,7 +433,7 @@ describe('chefe rosa', () => {
     expect(boss.feathers).toHaveLength(0);
     for (let i = 0; i < 19; i++) updateGame(state, idle);
     expect(player.x).toBeGreaterThan(xBeforeSlide);
-    expect(player.x - xBeforeSlide).toBeCloseTo(6, 2);
+    expect(player.x - xBeforeSlide).toBeCloseTo(9, 2);
     expect(player.vx).toBe(0);
 
     const walkStartX = player.x;

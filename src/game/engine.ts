@@ -780,7 +780,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   if (p.isGrounded && pinkTilt !== 0 && pinkTiltDirection && !p.isDead && !input.left && !input.right) {
     // Nudge position directly so the floor gently carries an idle player
     // without adding walking velocity or switching the sprite to its walk pose.
-    p.x += pinkTiltDirection * 0.30;
+    p.x += pinkTiltDirection * 0.45;
   }
 
   // Jump
@@ -2029,13 +2029,14 @@ function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
       addFloatingText(state, 'CHUVA DE PENAS ROSAS!', b.x, b.y - 45);
     } else if (b.hp === 3) {
       b.stage = 3;
-      b.pinkSlamSequence = 0;
+      b.pinkSlamSequence = 1;
       b.pinkSlamDirection = 1;
       b.pinkGroundTiltDirection = undefined;
       b.pinkSlamCyclePending = false;
-      b.pinkMode = 'flying';
+      b.pinkMode = 'weight_windup';
+      b.pinkModeTimer = 0;
       b.pinkTremorJumpTimer = 0;
-      addFloatingText(state, 'CHUVA DE PENAS ROSAS!', b.x, b.y - 45);
+      addFloatingText(state, 'GOLPE NO CHÃO! A FASE FINAL COMEÇA!', b.x, b.y - 45);
     } else {
       if (b.stage >= 3 && b.pinkSlamSequence === 1 && b.pinkSlamCyclePending) {
         // The first corner only tilts the floor. After the full regular attack
@@ -2563,12 +2564,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     b.pinkTremorJumpTimer = Math.max(0, (b.pinkTremorJumpTimer ?? 0) - 1);
     if (!p.isDead && p.isGrounded && (b.pinkTremorJumpTimer ?? 0) === 0) {
       p.vy = JUMP_IMPULSE * 0.28; p.isGrounded = false; p.isJumping = false; p.jumpHoldFrames = 0;
-      b.pinkTremorJumpTimer = 34;
-    }
-    if (b.pinkModeTimer >= 120) {
-      b.vulnerableFrames = 0;
-      if (!p.isDead) p.vx = 0;
-      b.pinkMode = 'flying'; b.pinkModeTimer = 0; b.pinkEggsLaid = 0; b.pinkChicksDefeated = 0; b.attackTimer = 180;
+      b.pinkTremorJumpTimer = 18;
     }
   }
 
