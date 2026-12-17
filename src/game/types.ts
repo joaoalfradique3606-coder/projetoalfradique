@@ -230,6 +230,8 @@ export interface BossOrb {
   kind: 'fire' | 'ball' | 'staff' | 'shockwave' | 'paralysis' | 'egg' | 'feather';
   life: number; spin: number;
   returning?: boolean;
+  targetX?: number;
+  giant?: boolean;
 }
 
 export interface OrangeTire {
@@ -279,7 +281,7 @@ export interface Boss {
   orangeOrangePassesRemaining?: number;
   orangeTirePending?: boolean;
   orangeTire?: OrangeTire;
-  pinkMode?: 'flying' | 'pre_dive' | 'dive' | 'stunned' | 'weight_windup' | 'weight_dive' | 'weight_recover' | 'central_windup' | 'central_dive' | 'central_tremor' | 'feather_rise' | 'feather_rain' | 'feather_descend';
+  pinkMode?: 'flying' | 'pre_dive' | 'dive' | 'stunned' | 'weight_windup' | 'weight_dive' | 'weight_recover' | 'central_windup' | 'central_dive' | 'central_tremor' | 'sky_rise' | 'sky_egg_aim' | 'sky_egg_fall' | 'final_bird_windup' | 'final_bird_dive' | 'feather_rise' | 'feather_rain' | 'feather_descend';
   pinkModeTimer?: number;
   pinkFacing?: 1 | -1;
   pinkEggsLaid?: number;
@@ -294,6 +296,12 @@ export interface Boss {
   pinkStompGraceFrames?: number;
   pinkGroundTiltDirection?: 1 | -1;
   pinkTremorJumpTimer?: number;
+  pinkSkyEggs?: BossOrb[];
+  pinkSkyEggsDropped?: number;
+  pinkFinalDiveDone?: boolean;
+  pinkBlastX?: number;
+  pinkBlastY?: number;
+  pinkBlastFrames?: number;
 }
 
 export interface BossCopy {

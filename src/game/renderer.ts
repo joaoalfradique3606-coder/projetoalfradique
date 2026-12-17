@@ -590,6 +590,11 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       });
       const eggSize = 26;
       (b.eggs ?? []).forEach(o => { if (eggImg.complete && eggImg.naturalWidth) ctx.drawImage(eggImg, o.x - eggSize / 2, o.y - eggSize / 2, eggSize, eggSize); else { ctx.fillStyle = '#fff1f2'; ctx.beginPath(); ctx.ellipse(o.x, o.y, eggSize * 0.35, eggSize * 0.5, 0, 0, Math.PI * 2); ctx.fill(); } });
+      (b.pinkSkyEggs ?? []).forEach(o => {
+        const eggWidth = 72, eggHeight = 88;
+        if (eggImg.complete && eggImg.naturalWidth) ctx.drawImage(eggImg, o.x - eggWidth / 2, o.y - eggHeight / 2, eggWidth, eggHeight);
+        else { ctx.fillStyle = '#fff1f2'; ctx.beginPath(); ctx.ellipse(o.x, o.y, eggWidth * 0.38, eggHeight * 0.48, 0, 0, Math.PI * 2); ctx.fill(); }
+      });
       (b.feathers ?? []).forEach(o => { ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(Math.atan2(o.vy, o.vx)); if (featherImg.complete && featherImg.naturalWidth) ctx.drawImage(featherImg, -16, -8, 32, 16); else { ctx.fillStyle = '#f9a8d4'; ctx.fillRect(-12, -3, 24, 6); } ctx.restore(); });
       ctx.save();
       // Os PNGs originais apontam para a esquerda: espelha somente ao olhar para a direita.
@@ -599,6 +604,25 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       const pinkScale = !isOrange && b.stage >= 3 ? 1.55 : 1;
       drawSprite(mainImg, b.x, b.y + (isOrange ? 1.8 : 0), isOrange ? 76 : 118 * pinkScale, isOrange ? 63 : 72 * pinkScale);
       ctx.restore();
+      if (!isOrange && ['sky_egg_aim', 'sky_egg_fall', 'final_bird_windup', 'final_bird_dive'].includes(b.pinkMode ?? '')) {
+        const targetX = state.player.x + state.player.width / 2;
+        const targetY = state.player.y + state.player.height / 2;
+        const pulse = 24 + Math.sin((state.timeAccumulator + state.time) * 0.35) * 3;
+        ctx.save();
+        ctx.strokeStyle = '#ff334d'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(targetX, targetY, pulse, pulse * 1.35, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(targetX - pulse - 8, targetY); ctx.lineTo(targetX - 8, targetY); ctx.moveTo(targetX + 8, targetY); ctx.lineTo(targetX + pulse + 8, targetY);
+        ctx.moveTo(targetX, targetY - pulse * 1.35 - 8); ctx.lineTo(targetX, targetY - 8); ctx.moveTo(targetX, targetY + 8); ctx.lineTo(targetX, targetY + pulse * 1.35 + 8); ctx.stroke();
+        ctx.restore();
+      }
+      if (!isOrange && (b.pinkBlastFrames ?? 0) > 0 && b.pinkBlastX !== undefined && b.pinkBlastY !== undefined) {
+        const progress = 1 - (b.pinkBlastFrames ?? 0) / 20;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - progress);
+        ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 8 - progress * 5;
+        ctx.beginPath(); ctx.arc(b.pinkBlastX, b.pinkBlastY, 24 + progress * 72, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
       if (isOrange && b.orangeTire) {
         ctx.save();
         ctx.translate(b.orangeTire.x, b.orangeTire.y);

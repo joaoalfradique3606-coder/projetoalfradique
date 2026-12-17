@@ -369,21 +369,60 @@ describe('chefe rosa', () => {
     expect(boss.pinkMode).toBe('central_tremor');
     expect(boss.pinkGroundTiltDirection).toBeUndefined();
 
-    // The quake and automatic hops continue past the old two-second cutoff.
+    // The first quake includes small automatic hops, then the bird returns to the sky.
     const player = state.player;
     player.x = boss.x - player.width / 2;
     player.y = floorYAt(state, player.x + player.width / 2, player.y) - player.height;
     player.vx = 0; player.vy = 0; player.isGrounded = true;
     player.invincibleFrames = 10000;
     let autoHops = 0;
-    for (let i = 0; i < 150; i++) {
+    for (let i = 0; i < 89; i++) {
       const wasGrounded = player.isGrounded;
       updateGame(state, idle);
       if (wasGrounded && !player.isGrounded && player.vy < 0) autoHops++;
       expect(boss.pinkMode).toBe('central_tremor');
       expect(state.cameraShakeFrames).toBeGreaterThan(0);
     }
-    expect(autoHops).toBeGreaterThan(4);
+    expect(autoHops).toBeGreaterThan(2);
+    expect(boss.pinkFinalDiveDone).toBe(false);
+    updateGame(state, idle);
+    expect(boss.pinkMode).toBe('sky_rise');
+    for (let i = 0; i < 30 && boss.pinkMode === 'sky_rise'; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('sky_egg_aim');
+
+    // Nine fast, giant eggs land one at a time, explode, and never hatch.
+    for (let count = 1; count <= 9; count++) {
+      for (let i = 0; i < 31 && boss.pinkMode === 'sky_egg_aim'; i++) updateGame(state, idle);
+      expect(boss.pinkMode).toBe('sky_egg_fall');
+      expect(boss.pinkSkyEggs).toHaveLength(1);
+      expect(boss.pinkSkyEggs![0].giant).toBe(true);
+      expect(boss.pinkSkyEggs![0].vy).toBeGreaterThanOrEqual(18);
+      const egg = boss.pinkSkyEggs![0];
+      egg.y = floorYAt(state, egg.x, egg.y) - 40;
+      updateGame(state, idle);
+      expect(boss.pinkMode).toBe('sky_egg_aim');
+      expect(boss.pinkSkyEggs).toHaveLength(0);
+      expect(boss.pinkSkyEggsDropped).toBe(count);
+      expect(boss.eggs).toHaveLength(0);
+      expect(boss.copies).toHaveLength(0);
+    }
+
+    for (let i = 0; i < 31 && boss.pinkMode === 'sky_egg_aim'; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('final_bird_windup');
+    for (let i = 0; i < 31 && boss.pinkMode === 'final_bird_windup'; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('final_bird_dive');
+    boss.y = floorYAt(state, boss.x, boss.y) - 40;
+    for (let i = 0; i < 4 && boss.pinkMode !== 'central_tremor'; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('central_tremor');
+    expect(boss.pinkFinalDiveDone).toBe(true);
+    expect(boss.vulnerableFrames).toBeGreaterThan(0);
+
+    // The final quake stays active indefinitely and allows a full manual jump.
+    for (let i = 0; i < 150; i++) {
+      updateGame(state, idle);
+      expect(boss.pinkMode).toBe('central_tremor');
+      expect(state.cameraShakeFrames).toBeGreaterThan(0);
+    }
 
     // A manual input while grounded gets the normal, full jump impulse.
     player.y = floorYAt(state, player.x + player.width / 2, player.y) - player.height;
@@ -399,7 +438,35 @@ describe('chefe rosa', () => {
     expect(boss.pinkGroundTiltDirection).toBeUndefined();
   });
 
-  it('puxa lentamente quem fica parado e faz ovos e penas colidirem com o chão inclinado', () => {
+  it('causa dano em área quando o ovo gigante atinge o chão e não gera filhote', () => {
+    const { state, boss } = startPinkBoss();
+    boss.stage = 3;
+    boss.pinkMode = 'sky_egg_aim';
+    boss.pinkModeTimer = 29;
+    boss.pinkSkyEggsDropped = 0;
+    boss.pinkSkyEggs = [];
+    boss.attackTimer = 10000;
+
+    const player = state.player;
+    player.x = boss.arenaLeftPx + 120;
+    player.y = floorYAt(state, player.x + player.width / 2, player.y) - player.height;
+    player.vx = 0; player.vy = 0; player.isGrounded = true; player.invincibleFrames = 0;
+    updateGame(state, idle);
+    expect(boss.pinkMode).toBe('sky_egg_fall');
+    expect(boss.pinkSkyEggs).toHaveLength(1);
+
+    const egg = boss.pinkSkyEggs![0];
+    player.x += 60; // ainda dentro do raio da explosão, mas fora da queda direta
+    egg.y = floorYAt(state, egg.x, egg.y) - 40;
+    updateGame(state, idle);
+
+    expect(player.invincibleFrames).toBeGreaterThan(0);
+    expect(boss.pinkSkyEggs).toHaveLength(0);
+    expect(boss.eggs).toHaveLength(0);
+    expect(boss.copies).toHaveLength(0);
+  });
+
+  it('puxa com mais força quem fica parado e faz ovos e penas colidirem com o chão inclinado', () => {
     const { state, boss } = startPinkBoss();
     for (let i = 0; i < 6; i++) stompBoss(state);
     boss.stage = 3;
@@ -433,7 +500,7 @@ describe('chefe rosa', () => {
     expect(boss.feathers).toHaveLength(0);
     for (let i = 0; i < 19; i++) updateGame(state, idle);
     expect(player.x).toBeGreaterThan(xBeforeSlide);
-    expect(player.x - xBeforeSlide).toBeCloseTo(9, 2);
+    expect(player.x - xBeforeSlide).toBeCloseTo(16, 2);
     expect(player.vx).toBe(0);
 
     const walkStartX = player.x;
