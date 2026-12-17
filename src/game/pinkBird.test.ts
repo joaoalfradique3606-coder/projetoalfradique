@@ -396,7 +396,8 @@ describe('chefe rosa', () => {
       expect(boss.pinkMode).toBe('sky_egg_fall');
       expect(boss.pinkSkyEggs).toHaveLength(1);
       expect(boss.pinkSkyEggs![0].giant).toBe(true);
-      expect(boss.pinkSkyEggs![0].vy).toBeGreaterThanOrEqual(18);
+      expect(boss.pinkSkyEggs![0].vy).toBeGreaterThanOrEqual(15);
+      expect(boss.pinkSkyEggs![0].vy).toBeLessThan(16);
       const egg = boss.pinkSkyEggs![0];
       egg.y = floorYAt(state, egg.x, egg.y) - 40;
       updateGame(state, idle);
@@ -542,6 +543,35 @@ describe('chefe rosa', () => {
         }
       }
       expect(crossedCenter).toBe(true);
+    }
+  });
+
+  it('anda mais devagar subindo a inclinação e mais rápido descendo', () => {
+    for (const slopeDirection of [1, -1] as const) {
+      const distanceAfterFrames = (movementDirection: 1 | -1) => {
+        const { state, boss } = startPinkBoss();
+        for (let i = 0; i < 6; i++) stompBoss(state);
+        boss.stage = 3;
+        boss.pinkMode = 'flying';
+        boss.pinkGroundTiltDirection = slopeDirection;
+        boss.attackTimer = 10000;
+
+        const player = state.player;
+        const startX = state.cameraX + CANVAS_WIDTH / 2 - player.width / 2;
+        player.x = startX;
+        player.y = tiltedFloorYAt(state, startX + player.width / 2, slopeDirection, player.y) - player.height;
+        player.vx = 0; player.vy = 0; player.isGrounded = true;
+        player.invincibleFrames = 10000;
+        for (let i = 0; i < 30; i++) {
+          updateGame(state, { ...idle, left: movementDirection < 0, right: movementDirection > 0 });
+          expect(player.isGrounded).toBe(true);
+        }
+        return Math.abs(player.x - startX);
+      };
+
+      const downhillDistance = distanceAfterFrames(slopeDirection);
+      const uphillDistance = distanceAfterFrames(-slopeDirection);
+      expect(downhillDistance).toBeGreaterThan(uphillDistance * 1.25);
     }
   });
 

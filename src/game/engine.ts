@@ -757,14 +757,20 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   // Horizontal movement
   const playingTrombone = state.selectedCharacter === 'davisantos' && state.tromboneAnimFrame > 0;
   const speedBoost = (state.coffeeActive && p.power === 'speedster') ? 1.75 : 1;
-  const maxSpeed = (input.run ? RUN_SPEED : WALK_SPEED) * speedBoost;
+  const pinkTilt = pinkFloorTiltAngle(state);
+  const inputDirection = input.left ? -1 : input.right ? 1 : 0;
+  const slopeSpeedMultiplier = p.isGrounded && pinkTilt !== 0 && inputDirection !== 0
+    ? (inputDirection * Math.sign(pinkTilt) > 0 ? 1.2 : 0.75)
+    : 1;
+  const maxSpeed = (input.run ? RUN_SPEED : WALK_SPEED) * speedBoost * slopeSpeedMultiplier;
+  const movementAcceleration = ACCELERATION * slopeSpeedMultiplier;
   if (playingTrombone) {
     p.vx = 0;
   } else if (input.left) {
-    p.vx = Math.max(p.vx - ACCELERATION, -maxSpeed);
+    p.vx = Math.max(p.vx - movementAcceleration, -maxSpeed);
     p.facing = -1;
   } else if (input.right) {
-    p.vx = Math.min(p.vx + ACCELERATION, maxSpeed);
+    p.vx = Math.min(p.vx + movementAcceleration, maxSpeed);
     p.facing = 1;
   } else {
     if (Math.abs(p.vx) < FRICTION) {
@@ -775,7 +781,6 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   }
 
   // A tilted pink-bird floor slowly pulls an idle player toward its lower side.
-  const pinkTilt = pinkFloorTiltAngle(state);
   const pinkTiltDirection = state.boss?.pinkGroundTiltDirection;
   if (p.isGrounded && pinkTilt !== 0 && pinkTiltDirection && !p.isDead && !input.left && !input.right) {
     // Nudge position directly so the floor gently carries an idle player
@@ -2598,7 +2603,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     if (b.pinkModeTimer >= 30) {
       if ((b.pinkSkyEggsDropped ?? 0) < 9) {
         const targetX = Math.max(left + 24, Math.min(right - 24, p.x + p.width / 2));
-        b.pinkSkyEggs = [{ x: targetX, y: state.cameraY - 80, vx: 0, vy: 18, kind: 'egg', life: 180, spin: 0, targetX, giant: true }];
+        b.pinkSkyEggs = [{ x: targetX, y: state.cameraY - 80, vx: 0, vy: 15, kind: 'egg', life: 180, spin: 0, targetX, giant: true }];
         b.pinkSkyEggsDropped = (b.pinkSkyEggsDropped ?? 0) + 1;
         b.pinkMode = 'sky_egg_fall'; b.pinkModeTimer = 0;
         addFloatingText(state, `OVO ${b.pinkSkyEggsDropped}/9!`, targetX, state.cameraY + 16);
@@ -2651,7 +2656,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     return o.life > 0 && o.y < ground + 60;
   });
   b.pinkSkyEggs = (b.pinkSkyEggs ?? []).filter(o => {
-    o.life--; o.vy = Math.min(24, o.vy + 0.22); o.y += o.vy; o.spin += 0.08;
+    o.life--; o.vy = Math.min(20, o.vy + 0.18); o.y += o.vy; o.spin += 0.08;
     const impactY = floorAt(o.x, Math.min(o.y, ground));
     if (o.y + 44 >= impactY) {
       b.pinkBlastX = o.x; b.pinkBlastY = impactY; b.pinkBlastFrames = 20;
