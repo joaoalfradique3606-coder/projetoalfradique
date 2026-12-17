@@ -94,7 +94,6 @@ import { getActiveLevelTime } from './level';
 import orangeBossUrl from '../assets/world/boss-orange-vehicle-pdf-restored.png';
 import redBossUrl from '../assets/world/boss-red-vehicle-pdf-restored.png';
 import tireUrl from '../assets/world/boss-tire-bounce.png';
-import pinkBirdUrl from '../assets/boss-pink-flying-pdf.png';
 import pinkSideUrl from '../assets/world/boss-pink-side-pdf.png';
 import featherUrl from '../assets/world/boss-pink-feather-pdf.png';
 import pinkChickUrl from '../assets/world/boss-pink-chick-pdf.png';
@@ -117,7 +116,6 @@ const transparentSpriteCache = new Map<string, HTMLCanvasElement>();
 const orangeBossImg = new Image(); orangeBossImg.src = orangeBossUrl;
 const redBossImg = new Image(); redBossImg.src = redBossUrl;
 const orangeTireImg = new Image(); orangeTireImg.src = tireUrl;
-const pinkBirdImg = new Image(); pinkBirdImg.src = pinkBirdUrl;
 const pinkSideImg = new Image(); pinkSideImg.src = pinkSideUrl;
 const featherImg = new Image(); featherImg.src = featherUrl;
 const pinkChickImg = new Image(); pinkChickImg.src = pinkChickUrl;
@@ -582,15 +580,12 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
     else if (b.kind === 'orange_runner' || b.kind === 'pink_bird') {
       const isOrange = b.kind === 'orange_runner';
       const orangeRedForm = isOrange && b.orangeForm === 'red';
-      const largePinkForm = !isOrange && b.stage >= 3;
-      const mainImg = isOrange ? (orangeRedForm ? redBossImg : orangeBossImg) : largePinkForm ? pinkBirdImg : pinkSideImg;
+      const mainImg = isOrange ? (orangeRedForm ? redBossImg : orangeBossImg) : pinkSideImg;
       const drawSprite = (img: HTMLImageElement, x: number, y: number, w: number, h: number) => img.complete && img.naturalWidth ? ctx.drawImage(img, x - w / 2, y - h, w, h) : (ctx.fillStyle = orangeRedForm ? '#ef4444' : isOrange ? '#f97316' : '#ec4899', ctx.fillRect(x - w / 2, y - h, w, h));
       if (!isOrange) (b.copies ?? []).forEach(c => {
         ctx.save();
         if (c.vx > 0) { ctx.translate(c.x * 2, 0); ctx.scale(-1, 1); }
-        const chickWidth = largePinkForm ? c.width + 2 : 42;
-        const chickHeight = largePinkForm ? c.height + 2 : 38;
-        drawSprite(pinkChickImg, c.x, c.y, chickWidth, chickHeight);
+        drawSprite(pinkChickImg, c.x, c.y, 42, 38);
         ctx.restore();
       });
       const eggSize = 26;
@@ -617,7 +612,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
         ctx.restore();
       }
       const bx = state.cameraX + CANVAS_WIDTH / 2 - 160, by = state.cameraY + 30, bwid = 320;
-      ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(bx - 4, by - 4, bwid + 8, 22); ctx.fillStyle = isOrange ? (orangeRedForm ? '#7f1d1d' : '#7c2d12') : '#831843'; ctx.fillRect(bx, by, bwid, 14); ctx.fillStyle = isOrange ? (orangeRedForm ? '#ef4444' : '#f97316') : '#f472b6'; ctx.fillRect(bx, by, bwid * Math.max(0, b.hp) / 9, 14); ctx.fillStyle = '#fff'; for (let i = 1; i < 3; i++) ctx.fillRect(bx + (bwid * i) / 3 - 1.5, by - 3, 3, 20); ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillText(isOrange ? (orangeRedForm ? 'GATO VERMELHO • INVENCÍVEL' : 'CORREDOR LARANJA') : b.stage >= 3 ? 'PÁSSARO ROSA • ASAS GIGANTES' : b.stage >= 2 ? 'PÁSSARO ROSA • PENAS ROSAS' : 'PÁSSARO ROSA', bx + bwid / 2, by - 8);
+      ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(bx - 4, by - 4, bwid + 8, 22); ctx.fillStyle = isOrange ? (orangeRedForm ? '#7f1d1d' : '#7c2d12') : '#831843'; ctx.fillRect(bx, by, bwid, 14); ctx.fillStyle = isOrange ? (orangeRedForm ? '#ef4444' : '#f97316') : '#f472b6'; ctx.fillRect(bx, by, bwid * Math.max(0, b.hp) / 9, 14); ctx.fillStyle = '#fff'; for (let i = 1; i < 3; i++) ctx.fillRect(bx + (bwid * i) / 3 - 1.5, by - 3, 3, 20); ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillText(isOrange ? (orangeRedForm ? 'GATO VERMELHO • INVENCÍVEL' : 'CORREDOR LARANJA') : b.stage >= 3 ? 'PÁSSARO ROSA • CHÃO INCLINADO' : b.stage >= 2 ? 'PÁSSARO ROSA • PENAS ROSAS' : 'PÁSSARO ROSA', bx + bwid / 2, by - 8);
       if (!isOrange) {
         const chicksDefeated = Math.min(3, b.pinkChicksDefeated ?? 0);
         const chickBarY = by + 20;

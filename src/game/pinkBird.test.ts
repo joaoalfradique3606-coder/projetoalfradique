@@ -80,8 +80,8 @@ function stompChick(state: GameState, boss: NonNullable<GameState['boss']>, grou
   boss.pinkMode = 'flying';
   boss.pinkEggsLaid = 3;
   boss.attackTimer = 10000;
-  const chickWidth = boss.stage >= 3 ? 24 : 34;
-  const chickHeight = boss.stage >= 3 ? 22 : 32;
+  const chickWidth = 34;
+  const chickHeight = 32;
   boss.copies = [{ x: chickX, y: groundY, vx: 0, vy: 0, width: chickWidth, height: chickHeight, life: 3600 }];
   player.invincibleFrames = 0;
   player.x = chickX - player.width / 2;
@@ -418,11 +418,12 @@ describe('chefe rosa', () => {
     updateGame(state, idle);
     expect(boss.eggs).toHaveLength(0);
     expect(boss.copies).toHaveLength(1);
-    expect(boss.copies![0].width).toBe(24);
+    expect(boss.copies![0].width).toBe(34);
+    expect(boss.copies![0].height).toBe(32);
     expect(boss.feathers).toHaveLength(0);
     for (let i = 0; i < 19; i++) updateGame(state, idle);
     expect(player.x).toBeGreaterThan(xBeforeSlide);
-    expect(player.x - xBeforeSlide).toBeLessThan(6);
+    expect(player.x - xBeforeSlide).toBeCloseTo(6, 2);
     expect(player.vx).toBe(0);
 
     const walkStartX = player.x;
@@ -519,7 +520,7 @@ describe('chefe rosa', () => {
     expect(boss.pinkFacing).toBe(-1);
   });
 
-  it('mantém ovos e filhotes pequenos na forma de asas grandes', () => {
+  it('mantém ovos pequenos e filhotes no tamanho normal na fase final ampliada', () => {
     const { state, boss } = startPinkBoss();
     for (let i = 0; i < 6; i++) stompBoss(state);
     expect(boss.stage).toBe(3);
@@ -535,11 +536,11 @@ describe('chefe rosa', () => {
     for (let i = 0; i < 4; i++) updateGame(state, idle);
 
     expect(boss.copies).toHaveLength(1);
-    expect(boss.copies![0].width).toBe(24);
-    expect(boss.copies![0].height).toBe(22);
+    expect(boss.copies![0].width).toBe(34);
+    expect(boss.copies![0].height).toBe(32);
   });
 
-  it('não fere o jogador que pousa nas asas grandes enquanto o chefe está vulnerável', () => {
+  it('não fere o jogador que pousa no chefe ampliado enquanto está vulnerável', () => {
     const { state, boss } = startPinkBoss();
     boss.stage = 3;
     boss.pinkMode = 'stunned';
@@ -583,7 +584,7 @@ describe('chefe rosa', () => {
     expect(state.player.vy).toBeLessThan(0);
   });
 
-  it('deixa o jogador pular na cabeça da forma grande sem dano fora da janela vulnerável', () => {
+  it('deixa o jogador pular na cabeça do chefe ampliado sem dano fora da janela vulnerável', () => {
     const { state, boss } = startPinkBoss();
     boss.stage = 3;
     boss.pinkMode = 'flying';
@@ -630,7 +631,7 @@ describe('chefe rosa', () => {
     expect(state.lives).toBe(livesBefore);
   });
 
-  it('não fere o jogador por contato enquanto a forma grande permanece voando', () => {
+  it('não fere o jogador por contato enquanto a forma final ampliada permanece voando', () => {
     const { state, boss } = startPinkBoss();
     boss.stage = 3;
     boss.pinkMode = 'flying';
@@ -651,7 +652,7 @@ describe('chefe rosa', () => {
     expect(state.lives).toBe(livesBefore);
   });
 
-  it('protege o jogador no sexto acerto que transforma a forma rosa em asas grandes', () => {
+  it('protege o jogador no sexto acerto que transforma o chefe rosa na fase final ampliada', () => {
     const { state, boss } = startPinkBoss();
     for (let i = 0; i < 5; i++) stompBoss(state);
     expect(boss.hp).toBe(4);

@@ -780,7 +780,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   if (p.isGrounded && pinkTilt !== 0 && pinkTiltDirection && !p.isDead && !input.left && !input.right) {
     // Nudge position directly so the floor gently carries an idle player
     // without adding walking velocity or switching the sprite to its walk pose.
-    p.x += pinkTiltDirection * 0.22;
+    p.x += pinkTiltDirection * 0.30;
   }
 
   // Jump
@@ -2035,7 +2035,7 @@ function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
       b.pinkSlamCyclePending = false;
       b.pinkMode = 'flying';
       b.pinkTremorJumpTimer = 0;
-      addFloatingText(state, 'ASAS GIGANTES! CHUVA DE PENAS!', b.x, b.y - 45);
+      addFloatingText(state, 'CHUVA DE PENAS ROSAS!', b.x, b.y - 45);
     } else {
       if (b.stage >= 3 && b.pinkSlamSequence === 1 && b.pinkSlamCyclePending) {
         // The first corner only tilts the floor. After the full regular attack
@@ -2485,7 +2485,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
         b.pinkSlamSequence = 1;
         b.pinkSlamDirection = 1;
         b.pinkMode = 'weight_windup';
-        addFloatingText(state, 'ASAS GIGANTES! O CHÃO VAI INCLINAR!', b.x, b.y - 44);
+        addFloatingText(state, 'O CHÃO VAI INCLINAR!', b.x, b.y - 44);
       } else {
         b.pinkMode = 'pre_dive';
         addFloatingText(state, 'TRÊS FILHOTES DERROTADOS! PREPARE-SE!', b.x, b.y - 44);
@@ -2580,8 +2580,8 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     }
     const eggFloor = floorAt(o.x, Math.min(o.y, ground));
     if (o.y >= eggFloor - 12) {
-      const chickWidth = b.stage >= 3 ? 24 : 34;
-      const chickHeight = b.stage >= 3 ? 22 : 32;
+      const chickWidth = 34;
+      const chickHeight = 32;
       (b.copies ?? (b.copies = [])).push({ x: o.x, y: eggFloor, vx: o.x < p.x ? 1.1 : -1.1, vy: -0.4, width: chickWidth, height: chickHeight, life: 3600, flyPhase: 0 });
       addParticles(state, o.x, eggFloor - 4, '#fbcfe8', 7);
       return false;
