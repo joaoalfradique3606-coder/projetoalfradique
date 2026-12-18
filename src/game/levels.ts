@@ -344,10 +344,19 @@ function normalizeLevels(rows: any[]): LevelData[] {
     if (typeof mapData === 'string') {
       try { mapData = JSON.parse(mapData); } catch { mapData = null; }
     }
+    // As fases 3, 4 e 5 têm backups conhecidos com o gato verde.
+    // Prioriza esses mapas recuperados mesmo quando o servidor devolver versões antigas/incompletas.
+    const restoreGreenCatMap = [3, 4, 5].includes(recovery?.world_slot ?? row?.world_slot)
+      && Array.isArray(recovery?.map_data)
+      && recovery.map_data.length > 0;
     return {
       ...(recovery || {}),
       ...row,
-      map_data: Array.isArray(mapData) && mapData.length > 0 ? mapData : (recovery?.map_data || []),
+      width: restoreGreenCatMap ? recovery!.width : (row?.width ?? recovery?.width),
+      height: restoreGreenCatMap ? recovery!.height : (row?.height ?? recovery?.height),
+      map_data: restoreGreenCatMap
+        ? recovery!.map_data
+        : (Array.isArray(mapData) && mapData.length > 0 ? mapData : (recovery?.map_data || [])),
       time_of_day: row?.time_of_day ?? recovery?.time_of_day,
       world_slot: row?.world_slot ?? recovery?.world_slot ?? null,
       world_x: row?.world_x ?? recovery?.world_x ?? null,
