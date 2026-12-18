@@ -1693,7 +1693,7 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
 function drawAllyBird(ctx: CanvasRenderingContext2D, state: GameState) {
   const bird = state.allyBird;
   if (!bird || !allyBirdLevelImg.complete || allyBirdLevelImg.naturalWidth === 0) return;
-  const drawH = 24;
+  const drawH = 38;
   const drawW = drawH * (allyBirdLevelImg.naturalWidth / allyBirdLevelImg.naturalHeight);
   const bob = Math.sin(bird.hoverPhase) * 1.5;
   ctx.save();
