@@ -2608,7 +2608,8 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     const waitFrames = dropped === 0 ? 30 : PINK_FINAL_EGG_INTERVAL;
     if (b.pinkModeTimer >= waitFrames) {
       if ((b.pinkSkyEggsDropped ?? 0) < 9) {
-        const targetX = Math.max(left + 24, Math.min(right - 24, p.x + p.width / 2));
+        const trailingOffset = 84;
+        const targetX = Math.max(left + 24, Math.min(right - 24, p.x + p.width / 2 - p.facing * trailingOffset));
         b.pinkSkyEggs = [{ x: targetX, y: state.cameraY - 80, vx: 0, vy: 15, kind: 'egg', life: 180, spin: 0, targetX, giant: true }];
         b.pinkSkyEggsDropped = (b.pinkSkyEggsDropped ?? 0) + 1;
         b.pinkMode = 'sky_egg_fall'; b.pinkModeTimer = 0;

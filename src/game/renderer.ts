@@ -604,9 +604,12 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       const pinkScale = !isOrange && b.stage >= 3 ? 1.55 : 1;
       drawSprite(mainImg, b.x, b.y + (isOrange ? 1.8 : 0), isOrange ? 76 : 118 * pinkScale, isOrange ? 63 : 72 * pinkScale);
       ctx.restore();
-      if (!isOrange && (b.pinkMode === 'sky_egg_aim' || b.pinkMode === 'sky_egg_fall')) {
-        const targetX = state.player.x + state.player.width / 2;
-        const targetY = state.player.y + state.player.height / 2;
+      if (!isOrange && b.pinkMode === 'sky_egg_aim') {
+        const arenaLeft = b.arenaLeftPx + 70;
+        const arenaRight = b.arenaRightPx - 70;
+        const trailingOffset = 84;
+        const targetX = Math.max(arenaLeft + 24, Math.min(arenaRight - 24, state.player.x + state.player.width / 2 - state.player.facing * trailingOffset));
+        const targetY = state.cameraY + CANVAS_HEIGHT - 72;
         const pulse = 18 + Math.sin((state.timeAccumulator + state.time) * 0.35) * 3;
         ctx.save();
         ctx.globalAlpha = 0.9;
