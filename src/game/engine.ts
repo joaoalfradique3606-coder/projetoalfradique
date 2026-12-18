@@ -162,7 +162,7 @@ function updateOrangeCutscene(state: GameState, input: InputState): GameState {
       boss.x = targetX;
       boss.vx = 0;
       state.orangeCutscenePhase = 'standoff';
-      state.orangeCutsceneFrames = 2 * FPS;
+      state.orangeCutsceneFrames = Math.round(0.35 * FPS);
     }
     return state;
   }
@@ -193,6 +193,9 @@ function updateOrangeCutscene(state: GameState, input: InputState): GameState {
         state.orangeCutsceneActive = false;
         state.orangeCutscenePhase = undefined;
         state.orangeCutsceneFrames = 0;
+        // Briefly discard any movement input held while triggering/skipping dialogue.
+        state.orangePlayerLockFrames = Math.round(0.5 * FPS);
+        p.vx = 0;
         // Give the player two full seconds to react before the first charge.
         boss.vx = -6.8;
         boss.orangeFirstRun = true;
@@ -343,6 +346,11 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   if (state.levelComplete || state.gameOver || state.paused) return state;
   if (state.shadowCutsceneActive) return updateShadowCutscene(state, input);
   if (state.orangeCutsceneActive) return updateOrangeCutscene(state, input);
+  if ((state.orangePlayerLockFrames ?? 0) > 0) {
+    state.orangePlayerLockFrames = Math.max(0, (state.orangePlayerLockFrames ?? 0) - 1);
+    state.player.vx = 0;
+    input = { ...input, left: false, right: false, run: false };
+  }
   if (state.shadowObserverFrames && state.shadowObserverFrames > 0) {
     state.shadowObserverFrames--;
     if (state.shadowObserverFrames === 0) state.shadowGlitchActive = true;
@@ -1981,7 +1989,7 @@ export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange
   {
     {
       const bossName = kind === 'cat_king' ? 'GATO-REI SOMBRIO' : kind === 'orange_runner' ? 'CORREDOR LARANJA' : kind === 'pink_bird' ? 'PÁSSARO ROSA' : 'CHEFE ALIENÍGENA';
-      addFloatingText(state, `⚠ ${bossName}!`, p.x, p.y - 30);
+      if (kind !== 'orange_runner') addFloatingText(state, `⚠ ${bossName}!`, p.x, p.y - 30);
       state.coffeeActive = false;
       state.coffeeTimer = 0;
       state.coffeeCooldown = 900;
