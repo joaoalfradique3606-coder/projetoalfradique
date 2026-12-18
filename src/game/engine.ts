@@ -1945,7 +1945,7 @@ function checkTileInteractions(state: GameState) {
         state.tiles[r][c] = { type: 'empty' } as any;
         const kind = tile.type === 'cat_boss_trigger' ? 'cat_king' : tile.type === 'orange_boss_trigger' ? 'orange_runner' : tile.type === 'pink_boss_trigger' ? 'pink_bird' : 'alien';
         startBoss(state, kind);
-        if (kind === 'orange_runner' && state.boss) { state.orangeCutsceneActive = true; state.orangeCutscenePhase = 'camera_pan'; state.orangeCutsceneFrames = 0; state.orangeDialogueStep = 0; state.orangeDialogueChars = 0; state.boss.vx = 0; state.boss.introTimer = 0; state.boss.orangeFirstRun = false; }
+        if (kind === 'orange_runner' && state.boss) { state.orangeCutsceneActive = true; state.orangeCutscenePhase = 'camera_pan'; state.orangeCutsceneFrames = 0; state.orangeDialogueStep = 0; state.orangeDialogueChars = 0; state.boss.x = state.cameraX + CANVAS_WIDTH + 120; state.boss.y = bossGroundY(state); state.boss.vx = 0; state.boss.introTimer = 0; state.boss.orangeFirstRun = false; }
       }
     }
   }
@@ -2338,6 +2338,8 @@ function updateOrangeTire(state: GameState, b: NonNullable<GameState['boss']>, g
 function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>) {
   const p = state.player, ground = bossGroundY(state);
   const left = b.arenaLeftPx + 58, right = b.arenaRightPx - 58;
+  // Let the entire 76px sprite clear the screen before reversing for the next pass.
+  const exitLeft = b.arenaLeftPx - 42, exitRight = b.arenaRightPx + 42;
   if (b.introTimer > 0) { b.introTimer--; b.y = ground; return; }
   if (b.hitInvincible > 0) b.hitInvincible--;
   if (b.phase === 'defeated') { b.defeatTimer--; b.y += 1.5; if (b.defeatTimer <= 0) { b.active = false; addFloatingText(state, 'CORREDOR DERROTADO!', p.x, p.y - 40); } return; }
@@ -2429,14 +2431,12 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
   };
   // Ao terminar cada passagem, sorteia o lado de entrada e a próxima manobra.
   // Turn around at the arena edges instead of wrapping to the opposite side.
-  if (b.x < left) {
+  if (b.x < exitLeft) {
     completePass();
-    b.x = left;
     b.vx = Math.abs(speed);
     chooseNextManeuver();
-  } else if (b.x > right) {
+  } else if (b.x > exitRight) {
     completePass();
-    b.x = right;
     b.vx = -Math.abs(speed);
     chooseNextManeuver();
   }
