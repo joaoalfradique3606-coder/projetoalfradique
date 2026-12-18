@@ -125,6 +125,16 @@ const SHADOW_DIALOGUE_LINES = [
   'E quando nos encontrarmos novamente… talvez eu não esteja mais tão disposto a negociar.',
 ];
 
+const ORANGE_DIALOGUE_LINES = ['Olha só, quem finalmente resolveu aparecer!', 'Fiquei sabendo que você andou passando por cima dos lacaios do rei.', 'Espera... Você não conhece o Rei Gato?', 'É ele quem está liderando esta invasão.', 'E foi ele quem me mandou aqui e ordenou que eu...', 'PASSASSE POR CIMA DE VOCÊ!'];
+function updateOrangeCutscene(state: GameState, input: InputState): GameState {
+  const p = state.player, boss = state.boss; if (!boss) { state.orangeCutsceneActive = false; return state; }
+  p.vx = 0; p.vy = 0; p.isJumping = false; p.isGrounded = true;
+  if (state.orangeCutscenePhase === 'entering') { const targetX = p.x + p.width + 105; boss.vx = 0; if (boss.x > targetX) boss.x = Math.max(targetX, boss.x - 4.2); else { boss.x = targetX; state.orangeCutscenePhase = 'dialogue'; state.orangeDialogueStep = 0; state.orangeDialogueChars = 0; } return state; }
+  const step = state.orangeDialogueStep ?? 0, line = ORANGE_DIALOGUE_LINES[step] ?? ''; state.orangeDialogueChars = Math.min(line.length, (state.orangeDialogueChars ?? 0) + 2);
+  if (input.jumpPressed || input.shootPressed || input.coffeePressed) { if ((state.orangeDialogueChars ?? 0) < line.length) state.orangeDialogueChars = line.length; else if (step < ORANGE_DIALOGUE_LINES.length - 1) { state.orangeDialogueStep = step + 1; state.orangeDialogueChars = 0; } else { state.orangeCutsceneActive = false; state.orangeCutscenePhase = undefined; boss.vx = -6.8; boss.orangeFirstRun = true; boss.introTimer = 90; } }
+  return state;
+}
+
 function lockShadowPlayer(state: GameState) {
   const p = state.player;
   p.vx = 0; p.vy = 0; p.isJumping = false; p.isGrounded = true;
@@ -262,6 +272,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   if (state.player.isDead || state.levelComplete || state.gameOver) state.shadowGlitchActive = false;
   if (state.levelComplete || state.gameOver || state.paused) return state;
   if (state.shadowCutsceneActive) return updateShadowCutscene(state, input);
+  if (state.orangeCutsceneActive) return updateOrangeCutscene(state, input);
   if (state.shadowObserverFrames && state.shadowObserverFrames > 0) {
     state.shadowObserverFrames--;
     if (state.shadowObserverFrames === 0) state.shadowGlitchActive = true;
@@ -1869,6 +1880,7 @@ function checkTileInteractions(state: GameState) {
         state.tiles[r][c] = { type: 'empty' } as any;
         const kind = tile.type === 'cat_boss_trigger' ? 'cat_king' : tile.type === 'orange_boss_trigger' ? 'orange_runner' : tile.type === 'pink_boss_trigger' ? 'pink_bird' : 'alien';
         startBoss(state, kind);
+        if (kind === 'orange_runner' && state.boss) { state.orangeCutsceneActive = true; state.orangeCutscenePhase = 'entering'; state.orangeDialogueStep = 0; state.orangeDialogueChars = 0; state.boss.x = state.cameraX + CANVAS_WIDTH + 120; state.boss.y = bossGroundY(state); state.boss.vx = 0; state.boss.introTimer = 0; state.boss.orangeFirstRun = false; }
       }
     }
   }
