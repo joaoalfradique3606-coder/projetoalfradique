@@ -10,7 +10,6 @@ import { playJumpSfx, playSpringSfx, playBlockHitSfx, playStompSfx, playCoinSfx,
 import { DAMAGE_FLASH_FRAMES, damagePlayerHeart, defeatEnemy, isEnemyOnScreen, isIndestructibleEnemy, killPlayerByPit, rewardEnemyDefeat } from './combatRules';
 
 const FPS = 60;
-const PINK_FINAL_EGG_INTERVAL = FPS;
 const SHADOW_MAN_VISIBLE_FRAMES = Math.round(FPS * 0.5);
 const SPECIAL_TIMINGS: Partial<Record<GameState['selectedCharacter'], { duration?: number; cooldown: number }>> = {
   jp: { duration: 15 * FPS, cooldown: 30 * FPS },
@@ -2392,6 +2391,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
   if ((b.pinkStompGraceFrames ?? 0) > 0) b.pinkStompGraceFrames!--;
   if ((b.vulnerableFrames ?? 0) > 0) b.vulnerableFrames!--;
   if ((b.pinkBlastFrames ?? 0) > 0) b.pinkBlastFrames!--;
+  if ((b.pinkSkyEggCooldown ?? 0) > 0) b.pinkSkyEggCooldown!--;
   if (b.phase === 'defeated') {
     b.defeatTimer--; b.y -= 0.5;
     if (b.defeatTimer <= 0) { b.active = false; addFloatingText(state, 'PÁSSARO DERROTADO!', p.x, p.y - 40); }
@@ -2452,16 +2452,22 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     }
   } else if (mode === 'pre_dive') {
     const aimTargetX = Math.max(left + 32, Math.min(right - 32, p.x + p.width / 2));
-    if (!Number.isFinite(b.diveTargetX) || b.diveTargetX === 0) b.diveTargetX = b.x;
-    b.diveTargetX += Math.max(-8, Math.min(8, (aimTargetX - b.diveTargetX) * 0.14));
+    const followDx = aimTargetX - b.x;
+    const followStep = Math.min(Math.abs(followDx), Math.abs(p.vx) * 0.78);
+    b.vx = Math.sign(followDx) * followStep;
+    b.x += b.vx;
+    b.vy = 0;
+    b.diveTargetX = b.x;
+    if (followStep > 0.01) b.pinkFacing = followDx > 0 ? 1 : -1;
     if (b.pinkModeTimer >= 180) {
       b.pinkModeTimer = 0;
       b.pinkMode = 'dive_lock';
+      b.diveTargetX = b.x;
       addFloatingText(state, 'MIRA TRAVADA!', b.diveTargetX, b.y - 42);
     }
   } else if (mode === 'dive_lock') {
     b.vx = 0; b.vy = 0;
-    if (b.pinkModeTimer >= 30) {
+    if (b.pinkModeTimer >= 1) {
       b.pinkModeTimer = 0;
       b.pinkMode = 'dive';
       const diveTargetX = Math.max(left + 32, Math.min(right - 32, b.diveTargetX || b.x));
@@ -2589,6 +2595,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
       b.pinkFinalDiveDone = false;
       b.pinkSkyEggsDropped = 0;
       b.pinkSkyEggs = [];
+      b.pinkSkyEggCooldown = 0;
       state.cameraShakeFrames = Math.max(state.cameraShakeFrames ?? 0, 36);
       addParticles(state, b.x, b.y - 2, '#f9a8d4', 32);
       addFloatingText(state, 'O CHÃO TREME! DESVIE!', b.x, b.y - 45);
@@ -2619,28 +2626,36 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
   } else if (mode === 'sky_egg_aim') {
     b.vx = 0; b.vy = 0; b.y = state.cameraY - 120;
     const dropped = b.pinkSkyEggsDropped ?? 0;
-    const waitFrames = dropped === 0 ? 30 : PINK_FINAL_EGG_INTERVAL;
-    if (b.pinkModeTimer >= waitFrames) {
+    if (b.pinkModeTimer >= 30) {
       if ((b.pinkSkyEggsDropped ?? 0) < 9) {
-        const trailingOffset = 84;
-        const targetX = Math.max(left + 24, Math.min(right - 24, p.x + p.width / 2 - p.facing * trailingOffset));
-        b.pinkSkyEggs = [{ x: targetX, y: state.cameraY - 80, vx: 0, vy: 15, kind: 'egg', life: 180, spin: 0, targetX, giant: true }];
-        b.pinkSkyEggsDropped = (b.pinkSkyEggsDropped ?? 0) + 1;
-        b.pinkMode = 'sky_egg_fall'; b.pinkModeTimer = 0;
-        addFloatingText(state, `OVO ${b.pinkSkyEggsDropped}/9!`, targetX, state.cameraY + 16);
+        if ((b.pinkSkyEggCooldown ?? 0) <= 0) {
+          const targetX = Math.max(left + 24, Math.min(right - 24, p.x + p.width / 2));
+          b.pinkSkyEggs = [{ x: targetX, y: state.cameraY - 80, vx: 0, vy: 15, kind: 'egg', life: 180, spin: 0, targetX, giant: true }];
+          b.pinkSkyEggsDropped = (b.pinkSkyEggsDropped ?? 0) + 1;
+          b.pinkSkyEggCooldown = 120;
+          b.pinkMode = 'sky_egg_fall'; b.pinkModeTimer = 0;
+          addFloatingText(state, `OVO ${b.pinkSkyEggsDropped}/9!`, targetX, state.cameraY + 16);
+        }
       } else {
         b.pinkMode = 'final_bird_windup'; b.pinkModeTimer = 0;
         b.diveTargetX = b.x;
-        addFloatingText(state, 'A AVE VAI CAIR! FIQUE ATENTO!', b.x, state.cameraY + 48);
+        addFloatingText(state, 'A ARARA ESTÁ TE SEGUINDO! FUJA!', b.x, state.cameraY + 150);
       }
     }
   } else if (mode === 'sky_egg_fall') {
     b.vx = 0; b.vy = 0; b.y = state.cameraY - 120;
   } else if (mode === 'final_bird_windup') {
-    b.vx = 0; b.vy = 0; b.y = state.cameraY - 120;
-    if (b.pinkModeTimer >= 30) {
+    b.vy = 0; b.y = state.cameraY + 135;
+    const followTargetX = Math.max(left + 50, Math.min(right - 50, p.x + p.width / 2));
+    const followDx = followTargetX - b.x;
+    const followStep = Math.min(Math.abs(followDx), Math.abs(p.vx) * 0.78);
+    b.vx = Math.sign(followDx) * followStep;
+    b.x += b.vx;
+    b.diveTargetX = b.x;
+    if (followStep > 0.01) b.pinkFacing = followDx > 0 ? 1 : -1;
+    if (b.pinkModeTimer >= 180) {
       b.pinkMode = 'final_bird_dive'; b.pinkModeTimer = 0;
-      b.y = state.cameraY - 120;
+      b.diveTargetX = b.x;
     }
   } else if (mode === 'final_bird_dive') {
     b.y += 34; b.vy = 34;

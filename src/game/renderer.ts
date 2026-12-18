@@ -604,7 +604,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       const pinkScale = !isOrange && b.stage >= 3 ? 1.55 : 1;
       drawSprite(mainImg, b.x, b.y + (isOrange ? 1.8 : 0), isOrange ? 76 : 118 * pinkScale, isOrange ? 63 : 72 * pinkScale);
       ctx.restore();
-      if (!isOrange && (b.pinkMode === 'pre_dive' || b.pinkMode === 'dive_lock')) {
+      if (!isOrange && (b.pinkMode === 'pre_dive' || b.pinkMode === 'dive_lock' || b.pinkMode === 'final_bird_windup')) {
         const targetX = b.diveTargetX ?? b.x;
         const targetY = state.player.y + state.player.height / 2;
         const pulse = 20 + Math.sin((state.timeAccumulator + state.time) * 0.35) * 3;

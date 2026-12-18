@@ -298,6 +298,7 @@ export interface Boss {
   pinkTremorJumpTimer?: number;
   pinkSkyEggs?: BossOrb[];
   pinkSkyEggsDropped?: number;
+  pinkSkyEggCooldown?: number;
   pinkFinalDiveDone?: boolean;
   pinkBlastX?: number;
   pinkBlastY?: number;

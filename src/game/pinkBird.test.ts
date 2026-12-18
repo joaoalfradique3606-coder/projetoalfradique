@@ -214,9 +214,7 @@ describe('chefe rosa', () => {
     for (let i = 0; i < 80 && boss.pinkMode === 'feather_descend'; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('pre_dive');
     expect(boss.y - state.cameraY).toBeCloseTo(returnOffset, 0);
-    for (let i = 0; i < 210; i++) updateGame(state, idle);
-    expect(boss.pinkMode).toBe('dive');
-    for (let i = 0; i < 20 && boss.pinkMode !== 'stunned'; i++) updateGame(state, idle);
+    for (let i = 0; i < 240 && boss.pinkMode !== 'stunned'; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('stunned');
     for (let i = 0; i < 120; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('flying');
@@ -284,10 +282,11 @@ describe('chefe rosa', () => {
       expect(boss.pinkChicksDefeated).toBe(i);
     }
     expect(boss.pinkMode).toBe('pre_dive');
-    for (let i = 0; i < 208; i++) updateGame(state, idle);
+    for (let i = 0; i < 179; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('pre_dive');
+    updateGame(state, idle);
     expect(boss.pinkMode).toBe('dive_lock');
     updateGame(state, idle);
-    for (let i = 0; i < 30; i++) updateGame(state, idle);
     expect(['dive', 'stunned']).toContain(boss.pinkMode);
 
     for (let i = 0; i < 20 && boss.pinkMode !== 'stunned'; i++) updateGame(state, idle);
@@ -295,7 +294,7 @@ describe('chefe rosa', () => {
     expect(boss.y).toBe(floorYAt(state, boss.x, boss.y));
     expect(boss.vulnerableFrames).toBeGreaterThan(0);
     expect(boss.vulnerableFrames).toBeLessThanOrEqual(120);
-    for (let i = 0; i < 98; i++) updateGame(state, idle);
+    for (let i = 0; i < 119; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('stunned');
     updateGame(state, idle);
     expect(boss.pinkMode).toBe('flying');
@@ -343,9 +342,7 @@ describe('chefe rosa', () => {
     expect(boss.pinkMode).toBe('feather_descend');
     for (let i = 0; i < 50 && boss.pinkMode === 'feather_descend'; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('pre_dive');
-    for (let i = 0; i < 210; i++) updateGame(state, idle);
-    expect(boss.pinkMode).toBe('dive');
-    for (let i = 0; i < 20 && boss.pinkMode !== 'stunned'; i++) updateGame(state, idle);
+    for (let i = 0; i < 240 && boss.pinkMode !== 'stunned'; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('stunned');
     expect(boss.pinkGroundTiltDirection).toBe(firstDirection);
 
@@ -395,11 +392,19 @@ describe('chefe rosa', () => {
     for (let i = 0; i < 30 && boss.pinkMode === 'sky_rise'; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('sky_egg_aim');
 
-    // Nine fast, giant eggs land one at a time, explode, and never hatch.
+    // Nine fast, giant eggs land one at a time, exactly every two seconds, and never hatch.
+    let eggSequenceFrames = 0;
+    let previousEggReleaseFrame: number | undefined;
     for (let count = 1; count <= 9; count++) {
-      const waitFrames = count === 1 ? 31 : 61;
-      for (let i = 0; i < waitFrames && boss.pinkMode === 'sky_egg_aim'; i++) updateGame(state, idle);
+      for (let i = 0; i < 121 && boss.pinkMode === 'sky_egg_aim'; i++) {
+        updateGame(state, idle);
+        eggSequenceFrames++;
+      }
       expect(boss.pinkMode).toBe('sky_egg_fall');
+      if (previousEggReleaseFrame !== undefined) {
+        expect(eggSequenceFrames - previousEggReleaseFrame).toBe(120);
+      }
+      previousEggReleaseFrame = eggSequenceFrames;
       expect(boss.pinkSkyEggs).toHaveLength(1);
       expect(boss.pinkSkyEggs![0].giant).toBe(true);
       expect(boss.pinkSkyEggs![0].vy).toBeGreaterThanOrEqual(15);
@@ -407,6 +412,7 @@ describe('chefe rosa', () => {
       const egg = boss.pinkSkyEggs![0];
       egg.y = floorYAt(state, egg.x, egg.y) - 40;
       updateGame(state, idle);
+      eggSequenceFrames++;
       expect(boss.pinkMode).toBe('sky_egg_aim');
       expect(boss.pinkSkyEggs).toHaveLength(0);
       expect(boss.pinkSkyEggsDropped).toBe(count);
@@ -416,8 +422,9 @@ describe('chefe rosa', () => {
 
     for (let i = 0; i < 61 && boss.pinkMode === 'sky_egg_aim'; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('final_bird_windup');
-    for (let i = 0; i < 31 && boss.pinkMode === 'final_bird_windup'; i++) updateGame(state, idle);
+    for (let i = 0; i < 180 && boss.pinkMode === 'final_bird_windup'; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('final_bird_dive');
+    expect(boss.diveTargetX).toBeCloseTo(boss.x);
     boss.y = floorYAt(state, boss.x, boss.y) - 40;
     for (let i = 0; i < 4 && boss.pinkMode !== 'central_tremor'; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('central_tremor');
@@ -471,6 +478,42 @@ describe('chefe rosa', () => {
     expect(boss.pinkSkyEggs).toHaveLength(0);
     expect(boss.eggs).toHaveLength(0);
     expect(boss.copies).toHaveLength(0);
+  });
+
+  it('a arara segue o personagem no ar mais devagar por três segundos e mergulha onde parou', () => {
+    const { state, boss } = startPinkBoss();
+    boss.stage = 3;
+    boss.pinkMode = 'pre_dive';
+    boss.pinkModeTimer = 0;
+    boss.x = (boss.arenaLeftPx + boss.arenaRightPx) / 2;
+    boss.y = state.cameraY + 180;
+    boss.diveTargetX = boss.x;
+    boss.attackTimer = 10000;
+
+    const player = state.player;
+    player.x = boss.x + 80;
+    player.y = floorYAt(state, player.x + player.width / 2, player.y) - player.height;
+    player.vx = 4.5; player.vy = 0; player.isGrounded = true;
+    player.invincibleFrames = 10000;
+    const bossStartX = boss.x;
+    const playerStartX = player.x;
+
+    updateGame(state, { ...idle, right: true, run: true });
+    const bossFirstStep = boss.x - bossStartX;
+    const playerFirstStep = player.x - playerStartX;
+    expect(bossFirstStep).toBeGreaterThan(0);
+    expect(bossFirstStep).toBeLessThan(playerFirstStep);
+    expect(boss.diveTargetX).toBeCloseTo(boss.x);
+
+    for (let i = 1; i < 179; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('pre_dive');
+    const stoppedInAirX = boss.x;
+    updateGame(state, idle);
+    expect(boss.pinkMode).toBe('dive_lock');
+    expect(boss.diveTargetX).toBeCloseTo(stoppedInAirX);
+    updateGame(state, idle);
+    expect(boss.pinkMode).toBe('dive');
+    expect(boss.x).toBeCloseTo(stoppedInAirX);
   });
 
   it('puxa com mais força quem fica parado e faz ovos e penas colidirem com o chão inclinado', () => {
@@ -623,10 +666,12 @@ describe('chefe rosa', () => {
     boss.x = (boss.arenaLeftPx + boss.arenaRightPx) / 2;
     boss.pinkMode = 'pre_dive';
     boss.pinkModeTimer = 179;
-    state.player.x = boss.arenaLeftPx + 20;
+    state.player.x = boss.x - 80;
+    state.player.vx = -4.5;
 
     updateGame(state, idle);
-    for (let i = 0; i < 30; i++) updateGame(state, idle);
+    expect(boss.pinkMode).toBe('dive_lock');
+    updateGame(state, idle);
     expect(boss.pinkMode).toBe('dive');
     expect(boss.pinkFacing).toBe(-1);
     boss.diveTargetX = boss.x + 150;
