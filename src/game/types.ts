@@ -404,7 +404,8 @@ export interface GameState {
   shadowCutscenePhase?: 'freeze' | 'falling' | 'landed_wait' | 'dialogue' | 'post_dialogue' | 'vanishing' | 'finished';
   shadowCutsceneFrames?: number;
   orangeCutsceneActive?: boolean;
-  orangeCutscenePhase?: 'entering' | 'dialogue';
+  orangeCutscenePhase?: 'entering' | 'dialogue' | 'battle_intro';
+  orangeCutsceneFrames?: number;
   orangeDialogueStep?: number;
   orangeDialogueChars?: number;
 
