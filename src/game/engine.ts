@@ -130,17 +130,43 @@ function updateOrangeCutscene(state: GameState, input: InputState): GameState {
   const p = state.player, boss = state.boss;
   if (!boss) { state.orangeCutsceneActive = false; state.orangeCutscenePhase = undefined; return state; }
 
-  // Keep the player framed on the far left and reserve the far right for the boss.
+  // The player never changes world position during the scene. Only the camera
+  // glides forward, then the boss walks into the same arena.
   p.vx = 0; p.vy = 0; p.isJumping = false; p.isGrounded = true;
-  state.cameraX = Math.max(0, p.x - 72);
+
+  if (state.orangeCutscenePhase === 'camera_pan') {
+    const targetCameraX = Math.max(state.cameraX, p.x - 180);
+    state.cameraX = Math.min(targetCameraX, state.cameraX + 3.5);
+    if (targetCameraX - state.cameraX <= 1.5) {
+      state.cameraX = targetCameraX;
+      boss.x = state.cameraX + CANVAS_WIDTH + 120;
+      boss.y = bossGroundY(state);
+      boss.vx = 0;
+      boss.arenaLeftPx = state.cameraX;
+      boss.arenaRightPx = state.cameraX + CANVAS_WIDTH;
+      state.orangeCutscenePhase = 'entering';
+    }
+    return state;
+  }
 
   if (state.orangeCutscenePhase === 'entering') {
-    const targetX = state.cameraX + CANVAS_WIDTH - 90; // boss sprite is 76px wide; Boss has no width property.
+    const targetX = state.cameraX + CANVAS_WIDTH - 180;
     boss.vx = 0;
     if (!Number.isFinite(boss.x)) boss.x = state.cameraX + CANVAS_WIDTH + 120;
-    if (boss.x > targetX) boss.x = Math.max(targetX, boss.x - 4.2);
+    if (boss.x > targetX) boss.x = Math.max(targetX, boss.x - 3.5);
     else {
       boss.x = targetX;
+      boss.vx = 0;
+      state.orangeCutscenePhase = 'standoff';
+      state.orangeCutsceneFrames = 2 * FPS;
+    }
+    return state;
+  }
+
+  if (state.orangeCutscenePhase === 'standoff') {
+    const frames = Math.max(0, (state.orangeCutsceneFrames ?? 0) - 1);
+    state.orangeCutsceneFrames = frames;
+    if (frames === 0) {
       state.orangeCutscenePhase = 'dialogue';
       state.orangeDialogueStep = 0;
       state.orangeDialogueChars = 0;
@@ -159,25 +185,14 @@ function updateOrangeCutscene(state: GameState, input: InputState): GameState {
         state.orangeDialogueStep = step + 1;
         state.orangeDialogueChars = 0;
       } else {
-        // Show the battle interface immediately, but keep the player frozen for 3 seconds.
-        state.orangeCutscenePhase = 'battle_intro';
-        state.orangeCutsceneFrames = 3 * FPS;
-        boss.vx = 0;
+        // Dialogue ends directly in the live fight: no pause or repositioning.
+        state.orangeCutsceneActive = false;
+        state.orangeCutscenePhase = undefined;
+        state.orangeCutsceneFrames = 0;
+        boss.vx = -6.8;
+        boss.orangeFirstRun = true;
         boss.introTimer = 0;
       }
-    }
-    return state;
-  }
-
-  if (state.orangeCutscenePhase === 'battle_intro') {
-    const frames = Math.max(0, (state.orangeCutsceneFrames ?? 0) - 1);
-    state.orangeCutsceneFrames = frames;
-    if (frames === 0) {
-      state.orangeCutsceneActive = false;
-      state.orangeCutscenePhase = undefined;
-      boss.vx = -6.8;
-      boss.orangeFirstRun = true;
-      boss.introTimer = 0;
     }
     return state;
   }
@@ -1930,7 +1945,7 @@ function checkTileInteractions(state: GameState) {
         state.tiles[r][c] = { type: 'empty' } as any;
         const kind = tile.type === 'cat_boss_trigger' ? 'cat_king' : tile.type === 'orange_boss_trigger' ? 'orange_runner' : tile.type === 'pink_boss_trigger' ? 'pink_bird' : 'alien';
         startBoss(state, kind);
-        if (kind === 'orange_runner' && state.boss) { state.orangeCutsceneActive = true; state.orangeCutscenePhase = 'entering'; state.orangeDialogueStep = 0; state.orangeDialogueChars = 0; state.boss.x = state.cameraX + CANVAS_WIDTH + 120; state.boss.y = bossGroundY(state); state.boss.vx = 0; state.boss.introTimer = 0; state.boss.orangeFirstRun = false; }
+        if (kind === 'orange_runner' && state.boss) { state.orangeCutsceneActive = true; state.orangeCutscenePhase = 'camera_pan'; state.orangeCutsceneFrames = 0; state.orangeDialogueStep = 0; state.orangeDialogueChars = 0; state.boss.vx = 0; state.boss.introTimer = 0; state.boss.orangeFirstRun = false; }
       }
     }
   }
@@ -2413,17 +2428,16 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
     }
   };
   // Ao terminar cada passagem, sorteia o lado de entrada e a próxima manobra.
-  if (b.x < left - 120) {
+  // Turn around at the arena edges instead of wrapping to the opposite side.
+  if (b.x < left) {
     completePass();
-    const direction: 1 | -1 = Math.random() < 0.5 ? -1 : 1;
-    b.x = direction > 0 ? left - 90 : right + 90;
-    b.vx = direction * speed;
+    b.x = left;
+    b.vx = Math.abs(speed);
     chooseNextManeuver();
-  } else if (b.x > right + 120) {
+  } else if (b.x > right) {
     completePass();
-    const direction: 1 | -1 = Math.random() < 0.5 ? -1 : 1;
-    b.x = direction > 0 ? left - 90 : right + 90;
-    b.vx = direction * speed;
+    b.x = right;
+    b.vx = -Math.abs(speed);
     chooseNextManeuver();
   }
   if (b.orangeJumping) {
