@@ -2360,8 +2360,7 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
   }
   b.phaseTimer++;
   const baseSpeed = 6.8 + (b.stage - 1) * 0.4;
-  const speedMultiplier = b.orangeManeuver === 'dash' ? 2
-    : b.orangeManeuver === 'reverse' && b.orangeManeuverDone ? 1.5 : 1;
+  const speedMultiplier = b.orangeManeuver === 'dash' ? 2 : 1;
   const speed = baseSpeed * speedMultiplier;
   if (b.orangeFirstRun) {
     b.vx = Math.sign(b.vx || 1) * baseSpeed;
@@ -2373,24 +2372,20 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
   const midpoint = (left + right) / 2;
   const previousX = b.x;
   b.x += b.vx;
-  const crossedMidpoint = b.vx > 0
-    ? previousX < midpoint && b.x >= midpoint
-    : previousX > midpoint && b.x <= midpoint;
-  if (!b.orangeManeuverDone && crossedMidpoint) {
-    if (b.orangeManeuver === 'reverse') {
-      b.vx *= -1;
-      b.orangeManeuverDone = true;
-    } else if (b.orangeManeuver === 'jump') {
-      b.vy = -9.5;
-      b.orangeJumping = true;
-      b.orangeManeuverDone = true;
-    }
+  // A manobra nunca inverte no meio da arena: o chefe só retorna depois
+  // de atravessar a tela inteira e deixar o sprite completamente fora dela.
+  if (!b.orangeManeuverDone && b.orangeManeuver === 'jump' &&
+      ((b.vx > 0 && previousX < midpoint && b.x >= midpoint) ||
+       (b.vx < 0 && previousX > midpoint && b.x <= midpoint))) {
+    b.vy = -9.5;
+    b.orangeJumping = true;
+    b.orangeManeuverDone = true;
   }
   const chooseNextManeuver = () => {
     if (b.orangeNextManeuverNormal) {
       b.orangeManeuver = 'straight';
     } else {
-      const specialManeuvers = ['reverse', 'jump', 'dash'] as const;
+      const specialManeuvers = ['jump', 'dash'] as const;
       b.orangeManeuver = specialManeuvers[Math.floor(Math.random() * specialManeuvers.length)];
     }
     b.orangeNextManeuverNormal = !b.orangeNextManeuverNormal;
