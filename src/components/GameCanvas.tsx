@@ -13,16 +13,18 @@ import { markCompleted } from '../game/levels';
 import { playTrack, stop as stopMusic, playVictoryJingle, getBossTrackForKind } from '../game/music';
 import { getActiveLevelTime } from '../game/level';
 import MusicToggle from './MusicToggle';
+import { createAllyBird, updateAllyBird } from '../game/allyBird';
 
 interface GameCanvasProps {
   selectedCharacter: CharacterId;
+  allyBirdEnabled?: boolean;
   onBackToSelect: () => void;
   onGameEnd?: (tempCoins: number, gotStar: boolean, stats: { catKills: number; enemyKills: number; score: number; completedLevel: boolean; bossDefeated: boolean }) => void;
   currentProfileId?: string;
   activeLevelId?: string;
 }
 
-export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEnd, currentProfileId, activeLevelId }: GameCanvasProps) {
+export default function GameCanvas({ selectedCharacter, allyBirdEnabled = false, onBackToSelect, onGameEnd, currentProfileId, activeLevelId }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef<GameState | null>(null);
@@ -49,9 +51,10 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   useEffect(() => {
     const state = createInitialState();
     state.selectedCharacter = selectedCharacter;
+    state.allyBird = allyBirdEnabled ? createAllyBird(state.player) : null;
     stateRef.current = state;
     secretRunRef.current = { jumps: 0, abilities: 0, airborneSeconds: 0, wasAirborne: false };
-  }, [selectedCharacter]);
+  }, [selectedCharacter, allyBirdEnabled]);
 
   // Background music
   useEffect(() => {
@@ -164,11 +167,12 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
   const restartGame = useCallback(() => {
     const state = createInitialState();
     state.selectedCharacter = selectedCharacter;
+    state.allyBird = allyBirdEnabled ? createAllyBird(state.player) : null;
     stateRef.current = state;
     setHudState(prev => ({ ...prev, paused: false }));
     lastTimeRef.current = 0;
     accumRef.current = 0;
-  }, [selectedCharacter]);
+  }, [selectedCharacter, allyBirdEnabled]);
 
   const [rhythmOpen, setRhythmOpen] = useState(false);
   const isTheo = selectedCharacter === 'violonista';
@@ -303,6 +307,7 @@ export default function GameCanvas({ selectedCharacter, onBackToSelect, onGameEn
         if (state.needsReset) resetLevel();
         const inp = input.getInput();
         updateGame(state, inp);
+        if (state.allyBird) state.allyBird = updateAllyBird(state.allyBird, state.player);
         const airborne = !state.player.isGrounded;
         if (airborne && !secretRunRef.current.wasAirborne && state.player.vy < 0) secretRunRef.current.jumps += 1;
         if (airborne) secretRunRef.current.airborneSeconds += 1 / 60;

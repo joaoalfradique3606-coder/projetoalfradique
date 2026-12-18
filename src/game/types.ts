@@ -17,6 +17,13 @@ export interface Player {
   deathAnimFrame: number;
 }
 
+export interface AllyBirdState {
+  x: number;
+  y: number;
+  facing: 1 | -1;
+  hoverPhase: number;
+}
+
 export type TileType = 
   | 'empty' | 'ground' | 'brick' | 'question' 
   | 'question_used' | 'pipe_tl' | 'pipe_tr' | 'pipe_bl' | 'pipe_br'
@@ -313,6 +320,7 @@ export interface BossCopy {
 
 export interface GameState {
   player: Player;
+  allyBird?: AllyBirdState | null;
   selectedCharacter: CharacterId;
   tiles: Tile[][];
   enemies: Enemy[];

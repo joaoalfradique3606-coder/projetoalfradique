@@ -7,6 +7,7 @@ import joaoIngameAsset from '../assets/sprites/joao-v3.png.asset.json';
 const playerSpriteUrl = joaoIngameAsset.url;
 import playerCoffeeSpriteUrl from '../assets/player-coffee-sprite.png';
 import coffeeRitualSpriteUrl from '../assets/coffee-ritual-sprite.png';
+import allyBirdLevelUrl from '../assets/ally-bird/level.png';
 import henrySpriteAsset from '../assets/sprites/hennry-base-v3.png.asset.json';
 import henryActingSpriteAsset from '../assets/sprites/hennry-acting-v3.png.asset.json';
 import andreySpriteAsset from '../assets/sprites/andrey-base-v3.png.asset.json';
@@ -300,6 +301,7 @@ const NEW_SHEETS: Record<string, HTMLImageElement> = {};
 const daviSantosSpriteImg = new Image(); daviSantosSpriteImg.src = daviSantosSpriteAsset.url;
 const daviSantosTromboneImg = new Image(); daviSantosTromboneImg.src = daviSantosTromboneAsset.url;
 const pompomPetImg = new Image(); pompomPetImg.src = pompomPetAsset.url;
+const allyBirdLevelImg = new Image(); allyBirdLevelImg.src = allyBirdLevelUrl;
 const waffleImg = new Image(); waffleImg.src = waffleAsset.url;
 const marianeJesterImg = new Image(); marianeJesterImg.src = marianeJesterAsset.url;
 const joaoMiguelPajamaImg = new Image(); joaoMiguelPajamaImg.src = joaoMiguelPajamaAsset.url;
@@ -1073,6 +1075,7 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
   }
 
   // Player
+  drawAllyBird(ctx, state);
   drawPlayer(ctx, state);
   if ((state.bossShieldFrames ?? 0) > 0) {
     const player = state.player;
@@ -1677,6 +1680,20 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   ctx.rotate(angle);
   ctx.translate(-pivotX, -pivotY);
   drawPlayerSprite(ctx, state);
+  ctx.restore();
+}
+
+function drawAllyBird(ctx: CanvasRenderingContext2D, state: GameState) {
+  const bird = state.allyBird;
+  if (!bird || !allyBirdLevelImg.complete || allyBirdLevelImg.naturalWidth === 0) return;
+  const drawH = 44;
+  const drawW = drawH * (allyBirdLevelImg.naturalWidth / allyBirdLevelImg.naturalHeight);
+  const bob = Math.sin(bird.hoverPhase) * 2.2;
+  ctx.save();
+  ctx.translate(bird.x, 0);
+  // A arte solo está voltada para a esquerda; espelha apenas ao seguir para a direita.
+  if (bird.facing === 1) ctx.scale(-1, 1);
+  ctx.drawImage(allyBirdLevelImg, -drawW / 2, bird.y - drawH / 2 + bob, drawW, drawH);
   ctx.restore();
 }
 

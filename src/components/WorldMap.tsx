@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Coins } from 'lucide-react';
 import { CharacterId } from '../game/types';
+import { followPoint, worldBirdTarget, type FollowerPoint } from '../game/allyBird';
 import { cityCamera } from '../game/camera';
 import { Button } from '@/components/ui/button';
 import { LevelData, listLevels, listProgress } from '../game/levels';
@@ -23,6 +24,10 @@ import {
   walkableAt, snapToRoad, findPath, Dir, createRoamer, stepRoamer, RoamingCharacter,
 } from '../game/worldMap';
 import { WORLD_SPRITE_URLS, drawWorldCharacter } from '../game/worldSprites';
+import birdWorldDownUrl from '../assets/ally-bird/world-down.png';
+import birdWorldUpUrl from '../assets/ally-bird/world-up.png';
+import birdWorldLeftUrl from '../assets/ally-bird/world-left.png';
+import birdWorldRightUrl from '../assets/ally-bird/world-right.png';
 import { getReleasedSecretCharacters } from '../game/secretMissions';
 import { TOWNSFOLK_URLS, createTownsfolk, drawTownsperson } from '../game/cityTownsfolk';
 import {
@@ -33,6 +38,7 @@ import {
 interface Props {
   profile: CloudProfile;
   character: CharacterId;
+  allyBirdEnabled?: boolean;
   onEnterLevel: (lvl: LevelData, alreadyDone: boolean) => void;
   onProfileChange: (p: CloudProfile) => void;
   onBack: () => void;
@@ -51,7 +57,7 @@ const unlockedKey = (p: CloudProfile, id: CharacterId) => {
   return !!(p as any)[k];
 };
 
-export default function WorldMap({ profile, character, onEnterLevel, onProfileChange, onBack }: Props) {
+export default function WorldMap({ profile, character, allyBirdEnabled = false, onEnterLevel, onProfileChange, onBack }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [levels, setLevels] = useState<LevelData[]>([]);
   const [completed, setCompleted] = useState<Set<string>>(new Set());
@@ -79,6 +85,8 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
   const posRef = useRef({ x: LEVEL_NODES[0].x, y: LEVEL_NODES[0].y + 40 });
   const dirRef = useRef<Dir>('down');
   const bobRef = useRef(0);
+  const allyBirdPosRef = useRef<FollowerPoint | null>(null);
+  const allyBirdImages = useRef<Partial<Record<Dir, HTMLImageElement>>>({});
   // Held direction buttons and keyboard share direct, collision-aware movement.
   const keysRef = useRef<Record<string, boolean>>({});
   const buttonKeysRef = useRef<Record<string, boolean>>({});
@@ -165,6 +173,21 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       spriteImages.current[id] = image;
     }
     return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    const poses: Record<Dir, string> = {
+      down: birdWorldDownUrl,
+      up: birdWorldUpUrl,
+      left: birdWorldLeftUrl,
+      right: birdWorldRightUrl,
+    };
+    for (const [direction, url] of Object.entries(poses) as [Dir, string][]) {
+      const image = new Image();
+      image.src = url;
+      allyBirdImages.current[direction] = image;
+    }
+    return () => { allyBirdPosRef.current = null; };
   }, []);
 
   // music
@@ -431,6 +454,15 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
       }
       }
 
+      if (allyBirdEnabled) {
+        const target = worldBirdTarget(p.x, p.y, dirRef.current);
+        allyBirdPosRef.current = allyBirdPosRef.current
+          ? followPoint(allyBirdPosRef.current, target, dt, 7.5, 220)
+          : target;
+      } else {
+        allyBirdPosRef.current = null;
+      }
+
       // camera
       const camera = cityCamera(p.x, p.y, cv.width, cv.height, MAP_W, MAP_H, ZOOM);
       const camX = camera.x, camY = camera.y;
@@ -558,6 +590,15 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
 
       }
 
+      // O companheiro usa apenas poses de voo do PDF e permanece neutro, sem colisão ou ataques.
+      const birdPos = allyBirdPosRef.current;
+      const birdImage = allyBirdImages.current[dirRef.current];
+      if (allyBirdEnabled && birdPos && birdImage?.complete && birdImage.naturalWidth > 0) {
+        const birdHeight = 28;
+        const birdWidth = birdHeight * birdImage.naturalWidth / birdImage.naturalHeight;
+        ctx.drawImage(birdImage, birdPos.x - birdWidth / 2, birdPos.y - birdHeight, birdWidth, birdHeight);
+      }
+
       // player — durante a chegada, somente o João aparece saindo do túnel.
       if (ridingRef.current) { ctx.restore(); return; }
       ctx.save();
@@ -570,7 +611,7 @@ export default function WorldMap({ profile, character, onEnterLevel, onProfileCh
     };
     loop();
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
-  }, [character, supported, onEnterLevel, roulettePos]);
+  }, [character, supported, onEnterLevel, roulettePos, allyBirdEnabled]);
 
   // nearby label
   useEffect(() => {

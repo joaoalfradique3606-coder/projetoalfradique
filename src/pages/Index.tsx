@@ -6,6 +6,7 @@ import { LevelData, listLevels, listProgress } from '../game/levels';
 import { unlockSecretMissions, recordSecretMissionRun } from '../game/secretMissions';
 import { setActiveLevelMap, setActiveLevelTime } from '../game/level';
 import { stop as stopMusic, playTrack } from '../game/music';
+import { readAllyBirdPreference, writeAllyBirdPreference } from '../game/allyBirdPrefs';
 
 import EmailAuthScreen from '../components/EmailAuthScreen';
 import MainMenu from '../components/MainMenu';
@@ -32,6 +33,17 @@ const Index = () => {
   const [character, setCharacter] = useState<CharacterId>('jp');
   const [activeLevel, setActiveLevel] = useState<LevelData | null>(null);
   const [secretMissionsUnlocked, setSecretMissionsUnlocked] = useState(false);
+  const [allyBirdEnabled, setAllyBirdEnabled] = useState(false);
+
+  useEffect(() => {
+    setAllyBirdEnabled(readAllyBirdPreference(profile?.id, !!profile?.isAdmin));
+  }, [profile?.id, profile?.isAdmin]);
+
+  const handleAllyBirdChange = useCallback((enabled: boolean) => {
+    if (!profile?.isAdmin) return;
+    writeAllyBirdPreference(profile.id, profile.isAdmin, enabled);
+    setAllyBirdEnabled(enabled);
+  }, [profile]);
 
   // Auth listener
   useEffect(() => {
@@ -67,7 +79,7 @@ const Index = () => {
 
 
   const handleLogout = useCallback(async () => {
-    stopMusic(); await signOut(); setProfile(null); setView('auth');
+    stopMusic(); await signOut(); setAllyBirdEnabled(false); setProfile(null); setView('auth');
   }, []);
 
   const rewardPending = useRef(false);
@@ -158,6 +170,7 @@ const Index = () => {
     <WorldMap
       profile={profile}
       character={character}
+      allyBirdEnabled={profile.isAdmin && allyBirdEnabled}
       onProfileChange={setProfile}
       onEnterLevel={(lvl, done) => { firstWin.current = !done; setActiveLevel(lvl); setActiveLevelMap(lvl.map_data); setActiveLevelTime((lvl as any).time_of_day); setView('game'); }}
       onBack={() => setView('menu')}
@@ -167,6 +180,8 @@ const Index = () => {
   if (view === 'editor') return <LevelEditor onBack={() => setView('settings')} />;
   if (view === 'settings') return (
     <SettingsScreen profile={profile} onBack={() => setView('menu')}
+      allyBirdEnabled={profile.isAdmin && allyBirdEnabled}
+      onAllyBirdChange={profile.isAdmin ? handleAllyBirdChange : undefined}
       onOpenEditor={profile.isAdmin ? () => setView('editor') : undefined}
       onOpenClassicLevels={() => setView('levels')}
       onWatchIntro={() => { introReturn.current = 'settings'; stopMusic(); setView('intro'); }} />
@@ -175,6 +190,7 @@ const Index = () => {
   if (view === 'game') return (
     <GameCanvas
       selectedCharacter={character}
+      allyBirdEnabled={profile.isAdmin && allyBirdEnabled}
       onBackToSelect={() => {
         setActiveLevel(null); setActiveLevelMap(null);
         setView(rewardPending.current ? 'reward' : 'world');

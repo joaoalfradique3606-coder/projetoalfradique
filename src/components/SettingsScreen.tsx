@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Volume2, VolumeX, Maximize2, Minimize2, Pencil, Package, Music, Zap, Map, Film } from 'lucide-react';
+import { ArrowLeft, Volume2, VolumeX, Maximize2, Minimize2, Pencil, Package, Music, Zap, Map, Film, Bird } from 'lucide-react';
 import {
   isMuted, toggleMuted, onMuteChange,
   isSfxMuted, toggleSfxMuted, onSfxMuteChange,
@@ -8,6 +8,7 @@ import {
 } from '../game/music';
 import FunKitButton from './FunKitButton';
 import { CloudProfile } from '../game/cloudProfile';
+import { Switch } from './ui/switch';
 
 interface Props {
   profile: CloudProfile;
@@ -15,9 +16,11 @@ interface Props {
   onOpenEditor?: () => void;
   onOpenClassicLevels?: () => void;
   onWatchIntro?: () => void;
+  allyBirdEnabled?: boolean;
+  onAllyBirdChange?: (enabled: boolean) => void;
 }
 
-export default function SettingsScreen({ profile, onBack, onOpenEditor, onOpenClassicLevels, onWatchIntro }: Props) {
+export default function SettingsScreen({ profile, onBack, onOpenEditor, onOpenClassicLevels, onWatchIntro, allyBirdEnabled = false, onAllyBirdChange }: Props) {
   const [m, setM] = useState(isMuted());
   const [sm, setSm] = useState(isSfxMuted());
   const [mv, setMv] = useState(getMusicVolume());
@@ -73,6 +76,24 @@ export default function SettingsScreen({ profile, onBack, onOpenEditor, onOpenCl
             <span className="flex items-center gap-3 text-xs text-yellow-200"><Film className="h-4 w-4" />VER INTRODUÇÃO</span>
             <span className="text-[9px] text-yellow-300">HISTÓRIA</span>
           </button>
+        )}
+
+        {profile.isAdmin && onAllyBirdChange && (
+          <div className="rounded-lg border-2 border-emerald-500/50 bg-[#061d19]/90 px-4 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="flex items-center gap-2 text-xs text-emerald-200">
+                <Bird className="h-4 w-4" /> ALIADO PÁSSARO
+              </span>
+              <Switch
+                checked={allyBirdEnabled}
+                onCheckedChange={enabled => { if (profile.isAdmin) onAllyBirdChange(enabled); }}
+                aria-label="Ativar pássaro aliado"
+              />
+            </div>
+            <p className="mt-2 text-[8px] leading-4 text-emerald-100/80">
+              Segue o jogador nas fases e no mundo aberto. Não ataca nem interfere no jogo.
+            </p>
+          </div>
         )}
 
         {/* Music */}
