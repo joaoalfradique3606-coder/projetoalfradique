@@ -618,6 +618,17 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
         ctx.beginPath(); ctx.moveTo(targetX - pulse - 8, targetY); ctx.lineTo(targetX - 8, targetY); ctx.moveTo(targetX + 8, targetY); ctx.lineTo(targetX + pulse + 8, targetY); ctx.stroke();
         ctx.restore();
       }
+      if (!isOrange && (b.pinkMode === 'pre_dive' || b.pinkMode === 'dive_lock')) {
+        const targetX = b.diveTargetX ?? b.x;
+        const targetY = state.cameraY + CANVAS_HEIGHT - 72;
+        const pulse = 20 + Math.sin((state.timeAccumulator + state.time) * 0.35) * 3;
+        ctx.save();
+        ctx.globalAlpha = 0.95;
+        ctx.strokeStyle = '#ff334d'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(targetX, targetY, pulse, pulse * 0.55, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(targetX - pulse - 8, targetY); ctx.lineTo(targetX - 8, targetY); ctx.moveTo(targetX + 8, targetY); ctx.lineTo(targetX + pulse + 8, targetY); ctx.stroke();
+        ctx.restore();
+      }
       if (!isOrange && (b.pinkBlastFrames ?? 0) > 0 && b.pinkBlastX !== undefined && b.pinkBlastY !== undefined) {
         const progress = 1 - (b.pinkBlastFrames ?? 0) / 20;
         ctx.save();

@@ -2452,10 +2452,20 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
       }
     }
   } else if (mode === 'pre_dive') {
-    if (b.pinkModeTimer >= 120) {
+    const aimTargetX = Math.max(left + 32, Math.min(right - 32, p.x + p.width / 2));
+    if (!Number.isFinite(b.diveTargetX) || b.diveTargetX === 0) b.diveTargetX = b.x;
+    b.diveTargetX += Math.max(-8, Math.min(8, (aimTargetX - b.diveTargetX) * 0.14));
+    if (b.pinkModeTimer >= 180) {
       b.pinkModeTimer = 0;
-      const diveTargetX = Math.max(left + 32, Math.min(right - 32, p.x + p.width / 2));
+      b.pinkMode = 'dive_lock';
+      addFloatingText(state, 'MIRA TRAVADA!', b.diveTargetX, b.y - 42);
+    }
+  } else if (mode === 'dive_lock') {
+    b.vx = 0; b.vy = 0;
+    if (b.pinkModeTimer >= 30) {
+      b.pinkModeTimer = 0;
       b.pinkMode = 'dive';
+      const diveTargetX = Math.max(left + 32, Math.min(right - 32, b.diveTargetX || b.x));
       b.diveTargetX = diveTargetX;
       if (Math.abs(diveTargetX - b.x) > 1) b.pinkFacing = diveTargetX > b.x ? 1 : -1;
       addFloatingText(state, 'MERGULHO!', b.x, b.y - 42);
@@ -2507,6 +2517,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
         addFloatingText(state, 'O CHÃO VAI INCLINAR!', b.x, b.y - 44);
       } else {
         b.pinkMode = 'pre_dive';
+        b.diveTargetX = b.x;
         addFloatingText(state, 'TRÊS FILHOTES DERROTADOS! PREPARE-SE!', b.x, b.y - 44);
       }
     } else {
@@ -2726,6 +2737,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     } else {
       b.pinkMode = 'pre_dive';
       b.pinkModeTimer = 0;
+      b.diveTargetX = b.x;
       b.copies = [];
       addFloatingText(state, 'TRÊS FILHOTES DERROTADOS! PREPARE-SE!', b.x, b.y - 44);
     }
