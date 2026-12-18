@@ -2475,7 +2475,11 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     b.y += 24;
     b.vy = 24;
     const landingY = floorAt(b.x, b.y);
-    if (b.y >= landingY) setStunned();
+    if (b.y >= landingY) {
+      b.x = targetX;
+      b.y = floorAt(targetX, b.y);
+      setStunned();
+    }
   } else if (mode === 'feather_rise') {
     const offscreenY = state.cameraY - 24;
     b.vx = 0;

@@ -606,7 +606,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.restore();
       if (!isOrange && (b.pinkMode === 'pre_dive' || b.pinkMode === 'dive_lock')) {
         const targetX = b.diveTargetX ?? b.x;
-        const targetY = state.cameraY + CANVAS_HEIGHT - 72;
+        const targetY = state.player.y + state.player.height / 2;
         const pulse = 20 + Math.sin((state.timeAccumulator + state.time) * 0.35) * 3;
         ctx.save();
         ctx.globalAlpha = 0.95;
