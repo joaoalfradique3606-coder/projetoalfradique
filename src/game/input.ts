@@ -8,6 +8,7 @@ export function createInputHandler() {
   let shootWasPressed = false;
   let coffeeWasPressed = false;
   let jumpButtonTriggered = false;
+  let movementSuppressedUntilRelease = false;
 
   // External trigger for coffee (from UI button)
   let coffeeButtonTriggered = false;
@@ -40,11 +41,23 @@ export function createInputHandler() {
   };
 
 
+  const suppressMovementUntilRelease = () => {
+    movementSuppressedUntilRelease = true;
+    clearTouchKeys();
+  };
+
   const getInput = (): InputState => {
     const left = !!(keys['ArrowLeft'] || keys['a'] || keys['A'] || touchKeys['left']);
     const right = !!(keys['ArrowRight'] || keys['d'] || keys['D'] || touchKeys['right']);
     const jump = !!(keys[' '] || keys['z'] || keys['Z'] || keys['ArrowUp'] || keys['w'] || keys['W'] || touchKeys['jump']);
-    const run = !!(keys['x'] || keys['X'] || touchKeys['run']);
+    let run = !!(keys['x'] || keys['X'] || touchKeys['run']);
+    if (movementSuppressedUntilRelease) {
+      const anyMovementHeld = left || right || jump || run;
+      if (anyMovementHeld) {
+        return { left: false, right: false, jump: false, run: false, shoot, shootPressed: false, jumpPressed: false, coffeePressed: false };
+      }
+      movementSuppressedUntilRelease = false;
+    }
     const shoot = !!(keys['p'] || keys['P'] || keys['s'] || keys['S'] || touchKeys['shoot']);
     const coffee = !!(keys['s'] || keys['S']) || coffeeButtonTriggered;
 
@@ -74,5 +87,5 @@ export function createInputHandler() {
     window.removeEventListener('keyup', onKeyUp);
   };
 
-  return { getInput, attach, detach, triggerCoffee, triggerJump, setTouchKey, clearTouchKeys };
+  return { getInput, attach, detach, triggerCoffee, triggerJump, setTouchKey, clearTouchKeys, suppressMovementUntilRelease };
 }
