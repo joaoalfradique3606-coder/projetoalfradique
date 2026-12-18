@@ -13,9 +13,9 @@ export function createAllyBird(player: Player): AllyBirdState {
 }
 
 export function updateAllyBird(bird: AllyBirdState, player: Player, deltaSeconds = 1 / 60): AllyBirdState {
-  const hoverPhase = bird.hoverPhase + Math.max(0, deltaSeconds) * 2.8;
+  const hoverPhase = bird.hoverPhase + Math.max(0, deltaSeconds) * 0.75;
   const target = stageBirdTarget(player, hoverPhase);
-  const point = followPoint(bird, target, deltaSeconds, 3.8, 280);
+  const point = followPoint(bird, target, deltaSeconds, 2.4, 360);
   return {
     ...bird,
     ...point,
@@ -26,8 +26,8 @@ export function updateAllyBird(bird: AllyBirdState, player: Player, deltaSeconds
 
 function stageBirdTarget(player: Player, phase: number): FollowerPoint {
   return {
-    x: player.x + player.width / 2 - player.facing * 24 + Math.sin(phase * 0.73) * 56,
-    y: player.y - 18 + Math.cos(phase * 1.1) * 28,
+    x: player.x + player.width / 2 - player.facing * 86 + Math.sin(phase * 0.48) * 132,
+    y: player.y + player.height / 2 - 30 + Math.sin(phase * 0.63) * 75,
   };
 }
 

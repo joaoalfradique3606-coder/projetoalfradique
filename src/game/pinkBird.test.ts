@@ -543,8 +543,8 @@ describe('chefe rosa', () => {
     const bossFirstStep = boss.x - bossStartX;
     const playerFirstStep = player.x - playerStartX;
     expect(bossFirstStep).toBeGreaterThan(0);
-    expect(bossFirstStep).toBeGreaterThan(2.5);
-    expect(bossFirstStep).toBeLessThanOrEqual(2.9);
+    expect(bossFirstStep).toBeGreaterThan(2);
+    expect(bossFirstStep).toBeLessThanOrEqual(2.2);
     expect(bossFirstStep).toBeLessThan(playerFirstStep);
     expect(boss.y).toBe(eggReleaseY);
     expect(boss.diveTargetX).toBeCloseTo(boss.x);

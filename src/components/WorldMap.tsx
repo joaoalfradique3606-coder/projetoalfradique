@@ -609,7 +609,7 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
       const birdPos = allyBirdPosRef.current;
       const birdImage = allyBirdImages.current[allyBirdDirRef.current];
       if (allyBirdEnabled && birdPos && birdImage?.complete && birdImage.naturalWidth > 0) {
-        const birdHeight = 19;
+        const birdHeight = 14;
         const birdWidth = birdHeight * birdImage.naturalWidth / birdImage.naturalHeight;
         const flightBob = Math.sin(allyBirdPhaseRef.current * 2.3) * 2;
         ctx.drawImage(birdImage, birdPos.x - birdWidth / 2, birdPos.y - birdHeight / 2 + flightBob, birdWidth, birdHeight);

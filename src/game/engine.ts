@@ -2391,9 +2391,9 @@ function trackPinkBirdAbovePlayer(state: GameState, b: NonNullable<GameState['bo
   const hoverOffset = Math.sin((b.phaseTimer ?? 0) / 28) * 6;
   const targetX = Math.max(left + 32, Math.min(right - 32, p.x + p.width / 2 + lead + hoverOffset));
   const dx = targetX - b.x;
-  const desiredVx = Math.max(-4, Math.min(4, dx * 0.09));
-  b.vx += Math.max(-0.4, Math.min(0.4, desiredVx - b.vx));
-  if (Math.abs(dx) > 4 && Math.abs(b.vx) < 0.15) b.vx = Math.sign(dx) * 0.15;
+  const desiredVx = Math.max(-2.2, Math.min(2.2, dx * 0.045));
+  b.vx = Math.max(-2.2, Math.min(2.2, b.vx + Math.max(-0.12, Math.min(0.12, desiredVx - b.vx))));
+  if (Math.abs(dx) > 4 && Math.abs(b.vx) < 0.05) b.vx = Math.sign(dx) * 0.05;
   b.x = Math.max(left + 24, Math.min(right - 24, b.x + b.vx));
   if (holdY === undefined) {
     const scale = b.pinkTransformScale ?? (b.stage >= 3 ? 1.55 : 1);

@@ -11,8 +11,8 @@ const player: Player = {
 describe('companheiro pássaro aliado', () => {
   it('começa atrás do jogador e acompanha a direção sem alterar o estado do personagem', () => {
     const bird = createAllyBird(player);
-    expect(bird.x).toBe(92);
-    expect(bird.y).toBe(90);
+    expect(bird.x).toBe(30);
+    expect(bird.y).toBe(72);
     const moved = updateAllyBird(bird, { ...player, x: 130, facing: -1 });
     expect(moved.x).toBeGreaterThan(bird.x);
     expect(moved.facing).toBe(-1);
@@ -50,5 +50,22 @@ describe('companheiro pássaro aliado', () => {
     expect(later.hoverPhase).toBeGreaterThan(bird.hoverPhase);
     expect(Math.hypot(later.x - bird.x, later.y - bird.y)).toBeGreaterThan(0);
     expect(Math.abs(later.x - (player.x + player.width / 2))).toBeLessThan(120);
+  });
+
+  it('vagueia pelo céu, alternando entre ficar perto e se afastar do jogador', () => {
+    let bird = createAllyBird(player);
+    let nearestDistance = Infinity;
+    let farthestDistance = 0;
+    for (let frame = 0; frame < 600; frame++) {
+      bird = updateAllyBird(bird, player);
+      const distance = Math.hypot(
+        bird.x - (player.x + player.width / 2),
+        bird.y - (player.y + player.height / 2),
+      );
+      nearestDistance = Math.min(nearestDistance, distance);
+      farthestDistance = Math.max(farthestDistance, distance);
+    }
+    expect(nearestDistance).toBeLessThan(70);
+    expect(farthestDistance).toBeGreaterThan(160);
   });
 });
