@@ -408,6 +408,7 @@ export interface GameState {
   orangeCutsceneFrames?: number;
   orangeDialogueStep?: number;
   orangeDialogueChars?: number;
+  orangePlayerLockFrames?: number;
 
 }
 
