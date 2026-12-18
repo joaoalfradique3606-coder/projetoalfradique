@@ -519,13 +519,14 @@ describe('chefe rosa', () => {
     expect(player.invincibleFrames).toBeGreaterThan(0);
   });
 
-  it('a arara segue o personagem no ar mais devagar por três segundos e mergulha onde parou', () => {
+  it('a arara acompanha mais diretamente por três segundos na altura dos ovos e mergulha onde parou', () => {
     const { state, boss } = startPinkBoss();
     boss.stage = 3;
     boss.pinkMode = 'pre_dive';
     boss.pinkModeTimer = 0;
     boss.x = (boss.arenaLeftPx + boss.arenaRightPx) / 2;
     boss.y = state.cameraY + 180;
+    boss.pinkEggReleaseY = boss.y;
     boss.diveTargetX = boss.x;
     boss.attackTimer = 10000;
 
@@ -535,17 +536,21 @@ describe('chefe rosa', () => {
     player.vx = 4.5; player.vy = 0; player.isGrounded = true;
     player.invincibleFrames = 10000;
     const bossStartX = boss.x;
+    const eggReleaseY = boss.y;
     const playerStartX = player.x;
 
     updateGame(state, { ...idle, right: true, run: true });
     const bossFirstStep = boss.x - bossStartX;
     const playerFirstStep = player.x - playerStartX;
     expect(bossFirstStep).toBeGreaterThan(0);
+    expect(bossFirstStep).toBeGreaterThan(0.5);
     expect(bossFirstStep).toBeLessThan(playerFirstStep);
+    expect(boss.y).toBe(eggReleaseY);
     expect(boss.diveTargetX).toBeCloseTo(boss.x);
 
     for (let i = 1; i < 179; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('pre_dive');
+    expect(boss.y).toBe(eggReleaseY);
     updateGame(state, idle);
     expect(boss.pinkMode).toBe('dive_lock');
     const stoppedInAirX = boss.x;
@@ -555,25 +560,29 @@ describe('chefe rosa', () => {
     expect(boss.x).toBeCloseTo(stoppedInAirX);
   });
 
-  it('continua se deslocando para ficar sobre o protagonista mesmo quando ele para', () => {
+  it('continua perseguindo o protagonista na altura fixa de liberação dos ovos', () => {
     const { state, boss } = startPinkBoss();
     boss.stage = 3;
     boss.pinkMode = 'final_bird_windup';
     boss.pinkModeTimer = 0;
     boss.x = (boss.arenaLeftPx + boss.arenaRightPx) / 2;
     boss.y = state.cameraY + 135;
+    boss.pinkEggReleaseY = boss.y;
     boss.vx = 0;
     boss.diveTargetX = boss.x;
     const player = state.player;
-    player.x = boss.x - player.width / 2;
+    player.x = boss.x + 80;
     player.vx = 0; player.vy = 0; player.isGrounded = true; player.invincibleFrames = 10000;
     const initialBirdX = boss.x;
+    const eggReleaseY = boss.y;
 
     for (let i = 0; i < 60; i++) updateGame(state, idle);
     expect(player.vx).toBe(0);
-    expect(boss.x).not.toBeCloseTo(initialBirdX);
+    expect(boss.x).toBeGreaterThan(initialBirdX);
+    expect(boss.y).toBe(eggReleaseY);
     for (let i = 60; i < 180 && boss.pinkMode === 'final_bird_windup'; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('final_bird_dive');
+    expect(boss.y).toBe(eggReleaseY);
     expect(boss.diveTargetX).toBeCloseTo(boss.x);
   });
 

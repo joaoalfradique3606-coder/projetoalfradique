@@ -294,6 +294,7 @@ export interface Boss {
   pinkFacing?: 1 | -1;
   pinkEggsLaid?: number;
   pinkChicksDefeated?: number;
+  pinkEggReleaseY?: number;
   pinkFeatherTimer?: number;
   pinkFeatherRainFrames?: number;
   pinkFeatherSpawnTimer?: number;

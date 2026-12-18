@@ -2385,18 +2385,23 @@ function spawnPinkFeatherRain(state: GameState, b: NonNullable<GameState['boss']
   }
 }
 
-function trackPinkBirdAbovePlayer(state: GameState, b: NonNullable<GameState['boss']>, left: number, right: number) {
+function trackPinkBirdAbovePlayer(state: GameState, b: NonNullable<GameState['boss']>, left: number, right: number, holdY?: number) {
   const p = state.player;
-  const scale = b.pinkTransformScale ?? (b.stage >= 3 ? 1.55 : 1);
-  const hoverOffset = Math.sin((b.phaseTimer ?? 0) / 28) * 38;
-  const targetX = Math.max(left + 32, Math.min(right - 32, p.x + p.width / 2 + hoverOffset));
+  const lead = Math.max(-24, Math.min(24, p.vx * 8));
+  const hoverOffset = Math.sin((b.phaseTimer ?? 0) / 28) * 6;
+  const targetX = Math.max(left + 32, Math.min(right - 32, p.x + p.width / 2 + lead + hoverOffset));
   const dx = targetX - b.x;
-  const desiredVx = Math.max(-3.2, Math.min(3.2, dx * 0.065));
-  b.vx += Math.max(-0.35, Math.min(0.35, desiredVx - b.vx));
+  const desiredVx = Math.max(-6.5, Math.min(6.5, dx * 0.14));
+  b.vx += Math.max(-0.65, Math.min(0.65, desiredVx - b.vx));
   if (Math.abs(dx) > 4 && Math.abs(b.vx) < 0.25) b.vx = Math.sign(dx) * 0.25;
   b.x = Math.max(left + 24, Math.min(right - 24, b.x + b.vx));
-  const targetY = Math.max(state.cameraY + 90 + 72 * scale, p.y - 18);
-  b.y += Math.max(-3.5, Math.min(3.5, targetY - b.y));
+  if (holdY === undefined) {
+    const scale = b.pinkTransformScale ?? (b.stage >= 3 ? 1.55 : 1);
+    const targetY = Math.max(state.cameraY + 90 + 72 * scale, p.y - 18);
+    b.y += Math.max(-3.5, Math.min(3.5, targetY - b.y));
+  } else {
+    b.y = holdY;
+  }
   b.vy = 0;
   b.phaseTimer = (b.phaseTimer ?? 0) + 1;
   if (Math.abs(b.vx) > 0.08) b.pinkFacing = b.vx > 0 ? 1 : -1;
@@ -2471,6 +2476,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     if ((b.pinkEggsLaid ?? 0) < 3 && b.attackTimer <= 0) {
       const laid = (b.pinkEggsLaid ?? 0) + 1;
       b.pinkEggsLaid = laid;
+      b.pinkEggReleaseY = b.y;
       (b.eggs ?? (b.eggs = [])).push({ x: b.x, y: b.y + (b.stage >= 3 ? 34 : 24), vx: (Math.random() - 0.5) * 0.35, vy: 1.8, kind: 'egg', life: 300, spin: 0 });
       b.attackCount = (b.attackCount ?? 0) + 1;
       b.attackTimer = 180;
@@ -2479,7 +2485,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
       }
     }
   } else if (mode === 'pre_dive') {
-    trackPinkBirdAbovePlayer(state, b, left, right);
+    trackPinkBirdAbovePlayer(state, b, left, right, b.pinkEggReleaseY ?? b.y);
     b.diveTargetX = b.x;
     if (b.pinkModeTimer >= 180) {
       b.pinkModeTimer = 0;
@@ -2673,13 +2679,14 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
       } else {
         b.pinkMode = 'final_bird_windup'; b.pinkModeTimer = 0;
         b.diveTargetX = b.x;
+        b.pinkEggReleaseY = b.y;
         addFloatingText(state, 'A ARARA ESTÁ TE SEGUINDO! FUJA!', b.x, state.cameraY + 150);
       }
     }
   } else if (mode === 'sky_egg_fall') {
     b.vx = 0; b.vy = 0; b.y = state.cameraY - 120;
   } else if (mode === 'final_bird_windup') {
-    trackPinkBirdAbovePlayer(state, b, left, right);
+    trackPinkBirdAbovePlayer(state, b, left, right, b.pinkEggReleaseY ?? b.y);
     b.diveTargetX = b.x;
     if (b.pinkModeTimer >= 180) {
       b.pinkMode = 'final_bird_dive'; b.pinkModeTimer = 0;
