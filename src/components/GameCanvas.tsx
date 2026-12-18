@@ -313,7 +313,13 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
       while (accumRef.current >= FIXED_DT) {
         if (state.needsReset) resetLevel();
         const inp = input.getInput();
+        const orangeCutsceneWasActive = !!state.orangeCutsceneActive;
         updateGame(state, inp);
+        // Discard any held direction/button when the orange boss dialogue ends.
+        // Movement stays blocked until the player physically releases the control.
+        if (orangeCutsceneWasActive && !state.orangeCutsceneActive) {
+          input.suppressMovementUntilRelease();
+        }
         if (state.allyBird) state.allyBird = updateAllyBird(state.allyBird, state.player);
         const airborne = !state.player.isGrounded;
         if (airborne && !secretRunRef.current.wasAirborne && state.player.vy < 0) secretRunRef.current.jumps += 1;
