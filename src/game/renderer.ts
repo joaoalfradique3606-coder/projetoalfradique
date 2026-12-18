@@ -604,17 +604,6 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       const pinkScale = !isOrange && b.stage >= 3 ? 1.55 : 1;
       drawSprite(mainImg, b.x, b.y + (isOrange ? 1.8 : 0), isOrange ? 76 : 118 * pinkScale, isOrange ? 63 : 72 * pinkScale);
       ctx.restore();
-      if (!isOrange && ['sky_egg_aim', 'sky_egg_fall', 'final_bird_windup', 'final_bird_dive'].includes(b.pinkMode ?? '')) {
-        const targetX = state.player.x + state.player.width / 2;
-        const targetY = state.player.y + state.player.height / 2;
-        const pulse = 24 + Math.sin((state.timeAccumulator + state.time) * 0.35) * 3;
-        ctx.save();
-        ctx.strokeStyle = '#ff334d'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.ellipse(targetX, targetY, pulse, pulse * 1.35, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(targetX - pulse - 8, targetY); ctx.lineTo(targetX - 8, targetY); ctx.moveTo(targetX + 8, targetY); ctx.lineTo(targetX + pulse + 8, targetY);
-        ctx.moveTo(targetX, targetY - pulse * 1.35 - 8); ctx.lineTo(targetX, targetY - 8); ctx.moveTo(targetX, targetY + 8); ctx.lineTo(targetX, targetY + pulse * 1.35 + 8); ctx.stroke();
-        ctx.restore();
-      }
       if (!isOrange && (b.pinkBlastFrames ?? 0) > 0 && b.pinkBlastX !== undefined && b.pinkBlastY !== undefined) {
         const progress = 1 - (b.pinkBlastFrames ?? 0) / 20;
         ctx.save();
