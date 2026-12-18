@@ -18,6 +18,7 @@ import { createAllyBird, updateAllyBird } from '../game/allyBird';
 interface GameCanvasProps {
   selectedCharacter: CharacterId;
   isAdmin?: boolean;
+  unlimitedLivesEnabled?: boolean;
   allyBirdEnabled?: boolean;
   onBackToSelect: () => void;
   onGameEnd?: (tempCoins: number, gotStar: boolean, stats: { catKills: number; enemyKills: number; score: number; completedLevel: boolean; bossDefeated: boolean }) => void;
@@ -25,7 +26,7 @@ interface GameCanvasProps {
   activeLevelId?: string;
 }
 
-export default function GameCanvas({ selectedCharacter, isAdmin = false, allyBirdEnabled = false, onBackToSelect, onGameEnd, currentProfileId, activeLevelId }: GameCanvasProps) {
+export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimitedLivesEnabled = false, allyBirdEnabled = false, onBackToSelect, onGameEnd, currentProfileId, activeLevelId }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef<GameState | null>(null);
@@ -53,10 +54,11 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, allyBir
     const state = createInitialState();
     state.selectedCharacter = selectedCharacter;
     state.isAdmin = isAdmin;
+    state.unlimitedLives = isAdmin && unlimitedLivesEnabled;
     state.allyBird = allyBirdEnabled ? createAllyBird(state.player) : null;
     stateRef.current = state;
     secretRunRef.current = { jumps: 0, abilities: 0, airborneSeconds: 0, wasAirborne: false };
-  }, [selectedCharacter, allyBirdEnabled, isAdmin]);
+  }, [selectedCharacter, allyBirdEnabled, isAdmin, unlimitedLivesEnabled]);
 
   // Background music
   useEffect(() => {
@@ -170,12 +172,13 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, allyBir
     const state = createInitialState();
     state.selectedCharacter = selectedCharacter;
     state.isAdmin = isAdmin;
+    state.unlimitedLives = isAdmin && unlimitedLivesEnabled;
     state.allyBird = allyBirdEnabled ? createAllyBird(state.player) : null;
     stateRef.current = state;
     setHudState(prev => ({ ...prev, paused: false }));
     lastTimeRef.current = 0;
     accumRef.current = 0;
-  }, [selectedCharacter, allyBirdEnabled, isAdmin]);
+  }, [selectedCharacter, allyBirdEnabled, isAdmin, unlimitedLivesEnabled]);
 
   const [rhythmOpen, setRhythmOpen] = useState(false);
   const isTheo = selectedCharacter === 'violonista';

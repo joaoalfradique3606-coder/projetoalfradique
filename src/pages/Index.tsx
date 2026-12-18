@@ -7,6 +7,7 @@ import { unlockSecretMissions, recordSecretMissionRun } from '../game/secretMiss
 import { setActiveLevelMap, setActiveLevelTime } from '../game/level';
 import { stop as stopMusic, playTrack } from '../game/music';
 import { readAllyBirdPreference, writeAllyBirdPreference } from '../game/allyBirdPrefs';
+import { readAdminUnlimitedLivesPreference, writeAdminUnlimitedLivesPreference } from '../game/adminLivesPrefs';
 
 import EmailAuthScreen from '../components/EmailAuthScreen';
 import MainMenu from '../components/MainMenu';
@@ -34,15 +35,26 @@ const Index = () => {
   const [activeLevel, setActiveLevel] = useState<LevelData | null>(null);
   const [secretMissionsUnlocked, setSecretMissionsUnlocked] = useState(false);
   const [allyBirdEnabled, setAllyBirdEnabled] = useState(false);
+  const [adminUnlimitedLives, setAdminUnlimitedLives] = useState(false);
 
   useEffect(() => {
     setAllyBirdEnabled(readAllyBirdPreference(profile?.id, !!profile?.isAdmin));
+  }, [profile?.id, profile?.isAdmin]);
+
+  useEffect(() => {
+    setAdminUnlimitedLives(readAdminUnlimitedLivesPreference(profile?.id, !!profile?.isAdmin));
   }, [profile?.id, profile?.isAdmin]);
 
   const handleAllyBirdChange = useCallback((enabled: boolean) => {
     if (!profile?.isAdmin) return;
     writeAllyBirdPreference(profile.id, profile.isAdmin, enabled);
     setAllyBirdEnabled(enabled);
+  }, [profile]);
+
+  const handleUnlimitedLivesChange = useCallback((enabled: boolean) => {
+    if (!profile?.isAdmin) return;
+    writeAdminUnlimitedLivesPreference(profile.id, profile.isAdmin, enabled);
+    setAdminUnlimitedLives(enabled);
   }, [profile]);
 
   // Auth listener
@@ -182,6 +194,8 @@ const Index = () => {
     <SettingsScreen profile={profile} onBack={() => setView('menu')}
       allyBirdEnabled={profile.isAdmin && allyBirdEnabled}
       onAllyBirdChange={profile.isAdmin ? handleAllyBirdChange : undefined}
+      unlimitedLivesEnabled={profile.isAdmin && adminUnlimitedLives}
+      onUnlimitedLivesChange={profile.isAdmin ? handleUnlimitedLivesChange : undefined}
       onOpenEditor={profile.isAdmin ? () => setView('editor') : undefined}
       onOpenClassicLevels={() => setView('levels')}
       onWatchIntro={() => { introReturn.current = 'settings'; stopMusic(); setView('intro'); }} />
@@ -191,6 +205,7 @@ const Index = () => {
     <GameCanvas
       selectedCharacter={character}
       isAdmin={profile.isAdmin}
+      unlimitedLivesEnabled={profile.isAdmin && adminUnlimitedLives}
       allyBirdEnabled={profile.isAdmin && allyBirdEnabled}
       onBackToSelect={() => {
         setActiveLevel(null); setActiveLevelMap(null);

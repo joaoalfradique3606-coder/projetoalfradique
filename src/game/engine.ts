@@ -75,7 +75,7 @@ function addFloatingText(state: GameState, text: string, x: number, y: number) {
 }
 
 function hurtPlayer(state: GameState, sourceX = state.player.x) {
-  const result = damagePlayerHeart(state.player, state.lives, sourceX, state.isAdmin === true);
+  const result = damagePlayerHeart(state.player, state.lives, sourceX, state.unlimitedLives === true);
   if (!result.damaged) return false;
   state.lives = result.lives;
   state.damageFlashFrames = DAMAGE_FLASH_FRAMES;
@@ -919,7 +919,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   // Falling into a pit costs all 3 hearts instantly.
   if (p.y > state.levelHeight * TILE_SIZE + 100) {
     if (killPlayerByPit(p)) {
-      if (!state.isAdmin) state.lives = 0;
+      if (!state.unlimitedLives) state.lives = 0;
       state.damageFlashFrames = DAMAGE_FLASH_FRAMES;
       playDeathSfx();
     }
@@ -1918,7 +1918,7 @@ export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange
         introTimer: 140, cats: [], orbs: [], dogTimer: 0, defeatTimer: 0, paralyzeFrames: 0,
         copies: [], eggs: [], feathers: [], attackCount: 0, vulnerableFrames: 0,
         currentDirection: 1, currentStrength: 0.35,
-        orangeManeuver: 'straight', orangeManeuverDone: false, orangeJumping: false, orangeFirstRun: kind === 'orange_runner',
+        orangeManeuver: 'straight', orangeManeuverDone: false, orangeJumping: false, orangeFirstRun: kind === 'orange_runner', orangeNextManeuverNormal: false,
         orangeForm: 'orange', orangeRedPassesRemaining: 0, orangePassArmed: false,
         orangeOrangePassesRemaining: 0, orangeTirePending: false,
         pinkMode: kind === 'pink_bird' ? 'flying' : undefined, pinkModeTimer: 0, pinkEggsLaid: 0, pinkChicksDefeated: 0, pinkFeatherTimer: 300,
@@ -2069,7 +2069,7 @@ function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
   if (b.kind === 'orange_runner') {
     if (b.hp === 6) {
       b.orangeForm = 'red';
-      b.orangeRedPassesRemaining = 3 + Math.floor(Math.random() * 4);
+      b.orangeRedPassesRemaining = 2 + Math.floor(Math.random() * 3);
       b.orangePassArmed = false;
       b.orangeOrangePassesRemaining = 0;
       b.orangeJumping = false;
@@ -2308,8 +2308,13 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
     }
   }
   const chooseNextManeuver = () => {
-    const roll = Math.random();
-    b.orangeManeuver = roll < 0.34 ? 'straight' : roll < 0.64 ? 'reverse' : roll < 0.89 ? 'jump' : 'dash';
+    if (b.orangeNextManeuverNormal) {
+      b.orangeManeuver = 'straight';
+    } else {
+      const specialManeuvers = ['reverse', 'jump', 'dash'] as const;
+      b.orangeManeuver = specialManeuvers[Math.floor(Math.random() * specialManeuvers.length)];
+    }
+    b.orangeNextManeuverNormal = !b.orangeNextManeuverNormal;
     b.orangeManeuverDone = false;
   };
   // Cada passagem completa conta como turno; a primeira travessia da forma vermelha
@@ -2330,7 +2335,7 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
     } else if ((b.orangeOrangePassesRemaining ?? 0) > 0) {
       b.orangeOrangePassesRemaining = 0;
       b.orangeForm = 'red';
-      b.orangeRedPassesRemaining = 3 + Math.floor(Math.random() * 4);
+      b.orangeRedPassesRemaining = 2 + Math.floor(Math.random() * 3);
       b.orangePassArmed = true;
       b.hitInvincible = 0;
       addFloatingText(state, 'FORMA VERMELHA! INVENCÍVEL', b.x, b.y - 40);
@@ -2717,7 +2722,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     if (o.y >= eggFloor - 12) {
       const chickWidth = 34;
       const chickHeight = 32;
-      (b.copies ?? (b.copies = [])).push({ x: o.x, y: eggFloor, vx: o.x < p.x ? 1.1 : -1.1, vy: -0.4, width: chickWidth, height: chickHeight, life: 3600, flyPhase: 0 });
+      (b.copies ?? (b.copies = [])).push({ x: o.x, y: eggFloor, vx: o.x < p.x ? 1.1 : -1.1, vy: -0.4, width: chickWidth, height: chickHeight, life: 300, flyPhase: 0 });
       addParticles(state, o.x, eggFloor - 4, '#fbcfe8', 7);
       return false;
     }
@@ -2733,10 +2738,6 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
       hurtPlayer(state, o.x);
     }
     if (o.y + 44 >= impactY) {
-      b.pinkBlastX = o.x; b.pinkBlastY = impactY; b.pinkBlastFrames = 20;
-      state.cameraShakeFrames = Math.max(state.cameraShakeFrames ?? 0, 16);
-      addParticles(state, o.x, impactY - 4, '#f9a8d4', 24);
-      addParticles(state, o.x, impactY - 4, '#fb7185', 14);
       b.pinkMode = 'sky_egg_aim'; b.pinkModeTimer = 0;
       return false;
     }
@@ -2759,14 +2760,17 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     const ceiling = state.cameraY + 48 + c.height;
     if (c.y < ceiling) { c.y = ceiling; c.vy = Math.abs(c.vy); }
     if (c.y > ground) { c.y = ground; c.vy = -Math.abs(c.vy); }
-    if (p.invincibleFrames <= 0 && !p.isDead && p.x < c.x + c.width / 2 && p.x + p.width > c.x - c.width / 2 && p.y < c.y && p.y + p.height > c.y - c.height) {
-      if (p.vy > 0 && p.y + p.height - (c.y - c.height) < 18) {
+    const touchingChick = !p.isDead && p.x < c.x + c.width / 2 && p.x + p.width > c.x - c.width / 2 && p.y < c.y && p.y + p.height > c.y - c.height;
+    if (touchingChick) {
+      const chickOnGround = c.y >= ground - 1;
+      const stomped = p.invincibleFrames <= 0 && p.vy > 0 && p.y + p.height - (c.y - c.height) < 18;
+      if (chickOnGround || stomped) {
         p.vy = JUMP_IMPULSE * 0.6; p.isGrounded = false; state.score += 100; playStompSfx();
         b.pinkChicksDefeated = (b.pinkChicksDefeated ?? 0) + 1;
         addFloatingText(state, `FILHOTES ${b.pinkChicksDefeated}/3`, c.x, c.y - 20);
         return false;
       }
-      hurtPlayer(state, c.x);
+      if (p.invincibleFrames <= 0) hurtPlayer(state, c.x);
     }
     return c.life > 0;
   });

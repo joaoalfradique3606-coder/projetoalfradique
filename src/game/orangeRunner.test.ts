@@ -31,7 +31,7 @@ function finishOnePass(state: GameState) {
 }
 
 describe('chefe corredor laranja', () => {
-  it('repete 3–6 passagens vermelhas para cada passagem laranja', () => {
+  it('repete 2–4 passagens vermelhas para cada passagem laranja', () => {
     const { state, boss } = startOrangeBoss();
     boss.orangeForm = 'red';
     boss.orangeRedPassesRemaining = 3;
@@ -48,9 +48,21 @@ describe('chefe corredor laranja', () => {
 
     finishOnePass(state);
     expect(boss.orangeForm).toBe('red');
-    expect(boss.orangeRedPassesRemaining).toBeGreaterThanOrEqual(3);
-    expect(boss.orangeRedPassesRemaining).toBeLessThanOrEqual(6);
+    expect(boss.orangeRedPassesRemaining).toBeGreaterThanOrEqual(2);
+    expect(boss.orangeRedPassesRemaining).toBeLessThanOrEqual(4);
     expect(boss.orangePassArmed).toBe(true);
+  });
+
+  it('alterna uma passagem normal com uma manobra especial aleatória, sem especiais consecutivas', () => {
+    const { state, boss } = startOrangeBoss();
+    boss.orangeNextManeuverNormal = false;
+
+    finishOnePass(state);
+    expect(['reverse', 'jump', 'dash']).toContain(boss.orangeManeuver);
+    finishOnePass(state);
+    expect(boss.orangeManeuver).toBe('straight');
+    finishOnePass(state);
+    expect(['reverse', 'jump', 'dash']).toContain(boss.orangeManeuver);
   });
 
   it('mantém o gato parado enquanto o pneu quica até sair da arena', () => {

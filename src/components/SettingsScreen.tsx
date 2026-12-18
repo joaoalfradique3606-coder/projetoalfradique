@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Volume2, VolumeX, Maximize2, Minimize2, Pencil, Package, Music, Zap, Map, Film, Bird } from 'lucide-react';
+import { ArrowLeft, Volume2, VolumeX, Maximize2, Minimize2, Pencil, Package, Music, Zap, Map, Film, Bird, Heart } from 'lucide-react';
 import {
   isMuted, toggleMuted, onMuteChange,
   isSfxMuted, toggleSfxMuted, onSfxMuteChange,
@@ -18,9 +18,11 @@ interface Props {
   onWatchIntro?: () => void;
   allyBirdEnabled?: boolean;
   onAllyBirdChange?: (enabled: boolean) => void;
+  unlimitedLivesEnabled?: boolean;
+  onUnlimitedLivesChange?: (enabled: boolean) => void;
 }
 
-export default function SettingsScreen({ profile, onBack, onOpenEditor, onOpenClassicLevels, onWatchIntro, allyBirdEnabled = false, onAllyBirdChange }: Props) {
+export default function SettingsScreen({ profile, onBack, onOpenEditor, onOpenClassicLevels, onWatchIntro, allyBirdEnabled = false, onAllyBirdChange, unlimitedLivesEnabled = false, onUnlimitedLivesChange }: Props) {
   const [m, setM] = useState(isMuted());
   const [sm, setSm] = useState(isSfxMuted());
   const [mv, setMv] = useState(getMusicVolume());
@@ -92,6 +94,24 @@ export default function SettingsScreen({ profile, onBack, onOpenEditor, onOpenCl
             </div>
             <p className="mt-2 text-[8px] leading-4 text-emerald-100/80">
               Segue o jogador nas fases e no mundo aberto. Não ataca nem interfere no jogo.
+            </p>
+          </div>
+        )}
+
+        {profile.isAdmin && onUnlimitedLivesChange && (
+          <div className="rounded-lg border-2 border-rose-500/50 bg-[#240b16]/90 px-4 py-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="flex items-center gap-2 text-xs text-rose-200">
+                <Heart className="h-4 w-4" /> VIDAS ILIMITADAS (ADMIN)
+              </span>
+              <Switch
+                checked={unlimitedLivesEnabled}
+                onCheckedChange={enabled => { if (profile.isAdmin) onUnlimitedLivesChange(enabled); }}
+                aria-label="Ativar vidas ilimitadas para administrador"
+              />
+            </div>
+            <p className="mt-2 text-[8px] leading-4 text-rose-100/80">
+              Só afeta o perfil admin. Desative aqui para jogar com vidas normais.
             </p>
           </div>
         )}

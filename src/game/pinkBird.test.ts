@@ -83,7 +83,7 @@ function stompChick(state: GameState, boss: NonNullable<GameState['boss']>, grou
   boss.attackTimer = 10000;
   const chickWidth = 34;
   const chickHeight = 32;
-  boss.copies = [{ x: chickX, y: groundY, vx: 0, vy: 0, width: chickWidth, height: chickHeight, life: 3600 }];
+  boss.copies = [{ x: chickX, y: groundY, vx: 0, vy: 0, width: chickWidth, height: chickHeight, life: 300 }];
   player.invincibleFrames = 0;
   player.x = chickX - player.width / 2;
   player.y = groundY - chickHeight - player.height - 1;
@@ -126,6 +126,43 @@ describe('chefe rosa', () => {
     const trackedChick = boss.copies!.find(c => c === chick) ?? boss.copies![0];
     const distanceAfter = Math.hypot(targetX - trackedChick.x, targetY - trackedChick.y);
     expect(distanceAfter).toBeLessThan(distanceBefore);
+  });
+
+  it('remove cada filhote após cinco segundos', () => {
+    const { state, boss } = startPinkBoss();
+    boss.pinkEggsLaid = 3;
+    boss.attackTimer = 10000;
+    const groundY = floorYAt(state, boss.arenaLeftPx + 180, state.cameraY + 100);
+    boss.copies = [{ x: boss.arenaLeftPx + 180, y: groundY, vx: 0, vy: 0, width: 34, height: 32, life: 300 }];
+    state.player.x = boss.arenaRightPx - 100;
+    state.player.invincibleFrames = 10000;
+
+    for (let i = 0; i < 299; i++) updateGame(state, idle);
+    expect(boss.copies).toHaveLength(1);
+    updateGame(state, idle);
+    expect(boss.copies).toHaveLength(0);
+  });
+
+  it('ao tocar um filhote no chão, o jogador não perde vida e o filhote é derrotado', () => {
+    const { state, boss } = startPinkBoss();
+    boss.pinkEggsLaid = 3;
+    boss.attackTimer = 10000;
+    const chickX = boss.arenaLeftPx + 150;
+    const groundY = floorYAt(state, chickX, state.cameraY + 100);
+    boss.copies = [{ x: chickX, y: groundY, vx: 0, vy: 0, width: 34, height: 32, life: 300 }];
+    state.player.x = chickX - state.player.width / 2;
+    state.player.y = groundY - state.player.height;
+    state.player.vx = 0;
+    state.player.vy = 0;
+    state.player.isGrounded = true;
+    state.player.invincibleFrames = 0;
+    const livesBefore = state.lives;
+
+    updateGame(state, idle);
+
+    expect(state.lives).toBe(livesBefore);
+    expect(boss.copies).toHaveLength(0);
+    expect(boss.pinkChicksDefeated).toBe(1);
   });
 
   it('continua voando de lado enquanto põe os três ovos após a mudança de fase', () => {
@@ -498,6 +535,8 @@ describe('chefe rosa', () => {
     expect(boss.pinkSkyEggs).toHaveLength(0);
     expect(boss.eggs).toHaveLength(0);
     expect(boss.copies).toHaveLength(0);
+    expect(boss.pinkBlastFrames ?? 0).toBe(0);
+    expect(state.cameraShakeFrames ?? 0).toBe(0);
   });
 
   it('o ovo final ainda fere em colisão direta, mas não com a explosão distante', () => {

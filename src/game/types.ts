@@ -282,6 +282,7 @@ export interface Boss {
   orangeManeuverDone?: boolean;
   orangeJumping?: boolean;
   orangeFirstRun?: boolean;
+  orangeNextManeuverNormal?: boolean;
   orangeForm?: 'orange' | 'red';
   orangeRedPassesRemaining?: number;
   orangePassArmed?: boolean;
@@ -322,6 +323,7 @@ export interface BossCopy {
 export interface GameState {
   player: Player;
   isAdmin?: boolean;
+  unlimitedLives?: boolean;
   allyBird?: AllyBirdState | null;
   selectedCharacter: CharacterId;
   tiles: Tile[][];
