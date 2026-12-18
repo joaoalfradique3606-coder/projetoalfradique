@@ -2344,14 +2344,6 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
   if (b.introTimer > 0) { b.introTimer--; b.y = ground; return; }
   if (b.hitInvincible > 0) b.hitInvincible--;
   if (b.phase === 'defeated') { b.defeatTimer--; b.y += 1.5; if (b.defeatTimer <= 0) { b.active = false; addFloatingText(state, 'CORREDOR DERROTADO!', p.x, p.y - 40); } return; }
-  if (b.phase === 'recover') {
-    b.phaseTimer++;
-    b.x += (state.cameraX + CANVAS_WIDTH / 2 - b.x) * 0.08;
-    b.y = ground; b.vy = 0; b.orangeJumping = false;
-    b.orangeManeuver = 'straight'; b.orangeManeuverDone = false;
-    if (b.phaseTimer > 55) { b.phase = 'idle'; b.phaseTimer = 0; }
-    return;
-  }
   // O pneu continua sendo atualizado em paralelo; ele não pode congelar
   // a travessia do chefe pela tela.
   if (b.orangeTire) updateOrangeTire(state, b, ground, left, right);
