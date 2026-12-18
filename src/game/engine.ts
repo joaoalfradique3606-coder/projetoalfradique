@@ -127,11 +127,60 @@ const SHADOW_DIALOGUE_LINES = [
 
 const ORANGE_DIALOGUE_LINES = ['Olha só, quem finalmente resolveu aparecer!', 'Fiquei sabendo que você andou passando por cima dos lacaios do rei.', 'Espera... Você não conhece o Rei Gato?', 'É ele quem está liderando esta invasão.', 'E foi ele quem me mandou aqui e ordenou que eu...', 'PASSASSE POR CIMA DE VOCÊ!'];
 function updateOrangeCutscene(state: GameState, input: InputState): GameState {
-  const p = state.player, boss = state.boss; if (!boss) { state.orangeCutsceneActive = false; return state; }
+  const p = state.player, boss = state.boss;
+  if (!boss) { state.orangeCutsceneActive = false; state.orangeCutscenePhase = undefined; return state; }
+
+  // Keep the player framed on the far left and reserve the far right for the boss.
   p.vx = 0; p.vy = 0; p.isJumping = false; p.isGrounded = true;
-  if (state.orangeCutscenePhase === 'entering') { const targetX = p.x + p.width + 105; boss.vx = 0; if (boss.x > targetX) boss.x = Math.max(targetX, boss.x - 4.2); else { boss.x = targetX; state.orangeCutscenePhase = 'dialogue'; state.orangeDialogueStep = 0; state.orangeDialogueChars = 0; } return state; }
-  const step = state.orangeDialogueStep ?? 0, line = ORANGE_DIALOGUE_LINES[step] ?? ''; state.orangeDialogueChars = Math.min(line.length, (state.orangeDialogueChars ?? 0) + 2);
-  if (input.jumpPressed || input.shootPressed || input.coffeePressed) { if ((state.orangeDialogueChars ?? 0) < line.length) state.orangeDialogueChars = line.length; else if (step < ORANGE_DIALOGUE_LINES.length - 1) { state.orangeDialogueStep = step + 1; state.orangeDialogueChars = 0; } else { state.orangeCutsceneActive = false; state.orangeCutscenePhase = undefined; boss.vx = -6.8; boss.orangeFirstRun = true; boss.introTimer = 90; } }
+  state.cameraX = Math.max(0, p.x - 72);
+
+  if (state.orangeCutscenePhase === 'entering') {
+    const targetX = state.cameraX + CANVAS_WIDTH - boss.width - 52;
+    boss.vx = 0;
+    if (boss.x > targetX) boss.x = Math.max(targetX, boss.x - 4.2);
+    else {
+      boss.x = targetX;
+      state.orangeCutscenePhase = 'dialogue';
+      state.orangeDialogueStep = 0;
+      state.orangeDialogueChars = 0;
+    }
+    return state;
+  }
+
+  if (state.orangeCutscenePhase === 'dialogue') {
+    const step = state.orangeDialogueStep ?? 0;
+    const line = ORANGE_DIALOGUE_LINES[step] ?? '';
+    state.orangeDialogueChars = Math.min(line.length, (state.orangeDialogueChars ?? 0) + 2);
+    if (input.jumpPressed || input.shootPressed || input.coffeePressed) {
+      if ((state.orangeDialogueChars ?? 0) < line.length) {
+        state.orangeDialogueChars = line.length;
+      } else if (step < ORANGE_DIALOGUE_LINES.length - 1) {
+        state.orangeDialogueStep = step + 1;
+        state.orangeDialogueChars = 0;
+      } else {
+        // Show the battle interface immediately, but keep the player frozen for 3 seconds.
+        state.orangeCutscenePhase = 'battle_intro';
+        state.orangeCutsceneFrames = 3 * FPS;
+        boss.vx = 0;
+        boss.introTimer = 0;
+      }
+    }
+    return state;
+  }
+
+  if (state.orangeCutscenePhase === 'battle_intro') {
+    const frames = Math.max(0, (state.orangeCutsceneFrames ?? 0) - 1);
+    state.orangeCutsceneFrames = frames;
+    if (frames === 0) {
+      state.orangeCutsceneActive = false;
+      state.orangeCutscenePhase = undefined;
+      boss.vx = -6.8;
+      boss.orangeFirstRun = true;
+      boss.introTimer = 0;
+    }
+    return state;
+  }
+
   return state;
 }
 
