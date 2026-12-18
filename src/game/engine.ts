@@ -10,7 +10,7 @@ import { playJumpSfx, playSpringSfx, playBlockHitSfx, playStompSfx, playCoinSfx,
 import { DAMAGE_FLASH_FRAMES, damagePlayerHeart, defeatEnemy, isEnemyOnScreen, isIndestructibleEnemy, killPlayerByPit, rewardEnemyDefeat } from './combatRules';
 
 const FPS = 60;
-const PINK_FINAL_EGG_INTERVAL = 2 * 60 * FPS;
+const PINK_FINAL_EGG_INTERVAL = 2 * FPS;
 const SHADOW_MAN_VISIBLE_FRAMES = Math.round(FPS * 0.5);
 const SPECIAL_TIMINGS: Partial<Record<GameState['selectedCharacter'], { duration?: number; cooldown: number }>> = {
   jp: { duration: 15 * FPS, cooldown: 30 * FPS },
