@@ -135,7 +135,7 @@ function updateOrangeCutscene(state: GameState, input: InputState): GameState {
   p.vx = 0; p.vy = 0; p.isJumping = false; p.isGrounded = true;
 
   if (state.orangeCutscenePhase === 'camera_pan') {
-    const targetCameraX = Math.max(state.cameraX, p.x - 180);
+    const targetCameraX = Math.max(state.cameraX, p.x - 140);
     state.cameraX = Math.min(targetCameraX, state.cameraX + 3.5);
     if (targetCameraX - state.cameraX <= 1.5) {
       state.cameraX = targetCameraX;
