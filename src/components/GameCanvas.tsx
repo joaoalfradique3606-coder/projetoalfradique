@@ -391,7 +391,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
   const isAndrey = selectedCharacter === 'andrey';
   // Show shoot button only when JP has fire/coffee power active
   const showShootButton = !hudState.bossActive && !isHenry && !isAndrey && (hudState.coffeeActive || hudState.playerPower === 'fire' || hudState.playerPower === 'bazooka');
-  const orangeDialogueScene = hudState.orangeCutsceneActive && hudState.orangeCutscenePhase !== 'battle_intro';
+  const orangeDialogueScene = hudState.orangeCutsceneActive;
 
   return (
     <div
