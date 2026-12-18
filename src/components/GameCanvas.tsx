@@ -46,6 +46,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
     phoneCount: 0, parcela: 0, parcelaFills: 0,
     larissaShards: 0, ceramicPetTimer: 0, bossActive: false, bossShieldCharges: 0,
     daviBreath: 0, stherWaffles: 0, pedroAmmo: 0, teleportFrozen: false, shadowCutsceneActive: false,
+    orangeCutsceneActive: false, orangeCutscenePhase: undefined as string | undefined,
   });
 
 
@@ -356,6 +357,8 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
         pedroAmmo: state.pedroAmmo,
         teleportFrozen: state.teleportFrozen,
         shadowCutsceneActive: !!state.shadowCutsceneActive,
+        orangeCutsceneActive: !!state.orangeCutsceneActive,
+        orangeCutscenePhase: state.orangeCutscenePhase,
         bossActive: !!(state.boss?.active && state.boss.phase !== 'defeated'),
         bossShieldCharges: state.bossShieldCharges ?? 0,
 
@@ -388,6 +391,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
   const isAndrey = selectedCharacter === 'andrey';
   // Show shoot button only when JP has fire/coffee power active
   const showShootButton = !hudState.bossActive && !isHenry && !isAndrey && (hudState.coffeeActive || hudState.playerPower === 'fire' || hudState.playerPower === 'bazooka');
+  const orangeDialogueScene = hudState.orangeCutsceneActive && hudState.orangeCutscenePhase !== 'battle_intro';
 
   return (
     <div
@@ -405,6 +409,11 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
               inputRef.current.triggerJump();
               return;
             }
+            if (st?.orangeCutsceneActive && st.orangeCutscenePhase === 'dialogue') {
+              inputRef.current.triggerJump();
+              return;
+            }
+            if (st?.orangeCutsceneActive) return;
             if (!st || !st.coffeeActive || st.player.power !== 'teleport' || st.teleportsLeft <= 0) return;
             const rect = (ev.target as HTMLCanvasElement).getBoundingClientRect();
             const sx = (ev.clientX - rect.left) / rect.width * CANVAS_WIDTH;
@@ -436,7 +445,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
 
         {/* HUD overlay */}
         <div className="absolute inset-0" style={{ pointerEvents: 'none' }}>
-          {!hudState.shadowCutsceneActive && <GameHUD
+          {!hudState.shadowCutsceneActive && !orangeDialogueScene && <GameHUD
             score={hudState.score} coins={hudState.coins} time={hudState.time}
             lives={hudState.lives} attempts={hudState.attempts}
             coffeeActive={hudState.coffeeActive} coffeeTimer={hudState.coffeeTimer}
@@ -454,7 +463,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
         {rhythmOpen && <RhythmMinigame onFinish={finishRhythm} />}
 
         {/* Mobile controls overlay */}
-        {showMobileControls && !rhythmOpen && !hudState.shadowCutsceneActive && (
+        {showMobileControls && !rhythmOpen && !hudState.shadowCutsceneActive && !orangeDialogueScene && (
           <MobileControls
             onTouchChange={handleTouchChange}
             onCoffeeClick={handleCoffeeClick}
