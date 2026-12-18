@@ -403,6 +403,10 @@ export interface GameState {
   shadowCutsceneActive?: boolean;
   shadowCutscenePhase?: 'freeze' | 'falling' | 'landed_wait' | 'dialogue' | 'post_dialogue' | 'vanishing' | 'finished';
   shadowCutsceneFrames?: number;
+  orangeCutsceneActive?: boolean;
+  orangeCutscenePhase?: 'entering' | 'dialogue';
+  orangeDialogueStep?: number;
+  orangeDialogueChars?: number;
 
 }
 
