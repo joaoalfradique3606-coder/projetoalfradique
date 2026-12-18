@@ -37,8 +37,7 @@ const TOOLS: { id: Tool; label: string; emoji: string; color: string }[] = [
   { id: '@', label: 'Marcação do Observador', emoji: '⚠️', color: '#b91c1c' },
   { id: 'K', label: 'Chefe (Caveira)', emoji: '💀', color: '#111827' },
   { id: 'L', label: 'Gato-Rei (Caveirinha Verde)', emoji: '☠️', color: '#22c55e' },
-  { id: 'A', label: 'Chefe Corredor (Caveira Laranja)', emoji: '💀', color: '#ea580c' },
-  { id: '%', label: 'Marcação do Gato Laranja (invisível no jogo)', emoji: '🟠', color: '#f97316' },
+  { id: '%', label: 'Gato Laranja (gatilho da cena e da luta)', emoji: '🟠', color: '#f97316' },
   { id: 'E', label: 'Chefe Pássaro (Caveira Rosa)', emoji: '💀', color: '#db2777' },
   { id: '*', label: 'Estrela (Fim)', emoji: '⭐', color: '#fbbf24' },
   { id: 'S', label: 'Início Jogador', emoji: '🚩', color: '#22c55e' },
@@ -209,7 +208,6 @@ export default function LevelEditor({ onBack }: Props) {
       if (c >= 10) next = setCell(next, r, c - 10, '@');
       return next;
     });
-    else if (tool === 'A') setMap(m => { let next = m.map(row => row.split('').map(ch => ch === '%' ? '.' : ch).join('')); next = setCell(next, r, c, 'A'); if (c >= 10) next = setCell(next, r, c - 10, '%'); return next; });
     else setMap(m => setCell(m, r, c, tool));
   }
 
