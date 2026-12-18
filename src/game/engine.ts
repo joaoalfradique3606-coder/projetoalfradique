@@ -2164,7 +2164,8 @@ function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
   if (b.hp % 3 === 0 && b.stage < 3) {
     b.stage = (b.stage + 1) as 1 | 2 | 3;
     b.dogTimer = b.kind === 'cat_king' ? 0 : 200;
-    b.phase = 'recover';
+    // O Corredor Laranja mantém a corrida entre as fases, sem parar no centro.
+    b.phase = b.kind === 'orange_runner' ? 'idle' : 'recover';
     b.phaseTimer = 0;
     addFloatingText(state, b.kind === 'cat_king' ? `FASE ${b.stage}!` : '🐶 SOCORRO!', b.x, b.y + 60);
   }
@@ -2351,13 +2352,9 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
     if (b.phaseTimer > 55) { b.phase = 'idle'; b.phaseTimer = 0; }
     return;
   }
-  if (b.orangeTire) {
-    updateOrangeTire(state, b, ground, left, right);
-    if (b.orangeTire) {
-      bossBodyHit(state, b, 72, 60, true);
-      return;
-    }
-  }
+  // O pneu continua sendo atualizado em paralelo; ele não pode congelar
+  // a travessia do chefe pela tela.
+  if (b.orangeTire) updateOrangeTire(state, b, ground, left, right);
   b.phaseTimer++;
   const baseSpeed = 6.8 + (b.stage - 1) * 0.4;
   const speedMultiplier = b.orangeManeuver === 'dash' ? 2 : 1;
