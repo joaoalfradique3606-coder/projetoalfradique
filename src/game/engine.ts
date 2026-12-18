@@ -75,7 +75,7 @@ function addFloatingText(state: GameState, text: string, x: number, y: number) {
 }
 
 function hurtPlayer(state: GameState, sourceX = state.player.x) {
-  const result = damagePlayerHeart(state.player, state.lives, sourceX);
+  const result = damagePlayerHeart(state.player, state.lives, sourceX, state.isAdmin === true);
   if (!result.damaged) return false;
   state.lives = result.lives;
   state.damageFlashFrames = DAMAGE_FLASH_FRAMES;
@@ -919,7 +919,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   // Falling into a pit costs all 3 hearts instantly.
   if (p.y > state.levelHeight * TILE_SIZE + 100) {
     if (killPlayerByPit(p)) {
-      state.lives = 0;
+      if (!state.isAdmin) state.lives = 0;
       state.damageFlashFrames = DAMAGE_FLASH_FRAMES;
       playDeathSfx();
     }

@@ -50,6 +50,19 @@ describe('heart damage', () => {
     const blocked = damagePlayerHeart(state.player, 2);
     expect(blocked).toEqual({ lives: 2, damaged: false });
   });
+
+  it('mantém as vidas do administrador mesmo após muitos golpes', () => {
+    const state = createInitialState();
+    let lives = 3;
+    for (let hitNumber = 0; hitNumber < 10; hitNumber++) {
+      state.player.invincibleFrames = 0;
+      const hit = damagePlayerHeart(state.player, lives, state.player.x + 100, true);
+      lives = hit.lives;
+      expect(hit.damaged).toBe(true);
+      expect(state.player.isDead).toBe(false);
+    }
+    expect(lives).toBe(3);
+  });
 });
 
 describe('enemy rules and rewards', () => {

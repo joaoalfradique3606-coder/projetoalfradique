@@ -190,6 +190,7 @@ const Index = () => {
   if (view === 'game') return (
     <GameCanvas
       selectedCharacter={character}
+      isAdmin={profile.isAdmin}
       allyBirdEnabled={profile.isAdmin && allyBirdEnabled}
       onBackToSelect={() => {
         setActiveLevel(null); setActiveLevelMap(null);

@@ -38,9 +38,9 @@ export function rewardEnemyDefeat(
   return true;
 }
 
-export function damagePlayerHeart(player: Player, lives: number, sourceX = player.x) {
+export function damagePlayerHeart(player: Player, lives: number, sourceX = player.x, unlimitedLives = false) {
   if (player.isDead || player.invincibleFrames > 0) return { lives, damaged: false };
-  const remaining = Math.max(0, lives - 1);
+  const remaining = unlimitedLives ? lives : Math.max(0, lives - 1);
   const direction = player.x + player.width / 2 < sourceX ? -1 : 1;
   player.vx = direction * 6;
   player.vy = -6;

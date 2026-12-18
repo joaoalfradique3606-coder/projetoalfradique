@@ -321,6 +321,7 @@ export interface BossCopy {
 
 export interface GameState {
   player: Player;
+  isAdmin?: boolean;
   allyBird?: AllyBirdState | null;
   selectedCharacter: CharacterId;
   tiles: Tile[][];
