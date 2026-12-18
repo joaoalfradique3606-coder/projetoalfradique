@@ -281,7 +281,8 @@ export interface Boss {
   orangeOrangePassesRemaining?: number;
   orangeTirePending?: boolean;
   orangeTire?: OrangeTire;
-  pinkMode?: 'flying' | 'pre_dive' | 'dive_lock' | 'dive' | 'stunned' | 'weight_windup' | 'weight_dive' | 'weight_recover' | 'central_windup' | 'central_dive' | 'central_tremor' | 'sky_rise' | 'sky_egg_aim' | 'sky_egg_fall' | 'final_bird_windup' | 'final_bird_dive' | 'feather_rise' | 'feather_rain' | 'feather_descend';
+  pinkMode?: 'flying' | 'pre_dive' | 'dive_lock' | 'dive' | 'stunned' | 'transform_rise' | 'transform_grow' | 'weight_windup' | 'weight_dive' | 'weight_recover' | 'central_windup' | 'central_dive' | 'central_tremor' | 'sky_rise' | 'sky_egg_aim' | 'sky_egg_fall' | 'final_bird_windup' | 'final_bird_dive' | 'feather_rise' | 'feather_rain' | 'feather_descend';
+  pinkTransformScale?: number;
   pinkModeTimer?: number;
   pinkFacing?: 1 | -1;
   pinkEggsLaid?: number;

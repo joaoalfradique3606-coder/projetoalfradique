@@ -601,18 +601,16 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       const pinkFacing = b.pinkFacing ?? (b.vx >= 0 ? 1 : -1);
       if ((isOrange && b.vx > 0) || (!isOrange && pinkFacing > 0)) { ctx.translate(b.x * 2, 0); ctx.scale(-1, 1); }
       if (b.hitInvincible > 0 && Math.floor(b.hitInvincible / 4) % 2 === 0) ctx.globalAlpha = .4;
-      const pinkScale = !isOrange && b.stage >= 3 ? 1.55 : 1;
+      const pinkScale = !isOrange ? (b.pinkTransformScale ?? (b.stage >= 3 ? 1.55 : 1)) : 1;
       drawSprite(mainImg, b.x, b.y + (isOrange ? 1.8 : 0), isOrange ? 76 : 118 * pinkScale, isOrange ? 63 : 72 * pinkScale);
       ctx.restore();
-      if (!isOrange && (b.pinkMode === 'pre_dive' || b.pinkMode === 'dive_lock' || b.pinkMode === 'final_bird_windup')) {
-        const targetX = b.diveTargetX ?? b.x;
-        const targetY = state.player.y + state.player.height / 2;
-        const pulse = 20 + Math.sin((state.timeAccumulator + state.time) * 0.35) * 3;
+      if (!isOrange && b.pinkMode === 'transform_grow') {
+        const progress = Math.max(0, Math.min(1, ((b.pinkTransformScale ?? 1) - 1) / 0.55));
+        const pulse = 32 + progress * 48 + Math.sin((state.timeAccumulator + state.time) * 0.25) * 5;
         ctx.save();
-        ctx.globalAlpha = 0.95;
-        ctx.strokeStyle = '#ff334d'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.ellipse(targetX, targetY, pulse, pulse * 0.55, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(targetX - pulse - 8, targetY); ctx.lineTo(targetX - 8, targetY); ctx.moveTo(targetX + 8, targetY); ctx.lineTo(targetX + pulse + 8, targetY); ctx.stroke();
+        ctx.globalAlpha = 0.22 + progress * 0.35;
+        ctx.strokeStyle = '#f9a8d4'; ctx.lineWidth = 3 + progress * 2;
+        ctx.beginPath(); ctx.ellipse(b.x, b.y - 36 * pinkScale, pulse, pulse * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
       if (!isOrange && (b.pinkBlastFrames ?? 0) > 0 && b.pinkBlastX !== undefined && b.pinkBlastY !== undefined) {

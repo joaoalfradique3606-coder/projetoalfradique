@@ -2039,13 +2039,14 @@ function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
       b.pinkSlamDirection = 1;
       b.pinkGroundTiltDirection = undefined;
       b.pinkSlamCyclePending = false;
-      b.pinkMode = 'weight_windup';
+      b.pinkMode = 'transform_rise';
       b.pinkModeTimer = 0;
+      b.pinkTransformScale = 1;
       b.pinkTremorJumpTimer = 0;
       b.pinkSkyEggs = [];
       b.pinkSkyEggsDropped = 0;
       b.pinkFinalDiveDone = false;
-      addFloatingText(state, 'GOLPE NO CHÃO! A FASE FINAL COMEÇA!', b.x, b.y - 45);
+      addFloatingText(state, 'A ARARA VAI CRESCER!', b.x, b.y - 45);
     } else {
       if (b.stage >= 3 && b.pinkSlamSequence === 1 && b.pinkSlamCyclePending) {
         // The first corner only tilts the floor. After the full regular attack
@@ -2384,6 +2385,23 @@ function spawnPinkFeatherRain(state: GameState, b: NonNullable<GameState['boss']
   }
 }
 
+function trackPinkBirdAbovePlayer(state: GameState, b: NonNullable<GameState['boss']>, left: number, right: number) {
+  const p = state.player;
+  const scale = b.pinkTransformScale ?? (b.stage >= 3 ? 1.55 : 1);
+  const hoverOffset = Math.sin((b.phaseTimer ?? 0) / 28) * 38;
+  const targetX = Math.max(left + 32, Math.min(right - 32, p.x + p.width / 2 + hoverOffset));
+  const dx = targetX - b.x;
+  const desiredVx = Math.max(-3.2, Math.min(3.2, dx * 0.065));
+  b.vx += Math.max(-0.35, Math.min(0.35, desiredVx - b.vx));
+  if (Math.abs(dx) > 4 && Math.abs(b.vx) < 0.25) b.vx = Math.sign(dx) * 0.25;
+  b.x = Math.max(left + 24, Math.min(right - 24, b.x + b.vx));
+  const targetY = Math.max(state.cameraY + 90 + 72 * scale, p.y - 18);
+  b.y += Math.max(-3.5, Math.min(3.5, targetY - b.y));
+  b.vy = 0;
+  b.phaseTimer = (b.phaseTimer ?? 0) + 1;
+  if (Math.abs(b.vx) > 0.08) b.pinkFacing = b.vx > 0 ? 1 : -1;
+}
+
 function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
   const p = state.player, ground = bossGroundY(state), left = b.arenaLeftPx + 70, right = b.arenaRightPx - 70;
   if (b.introTimer > 0) { b.introTimer--; return; }
@@ -2415,6 +2433,16 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     addParticles(state, b.x, b.y - 2, '#f472b6', 14);
     addFloatingText(state, 'ATORDOADO! PULE NA CABEÇA!', b.x, b.y - 44);
   };
+  const finalQuakeActive = b.stage >= 3 && b.pinkSlamSequence === 3 && !b.pinkFinalDiveDone &&
+    ['central_tremor', 'sky_rise', 'sky_egg_aim', 'sky_egg_fall', 'final_bird_windup', 'final_bird_dive'].includes(mode);
+  if (finalQuakeActive) {
+    state.cameraShakeFrames = Math.max(state.cameraShakeFrames ?? 0, 4);
+    b.pinkTremorJumpTimer = Math.max(0, (b.pinkTremorJumpTimer ?? 0) - 1);
+    if (!p.isDead && p.isGrounded && (b.pinkTremorJumpTimer ?? 0) === 0) {
+      p.vy = JUMP_IMPULSE * 0.28; p.isGrounded = false; p.isJumping = false; p.jumpHoldFrames = 0;
+      b.pinkTremorJumpTimer = 18;
+    }
+  }
   const damageInArea = (x: number, y: number, radius: number) => {
     if (p.invincibleFrames > 0 || p.isDead) return;
     const closestX = Math.max(p.x, Math.min(x, p.x + p.width));
@@ -2451,19 +2479,12 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
       }
     }
   } else if (mode === 'pre_dive') {
-    const aimTargetX = Math.max(left + 32, Math.min(right - 32, p.x + p.width / 2));
-    const followDx = aimTargetX - b.x;
-    const followStep = Math.min(Math.abs(followDx), Math.abs(p.vx) * 0.78);
-    b.vx = Math.sign(followDx) * followStep;
-    b.x += b.vx;
-    b.vy = 0;
+    trackPinkBirdAbovePlayer(state, b, left, right);
     b.diveTargetX = b.x;
-    if (followStep > 0.01) b.pinkFacing = followDx > 0 ? 1 : -1;
     if (b.pinkModeTimer >= 180) {
       b.pinkModeTimer = 0;
       b.pinkMode = 'dive_lock';
       b.diveTargetX = b.x;
-      addFloatingText(state, 'MIRA TRAVADA!', b.diveTargetX, b.y - 42);
     }
   } else if (mode === 'dive_lock') {
     b.vx = 0; b.vy = 0;
@@ -2540,6 +2561,27 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
       b.pinkEggsLaid = 0; b.pinkChicksDefeated = 0; b.attackTimer = 180;
       b.pinkModeTimer = 0;
     }
+  } else if (mode === 'transform_rise') {
+    const growY = state.cameraY + 90 + 72 * 1.55;
+    b.vx = 0; b.vy = 0;
+    b.pinkTransformScale = 1;
+    b.y = Math.max(growY, b.y - 12);
+    if (b.y <= growY) {
+      b.y = growY;
+      b.pinkMode = 'transform_grow';
+      b.pinkModeTimer = 0;
+    }
+  } else if (mode === 'transform_grow') {
+    const growY = state.cameraY + 90 + 72 * 1.55;
+    b.vx = 0; b.vy = 0; b.y = growY;
+    b.pinkTransformScale = 1 + 0.55 * Math.min(1, b.pinkModeTimer / 180);
+    if (b.pinkModeTimer % 12 === 0) addParticles(state, b.x, b.y - 36 * b.pinkTransformScale, '#f9a8d4', 5);
+    if (b.pinkModeTimer >= 180) {
+      b.pinkTransformScale = 1.55;
+      b.pinkMode = 'weight_windup';
+      b.pinkModeTimer = 0;
+      addFloatingText(state, 'A ARARA CRESCEU!', b.x, b.y - 80);
+    }
   } else if (mode === 'weight_windup') {
     const dir = b.pinkSlamDirection ?? 1;
     b.pinkFacing = dir;
@@ -2602,14 +2644,6 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     }
   } else if (mode === 'central_tremor') {
     b.x = (left + right) / 2; b.y = groundedY; b.vy = 0;
-    if (!b.pinkFinalDiveDone) {
-      state.cameraShakeFrames = Math.max(state.cameraShakeFrames ?? 0, 4);
-      b.pinkTremorJumpTimer = Math.max(0, (b.pinkTremorJumpTimer ?? 0) - 1);
-      if (!p.isDead && p.isGrounded && (b.pinkTremorJumpTimer ?? 0) === 0) {
-        p.vy = JUMP_IMPULSE * 0.28; p.isGrounded = false; p.isJumping = false; p.jumpHoldFrames = 0;
-        b.pinkTremorJumpTimer = 18;
-      }
-    }
     if (!b.pinkFinalDiveDone && b.pinkModeTimer >= 90) {
       b.pinkMode = 'sky_rise'; b.pinkModeTimer = 0;
       b.eggs = []; b.copies = []; b.feathers = []; b.pinkSkyEggs = [];
@@ -2645,14 +2679,8 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
   } else if (mode === 'sky_egg_fall') {
     b.vx = 0; b.vy = 0; b.y = state.cameraY - 120;
   } else if (mode === 'final_bird_windup') {
-    b.vy = 0; b.y = state.cameraY + 135;
-    const followTargetX = Math.max(left + 50, Math.min(right - 50, p.x + p.width / 2));
-    const followDx = followTargetX - b.x;
-    const followStep = Math.min(Math.abs(followDx), Math.abs(p.vx) * 0.78);
-    b.vx = Math.sign(followDx) * followStep;
-    b.x += b.vx;
+    trackPinkBirdAbovePlayer(state, b, left, right);
     b.diveTargetX = b.x;
-    if (followStep > 0.01) b.pinkFacing = followDx > 0 ? 1 : -1;
     if (b.pinkModeTimer >= 180) {
       b.pinkMode = 'final_bird_dive'; b.pinkModeTimer = 0;
       b.diveTargetX = b.x;
@@ -2691,12 +2719,17 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
   b.pinkSkyEggs = (b.pinkSkyEggs ?? []).filter(o => {
     o.life--; o.vy = Math.min(20, o.vy + 0.18); o.y += o.vy; o.spin += 0.08;
     const impactY = floorAt(o.x, Math.min(o.y, ground));
+    const eggHalfWidth = 36, eggHalfHeight = 44;
+    if (p.invincibleFrames <= 0 && !p.isDead &&
+        p.x < o.x + eggHalfWidth && p.x + p.width > o.x - eggHalfWidth &&
+        p.y < o.y + eggHalfHeight && p.y + p.height > o.y - eggHalfHeight) {
+      hurtPlayer(state, o.x);
+    }
     if (o.y + 44 >= impactY) {
       b.pinkBlastX = o.x; b.pinkBlastY = impactY; b.pinkBlastFrames = 20;
       state.cameraShakeFrames = Math.max(state.cameraShakeFrames ?? 0, 16);
       addParticles(state, o.x, impactY - 4, '#f9a8d4', 24);
       addParticles(state, o.x, impactY - 4, '#fb7185', 14);
-      damageInArea(o.x, impactY - 12, 88);
       b.pinkMode = 'sky_egg_aim'; b.pinkModeTimer = 0;
       return false;
     }
@@ -2765,7 +2798,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     b.pinkModeTimer = 0;
   }
 
-  const pinkScale = b.stage >= 3 ? 1.55 : 1;
+  const pinkScale = b.pinkTransformScale ?? (b.stage >= 3 ? 1.55 : 1);
   const canStomp = b.pinkMode === 'stunned' || (b.pinkMode === 'central_tremor' && !!b.pinkFinalDiveDone);
   bossBodyHit(state, b, 118 * pinkScale, 72 * pinkScale, canStomp, b.stage >= 3 ? 18 : 0);
 }
