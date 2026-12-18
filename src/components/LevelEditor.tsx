@@ -166,6 +166,25 @@ export default function LevelEditor({ onBack }: Props) {
     setWorldPos(wx != null && wy != null ? { x: Number(wx), y: Number(wy) } : null);
   }
 
+  async function exportLevelData() {
+    try {
+      const localRaw = localStorage.getItem('jp-friends-custom-levels-v1');
+      let localLevels: unknown = [];
+      try { localLevels = localRaw ? JSON.parse(localRaw) : []; } catch { localLevels = { unreadableRaw: localRaw }; }
+      const visibleLevels = await listLevels();
+      const backup = { exportedAt: new Date().toISOString(), source: 'level-editor-export', localStorageKey: 'jp-friends-custom-levels-v1', localLevels, visibleLevels };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'backup-fases-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setMsg('Backup das fases exportado! Envie o arquivo aqui.');
+    } catch (e: any) { setMsg('Não foi possível exportar: ' + (e?.message || 'erro desconhecido')); }
+  }
   async function save() {
     if (!map.some(r => r.includes('S'))) { setMsg('Coloque o início do jogador (🚩)'); return; }
     if (!map.some(r => r.includes('*'))) { setMsg('Coloque a estrela final (⭐)'); return; }
@@ -340,6 +359,7 @@ export default function LevelEditor({ onBack }: Props) {
         <button onClick={save} disabled={saving} style={btn(saving ? '#a16207' : '#16a34a')}>{saving ? '⏳ Salvando…' : '💾 Salvar'}</button>
         {editingId && <button onClick={remove} style={btn('#dc2626')}>🗑 Apagar</button>}
         <button onClick={() => setShowAI(true)} style={btn('#9333ea')}>🤖 IA Inimigos</button>
+        <button onClick={exportLevelData} style={btn('#0369a1')}>📦 Exportar backup</button>
         <button onClick={() => resize(-10, 0)} style={btn('#374151')}>← W</button>
         <button onClick={() => resize(10, 0)} style={btn('#374151')}>W →</button>
         <button onClick={() => resize(0, -2)} style={btn('#374151')}>↑ H</button>
