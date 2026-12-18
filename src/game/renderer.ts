@@ -1156,26 +1156,13 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
     ctx.restore();
   }
 
-  if (state.orangeCutsceneActive && state.orangeCutscenePhase === 'battle_intro' && state.boss?.kind === 'orange_runner') {
-    const boss = state.boss;
-    ctx.save();
-    const barW = Math.min(420, ctx.canvas.width - 100), barX = (ctx.canvas.width - barW) / 2, barY = 22;
-    ctx.fillStyle = 'rgba(5, 8, 15, .88)'; ctx.fillRect(barX - 12, barY - 8, barW + 24, 42);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 13px "Public Sans", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('GATO LARANJA', ctx.canvas.width / 2, barY + 3);
-    ctx.fillStyle = '#3f1d16'; ctx.fillRect(barX, barY + 10, barW, 10);
-    ctx.fillStyle = '#f97316'; ctx.fillRect(barX, barY + 10, barW * Math.max(0, boss.hp) / 9, 10);
-    ctx.strokeStyle = '#fed7aa'; ctx.lineWidth = 1.5; ctx.strokeRect(barX, barY + 10, barW, 10);
-    ctx.restore();
-  }
-
   if (state.orangeCutsceneActive && state.orangeCutscenePhase === 'dialogue' && !state.levelComplete && !state.gameOver) {
     const lines = ['Olha só, quem finalmente resolveu aparecer!', 'Fiquei sabendo que você andou passando por cima dos lacaios do rei.', 'Espera... Você não conhece o Rei Gato?', 'É ele quem está liderando esta invasão.', 'E foi ele quem me mandou aqui e ordenou que eu...', 'PASSASSE POR CIMA DE VOCÊ!'];
     const fullLine = lines[state.orangeDialogueStep ?? 0] ?? '', dialogue = fullLine.slice(0, state.orangeDialogueChars ?? 0);
     ctx.save();
     // A soft cinematic veil removes visual clutter while keeping both characters visible.
     ctx.fillStyle = 'rgba(3, 5, 12, .28)'; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-    const boxH = 118, boxY = ctx.canvas.height - boxH - 18;
+    const boxH = 118, boxY = 18;
     ctx.fillStyle = 'rgba(5, 8, 15, .96)'; ctx.fillRect(18, boxY, ctx.canvas.width - 36, boxH);
     ctx.strokeStyle = '#f97316'; ctx.lineWidth = 3; ctx.strokeRect(18, boxY, ctx.canvas.width - 36, boxH);
     ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 17px "Public Sans", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
