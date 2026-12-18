@@ -230,7 +230,10 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
             isDead: false, deathTimer: 0, shadowTimer: 0,
           });
           break;
-        case 'A': // Caveira laranja / chefe corredor
+        case 'A': // Marcador visual do chefe laranja
+          tiles[r][c] = { type: 'empty' };
+          break;
+        case '%': // Gatilho invisível do chefe laranja
           tiles[r][c] = { type: 'orange_boss_trigger' };
           break;
         case 'J': // Homem sombrio v3: queda acionada pela marca dez blocos atrás
