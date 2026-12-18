@@ -135,8 +135,9 @@ function updateOrangeCutscene(state: GameState, input: InputState): GameState {
   state.cameraX = Math.max(0, p.x - 72);
 
   if (state.orangeCutscenePhase === 'entering') {
-    const targetX = state.cameraX + CANVAS_WIDTH - boss.width - 52;
+    const targetX = state.cameraX + CANVAS_WIDTH - 90; // boss sprite is 76px wide; Boss has no width property.
     boss.vx = 0;
+    if (!Number.isFinite(boss.x)) boss.x = state.cameraX + CANVAS_WIDTH + 120;
     if (boss.x > targetX) boss.x = Math.max(targetX, boss.x - 4.2);
     else {
       boss.x = targetX;
