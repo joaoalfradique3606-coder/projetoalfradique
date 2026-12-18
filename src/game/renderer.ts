@@ -642,15 +642,17 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
         }
         ctx.restore();
       }
-      const bx = state.cameraX + CANVAS_WIDTH / 2 - 160, by = state.cameraY + 30, bwid = 320;
-      ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(bx - 4, by - 4, bwid + 8, 22); ctx.fillStyle = isOrange ? (orangeRedForm ? '#7f1d1d' : '#7c2d12') : '#831843'; ctx.fillRect(bx, by, bwid, 14); ctx.fillStyle = isOrange ? (orangeRedForm ? '#ef4444' : '#f97316') : '#f472b6'; ctx.fillRect(bx, by, bwid * Math.max(0, b.hp) / 9, 14); ctx.fillStyle = '#fff'; for (let i = 1; i < 3; i++) ctx.fillRect(bx + (bwid * i) / 3 - 1.5, by - 3, 3, 20); ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillText(isOrange ? (orangeRedForm ? 'GATO VERMELHO • INVENCÍVEL' : 'CORREDOR LARANJA') : b.stage >= 3 ? 'PÁSSARO ROSA • CHÃO INCLINADO' : b.stage >= 2 ? 'PÁSSARO ROSA • PENAS ROSAS' : 'PÁSSARO ROSA', bx + bwid / 2, by - 8);
-      if (!isOrange) {
-        const chicksDefeated = Math.min(3, b.pinkChicksDefeated ?? 0);
-        const chickBarY = by + 20;
-        ctx.fillStyle = 'rgba(0,0,0,.78)'; ctx.fillRect(bx - 4, chickBarY - 3, bwid + 8, 26);
-        ctx.fillStyle = '#3b1026'; ctx.fillRect(bx, chickBarY, bwid, 8);
-        ctx.fillStyle = '#f9a8d4'; ctx.fillRect(bx, chickBarY, bwid * chicksDefeated / 3, 8);
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 10px monospace'; ctx.fillText(`FILHOTES DERROTADOS ${chicksDefeated}/3`, bx + bwid / 2, chickBarY + 20);
+      if (!state.orangeCutsceneActive) {
+        const bx = state.cameraX + CANVAS_WIDTH / 2 - 160, by = state.cameraY + 30, bwid = 320;
+        ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(bx - 4, by - 4, bwid + 8, 22); ctx.fillStyle = isOrange ? (orangeRedForm ? '#7f1d1d' : '#7c2d12') : '#831843'; ctx.fillRect(bx, by, bwid, 14); ctx.fillStyle = isOrange ? (orangeRedForm ? '#ef4444' : '#f97316') : '#f472b6'; ctx.fillRect(bx, by, bwid * Math.max(0, b.hp) / 9, 14); ctx.fillStyle = '#fff'; for (let i = 1; i < 3; i++) ctx.fillRect(bx + (bwid * i) / 3 - 1.5, by - 3, 3, 20); ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillText(isOrange ? (orangeRedForm ? 'GATO VERMELHO • INVENCÍVEL' : 'CORREDOR LARANJA') : b.stage >= 3 ? 'PÁSSARO ROSA • CHÃO INCLINADO' : b.stage >= 2 ? 'PÁSSARO ROSA • PENAS ROSAS' : 'PÁSSARO ROSA', bx + bwid / 2, by - 8);
+        if (!isOrange) {
+          const chicksDefeated = Math.min(3, b.pinkChicksDefeated ?? 0);
+          const chickBarY = by + 20;
+          ctx.fillStyle = 'rgba(0,0,0,.78)'; ctx.fillRect(bx - 4, chickBarY - 3, bwid + 8, 26);
+          ctx.fillStyle = '#3b1026'; ctx.fillRect(bx, chickBarY, bwid, 8);
+          ctx.fillStyle = '#f9a8d4'; ctx.fillRect(bx, chickBarY, bwid * chicksDefeated / 3, 8);
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 10px monospace'; ctx.fillText(`FILHOTES DERROTADOS ${chicksDefeated}/3`, bx + bwid / 2, chickBarY + 20);
+        }
       }
     }
     else {
