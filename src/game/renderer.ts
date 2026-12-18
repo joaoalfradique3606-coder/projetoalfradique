@@ -605,19 +605,12 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       drawSprite(mainImg, b.x, b.y + (isOrange ? 1.8 : 0), isOrange ? 76 : 118 * pinkScale, isOrange ? 63 : 72 * pinkScale);
       ctx.restore();
       if (!isOrange && (b.pinkMode === 'sky_egg_aim' || b.pinkMode === 'sky_egg_fall')) {
-        const arenaLeft = b.arenaLeftPx + 70;
-        const arenaRight = b.arenaRightPx - 70;
-        const arenaWidth = Math.max(1, arenaRight - arenaLeft - 48);
-        const nextIndex = b.pinkSkyEggsDropped ?? 0;
-        const nextX = arenaLeft + 24 + ((nextIndex * 137) % arenaWidth);
-        const targetX = b.pinkSkyEggs?.[0]?.x ?? nextX;
-        const targetY = state.cameraY + CANVAS_HEIGHT - 72;
+        const targetX = state.player.x + state.player.width / 2;
+        const targetY = state.player.y + state.player.height / 2;
         const pulse = 18 + Math.sin((state.timeAccumulator + state.time) * 0.35) * 3;
         ctx.save();
         ctx.globalAlpha = 0.9;
-        ctx.strokeStyle = '#ff334d'; ctx.lineWidth = 3; ctx.setLineDash([8, 6]);
-        ctx.beginPath(); ctx.moveTo(targetX, state.cameraY + 8); ctx.lineTo(targetX, targetY - pulse - 8); ctx.stroke();
-        ctx.setLineDash([]);
+        ctx.strokeStyle = '#ff334d'; ctx.lineWidth = 3;
         ctx.beginPath(); ctx.ellipse(targetX, targetY, pulse, pulse * 0.55, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(targetX - pulse - 8, targetY); ctx.lineTo(targetX - 8, targetY); ctx.moveTo(targetX + 8, targetY); ctx.lineTo(targetX + pulse + 8, targetY); ctx.stroke();
         ctx.restore();

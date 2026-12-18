@@ -2581,11 +2581,13 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     }
   } else if (mode === 'central_tremor') {
     b.x = (left + right) / 2; b.y = groundedY; b.vy = 0;
-    state.cameraShakeFrames = Math.max(state.cameraShakeFrames ?? 0, 4);
-    b.pinkTremorJumpTimer = Math.max(0, (b.pinkTremorJumpTimer ?? 0) - 1);
-    if (!p.isDead && p.isGrounded && (b.pinkTremorJumpTimer ?? 0) === 0) {
-      p.vy = JUMP_IMPULSE * 0.28; p.isGrounded = false; p.isJumping = false; p.jumpHoldFrames = 0;
-      b.pinkTremorJumpTimer = 18;
+    if (!b.pinkFinalDiveDone) {
+      state.cameraShakeFrames = Math.max(state.cameraShakeFrames ?? 0, 4);
+      b.pinkTremorJumpTimer = Math.max(0, (b.pinkTremorJumpTimer ?? 0) - 1);
+      if (!p.isDead && p.isGrounded && (b.pinkTremorJumpTimer ?? 0) === 0) {
+        p.vy = JUMP_IMPULSE * 0.28; p.isGrounded = false; p.isJumping = false; p.jumpHoldFrames = 0;
+        b.pinkTremorJumpTimer = 18;
+      }
     }
     if (!b.pinkFinalDiveDone && b.pinkModeTimer >= 90) {
       b.pinkMode = 'sky_rise'; b.pinkModeTimer = 0;
@@ -2606,13 +2608,11 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     const waitFrames = dropped === 0 ? 30 : PINK_FINAL_EGG_INTERVAL;
     if (b.pinkModeTimer >= waitFrames) {
       if ((b.pinkSkyEggsDropped ?? 0) < 9) {
-        const arenaWidth = Math.max(1, right - left - 48);
-        const dropIndex = b.pinkSkyEggsDropped ?? 0;
-        const dropX = left + 24 + ((dropIndex * 137) % arenaWidth);
-        b.pinkSkyEggs = [{ x: dropX, y: state.cameraY - 80, vx: 0, vy: 15, kind: 'egg', life: 180, spin: 0, giant: true }];
+        const targetX = Math.max(left + 24, Math.min(right - 24, p.x + p.width / 2));
+        b.pinkSkyEggs = [{ x: targetX, y: state.cameraY - 80, vx: 0, vy: 15, kind: 'egg', life: 180, spin: 0, targetX, giant: true }];
         b.pinkSkyEggsDropped = (b.pinkSkyEggsDropped ?? 0) + 1;
         b.pinkMode = 'sky_egg_fall'; b.pinkModeTimer = 0;
-        addFloatingText(state, `OVO ${b.pinkSkyEggsDropped}/9!`, dropX, state.cameraY + 16);
+        addFloatingText(state, `OVO ${b.pinkSkyEggsDropped}/9!`, targetX, state.cameraY + 16);
       } else {
         b.pinkMode = 'final_bird_windup'; b.pinkModeTimer = 0;
         b.diveTargetX = b.x;

@@ -422,12 +422,12 @@ describe('chefe rosa', () => {
     expect(boss.pinkFinalDiveDone).toBe(true);
     expect(boss.vulnerableFrames).toBeGreaterThan(0);
 
-    // The final quake stays active indefinitely and allows a full manual jump.
-    for (let i = 0; i < 150; i++) {
+    // The impact quake ends, while the fallen boss stays still and vulnerable.
+    for (let i = 0; i < 60; i++) {
       updateGame(state, idle);
       expect(boss.pinkMode).toBe('central_tremor');
-      expect(state.cameraShakeFrames).toBeGreaterThan(0);
     }
+    expect(state.cameraShakeFrames).toBe(0);
 
     // A manual input while grounded gets the normal, full jump impulse.
     player.y = floorYAt(state, player.x + player.width / 2, player.y) - player.height;
