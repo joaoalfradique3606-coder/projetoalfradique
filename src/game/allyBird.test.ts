@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createAllyBird, followPoint, updateAllyBird, worldBirdTarget } from './allyBird';
+import { createAllyBird, followPoint, updateAllyBird, worldBirdOrbitTarget, worldBirdTarget } from './allyBird';
 import type { Player } from './types';
 
 const player: Player = {
@@ -11,8 +11,8 @@ const player: Player = {
 describe('companheiro pássaro aliado', () => {
   it('começa atrás do jogador e acompanha a direção sem alterar o estado do personagem', () => {
     const bird = createAllyBird(player);
-    expect(bird.x).toBe(82);
-    expect(bird.y).toBeCloseTo(92.24);
+    expect(bird.x).toBe(92);
+    expect(bird.y).toBe(90);
     const moved = updateAllyBird(bird, { ...player, x: 130, facing: -1 });
     expect(moved.x).toBeGreaterThan(bird.x);
     expect(moved.facing).toBe(-1);
@@ -34,5 +34,21 @@ describe('companheiro pássaro aliado', () => {
     expect(worldBirdTarget(100, 100, 'up')).toEqual({ x: 100, y: 126 });
     expect(worldBirdTarget(100, 100, 'left')).toEqual({ x: 126, y: 100 });
     expect(worldBirdTarget(100, 100, 'right')).toEqual({ x: 74, y: 100 });
+  });
+
+  it('faz o pássaro explorar o céu ao redor do protagonista no mundo aberto', () => {
+    const first = worldBirdOrbitTarget(100, 100, 'right', 0);
+    const later = worldBirdOrbitTarget(100, 100, 'right', Math.PI / 2);
+    expect(first).toEqual({ x: 126, y: 92 });
+    expect(later.x).not.toBeCloseTo(first.x);
+    expect(later.y).toBeGreaterThan(first.y);
+  });
+
+  it('move a posição de voo entre os arredores do protagonista durante a fase', () => {
+    const bird = createAllyBird(player);
+    const later = updateAllyBird(bird, player, 0.5);
+    expect(later.hoverPhase).toBeGreaterThan(bird.hoverPhase);
+    expect(Math.hypot(later.x - bird.x, later.y - bird.y)).toBeGreaterThan(0);
+    expect(Math.abs(later.x - (player.x + player.width / 2))).toBeLessThan(120);
   });
 });

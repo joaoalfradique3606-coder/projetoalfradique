@@ -8,25 +8,26 @@ export interface FollowerPoint {
 export type FollowerDirection = 'up' | 'down' | 'left' | 'right';
 
 export function createAllyBird(player: Player): AllyBirdState {
-  const target = stageBirdTarget(player);
+  const target = stageBirdTarget(player, 0);
   return { ...target, facing: player.facing, hoverPhase: 0 };
 }
 
 export function updateAllyBird(bird: AllyBirdState, player: Player, deltaSeconds = 1 / 60): AllyBirdState {
-  const target = stageBirdTarget(player);
-  const point = followPoint(bird, target, deltaSeconds, 7.5, 220);
+  const hoverPhase = bird.hoverPhase + Math.max(0, deltaSeconds) * 2.8;
+  const target = stageBirdTarget(player, hoverPhase);
+  const point = followPoint(bird, target, deltaSeconds, 3.8, 280);
   return {
     ...bird,
     ...point,
     facing: player.facing,
-    hoverPhase: bird.hoverPhase + Math.max(0, deltaSeconds) * 8,
+    hoverPhase,
   };
 }
 
-function stageBirdTarget(player: Player): FollowerPoint {
+function stageBirdTarget(player: Player, phase: number): FollowerPoint {
   return {
-    x: player.x + player.width / 2 - player.facing * 34,
-    y: player.y + player.height * 0.46 - 8,
+    x: player.x + player.width / 2 - player.facing * 24 + Math.sin(phase * 0.73) * 56,
+    y: player.y - 18 + Math.cos(phase * 1.1) * 28,
   };
 }
 
@@ -35,6 +36,20 @@ export function worldBirdTarget(x: number, y: number, direction: FollowerDirecti
   if (direction === 'up') return { x, y: y + gap };
   if (direction === 'left') return { x: x + gap, y };
   return { x: x - gap, y };
+}
+
+export function worldBirdOrbitTarget(x: number, y: number, direction: FollowerDirection, phase: number): FollowerPoint {
+  const offsets: Record<FollowerDirection, FollowerPoint> = {
+    up: { x: 0, y: 12 },
+    down: { x: 0, y: -20 },
+    left: { x: 16, y: -8 },
+    right: { x: -16, y: -8 },
+  };
+  const lead = offsets[direction];
+  return {
+    x: x + lead.x + Math.cos(phase * 0.72) * 42,
+    y: y + lead.y + Math.sin(phase) * 28,
+  };
 }
 
 export function followPoint(

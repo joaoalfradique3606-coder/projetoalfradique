@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUp, ArrowDown, Coins } from 'lucide-react';
 import { CharacterId } from '../game/types';
-import { followPoint, worldBirdTarget, type FollowerPoint } from '../game/allyBird';
+import { followPoint, worldBirdOrbitTarget, type FollowerPoint } from '../game/allyBird';
 import { cityCamera } from '../game/camera';
 import { Button } from '@/components/ui/button';
 import { LevelData, listLevels, listProgress } from '../game/levels';
@@ -86,6 +86,8 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
   const dirRef = useRef<Dir>('down');
   const bobRef = useRef(0);
   const allyBirdPosRef = useRef<FollowerPoint | null>(null);
+  const allyBirdPhaseRef = useRef(0);
+  const allyBirdDirRef = useRef<Dir>('left');
   const allyBirdImages = useRef<Partial<Record<Dir, HTMLImageElement>>>({});
   // Held direction buttons and keyboard share direct, collision-aware movement.
   const keysRef = useRef<Record<string, boolean>>({});
@@ -455,12 +457,25 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
       }
 
       if (allyBirdEnabled) {
-        const target = worldBirdTarget(p.x, p.y, dirRef.current);
-        allyBirdPosRef.current = allyBirdPosRef.current
-          ? followPoint(allyBirdPosRef.current, target, dt, 7.5, 220)
+        allyBirdPhaseRef.current += dt * 1.8;
+        const target = worldBirdOrbitTarget(p.x, p.y, dirRef.current, allyBirdPhaseRef.current);
+        const previousBirdPos = allyBirdPosRef.current;
+        const nextBirdPos = previousBirdPos
+          ? followPoint(previousBirdPos, target, dt, 3.2, 280)
           : target;
+        if (previousBirdPos) {
+          const dx = nextBirdPos.x - previousBirdPos.x;
+          const dy = nextBirdPos.y - previousBirdPos.y;
+          if (Math.hypot(dx, dy) > 0.03) allyBirdDirRef.current = Math.abs(dx) > Math.abs(dy)
+            ? (dx > 0 ? 'right' : 'left')
+            : (dy > 0 ? 'down' : 'up');
+        } else {
+          allyBirdDirRef.current = dirRef.current;
+        }
+        allyBirdPosRef.current = nextBirdPos;
       } else {
         allyBirdPosRef.current = null;
+        allyBirdPhaseRef.current = 0;
       }
 
       // camera
@@ -590,13 +605,14 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
 
       }
 
-      // O companheiro usa apenas poses de voo do PDF e permanece neutro, sem colisão ou ataques.
+      // O companheiro voa em órbita ao redor do jogador e não participa de colisões ou ataques.
       const birdPos = allyBirdPosRef.current;
-      const birdImage = allyBirdImages.current[dirRef.current];
+      const birdImage = allyBirdImages.current[allyBirdDirRef.current];
       if (allyBirdEnabled && birdPos && birdImage?.complete && birdImage.naturalWidth > 0) {
-        const birdHeight = 28;
+        const birdHeight = 19;
         const birdWidth = birdHeight * birdImage.naturalWidth / birdImage.naturalHeight;
-        ctx.drawImage(birdImage, birdPos.x - birdWidth / 2, birdPos.y - birdHeight, birdWidth, birdHeight);
+        const flightBob = Math.sin(allyBirdPhaseRef.current * 2.3) * 2;
+        ctx.drawImage(birdImage, birdPos.x - birdWidth / 2, birdPos.y - birdHeight / 2 + flightBob, birdWidth, birdHeight);
       }
 
       // player — durante a chegada, somente o João aparece saindo do túnel.
