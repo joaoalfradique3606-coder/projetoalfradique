@@ -1156,6 +1156,15 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
     ctx.restore();
   }
 
+  if (state.orangeCutsceneActive && state.orangeCutscenePhase === 'dialogue' && !state.levelComplete && !state.gameOver) {
+    const lines = ['Olha só, quem finalmente resolveu aparecer!', 'Fiquei sabendo que você andou passando por cima dos lacaios do rei.', 'Espera... Você não conhece o Rei Gato?', 'É ele quem está liderando esta invasão.', 'E foi ele quem me mandou aqui e ordenou que eu...', 'PASSASSE POR CIMA DE VOCÊ!'];
+    const fullLine = lines[state.orangeDialogueStep ?? 0] ?? '', dialogue = fullLine.slice(0, state.orangeDialogueChars ?? 0);
+    ctx.save(); const boxH = 118, boxY = 18; ctx.fillStyle = 'rgba(5, 8, 15, .94)'; ctx.fillRect(18, boxY, ctx.canvas.width - 36, boxH);
+    ctx.strokeStyle = '#f97316'; ctx.lineWidth = 3; ctx.strokeRect(18, boxY, ctx.canvas.width - 36, boxH); ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 17px "Public Sans", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    const words = dialogue.split(' '); let line = '', lineY = boxY + 16; for (const word of words) { const candidate = line ? line + ' ' + word : word; if (ctx.measureText(candidate).width > ctx.canvas.width - 64) { ctx.fillText(line, 34, lineY); line = word; lineY += 23; } else line = candidate; }
+    if (line) ctx.fillText(line, 34, lineY); ctx.fillStyle = '#fdba74'; ctx.font = 'bold 12px "Public Sans", sans-serif'; ctx.textAlign = 'right'; ctx.fillText((state.orangeDialogueChars ?? 0) >= fullLine.length ? 'TOQUE PARA CONTINUAR' : '…', ctx.canvas.width - 32, boxY + boxH - 17); ctx.restore();
+  }
+
   if (state.shadowDialogueActive && !state.levelComplete && !state.gameOver) {
     const lines = [
       'Finalmente… você chegou.',
