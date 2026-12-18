@@ -36,7 +36,8 @@ function startPinkBoss() {
   const state = createInitialState();
   startBoss(state, 'pink_bird');
   const boss = state.boss!;
-  boss.hp = 9; // Os testes de sequência usam a vida cheia; o jogo real inicia em 4/9 para teste.
+  boss.hp = 9; // Os testes de sequência usam a vida cheia e começam pela fase inicial.
+  boss.stage = 1;
   boss.introTimer = 0;
   boss.phase = 'idle';
   boss.pinkMode = 'flying';
@@ -93,10 +94,12 @@ function stompChick(state: GameState, boss: NonNullable<GameState['boss']>, grou
 }
 
 describe('chefe rosa', () => {
-  it('começa com 4 de 9 pontos de vida para facilitar o teste', () => {
+  it('começa na fase final com 1 de 9 pontos de vida', () => {
     const state = createInitialState();
     startBoss(state, 'pink_bird');
-    expect(state.boss?.hp).toBe(4);
+    expect(state.boss?.hp).toBe(1);
+    expect(state.boss?.stage).toBe(3);
+    expect(state.boss?.pinkMode).toBe('sky_rise');
   });
 
   it('solta ovos a cada 3 segundos, limita a três e continua voando enquanto os filhotes perseguem o jogador', () => {
@@ -259,7 +262,7 @@ describe('chefe rosa', () => {
       const state = createInitialState();
       startBoss(state, kind);
       state.player.invincibleFrames = 0;
-      expect(state.boss?.hp).toBe(4);
+      expect(state.boss?.hp).toBe(kind === 'pink_bird' ? 1 : 4);
       expect(state.bossShieldCharges).toBe(3);
       updateGame(state, { ...idle, coffeePressed: true });
       expect(state.bossShieldCharges).toBe(2);
@@ -392,7 +395,8 @@ describe('chefe rosa', () => {
 
     // Nine fast, giant eggs land one at a time, explode, and never hatch.
     for (let count = 1; count <= 9; count++) {
-      for (let i = 0; i < 31 && boss.pinkMode === 'sky_egg_aim'; i++) updateGame(state, idle);
+      const waitFrames = count === 1 ? 31 : 61;
+      for (let i = 0; i < waitFrames && boss.pinkMode === 'sky_egg_aim'; i++) updateGame(state, idle);
       expect(boss.pinkMode).toBe('sky_egg_fall');
       expect(boss.pinkSkyEggs).toHaveLength(1);
       expect(boss.pinkSkyEggs![0].giant).toBe(true);
@@ -408,7 +412,7 @@ describe('chefe rosa', () => {
       expect(boss.copies).toHaveLength(0);
     }
 
-    for (let i = 0; i < 31 && boss.pinkMode === 'sky_egg_aim'; i++) updateGame(state, idle);
+    for (let i = 0; i < 61 && boss.pinkMode === 'sky_egg_aim'; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('final_bird_windup');
     for (let i = 0; i < 31 && boss.pinkMode === 'final_bird_windup'; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('final_bird_dive');

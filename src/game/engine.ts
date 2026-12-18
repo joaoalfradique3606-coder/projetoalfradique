@@ -10,7 +10,7 @@ import { playJumpSfx, playSpringSfx, playBlockHitSfx, playStompSfx, playCoinSfx,
 import { DAMAGE_FLASH_FRAMES, damagePlayerHeart, defeatEnemy, isEnemyOnScreen, isIndestructibleEnemy, killPlayerByPit, rewardEnemyDefeat } from './combatRules';
 
 const FPS = 60;
-const PINK_FINAL_EGG_INTERVAL = 2 * FPS;
+const PINK_FINAL_EGG_INTERVAL = FPS;
 const SHADOW_MAN_VISIBLE_FRAMES = Math.round(FPS * 0.5);
 const SPECIAL_TIMINGS: Partial<Record<GameState['selectedCharacter'], { duration?: number; cooldown: number }>> = {
   jp: { duration: 15 * FPS, cooldown: 30 * FPS },
@@ -1893,6 +1893,7 @@ function checkTileInteractions(state: GameState) {
 
 export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange_runner' | 'pink_bird' = 'alien') {
   const p = state.player;
+  const pinkStartsFinal = kind === 'pink_bird';
   if (state.boss) return;
   const bossStartX = state.cameraX + CANVAS_WIDTH / 2;
   const playerCenterX = p.x + p.width / 2;
@@ -1913,16 +1914,16 @@ export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange
       state.starShots = [];
       state.boss = {
         kind, active: true, x: bossStartX, y: kind === 'cat_king' ? p.y - 150 : kind === 'orange_runner' ? bossGroundY(state) : p.y - 180,
-        vx: kind === 'orange_runner' ? orangeStartDirection * 6.8 : kind === 'pink_bird' ? 2.4 : 1.4, vy: 0, hp: 4, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
+        vx: kind === 'orange_runner' ? orangeStartDirection * 6.8 : kind === 'pink_bird' ? 2.4 : 1.4, vy: 0, hp: pinkStartsFinal ? 1 : 4, stage: pinkStartsFinal ? 3 : 1, phase: 'spawning_cats', phaseTimer: 0,
         attackTimer: kind === 'pink_bird' ? 180 : 60, catsSpawned: 0, catsKilled: 0, diveTargetX: 0, hitInvincible: 0,
         arenaLeftPx: state.cameraX, arenaRightPx: state.cameraX + CANVAS_WIDTH,
-        introTimer: 140, cats: [], orbs: [], dogTimer: 0, defeatTimer: 0, paralyzeFrames: 0,
+        introTimer: pinkStartsFinal ? 0 : 140, cats: [], orbs: [], dogTimer: 0, defeatTimer: 0, paralyzeFrames: 0,
         copies: [], eggs: [], feathers: [], attackCount: 0, vulnerableFrames: 0,
         currentDirection: 1, currentStrength: 0.35,
         orangeManeuver: 'straight', orangeManeuverDone: false, orangeJumping: false, orangeFirstRun: kind === 'orange_runner',
         orangeForm: 'orange', orangeRedPassesRemaining: 0, orangePassArmed: false,
         orangeOrangePassesRemaining: 0, orangeTirePending: false,
-        pinkMode: kind === 'pink_bird' ? 'flying' : undefined, pinkModeTimer: 0, pinkEggsLaid: 0, pinkChicksDefeated: 0, pinkFeatherTimer: 300,
+        pinkMode: kind === 'pink_bird' ? (pinkStartsFinal ? 'sky_rise' : 'flying') : undefined, pinkModeTimer: 0, pinkEggsLaid: 0, pinkChicksDefeated: 0, pinkFeatherTimer: 300,
         pinkFacing: 1,
         pinkSlamDirection: 1, pinkSlamSequence: 0, pinkStompGraceFrames: 0, pinkTremorJumpTimer: 0,
         pinkFeatherRainFrames: 0, pinkFeatherSpawnTimer: 0,
