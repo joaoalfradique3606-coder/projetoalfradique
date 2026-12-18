@@ -137,11 +137,15 @@ function updateOrangeCutscene(state: GameState, input: InputState): GameState {
   if (state.orangeCutscenePhase === 'camera_pan') {
     const targetCameraX = Math.max(state.cameraX, p.x - 140);
     state.cameraX = Math.min(targetCameraX, state.cameraX + 3.5);
+    // Keep the boss anchored beyond the right edge while the camera moves.
+    // Otherwise the camera catches up with his old world position and he
+    // appears on top of the player during the intro.
+    boss.x = state.cameraX + CANVAS_WIDTH + 120;
+    boss.y = bossGroundY(state);
+    boss.vx = 0;
     if (targetCameraX - state.cameraX <= 1.5) {
       state.cameraX = targetCameraX;
       boss.x = state.cameraX + CANVAS_WIDTH + 120;
-      boss.y = bossGroundY(state);
-      boss.vx = 0;
       boss.arenaLeftPx = state.cameraX;
       boss.arenaRightPx = state.cameraX + CANVAS_WIDTH;
       state.orangeCutscenePhase = 'entering';
@@ -189,9 +193,10 @@ function updateOrangeCutscene(state: GameState, input: InputState): GameState {
         state.orangeCutsceneActive = false;
         state.orangeCutscenePhase = undefined;
         state.orangeCutsceneFrames = 0;
+        // Give the player two full seconds to react before the first charge.
         boss.vx = -6.8;
         boss.orangeFirstRun = true;
-        boss.introTimer = 0;
+        boss.introTimer = 2 * FPS;
       }
     }
     return state;
@@ -2419,10 +2424,14 @@ function updateOrangeRunner(state: GameState, b: NonNullable<GameState['boss']>)
     completePass();
     b.vx = Math.abs(speed);
     chooseNextManeuver();
+    b.introTimer = FPS;
+    return;
   } else if (b.x > exitRight) {
     completePass();
     b.vx = -Math.abs(speed);
     chooseNextManeuver();
+    b.introTimer = FPS;
+    return;
   }
   if (b.orangeJumping) {
     b.y += b.vy;
