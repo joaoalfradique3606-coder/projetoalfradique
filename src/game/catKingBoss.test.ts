@@ -10,7 +10,7 @@ const idle: InputState = {
 };
 
 describe('gato-rei sombrio', () => {
-  it('ativa pela caveirinha verde com 4 de 9 de vida e remove os poderes', () => {
+  it('ativa pela caveirinha verde com 9 de 9 de vida e remove os poderes', () => {
     const state = createInitialState();
     const col = Math.floor((state.player.x + state.player.width / 2) / TILE_SIZE);
     state.tiles[0][col] = { type: 'cat_boss_trigger' };
@@ -21,7 +21,7 @@ describe('gato-rei sombrio', () => {
     updateGame(state, idle);
 
     expect(state.boss?.kind).toBe('cat_king');
-    expect(state.boss?.hp).toBe(4);
+    expect(state.boss?.hp).toBe(9);
     expect(state.boss?.active).toBe(true);
     expect(state.player.power).toBe('small');
     expect(state.coffeeActive).toBe(false);

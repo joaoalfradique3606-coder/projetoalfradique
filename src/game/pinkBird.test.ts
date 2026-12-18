@@ -94,12 +94,12 @@ function stompChick(state: GameState, boss: NonNullable<GameState['boss']>, grou
 }
 
 describe('chefe rosa', () => {
-  it('começa na fase final com 1 de 9 pontos de vida', () => {
+  it('começa com a vida cheia e na primeira fase', () => {
     const state = createInitialState();
     startBoss(state, 'pink_bird');
-    expect(state.boss?.hp).toBe(1);
-    expect(state.boss?.stage).toBe(3);
-    expect(state.boss?.pinkMode).toBe('sky_rise');
+    expect(state.boss?.hp).toBe(9);
+    expect(state.boss?.stage).toBe(1);
+    expect(state.boss?.pinkMode).toBe('flying');
   });
 
   it('solta ovos a cada 3 segundos, limita a três e continua voando enquanto os filhotes perseguem o jogador', () => {
@@ -262,7 +262,7 @@ describe('chefe rosa', () => {
       const state = createInitialState();
       startBoss(state, kind);
       state.player.invincibleFrames = 0;
-      expect(state.boss?.hp).toBe(kind === 'pink_bird' ? 1 : 4);
+      expect(state.boss?.hp).toBe(9);
       expect(state.bossShieldCharges).toBe(3);
       updateGame(state, { ...idle, coffeePressed: true });
       expect(state.bossShieldCharges).toBe(2);
