@@ -1124,7 +1124,7 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
   // Floating texts
   state.floatingTexts.forEach(ft => {
     ctx.globalAlpha = ft.life / 40;
-    ctx.fillStyle = '#FFF';
+    ctx.fillStyle = ft.text.includes('♥') ? '#ef4444' : '#FFF';
     ctx.font = 'bold 16px "Public Sans", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(ft.text, ft.x, ft.y);
@@ -1425,7 +1425,8 @@ export function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number,
       if (eggNestSheetImg.complete && eggNestSheetImg.naturalWidth >= 1536) {
         const frame = Math.max(0, Math.min(5, stompCount));
         const sx = (frame % 3) * 512, sy = Math.floor(frame / 3) * 512;
-        ctx.drawImage(eggNestSheetImg, sx, sy, 512, 512, x - 14, y - 24, TILE_SIZE + 28, TILE_SIZE + 28);
+        // Align the nest's transparent-bottom sprite so the nest base rests on the tile floor.
+        ctx.drawImage(eggNestSheetImg, sx, sy, 512, 512, x - 14, y - 31, TILE_SIZE + 28, TILE_SIZE + 28);
       } else {
         ctx.font = '32px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🪺', x + TILE_SIZE / 2, y + TILE_SIZE / 2 + 10);
       }
