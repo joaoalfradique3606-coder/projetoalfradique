@@ -2051,7 +2051,7 @@ function checkTileInteractions(state: GameState) {
     state.birdEggPressedKey = eggKey;
     egg.stompCount = Math.min(6, (egg.stompCount ?? 0) + 1);
     // Cada pisada lança o jogador para o lado e um pouco para cima.
-    const knockbackDirection = (p.x + p.width / 2) < (eggX + TILE_SIZE / 2) ? -1 : 1;
+    const knockbackDirection = p.facing; // lança para o lado em que o jogador está olhando.
     p.vx = knockbackDirection * 5.5;
     p.vy = JUMP_IMPULSE * 0.48;
     p.isJumping = true;

@@ -1426,7 +1426,7 @@ export function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number,
         const frame = Math.max(0, Math.min(5, stompCount));
         const sx = (frame % 3) * 100, sy = Math.floor(frame / 3) * 100;
         // Keep the supplied sprite artwork intact, including its dark outlines; render it small and rest it on the floor.
-        const eggSize = 44; // chick is drawn 38px tall; egg and nest are just slightly larger.
+        const eggSize = 40; // passarinho: 38px; ovo: apenas 2px maior.
         ctx.drawImage(eggNestSheetImg, sx, sy, 100, 100, x + (TILE_SIZE - eggSize) / 2, y + TILE_SIZE - eggSize, eggSize, eggSize);
       } else {
         ctx.font = '32px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🪺', x + TILE_SIZE / 2, y + TILE_SIZE / 2 + 10);
