@@ -1116,7 +1116,17 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     state.birdEggCameraLocked = false;
     state.birdEggCameraCentering = false;
     state.birdEggCameraHoldY = undefined;
-    if (state.boss && state.boss.active && state.boss.kind !== 'parrot_tornado') {
+    // O chefe cinza transforma a tela atual em uma arena fixa assim que entra na tela.
+    const grayBoss = state.enemies.find(e => !e.isDead && e.type === 'gray_chaser');
+    if (grayBoss && grayBoss.grayChaserCameraX === undefined &&
+        grayBoss.x + grayBoss.width >= state.cameraX && grayBoss.x <= state.cameraX + CANVAS_WIDTH) {
+      grayBoss.grayChaserCameraX = state.cameraX;
+      grayBoss.grayChaserCameraY = state.cameraY;
+    }
+    if (grayBoss && grayBoss.grayChaserCameraX !== undefined) {
+      state.cameraX = grayBoss.grayChaserCameraX;
+      state.cameraY = grayBoss.grayChaserCameraY ?? state.cameraY;
+    } else if (state.boss && state.boss.active && state.boss.kind !== 'parrot_tornado') {
       state.cameraX = state.boss.arenaLeftPx;
       state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
     } else {
@@ -1136,6 +1146,15 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       p.x = maxPlayerX;
       if (p.vx > 0) p.vx = 0;
     }
+  }
+
+  // Enquanto o chefe cinza estiver ativo, o jogador não sai da tela parada.
+  const grayArena = state.enemies.find(e => !e.isDead && e.type === 'gray_chaser' && e.grayChaserCameraX !== undefined);
+  if (grayArena) {
+    const minPlayerX = state.cameraX + 8;
+    const maxPlayerX = state.cameraX + CANVAS_WIDTH - p.width - 8;
+    if (p.x < minPlayerX) { p.x = minPlayerX; if (p.vx < 0) p.vx = 0; }
+    if (p.x > maxPlayerX) { p.x = maxPlayerX; if (p.vx > 0) p.vx = 0; }
   }
 
   // Boss arena: clamp player horizontally
@@ -1781,7 +1800,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy) {
     const dir = p.x + p.width / 2 >= enemy.x + enemy.width / 2 ? 1 : -1;
     enemy.walkDir = dir; enemy.vx = dir * 2.8; enemy.x += enemy.vx;
     if (grounded && (enemy.grayChaserTimer || 0) <= 0) {
-      if ((enemy.grayChaserJumps || 0) >= 15) {
+      if ((enemy.grayChaserJumps || 0) >= 10) {
         enemy.grayChaserPhase = 'launch'; enemy.vx = 0; enemy.vy = -15;
       } else {
         enemy.vy = -8.5; enemy.grayChaserJumps = (enemy.grayChaserJumps || 0) + 1;
