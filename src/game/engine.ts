@@ -1765,6 +1765,73 @@ export function updateLasers(state: GameState) {
   });
 }
 
+function updateGrayChaser(state: GameState, enemy: Enemy) {
+  const p = state.player;
+  const phase = enemy.grayChaserPhase || 'chase';
+  const groundRow = Math.floor((enemy.y + enemy.height + 1) / TILE_SIZE);
+  let grounded = false;
+  for (let c = Math.floor(enemy.x / TILE_SIZE); c <= Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE); c++) {
+    if (isSolid(getTile(state, c, groundRow)) && enemy.vy >= 0) {
+      enemy.y = groundRow * TILE_SIZE - enemy.height; enemy.vy = 0; grounded = true;
+    }
+  }
+  enemy.grayChaserGrounded = grounded;
+  if (phase === 'chase') {
+    enemy.vy = Math.min(12, enemy.vy + GRAVITY);
+    const dir = p.x + p.width / 2 >= enemy.x + enemy.width / 2 ? 1 : -1;
+    enemy.walkDir = dir; enemy.vx = dir * 2.8; enemy.x += enemy.vx;
+    if (grounded && (enemy.grayChaserTimer || 0) <= 0) {
+      enemy.vy = -8.5; enemy.grayChaserJumps = (enemy.grayChaserJumps || 0) + 1;
+      enemy.grayChaserTimer = 28;
+      if (enemy.grayChaserJumps >= 15) enemy.grayChaserPhase = 'launch';
+    } else if ((enemy.grayChaserTimer || 0) > 0) enemy.grayChaserTimer = (enemy.grayChaserTimer || 0) - 1;
+    enemy.y += enemy.vy; return;
+  }
+  if (phase === 'launch') {
+    enemy.vx = 0; enemy.vy = -15; enemy.y += enemy.vy;
+    if (enemy.y + enemy.height < state.cameraY - 20) {
+      enemy.grayChaserPhase = 'tracking'; enemy.grayChaserTimer = 5 * FPS;
+      enemy.grayChaserAimX = p.x + p.width / 2; enemy.grayChaserAimY = p.y + p.height / 2;
+    }
+    return;
+  }
+  if (phase === 'tracking') {
+    const tx = p.x + p.width / 2, ty = p.y + p.height / 2;
+    const dx = tx - (enemy.grayChaserAimX ?? tx), dy = ty - (enemy.grayChaserAimY ?? ty);
+    const distance = Math.hypot(dx, dy) || 1, step = Math.min(2.8, distance);
+    enemy.grayChaserAimX = (enemy.grayChaserAimX ?? tx) + dx / distance * step;
+    enemy.grayChaserAimY = (enemy.grayChaserAimY ?? ty) + dy / distance * step;
+    enemy.grayChaserTimer = (enemy.grayChaserTimer || 0) - 1;
+    if (enemy.grayChaserTimer <= 0) { enemy.grayChaserPhase = 'locked'; enemy.grayChaserTimer = FPS; }
+    return;
+  }
+  if (phase === 'locked') {
+    enemy.grayChaserTimer = (enemy.grayChaserTimer || 0) - 1;
+    if (enemy.grayChaserTimer <= 0) {
+      enemy.grayChaserPhase = 'fall'; enemy.x = (enemy.grayChaserAimX ?? enemy.x) - enemy.width / 2;
+      enemy.y = state.cameraY - enemy.height - 8; enemy.vy = 20;
+    }
+    return;
+  }
+  if (phase === 'fall') {
+    enemy.vy = Math.min(24, enemy.vy + 1.5);
+    const previousBottom = enemy.y + enemy.height; enemy.y += enemy.vy;
+    const row = Math.floor((enemy.y + enemy.height) / TILE_SIZE);
+    for (let c = Math.floor(enemy.x / TILE_SIZE); c <= Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE); c++) {
+      if (isSolid(getTile(state, c, row)) && previousBottom <= row * TILE_SIZE) {
+        enemy.y = row * TILE_SIZE - enemy.height; enemy.vy = 0; enemy.grayChaserPhase = 'chase';
+        enemy.grayChaserJumps = 0; enemy.grayChaserTimer = 25;
+        enemy.grayChaserAimX = undefined; enemy.grayChaserAimY = undefined;
+        state.cameraShakeFrames = 18;
+        addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height, '#9ca3af', 18);
+        const nearImpact = p.x < enemy.x + enemy.width + 42 && p.x + p.width > enemy.x - 42;
+        if (nearImpact && p.isGrounded && !p.isDead) { p.vy = -10; p.vx = (p.x + p.width / 2 < enemy.x + enemy.width / 2 ? -1 : 1) * 8; p.isGrounded = false; p.isJumping = true; }
+        break;
+      }
+    }
+  }
+}
+
 function updateEnemies(state: GameState) {
   // João Miguel's pajama power puts every enemy to sleep (they still damage on touch)
   const sleeping = state.coffeeActive && state.player.power === 'pajama';
@@ -1780,6 +1847,7 @@ function updateEnemies(state: GameState) {
       enemy.deathTimer--;
       return;
     }
+    if (enemy.type === 'gray_chaser') { updateGrayChaser(state, enemy); return; }
     if (enemy.type === 'shadow_man_v3') {
       if (!enemy.shadowActivated) {
         if (!state.player.isGrounded) return;
@@ -1997,6 +2065,7 @@ function checkEnemyCollision(state: GameState) {
     ) {
       // Acting is purely defensive: Hennry must never defeat an enemy, including by stomping.
       if (isDisguised) return;
+      if (enemy.type === 'gray_chaser') { if (!isDisguised) hurtPlayer(state, enemy.x + enemy.width / 2); return; }
       if (enemy.type === 'blue_cat') {
         const dir = p.x + p.width / 2 < enemy.x + enemy.width / 2 ? -1 : 1;
         if (p.vy > 0 && p.y + p.height - enemy.y < TILE_SIZE / 2) {
