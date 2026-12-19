@@ -4,7 +4,7 @@ import { getAIEnemyByChar } from './aiEnemies';
 
 
 // Legend:
-// . = empty, G = ground, B = brick, ? = question(coin), ! = question(mushroom), F = question(fireflower), C = question(coffee)
+// . = empty, G = ground, B = brick, ? = question(coin), ! = question(mushroom), F = question(fireflower), C = question(coffee), H = bird egg
 // * = star (level end)
 // g = goomba, k = koopa, c = coin
 // S = player start
@@ -93,6 +93,9 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
           break;
         case 'P':
           tiles[r][c] = { type: 'flag_pole' };
+          break;
+        case 'H': // Ninho com ovo que choca após seis pisadas
+          tiles[r][c] = { type: 'bird_egg', stompCount: 0, pressed: false };
           break;
         case 'E': // Caveira rosa / chefe pássaro
           tiles[r][c] = { type: 'pink_boss_trigger' };
