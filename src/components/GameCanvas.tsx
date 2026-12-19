@@ -59,7 +59,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
     state.unlimitedLives = isAdmin && unlimitedLivesEnabled;
     const hasHatchedBird = readHatchedBirdPreference(currentProfileId);
     state.birdHatched = hasHatchedBird;
-    state.allyBird = (allyBirdEnabled || hasHatchedBird) ? createAllyBird(state.player) : null;
+    state.allyBird = allyBirdEnabled ? createAllyBird(state.player) : null;
     stateRef.current = state;
     secretRunRef.current = { jumps: 0, abilities: 0, airborneSeconds: 0, wasAirborne: false };
   }, [selectedCharacter, allyBirdEnabled, isAdmin, unlimitedLivesEnabled, currentProfileId]);
@@ -179,7 +179,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
     state.unlimitedLives = isAdmin && unlimitedLivesEnabled;
     const hasHatchedBird = readHatchedBirdPreference(currentProfileId);
     state.birdHatched = hasHatchedBird;
-    state.allyBird = (allyBirdEnabled || hasHatchedBird) ? createAllyBird(state.player) : null;
+    state.allyBird = allyBirdEnabled ? createAllyBird(state.player) : null;
     stateRef.current = state;
     setHudState(prev => ({ ...prev, paused: false }));
     lastTimeRef.current = 0;
