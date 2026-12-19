@@ -528,7 +528,7 @@ export default function LevelEditor({ onBack }: Props) {
       </div>
 
       <p style={{ fontSize: 11, color: '#9ca3af', marginTop: 8 }}>
-        Toque em espinhos ou no gato robô para girar; toque no gato verde para alternar a caveira. O feixe do gato verde continua para baixo; marcado com 💀, só o laser do robô atingido ganha alcance até parede ou espinho. Se quiser apagar, selecione ⬜. Use 🚩 para o início e ⭐ para o fim.
+        Pise no ninho 🪺 seis vezes para chocar o filhote; toque em espinhos ou no gato robô para girar; toque no gato verde para alternar a caveira. O feixe do gato verde continua para baixo; marcado com 💀, só o laser do robô atingido ganha alcance até parede ou espinho. Se quiser apagar, selecione ⬜. Use 🚩 para o início e ⭐ para o fim.
       </p>
     </div>
   );
