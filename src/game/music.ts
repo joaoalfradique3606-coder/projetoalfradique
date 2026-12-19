@@ -367,20 +367,20 @@ export function playEggCrackSfx() {
   filter.type = 'lowpass';
   filter.frequency.setValueAtTime(2400, now);
   filter.frequency.exponentialRampToValueAtTime(500, now + duration);
-  gain.gain.setValueAtTime(0.55, now);
+  gain.gain.setValueAtTime(0.95, now);
   gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
   noise.connect(filter).connect(gain).connect(sfxGain);
   noise.start(now);
   noise.stop(now + duration);
-  sfxOsc('triangle', 720, 150, 0.12, 0.32);
+  sfxOsc('triangle', 900, 120, 0.16, 0.72);
 }
 
 /** Piadinho agudo em duas notas para o filhote recém-nascido. */
 export function playBirdChirpSfx() {
   if (sfxMuted || sfxVolume <= 0) return;
-  sfxOsc('sine', 1450, 2600, 0.11, 0.28);
-  sfxOsc('sine', 2600, 1650, 0.13, 0.25, 0.11);
-  sfxOsc('triangle', 1900, 2900, 0.09, 0.18, 0.26);
+  sfxOsc('sine', 1450, 2800, 0.16, 0.78);
+  sfxOsc('sine', 2800, 1550, 0.18, 0.72, 0.14);
+  sfxOsc('triangle', 1900, 3100, 0.14, 0.62, 0.32);
 }
 
 export function playJumpSfx() {
