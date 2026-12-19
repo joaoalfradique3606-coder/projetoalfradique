@@ -150,7 +150,16 @@ function updateOrangeCutscene(state: GameState, input: InputState): GameState {
       boss.x = state.cameraX + CANVAS_WIDTH + 120;
       boss.arenaLeftPx = state.cameraX;
       boss.arenaRightPx = state.cameraX + CANVAS_WIDTH;
-      state.orangeCutscenePhase = 'entering';
+      if (boss.kind === 'pink_bird') {
+        // A câmera avança como na entrada do Gato Laranja; depois a pássara
+        // cai na mesma posição de aproximação usada pelo chefe laranja.
+        boss.x = state.cameraX + CANVAS_WIDTH - 180;
+        boss.y = state.cameraY - 110;
+        boss.pinkFacing = -1;
+        state.orangeCutscenePhase = 'falling';
+      } else {
+        state.orangeCutscenePhase = 'entering';
+      }
     }
     return state;
   }
@@ -1990,11 +1999,11 @@ function checkTileInteractions(state: GameState) {
         startBoss(state, kind);
         if ((kind === 'orange_runner' || kind === 'pink_bird') && state.boss) {
           state.orangeCutsceneActive = true;
-          state.orangeCutscenePhase = kind === 'pink_bird' ? 'falling' : 'camera_pan';
+          state.orangeCutscenePhase = 'camera_pan';
           state.orangeCutsceneFrames = 0; state.orangeDialogueStep = 0; state.orangeDialogueChars = 0;
-          // A pássara aparece mais distante do protagonista, perto da lateral direita.
-          state.boss.x = kind === 'pink_bird' ? state.cameraX + CANVAS_WIDTH - 95 : state.cameraX + CANVAS_WIDTH + 120;
-          state.boss.y = kind === 'pink_bird' ? state.cameraY - 110 : bossGroundY(state);
+          // Os dois chefes usam a mesma aproximação de câmera e posição final.
+          state.boss.x = state.cameraX + CANVAS_WIDTH + 120;
+          state.boss.y = bossGroundY(state);
           state.boss.vx = 0; state.boss.vy = 0; state.boss.introTimer = 0;
           if (kind === 'pink_bird') state.boss.pinkFacing = -1;
           if (kind === 'orange_runner') state.boss.orangeFirstRun = false;
@@ -2029,7 +2038,7 @@ export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange
   {
     {
       const bossName = kind === 'cat_king' ? 'GATO-REI SOMBRIO' : kind === 'orange_runner' ? 'CORREDOR LARANJA' : kind === 'pink_bird' ? 'PÁSSARO ROSA' : 'CHEFE ALIENÍGENA';
-      if (kind !== 'orange_runner') addFloatingText(state, `⚠ ${bossName}!`, p.x, p.y - 30);
+      if (kind !== 'orange_runner' && kind !== 'pink_bird') addFloatingText(state, `⚠ ${bossName}!`, p.x, p.y - 30);
       state.coffeeActive = false;
       state.coffeeTimer = 0;
       state.coffeeCooldown = 900;
