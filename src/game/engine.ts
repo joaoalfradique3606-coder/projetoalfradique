@@ -1076,12 +1076,28 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       eggCameraTarget.x <= state.cameraX + CANVAS_WIDTH &&
       eggCameraTarget.y >= state.cameraY &&
       eggCameraTarget.y <= state.cameraY + CANVAS_HEIGHT;
-    if (state.birdEggCameraLocked || eggIsVisible) {
-      state.birdEggCameraLocked = true;
-      const maxCameraX = Math.max(0, state.levelWidth * TILE_SIZE - CANVAS_WIDTH);
-      const maxCameraY = Math.max(0, state.levelHeight * TILE_SIZE - CANVAS_HEIGHT);
-      state.cameraX = Math.max(0, Math.min(maxCameraX, eggCameraTarget.x - CANVAS_WIDTH / 2));
-      state.cameraY = Math.max(0, Math.min(maxCameraY, eggCameraTarget.y - CANVAS_HEIGHT / 2));
+    const maxCameraX = Math.max(0, state.levelWidth * TILE_SIZE - CANVAS_WIDTH);
+    const maxCameraY = Math.max(0, state.levelHeight * TILE_SIZE - CANVAS_HEIGHT);
+    const targetX = Math.max(0, Math.min(maxCameraX, eggCameraTarget.x - CANVAS_WIDTH / 2));
+    const targetY = Math.max(0, Math.min(maxCameraY, eggCameraTarget.y - CANVAS_HEIGHT / 2));
+
+    if (state.birdEggCameraLocked) {
+      // Depois de centralizar, mantém o enquadramento parado no ovo.
+      state.cameraX = targetX;
+      state.cameraY = targetY;
+    } else if (state.birdEggCameraCentering || eggIsVisible) {
+      // A câmera desliza até o ovo; não altera a posição do jogador.
+      state.birdEggCameraCentering = true;
+      const dx = targetX - state.cameraX;
+      const dy = targetY - state.cameraY;
+      state.cameraX += dx * 0.12;
+      state.cameraY += dy * 0.12;
+      if (Math.abs(dx) < 0.8 && Math.abs(dy) < 0.8) {
+        state.cameraX = targetX;
+        state.cameraY = targetY;
+        state.birdEggCameraLocked = true;
+        state.birdEggCameraCentering = false;
+      }
     } else if (state.boss && state.boss.active) {
       state.cameraX = state.boss.arenaLeftPx;
       state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
@@ -1091,6 +1107,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     }
   } else {
     state.birdEggCameraLocked = false;
+    state.birdEggCameraCentering = false;
     if (state.boss && state.boss.active) {
       // During the boss fight the screen is frozen on the arena.
       state.cameraX = state.boss.arenaLeftPx;

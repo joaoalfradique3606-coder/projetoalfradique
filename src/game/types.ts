@@ -331,6 +331,7 @@ export interface GameState {
   allyBirdHeartTimer?: number;
   birdEggPressedKey?: string;
   birdEggCameraLocked?: boolean;
+  birdEggCameraCentering?: boolean;
   selectedCharacter: CharacterId;
   tiles: Tile[][];
   enemies: Enemy[];
