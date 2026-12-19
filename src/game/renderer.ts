@@ -30,7 +30,6 @@ import isabellaSpriteAsset from '../assets/sprites/isabella-v3.png.asset.json';
 const daviSpriteUrl = daviSpriteAsset.url;
 const emilySpriteUrl = emilySpriteAsset.url;
 const isabellaSpriteUrl = isabellaSpriteAsset.url;
-import parrotTornadoSpritesUrl from '../assets/papagaio-tornado-sprites.png';
 import phoneWeaponUrl from '../assets/phone-weapon.png';
 import ufoBossUrl from '../assets/ufo-boss.png';
 import catKingUrl from '../assets/gato-rei-verde-pixel.png';
@@ -105,7 +104,6 @@ import pinkSideUrl from '../assets/world/boss-pink-side-pdf.png';
 import featherUrl from '../assets/world/boss-pink-feather-pdf.png';
 import pinkChickUrl from '../assets/world/boss-pink-chick-pdf.png';
 import eggUrl from '../assets/world/boss-pink-egg-pdf.png';
-import grayParrotUserUrl from '../assets/boss-gray-parrot-user-transparent.png';
 
 const redCatSitImg = new Image(); redCatSitImg.src = redCatSitAsset.url;
 const redCatJumpImg = new Image(); redCatJumpImg.src = redCatJumpAsset.url;
@@ -125,11 +123,9 @@ const orangeBossImg = new Image(); orangeBossImg.src = orangeBossUrl;
 const redBossImg = new Image(); redBossImg.src = redBossUrl;
 const orangeTireImg = new Image(); orangeTireImg.src = tireUrl;
 const pinkSideImg = new Image(); pinkSideImg.src = pinkSideUrl;
-const parrotTornadoSpritesImg = new Image(); parrotTornadoSpritesImg.src = parrotTornadoSpritesUrl;
 const featherImg = new Image(); featherImg.src = featherUrl;
 const pinkChickImg = new Image(); pinkChickImg.src = pinkChickUrl;
 const eggImg = new Image(); eggImg.src = eggUrl;
-const grayParrotUserImg = new Image(); grayParrotUserImg.src = grayParrotUserUrl;
 
 function drawTransparentSprite(ctx: CanvasRenderingContext2D, image: HTMLImageElement,
   sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number) {
@@ -592,20 +588,6 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   if (state.boss && state.boss.active) {
     const b = state.boss;
     if (b.kind === 'cat_king') drawCatKingBoss(ctx, state, b);
-    else if (b.kind === 'parrot_tornado') {
-      if (grayParrotUserImg.complete && grayParrotUserImg.naturalWidth > 0) {
-        ctx.save();
-        if (b.currentDirection < 0) {
-          ctx.translate(b.x * 2, 0);
-          ctx.scale(-1, 1);
-        }
-        ctx.drawImage(grayParrotUserImg, b.x - 34, b.y - 68, 68, 68);
-        ctx.restore();
-      } else {
-        ctx.fillStyle = '#9ca3af';
-        ctx.fillRect(b.x - 30, b.y - 60, 56, 52);
-      }
-    }
     else if (b.kind === 'orange_runner' || b.kind === 'pink_bird') {
       const isOrange = b.kind === 'orange_runner';
       const orangeRedForm = isOrange && b.orangeForm === 'red';

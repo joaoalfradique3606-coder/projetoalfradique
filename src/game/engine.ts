@@ -2167,26 +2167,7 @@ function checkTileInteractions(state: GameState) {
 export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange_runner' | 'pink_bird' | 'parrot_tornado' = 'alien') {
   const p = state.player;
   if (state.boss) return;
-  if (kind === 'parrot_tornado') {
-    const ground = bossGroundY(state);
-    state.boss = {
-      kind, active: true, x: p.x + p.width / 2 - p.facing * 72, y: ground,
-      vx: 0, vy: 0, hp: 0, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
-      attackTimer: 0, catsSpawned: 0, catsKilled: 0, diveTargetX: 0, hitInvincible: 0,
-      arenaLeftPx: 0, arenaRightPx: state.levelWidth * TILE_SIZE,
-      introTimer: 0, cats: [], orbs: [], dogTimer: 0, defeatTimer: 0, paralyzeFrames: 0,
-      copies: [], eggs: [], feathers: [], attackCount: 0, vulnerableFrames: 0,
-      currentDirection: p.facing, currentStrength: 0,
-      orangeManeuver: 'straight', orangeManeuverDone: false, orangeJumping: false, orangeFirstRun: false, orangeNextManeuverNormal: false,
-      orangeForm: 'orange', orangeRedPassesRemaining: 0, orangePassArmed: false,
-      orangeOrangePassesRemaining: 0, orangeTirePending: false,
-      pinkModeTimer: 0, pinkEggsLaid: 0, pinkChicksDefeated: 0, pinkFeatherTimer: 300,
-      pinkFacing: 1, pinkSlamDirection: 1, pinkSlamSequence: 0, pinkStompGraceFrames: 0, pinkTremorJumpTimer: 0,
-      pinkFeatherRainFrames: 0, pinkFeatherSpawnTimer: 0,
-      parrotTornadoMode: 'parrot', parrotTornadoTimer: 0, parrotJumpTimer: 0,
-    };
-    return;
-  }
+  if (kind === 'parrot_tornado') return;
   const bossStartX = state.cameraX + CANVAS_WIDTH / 2;
   const playerCenterX = p.x + p.width / 2;
   const orangeStartDirection: 1 | -1 = playerCenterX < bossStartX ? -1 : playerCenterX > bossStartX ? 1 : p.facing;
@@ -3133,68 +3114,12 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
   bossBodyHit(state, b, 118 * pinkScale, 72 * pinkScale, canStomp, b.stage >= 3 ? 18 : 0);
 }
 
-function updateParrotTornadoBoss(state: GameState, b: NonNullable<GameState['boss']>) {
-  // O papagaio cinza é apenas um companheiro: segue atrás, usa gravidade,
-  // pula com o jogador e não participa de combate, dano ou arena de chefe.
-  const p = state.player;
-  const parrotW = 58;
-  const parrotH = 58;
-  const homeX = p.x + p.width / 2 - p.facing * 72;
-  const dx = homeX - b.x;
-  const targetVx = Math.max(-3.8, Math.min(3.8, dx * 0.12));
-  b.vx = b.vx * 0.72 + targetVx * 0.28;
-  if (Math.abs(b.vx) > 0.18) b.currentDirection = b.vx >= 0 ? 1 : -1;
-
-  b.vy += GRAVITY;
-  if (b.vy > 14) b.vy = 14;
-  b.x += b.vx;
-
-  const dir = b.vx >= 0 ? 1 : -1;
-  const probeX = b.x + dir * (parrotW / 2);
-  const midRow = Math.floor((b.y - parrotH / 2) / TILE_SIZE);
-  const topRow = Math.floor((b.y - parrotH) / TILE_SIZE);
-  const wallCol = Math.floor(probeX / TILE_SIZE);
-  let hitWall = false;
-  if (Math.abs(b.vx) > 0.05 && (isSolid(getTile(state, wallCol, midRow)) || isSolid(getTile(state, wallCol, topRow)))) {
-    b.x = dir > 0 ? wallCol * TILE_SIZE - parrotW / 2 - 0.1 : (wallCol + 1) * TILE_SIZE + parrotW / 2 + 0.1;
-    b.vx = 0;
-    hitWall = true;
-  }
-
-  b.y += b.vy;
-  b.phase = 'spawning_cats';
-  b.parrotSequencePhase = 'jumps';
-  b.parrotTornadoMode = 'parrot';
-  const footCol = Math.floor(b.x / TILE_SIZE);
-  const footRow = Math.floor(b.y / TILE_SIZE);
-  if (b.vy >= 0 && isSolid(getTile(state, footCol, footRow))) {
-    b.y = footRow * TILE_SIZE;
-    b.vy = 0;
-  }
-
-  const playerJumping = !p.isGrounded && p.vy < -1;
-  const tooFar = Math.abs(dx) > 115;
-  if (b.vy === 0 && (playerJumping || hitWall || tooFar)) {
-    b.vy = JUMP_IMPULSE * 0.9;
-  }
-
-  if (b.y > state.levelHeight * TILE_SIZE + 40 || Math.abs(p.x - b.x) > 420) {
-    b.x = homeX;
-    b.y = p.y + p.height;
-    b.vx = 0;
-    b.vy = 0;
-  }
-}
-
-function inputDirectionForParrot(state: GameState) { return (state as any)._parrotAimDirection ?? 0; }
-
 function updateBoss(state: GameState) {
   const b = state.boss;
   if (!b || !b.active) return;
   if (b.kind === 'cat_king') { updateCatKingBoss(state, b); return; }
   if (b.kind === 'orange_runner') { updateOrangeRunner(state, b); return; }
   if (b.kind === 'pink_bird') { updatePinkBird(state, b); return; }
-  if (b.kind === 'parrot_tornado') { updateParrotTornadoBoss(state, b); return; }
   const p = state.player;
   const groundY = bossGroundY(state);
   const left = b.arenaLeftPx + 60;
