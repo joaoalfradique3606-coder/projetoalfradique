@@ -3150,7 +3150,7 @@ function updateParrotTornadoBoss(state: GameState, b: NonNullable<GameState['bos
       }
     } else if (seq === 'aim') {
       b.parrotCountdown = Math.max(0, (b.parrotCountdown ?? 0) - 1);
-      b.parrotAimX = Math.max(left + 20, Math.min(right - 20, (b.parrotAimX ?? p.x) + (inputDirectionForParrot(state) * 2.2)));
+      b.parrotAimX = Math.max(left + 20, Math.min(right - 20, (b.parrotAimX ?? p.x) + (inputDirectionForParrot(state) * 3.2)));
       p.x = b.parrotAimX - p.width/2; p.y = state.cameraY - p.height - 30; p.vx = 0; p.vy = 0; p.isGrounded = false;
       if (b.parrotCountdown === 0) { b.parrotSequencePhase = 'fall'; p.x = b.parrotAimX - p.width/2; p.y = state.cameraY - 80; p.vy = 25; }
     } else if (seq === 'fall') {
