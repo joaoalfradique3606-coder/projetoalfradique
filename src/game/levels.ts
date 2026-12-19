@@ -18,6 +18,8 @@ export interface LevelData {
   world_y?: number | null;
   created_at?: string;
   localOnly?: boolean;
+  /** Fase especial de chefe: não entra na numeração das fases comuns. */
+  isBossLevel?: boolean;
 }
 
 
@@ -302,6 +304,7 @@ export interface LevelInput {
   world_slot?: number | null;
   world_x?: number | null;
   world_y?: number | null;
+  isBossLevel?: boolean;
 }
 
 const LOCAL_LEVELS_KEY = 'jp-friends-custom-levels-v1';
@@ -391,6 +394,7 @@ function normalizeLevels(rows: any[]): LevelData[] {
       world_slot: row?.world_slot ?? recovery?.world_slot ?? null,
       world_x: row?.world_x ?? recovery?.world_x ?? null,
       world_y: row?.world_y ?? recovery?.world_y ?? null,
+      isBossLevel: row?.isBossLevel === true || row?.is_boss_level === true || recovery?.isBossLevel === true,
     } as LevelData;
   });
 }
