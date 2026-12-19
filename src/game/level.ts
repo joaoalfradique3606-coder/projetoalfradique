@@ -243,6 +243,10 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
         case '%': // Gatilho invisível do chefe laranja
           tiles[r][c] = { type: 'orange_boss_trigger' };
           break;
+        case '&': // Chefe retângulo cinza: perseguição, mira e queda invulnerável
+          tiles[r][c] = { type: 'empty' };
+          enemies.push({ type: 'gray_chaser', x: c * TILE_SIZE, y: r * TILE_SIZE, vx: 0, vy: 0, width: TILE_SIZE - 2, height: TILE_SIZE - 2, isDead: false, deathTimer: 0, walkDir: 1, grayChaserJumps: 0, grayChaserPhase: 'chase', grayChaserTimer: 0, grayChaserGrounded: false });
+          break;
         case 'J': // Homem sombrio v3: queda acionada pela marca dez blocos atrás
           tiles[r][c] = { type: 'empty' };
           enemies.push({
