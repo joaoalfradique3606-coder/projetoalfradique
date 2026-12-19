@@ -3093,32 +3093,26 @@ function updateParrotTornadoBoss(state: GameState, b: NonNullable<GameState['bos
     b.x = Math.max(left, Math.min(right, b.x + b.vx)); b.y = ground;
     if (b.parrotTornadoTimer <= 0) { b.parrotTornadoMode = 'parrot'; b.parrotJumpTimer = 35; b.vx = 0; addFloatingText(state, 'O PAPAGAIO VOLTOU!', b.x, b.y - 48); }
   } else {
-    // Só conta a pausa enquanto está no chão: ele salta, aterrissa e espera.
-    const onGround = b.y >= ground - 0.5 && Math.abs(b.vy) < 0.1;
+    // Salta sem parar: ao tocar o chão, já inicia o próximo salto.
+    const onGround = b.y >= ground - 0.5 && b.vy >= 0;
     if (onGround) {
       b.y = ground;
-      b.parrotJumpTimer = (b.parrotJumpTimer ?? 0) - 1;
-      b.vx *= 0.82;
-      if (b.parrotJumpTimer <= 0) {
-        b.vy = -10.5;
-        b.vx = Math.sign(p.x - b.x || 1) * 2.7;
-        b.parrotJumpTimer = 55;
-      }
+      b.vy = -10.5;
+      b.vx = Math.sign(p.x - b.x || 1) * 2.7;
     } else {
       b.x += b.vx;
       b.y += b.vy;
       b.vy += 0.55;
       if (b.y >= ground) {
-        b.y = ground; b.vy = 0;
-        b.parrotJumpTimer = 55;
+        b.y = ground;
+        b.vy = -10.5;
+        b.vx = Math.sign(p.x - b.x || 1) * 2.7;
       }
     }
     if (b.x < left || b.x > right) { b.x = Math.max(left, Math.min(right, b.x)); b.vx *= -0.7; }
   }
-  // Na forma de papagaio, só pode receber dano depois de pousar; no tornado,
-  // continua vulnerável durante a perseguição para respeitar os golpes da fase.
-  const canBeHit = b.parrotTornadoMode === 'tornado' || (b.y >= ground - 0.5 && Math.abs(b.vy) < 0.1);
-  bossBodyHit(state, b, b.parrotTornadoMode === 'tornado' ? 104 : 78, b.parrotTornadoMode === 'tornado' ? 104 : 76, canBeHit);
+  // O jogador pode acertar a cabeça em qualquer salto, sem janela de vulnerabilidade.
+  bossBodyHit(state, b, b.parrotTornadoMode === 'tornado' ? 104 : 78, b.parrotTornadoMode === 'tornado' ? 104 : 76, true);
 }
 
 function updateBoss(state: GameState) {
