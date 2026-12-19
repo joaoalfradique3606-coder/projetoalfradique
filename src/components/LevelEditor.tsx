@@ -34,6 +34,7 @@ const TOOLS: { id: Tool; label: string; emoji: string; color: string }[] = [
   { id: 'N', label: 'Homem Sombrio (Fumaça)', emoji: '👤', color: '#111827' },
   { id: 'O', label: 'Homem Sombrio 2 (Observador)', emoji: '👁️', color: '#4c1d95' },
   { id: 'J', label: 'Homem Sombrio 3 (Queda)', emoji: '⬇️', color: '#7f1d1d' },
+  { id: '&', label: 'Chefe cinza (15 pulos e mira)', emoji: '⬜', color: '#6b7280' },
   { id: '@', label: 'Marcação do Observador', emoji: '⚠️', color: '#b91c1c' },
   { id: 'K', label: 'Chefe (Caveira)', emoji: '💀', color: '#111827' },
   { id: 'L', label: 'Gato-Rei (Caveirinha Verde)', emoji: '☠️', color: '#22c55e' },
