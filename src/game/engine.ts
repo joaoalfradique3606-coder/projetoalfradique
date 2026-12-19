@@ -1781,14 +1781,17 @@ function updateGrayChaser(state: GameState, enemy: Enemy) {
     const dir = p.x + p.width / 2 >= enemy.x + enemy.width / 2 ? 1 : -1;
     enemy.walkDir = dir; enemy.vx = dir * 2.8; enemy.x += enemy.vx;
     if (grounded && (enemy.grayChaserTimer || 0) <= 0) {
-      enemy.vy = -8.5; enemy.grayChaserJumps = (enemy.grayChaserJumps || 0) + 1;
-      enemy.grayChaserTimer = 28;
-      if (enemy.grayChaserJumps >= 15) enemy.grayChaserPhase = 'launch';
+      if ((enemy.grayChaserJumps || 0) >= 15) {
+        enemy.grayChaserPhase = 'launch'; enemy.vx = 0; enemy.vy = -15;
+      } else {
+        enemy.vy = -8.5; enemy.grayChaserJumps = (enemy.grayChaserJumps || 0) + 1;
+        enemy.grayChaserTimer = 28;
+      }
     } else if ((enemy.grayChaserTimer || 0) > 0) enemy.grayChaserTimer = (enemy.grayChaserTimer || 0) - 1;
     enemy.y += enemy.vy; return;
   }
   if (phase === 'launch') {
-    enemy.vx = 0; enemy.vy = -15; enemy.y += enemy.vy;
+    enemy.vx = 0; enemy.vy = Math.min(0, enemy.vy + GRAVITY); enemy.y += enemy.vy;
     if (enemy.y + enemy.height < state.cameraY - 20) {
       enemy.grayChaserPhase = 'tracking'; enemy.grayChaserTimer = 5 * FPS;
       enemy.grayChaserAimX = p.x + p.width / 2; enemy.grayChaserAimY = p.y + p.height / 2;
