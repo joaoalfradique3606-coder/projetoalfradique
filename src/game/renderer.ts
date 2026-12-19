@@ -454,7 +454,15 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.save();
       ctx.filter = 'hue-rotate(180deg) saturate(2) brightness(1.1)';
     }
-    if (enemy.type === 'goomba' || enemy.type === 'alien_cat') {
+    if (enemy.type === 'gray_chaser') {
+      ctx.fillStyle = '#9ca3af'; ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
+      ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 2; ctx.strokeRect(enemy.x + 1, enemy.y + 1, enemy.width - 2, enemy.height - 2);
+      if (enemy.grayChaserPhase === 'tracking' || enemy.grayChaserPhase === 'locked') {
+        const ax = enemy.grayChaserAimX ?? enemy.x, ay = enemy.grayChaserAimY ?? enemy.y;
+        ctx.save(); ctx.strokeStyle = enemy.grayChaserPhase === 'locked' ? '#ef4444' : '#facc15'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(ax, ay, 16, 0, Math.PI * 2); ctx.moveTo(ax - 23, ay); ctx.lineTo(ax + 23, ay); ctx.moveTo(ax, ay - 23); ctx.lineTo(ax, ay + 23); ctx.stroke(); ctx.restore();
+      }
+    } else if (enemy.type === 'goomba' || enemy.type === 'alien_cat') {
       drawCatSprite(ctx, enemyCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
     } else if (enemy.type === 'shadow_man' || enemy.type === 'shadow_man_v2' || enemy.type === 'shadow_man_v3') {
       enemy.type === 'shadow_man_v3' ? drawShadowManFall(ctx, enemy) : drawShadowMan(ctx, enemy);
