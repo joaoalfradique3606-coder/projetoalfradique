@@ -374,10 +374,19 @@ function normalizeLevels(rows: any[]): LevelData[] {
     if (typeof mapData === 'string') {
       try { mapData = JSON.parse(mapData); } catch { mapData = null; }
     }
+    const restoreHistoricalPhase = !!recovery && [
+      '9ee91c47-1e55-4f18-9f0a-4cf7bc846187',
+      '97b1b486-873f-440a-aaa7-3d5f94bc1316',
+      '729ac7e3-3b53-4fd6-9f3b-ab48e31a6317',
+    ].includes(recovery.id);
     return {
       ...(recovery || {}),
       ...row,
-      map_data: Array.isArray(mapData) && mapData.length > 0 ? mapData : (recovery?.map_data || []),
+      width: restoreHistoricalPhase ? recovery!.width : (row?.width ?? recovery?.width),
+      height: restoreHistoricalPhase ? recovery!.height : (row?.height ?? recovery?.height),
+      map_data: restoreHistoricalPhase
+        ? recovery!.map_data
+        : (Array.isArray(mapData) && mapData.length > 0 ? mapData : (recovery?.map_data || [])),
       time_of_day: row?.time_of_day ?? recovery?.time_of_day,
       world_slot: row?.world_slot ?? recovery?.world_slot ?? null,
       world_x: row?.world_x ?? recovery?.world_x ?? null,
