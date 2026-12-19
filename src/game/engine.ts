@@ -1089,7 +1089,6 @@ function updateGameStep(state: GameState, input: InputState): GameState {
 
       if (state.birdEggCameraCentering) {
         // Mantém o jogador longe dos cantos durante a panorâmica.
-        const playerScreenX = p.x - state.cameraX;
         const safeMinCameraX = Math.max(0, p.x - CANVAS_WIDTH * 0.72);
         const safeMaxCameraX = Math.min(maxCameraX, p.x - CANVAS_WIDTH * 0.28);
         const safeTargetX = Math.max(safeMinCameraX, Math.min(safeMaxCameraX, desiredX));
@@ -1109,7 +1108,8 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       state.cameraX = state.boss.arenaLeftPx;
       state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
     } else {
-      state.cameraX = stepStageCameraX(p.x, state.levelWidth * TILE_SIZE, CANVAS_WIDTH);
+      const targetCameraX = stepStageCameraX(p.x, state.levelWidth * TILE_SIZE, CANVAS_WIDTH);
+      state.cameraX += (targetCameraX - state.cameraX) * 0.12;
       state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
     }
   } else {
@@ -1122,6 +1122,19 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     } else {
       state.cameraX = stepStageCameraX(p.x, state.levelWidth * TILE_SIZE, CANVAS_WIDTH);
       state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
+    }
+  }
+
+  // Durante a cena do ovo, a câmera fica parada e o jogador não pode sair da tela.
+  if (state.birdEggCameraCentering || state.birdEggCameraLocked) {
+    const minPlayerX = state.cameraX + 8;
+    const maxPlayerX = state.cameraX + CANVAS_WIDTH - p.width - 8;
+    if (p.x < minPlayerX) {
+      p.x = minPlayerX;
+      if (p.vx < 0) p.vx = 0;
+    } else if (p.x > maxPlayerX) {
+      p.x = maxPlayerX;
+      if (p.vx > 0) p.vx = 0;
     }
   }
 
