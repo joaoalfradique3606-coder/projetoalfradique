@@ -1833,9 +1833,11 @@ function updateGrayChaser(state: GameState, enemy: Enemy) {
   if (phase === 'launch') {
     enemy.vx = 0; enemy.vy = Math.min(0, enemy.vy + GRAVITY); enemy.y += enemy.vy;
     if (enemy.y + enemy.height < state.cameraY - 20) {
-      enemy.grayChaserPhase = 'tracking'; enemy.grayChaserTimer = 5 * FPS;
-      enemy.grayChaserAimX = p.x + p.width / 2 + p.vx * 18;
-      enemy.grayChaserAimY = p.y + p.height / 2 + p.vy * 8;
+      // Depois dos dez pulos, o chefe some por cima e prepara a queda inicial.
+      enemy.grayChaserPhase = 'fall';
+      enemy.x = p.x + p.width / 2 - enemy.width / 2;
+      enemy.y = state.cameraY - enemy.height - 8;
+      enemy.vy = 20;
     }
     return;
   }
@@ -1865,8 +1867,10 @@ function updateGrayChaser(state: GameState, enemy: Enemy) {
   if (phase === 'locked') {
     enemy.grayChaserTimer = (enemy.grayChaserTimer || 0) - 1;
     if (enemy.grayChaserTimer <= 0) {
-      enemy.grayChaserPhase = 'fall'; enemy.x = (enemy.grayChaserAimX ?? enemy.x) - enemy.width / 2;
-      enemy.y = state.cameraY - enemy.height - 8; enemy.vy = 20;
+      enemy.grayChaserPhase = 'chase';
+      enemy.grayChaserJumps = 0;
+      enemy.grayChaserTimer = 0;
+      enemy.grayChaserAimX = undefined; enemy.grayChaserAimY = undefined;
     }
     return;
   }
@@ -1876,9 +1880,17 @@ function updateGrayChaser(state: GameState, enemy: Enemy) {
     const row = Math.floor((enemy.y + enemy.height) / TILE_SIZE);
     for (let c = Math.floor(enemy.x / TILE_SIZE); c <= Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE); c++) {
       if (isSolid(getTile(state, c, row)) && previousBottom <= row * TILE_SIZE) {
-        enemy.y = row * TILE_SIZE - enemy.height; enemy.vy = 0; enemy.grayChaserPhase = 'chase';
-        enemy.grayChaserJumps = 0; enemy.grayChaserTimer = 0;
-        enemy.grayChaserAimX = undefined; enemy.grayChaserAimY = undefined;
+        enemy.y = row * TILE_SIZE - enemy.height; enemy.vy = 0;
+        // O impacto lança o jogador para fora da tela; a mira acompanha sua aterrissagem.
+        if (!p.isDead) {
+          p.vy = -18;
+          p.vx = (p.x + p.width / 2 < enemy.x + enemy.width / 2 ? -1 : 1) * 3;
+          p.isGrounded = false; p.isJumping = true;
+        }
+        enemy.grayChaserPhase = 'tracking';
+        enemy.grayChaserTimer = 5 * FPS;
+        enemy.grayChaserAimX = p.x + p.width / 2;
+        enemy.grayChaserAimY = p.y + p.height / 2;
         state.cameraShakeFrames = 18;
         addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height, '#9ca3af', 18);
         break;
@@ -2120,7 +2132,20 @@ function checkEnemyCollision(state: GameState) {
     ) {
       // Acting is purely defensive: Hennry must never defeat an enemy, including by stomping.
       if (isDisguised) return;
-      if (enemy.type === 'gray_chaser') { if (!isDisguised) hurtPlayer(state, enemy.x + enemy.width / 2); return; }
+      if (enemy.type === 'gray_chaser') {
+        // Só elimina o chefe acertando sua cabeça durante a queda.
+        if (p.vy > 0 && p.y + p.height - enemy.y < TILE_SIZE / 2) {
+          if (defeatEnemy(enemy, 30)) {
+            p.vy = JUMP_IMPULSE * 0.6;
+            state.score += 500;
+            playStompSfx();
+            addParticles(state, enemy.x + enemy.width / 2, enemy.y, '#9ca3af', 24);
+          }
+        } else {
+          hurtPlayer(state, enemy.x + enemy.width / 2);
+        }
+        return;
+      }
       if (enemy.type === 'blue_cat') {
         const dir = p.x + p.width / 2 < enemy.x + enemy.width / 2 ? -1 : 1;
         if (p.vy > 0 && p.y + p.height - enemy.y < TILE_SIZE / 2) {
