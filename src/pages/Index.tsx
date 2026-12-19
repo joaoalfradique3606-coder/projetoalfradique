@@ -6,7 +6,7 @@ import { LevelData, listLevels, listProgress } from '../game/levels';
 import { unlockSecretMissions, recordSecretMissionRun } from '../game/secretMissions';
 import { setActiveLevelMap, setActiveLevelTime } from '../game/level';
 import { stop as stopMusic, playTrack } from '../game/music';
-import { readAllyBirdPreference, writeAllyBirdPreference } from '../game/allyBirdPrefs';
+import { readAllyBirdPreference, writeAllyBirdPreference, readHatchedBirdPreference } from '../game/allyBirdPrefs';
 import { readAdminUnlimitedLivesPreference, writeAdminUnlimitedLivesPreference } from '../game/adminLivesPrefs';
 
 import EmailAuthScreen from '../components/EmailAuthScreen';
@@ -182,7 +182,7 @@ const Index = () => {
     <WorldMap
       profile={profile}
       character={character}
-      allyBirdEnabled={profile.isAdmin && allyBirdEnabled}
+      allyBirdEnabled={(profile.isAdmin && allyBirdEnabled) || readHatchedBirdPreference(profile.id)}
       onProfileChange={setProfile}
       onEnterLevel={(lvl, done) => { firstWin.current = !done; setActiveLevel(lvl); setActiveLevelMap(lvl.map_data); setActiveLevelTime((lvl as any).time_of_day); setView('game'); }}
       onBack={() => setView('menu')}
