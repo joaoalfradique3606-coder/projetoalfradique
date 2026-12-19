@@ -2,7 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { TimeOfDay } from './types';
 
 export type LevelCell =
-  | '.' | 'G' | 'B' | '?' | 'c' | 'g' | '*' | 'S';
+  | '.' | 'G' | 'B' | '?' | 'c' | 'g' | '*' | 'S' | 'I';
 
 export interface LevelData {
   id: string;
