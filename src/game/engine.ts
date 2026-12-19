@@ -1089,8 +1089,9 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       if (state.birdEggCameraHoldY === undefined) state.birdEggCameraHoldY = state.cameraY;
       // A altura só pode diminuir (câmera subir); nunca acompanha o ovo para baixo.
       state.birdEggCameraHoldY = Math.max(0, Math.min(state.birdEggCameraHoldY, p.y - 18));
-      const minCameraX = Math.max(0, p.x + p.width - (CANVAS_WIDTH - 18));
-      const maxPlayerCameraX = Math.min(maxCameraX, p.x - 18);
+      // Limites dinâmicos: o jogador permanece dentro da tela mesmo quando se afasta do ovo.
+      const minCameraX = Math.max(0, p.x + p.width - CANVAS_WIDTH);
+      const maxPlayerCameraX = Math.min(maxCameraX, p.x);
       const targetX = Math.max(0, Math.min(maxCameraX, eggCameraTarget.x - CANVAS_WIDTH / 2));
       if (state.birdEggCameraLocked) {
         state.cameraX = Math.max(minCameraX, Math.min(maxPlayerCameraX, targetX));
