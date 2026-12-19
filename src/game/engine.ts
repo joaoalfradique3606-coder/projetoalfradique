@@ -1812,33 +1812,52 @@ function updateGrayChaser(state: GameState, enemy: Enemy) {
   }
   enemy.grayChaserGrounded = grounded;
   if (phase === 'chase') {
-    enemy.vy = Math.min(12, enemy.vy + GRAVITY);
     const dir = p.x + p.width / 2 >= enemy.x + enemy.width / 2 ? 1 : -1;
-    enemy.walkDir = dir; enemy.vx = dir * 2.8; enemy.x += enemy.vx;
-    if (grounded && (enemy.grayChaserTimer || 0) <= 0) {
+    enemy.walkDir = dir;
+    enemy.vx = dir * 2.8;
+    enemy.x += enemy.vx;
+    if (grounded) {
       if ((enemy.grayChaserJumps || 0) >= 10) {
         enemy.grayChaserPhase = 'launch'; enemy.vx = 0; enemy.vy = -15;
       } else {
-        enemy.vy = -8.5; enemy.grayChaserJumps = (enemy.grayChaserJumps || 0) + 1;
-        enemy.grayChaserTimer = 28;
+        // Salta assim que toca o chão: não entra em estado de caminhada.
+        enemy.vy = -8.5;
+        enemy.grayChaserJumps = (enemy.grayChaserJumps || 0) + 1;
       }
-    } else if ((enemy.grayChaserTimer || 0) > 0) enemy.grayChaserTimer = (enemy.grayChaserTimer || 0) - 1;
-    enemy.y += enemy.vy; return;
+    } else {
+      enemy.vy = Math.min(12, enemy.vy + GRAVITY);
+    }
+    enemy.y += enemy.vy;
+    return;
   }
   if (phase === 'launch') {
     enemy.vx = 0; enemy.vy = Math.min(0, enemy.vy + GRAVITY); enemy.y += enemy.vy;
     if (enemy.y + enemy.height < state.cameraY - 20) {
       enemy.grayChaserPhase = 'tracking'; enemy.grayChaserTimer = 5 * FPS;
-      enemy.grayChaserAimX = p.x + p.width / 2; enemy.grayChaserAimY = p.y + p.height / 2;
+      enemy.grayChaserAimX = p.x + p.width / 2 + p.vx * 18;
+      enemy.grayChaserAimY = p.y + p.height / 2 + p.vy * 8;
     }
     return;
   }
   if (phase === 'tracking') {
-    const tx = p.x + p.width / 2, ty = p.y + p.height / 2;
+    // A mira prevê o ponto em que o jogador vai aterrissar, usando sua velocidade.
+    const predictedX = p.x + p.width / 2 + p.vx * 18;
+    let landingY = p.y + p.height / 2 + p.vy * 8;
+    const landingCol = Math.max(0, Math.floor(predictedX / TILE_SIZE));
+    for (let row = Math.max(0, Math.floor((p.y + p.height) / TILE_SIZE)); row < state.tiles.length; row++) {
+      if (isSolid(getTile(state, landingCol, row))) {
+        landingY = row * TILE_SIZE - p.height / 2;
+        break;
+      }
+    }
+    const tx = predictedX, ty = landingY;
     const dx = tx - (enemy.grayChaserAimX ?? tx), dy = ty - (enemy.grayChaserAimY ?? ty);
     const distance = Math.hypot(dx, dy) || 1, step = Math.min(2.8, distance);
     enemy.grayChaserAimX = (enemy.grayChaserAimX ?? tx) + dx / distance * step;
     enemy.grayChaserAimY = (enemy.grayChaserAimY ?? ty) + dy / distance * step;
+    // O chefe tenta se afastar horizontalmente do local marcado pela mira.
+    const escapeDir = enemy.x + enemy.width / 2 < (enemy.grayChaserAimX ?? tx) ? -1 : 1;
+    enemy.x += escapeDir * 2.2;
     enemy.grayChaserTimer = (enemy.grayChaserTimer || 0) - 1;
     if (enemy.grayChaserTimer <= 0) { enemy.grayChaserPhase = 'locked'; enemy.grayChaserTimer = FPS; }
     return;
@@ -1858,12 +1877,10 @@ function updateGrayChaser(state: GameState, enemy: Enemy) {
     for (let c = Math.floor(enemy.x / TILE_SIZE); c <= Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE); c++) {
       if (isSolid(getTile(state, c, row)) && previousBottom <= row * TILE_SIZE) {
         enemy.y = row * TILE_SIZE - enemy.height; enemy.vy = 0; enemy.grayChaserPhase = 'chase';
-        enemy.grayChaserJumps = 0; enemy.grayChaserTimer = 25;
+        enemy.grayChaserJumps = 0; enemy.grayChaserTimer = 0;
         enemy.grayChaserAimX = undefined; enemy.grayChaserAimY = undefined;
         state.cameraShakeFrames = 18;
         addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height, '#9ca3af', 18);
-        const nearImpact = p.x < enemy.x + enemy.width + 42 && p.x + p.width > enemy.x - 42;
-        if (nearImpact && p.isGrounded && !p.isDead) { p.vy = -10; p.vx = (p.x + p.width / 2 < enemy.x + enemy.width / 2 ? -1 : 1) * 8; p.isGrounded = false; p.isJumping = true; }
         break;
       }
     }
