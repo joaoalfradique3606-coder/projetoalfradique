@@ -3121,16 +3121,16 @@ function updateParrotTornadoBoss(state: GameState, b: NonNullable<GameState['bos
     const onGround = b.y >= ground - 0.5 && b.vy >= 0;
     if (onGround) {
       b.y = ground;
-      b.vy = -10.5;
-      b.vx = Math.sign(p.x - b.x || 1) * 2.7;
+      b.vy = -12.5;
+      b.vx = Math.sign(p.x - b.x || 1) * 2.0;
     } else {
       b.x += b.vx;
       b.y += b.vy;
-      b.vy += 0.55;
+      b.vy += 0.38;
       if (b.y >= ground) {
         b.y = ground;
-        b.vy = -10.5;
-        b.vx = Math.sign(p.x - b.x || 1) * 2.7;
+        b.vy = -12.5;
+        b.vx = Math.sign(p.x - b.x || 1) * 2.0;
       }
     }
     if (b.x < left || b.x > right) { b.x = Math.max(left, Math.min(right, b.x)); b.vx *= -0.7; }
