@@ -597,7 +597,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       if (b.hitInvincible > 0 && Math.floor(b.hitInvincible / 4) % 2 === 0) ctx.globalAlpha = .4;
       if (parrotTornadoSpritesImg.complete && parrotTornadoSpritesImg.naturalWidth > 0) {
         const sourceY = tornado ? 80 : 0;
-        ctx.drawImage(parrotTornadoSpritesImg, frame * 80, sourceY, 80, 80, b.x - (tornado ? 48 : 42), b.y - (tornado ? 92 : 88), tornado ? 96 : 84, tornado ? 92 : 88);
+        ctx.drawImage(parrotTornadoSpritesImg, frame * 80, sourceY, 80, 80, b.x - (tornado ? 54 : 42), b.y - (tornado ? 108 : 88), tornado ? 108 : 84, tornado ? 116 : 88);
       } else {
         ctx.fillStyle = '#9ca3af'; ctx.fillRect(b.x - 30, b.y - 63, 54, 48);
       }
