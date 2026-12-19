@@ -156,7 +156,8 @@ function updateOrangeCutscene(state: GameState, input: InputState): GameState {
   }
 
   if (state.orangeCutscenePhase === 'falling') {
-    const landingY = bossGroundY(state) - 8;
+    // A base do sprite encosta exatamente no piso da arena.
+    const landingY = bossGroundY(state);
     boss.vx = 0;
     boss.vy = Math.min(15, (boss.vy ?? 0) + 0.72);
     boss.y += boss.vy;
@@ -217,12 +218,13 @@ function updateOrangeCutscene(state: GameState, input: InputState): GameState {
         // Give the player two full seconds to react before the first charge.
         if (boss.kind === 'pink_bird') {
           // Depois da última fala, a pássara levanta voo e inicia a batalha aérea.
+          // Ela decola voltada para o protagonista e sobe até a altura normal de patrulha.
           boss.pinkMode = 'flying';
           boss.pinkModeTimer = 0;
-          boss.vx = 2.4;
+          boss.vx = -2.4;
           boss.vy = 0;
-          boss.y = Math.max(state.cameraY + 100, boss.y - 120);
-          boss.introTimer = FPS;
+          boss.pinkFacing = -1;
+          boss.introTimer = 0;
         } else {
           boss.vx = -6.8;
           boss.orangeFirstRun = true;
@@ -1990,9 +1992,11 @@ function checkTileInteractions(state: GameState) {
           state.orangeCutsceneActive = true;
           state.orangeCutscenePhase = kind === 'pink_bird' ? 'falling' : 'camera_pan';
           state.orangeCutsceneFrames = 0; state.orangeDialogueStep = 0; state.orangeDialogueChars = 0;
-          state.boss.x = kind === 'pink_bird' ? state.cameraX + CANVAS_WIDTH - 180 : state.cameraX + CANVAS_WIDTH + 120;
+          // A pássara aparece mais distante do protagonista, perto da lateral direita.
+          state.boss.x = kind === 'pink_bird' ? state.cameraX + CANVAS_WIDTH - 95 : state.cameraX + CANVAS_WIDTH + 120;
           state.boss.y = kind === 'pink_bird' ? state.cameraY - 110 : bossGroundY(state);
           state.boss.vx = 0; state.boss.vy = 0; state.boss.introTimer = 0;
+          if (kind === 'pink_bird') state.boss.pinkFacing = -1;
           if (kind === 'orange_runner') state.boss.orangeFirstRun = false;
         }
       }
