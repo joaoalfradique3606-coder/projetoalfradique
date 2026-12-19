@@ -2050,8 +2050,9 @@ function checkTileInteractions(state: GameState) {
     egg.pressed = true;
     state.birdEggPressedKey = eggKey;
     egg.stompCount = Math.min(6, (egg.stompCount ?? 0) + 1);
-    // Cada pisada dá um saltinho curto e solta o jogador do ninho.
-    p.vx = 0;
+    // Cada pisada lança o jogador para o lado e um pouco para cima.
+    const knockbackDirection = (p.x + p.width / 2) < (eggX + TILE_SIZE / 2) ? -1 : 1;
+    p.vx = knockbackDirection * 5.5;
     p.vy = JUMP_IMPULSE * 0.48;
     p.isJumping = true;
     p.isGrounded = false;
