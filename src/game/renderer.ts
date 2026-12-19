@@ -8,7 +8,7 @@ const playerSpriteUrl = joaoIngameAsset.url;
 import playerCoffeeSpriteUrl from '../assets/player-coffee-sprite.png';
 import coffeeRitualSpriteUrl from '../assets/coffee-ritual-sprite.png';
 import allyBirdLevelUrl from '../assets/ally-bird/level.png';
-import eggNestSheetUrl from '../assets/bird-egg-nest-sheet.png';
+import eggNestSheetUrl from '../assets/bird-egg-nest-sheet.svg';
 import allyBirdWorldLeftUrl from '../assets/ally-bird/world-left.png';
 import allyBirdWorldRightUrl from '../assets/ally-bird/world-right.png';
 import allyBirdWorldUpUrl from '../assets/ally-bird/world-up.png';
