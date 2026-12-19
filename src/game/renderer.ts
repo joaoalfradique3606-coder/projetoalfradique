@@ -460,7 +460,14 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       if (enemy.grayChaserPhase === 'tracking' || enemy.grayChaserPhase === 'locked') {
         const ax = enemy.grayChaserAimX ?? enemy.x, ay = enemy.grayChaserAimY ?? enemy.y;
         ctx.save(); ctx.strokeStyle = enemy.grayChaserPhase === 'locked' ? '#ef4444' : '#facc15'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(ax, ay, 16, 0, Math.PI * 2); ctx.moveTo(ax - 23, ay); ctx.lineTo(ax + 23, ay); ctx.moveTo(ax, ay - 23); ctx.lineTo(ax, ay + 23); ctx.stroke(); ctx.restore();
+        ctx.beginPath(); ctx.arc(ax, ay, 16, 0, Math.PI * 2); ctx.moveTo(ax - 23, ay); ctx.lineTo(ax + 23, ay); ctx.moveTo(ax, ay - 23); ctx.lineTo(ax, ay + 23); ctx.stroke();
+        if (enemy.grayChaserPhase === 'tracking') {
+          const secondsLeft = Math.max(0, Math.ceil((enemy.grayChaserTimer || 0) / 60));
+          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 16px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.lineWidth = 3; ctx.strokeStyle = '#111827'; ctx.strokeText(String(secondsLeft), ax, ay);
+          ctx.fillText(String(secondsLeft), ax, ay);
+        }
+        ctx.restore();
       }
     } else if (enemy.type === 'goomba' || enemy.type === 'alien_cat') {
       drawCatSprite(ctx, enemyCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
