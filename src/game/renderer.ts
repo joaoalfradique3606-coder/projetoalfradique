@@ -1159,7 +1159,9 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
   }
 
   if (state.orangeCutsceneActive && state.orangeCutscenePhase === 'dialogue' && !state.levelComplete && !state.gameOver) {
-    const lines = ['Olha só, quem finalmente resolveu aparecer!', 'Fiquei sabendo que você andou passando por cima dos lacaios do rei.', 'Espera... Você não conhece o Rei Gato?', 'É ele quem está liderando esta invasão.', 'E foi ele quem me mandou aqui e ordenou que eu...', 'PASSASSE POR CIMA DE VOCÊ!'];
+    const lines = state.boss?.kind === 'pink_bird'
+      ? ['Então é verdade mesmo...', 'Um ser humano foi capaz de derrotar o fracote do Gato Laranja.', 'E está cada vez mais próximo do trono do rei.', 'Mas sua jornada acaba aqui.', 'Você conseguiu lidar bem com inimigos terrestres.', 'Vamos ver como você lida com um inimigo aéreo!']
+      : ['Olha só, quem finalmente resolveu aparecer!', 'Fiquei sabendo que você andou passando por cima dos lacaios do rei.', 'Espera... Você não conhece o Rei Gato?', 'É ele quem está liderando esta invasão.', 'E foi ele quem me mandou aqui e ordenou que eu...', 'PASSASSE POR CIMA DE VOCÊ!'];
     const fullLine = lines[state.orangeDialogueStep ?? 0] ?? '';
     const dialogue = fullLine.slice(0, state.orangeDialogueChars ?? 0);
     ctx.save();
