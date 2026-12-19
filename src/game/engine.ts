@@ -126,6 +126,8 @@ const SHADOW_DIALOGUE_LINES = [
 ];
 
 const ORANGE_DIALOGUE_LINES = ['Olha só, quem finalmente resolveu aparecer!', 'Fiquei sabendo que você andou passando por cima dos lacaios do rei.', 'Espera... Você não conhece o Rei Gato?', 'É ele quem está liderando esta invasão.', 'E foi ele quem me mandou aqui e ordenou que eu...', 'PASSASSE POR CIMA DE VOCÊ!'];
+const PINK_DIALOGUE_LINES = ['Então é verdade mesmo...', 'Um ser humano foi capaz de derrotar o fracote do Gato Laranja.', 'E está cada vez mais próximo do trono do rei.', 'Mas sua jornada acaba aqui.', 'Você conseguiu lidar bem com inimigos terrestres.', 'Vamos ver como você lida com um inimigo aéreo!'];
+function getCutsceneLines(state: GameState) { return state.boss?.kind === 'pink_bird' ? PINK_DIALOGUE_LINES : ORANGE_DIALOGUE_LINES; }
 function updateOrangeCutscene(state: GameState, input: InputState): GameState {
   const p = state.player, boss = state.boss;
   if (!boss) { state.orangeCutsceneActive = false; state.orangeCutscenePhase = undefined; return state; }
@@ -149,6 +151,22 @@ function updateOrangeCutscene(state: GameState, input: InputState): GameState {
       boss.arenaLeftPx = state.cameraX;
       boss.arenaRightPx = state.cameraX + CANVAS_WIDTH;
       state.orangeCutscenePhase = 'entering';
+    }
+    return state;
+  }
+
+  if (state.orangeCutscenePhase === 'falling') {
+    const landingY = bossGroundY(state) - 8;
+    boss.vx = 0;
+    boss.vy = Math.min(15, (boss.vy ?? 0) + 0.72);
+    boss.y += boss.vy;
+    if (boss.y >= landingY) {
+      boss.y = landingY;
+      boss.vy = 0;
+      state.orangeCutscenePhase = 'standoff';
+      state.orangeCutsceneFrames = Math.round(0.45 * FPS);
+      state.cameraShakeFrames = Math.max(state.cameraShakeFrames ?? 0, 12);
+      addParticles(state, boss.x, landingY, '#f9a8d4', 18);
     }
     return state;
   }
@@ -180,7 +198,7 @@ function updateOrangeCutscene(state: GameState, input: InputState): GameState {
 
   if (state.orangeCutscenePhase === 'dialogue') {
     const step = state.orangeDialogueStep ?? 0;
-    const line = ORANGE_DIALOGUE_LINES[step] ?? '';
+    const line = getCutsceneLines(state)[step] ?? '';
     state.orangeDialogueChars = Math.min(line.length, (state.orangeDialogueChars ?? 0) + 2);
     if (input.jumpPressed || input.shootPressed || input.coffeePressed) {
       if ((state.orangeDialogueChars ?? 0) < line.length) {
@@ -197,9 +215,19 @@ function updateOrangeCutscene(state: GameState, input: InputState): GameState {
         state.orangePlayerLockFrames = Math.round(0.5 * FPS);
         p.vx = 0;
         // Give the player two full seconds to react before the first charge.
-        boss.vx = -6.8;
-        boss.orangeFirstRun = true;
-        boss.introTimer = 2 * FPS;
+        if (boss.kind === 'pink_bird') {
+          // Depois da última fala, a pássara levanta voo e inicia a batalha aérea.
+          boss.pinkMode = 'flying';
+          boss.pinkModeTimer = 0;
+          boss.vx = 2.4;
+          boss.vy = 0;
+          boss.y = Math.max(state.cameraY + 100, boss.y - 120);
+          boss.introTimer = FPS;
+        } else {
+          boss.vx = -6.8;
+          boss.orangeFirstRun = true;
+          boss.introTimer = 2 * FPS;
+        }
       }
     }
     return state;
@@ -1958,7 +1986,15 @@ function checkTileInteractions(state: GameState) {
         state.tiles[r][c] = { type: 'empty' } as any;
         const kind = tile.type === 'cat_boss_trigger' ? 'cat_king' : tile.type === 'orange_boss_trigger' ? 'orange_runner' : tile.type === 'pink_boss_trigger' ? 'pink_bird' : 'alien';
         startBoss(state, kind);
-        if (kind === 'orange_runner' && state.boss) { state.orangeCutsceneActive = true; state.orangeCutscenePhase = 'camera_pan'; state.orangeCutsceneFrames = 0; state.orangeDialogueStep = 0; state.orangeDialogueChars = 0; state.boss.x = state.cameraX + CANVAS_WIDTH + 120; state.boss.y = bossGroundY(state); state.boss.vx = 0; state.boss.introTimer = 0; state.boss.orangeFirstRun = false; }
+        if ((kind === 'orange_runner' || kind === 'pink_bird') && state.boss) {
+          state.orangeCutsceneActive = true;
+          state.orangeCutscenePhase = kind === 'pink_bird' ? 'falling' : 'camera_pan';
+          state.orangeCutsceneFrames = 0; state.orangeDialogueStep = 0; state.orangeDialogueChars = 0;
+          state.boss.x = kind === 'pink_bird' ? state.cameraX + CANVAS_WIDTH - 180 : state.cameraX + CANVAS_WIDTH + 120;
+          state.boss.y = kind === 'pink_bird' ? state.cameraY - 110 : bossGroundY(state);
+          state.boss.vx = 0; state.boss.vy = 0; state.boss.introTimer = 0;
+          if (kind === 'orange_runner') state.boss.orangeFirstRun = false;
+        }
       }
     }
   }
