@@ -2273,9 +2273,9 @@ function bossGroundY(state: GameState): number {
 function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
   if (b.kind === 'orange_runner' && b.orangeForm === 'red') return;
   if (b.kind === 'pink_bird' && b.pinkMode !== 'stunned' && !(b.pinkMode === 'central_tremor' && b.pinkFinalDiveDone)) return;
-  if (b.hitInvincible > 0) return;
+  if (b.hitInvincible > 0 && b.kind !== 'parrot_tornado') return;
   b.hp--;
-  b.hitInvincible = 70;
+  b.hitInvincible = b.kind === 'parrot_tornado' ? 0 : 70;
   state.score += 500;
   addParticles(state, b.x, b.y, '#4ade80', 20);
   addFloatingText(state, 'ACERTOU!', b.x, b.y - 40);
@@ -2485,6 +2485,26 @@ function bossBodyHit(state: GameState, b: NonNullable<GameState['boss']>, width:
   if (p.invincibleFrames > 0 || p.isDead || (!pinkWingStompCandidate &&
       (p.x >= right || p.x + p.width <= left || p.y >= bottom || p.y + p.height <= top))) return;
   if (b.kind === 'orange_runner' && b.orangeForm === 'red') { hurtPlayer(state, b.x); return; }
+
+  // Papagaio Tornado: stomp permissivo em qualquer altura do salto do chefe.
+  // A colisão usa a parte superior do chefe e tolera atravessamento de alguns pixels
+  // entre frames, evitando que o jogador seja tratado como colisão lateral.
+  if (b.kind === 'parrot_tornado') {
+    const parrotTop = b.y - height;
+    const overlapsParrotX = p.x < right + 8 && p.x + p.width > left - 8;
+    const feet = p.y + p.height;
+    if (overlapsParrotX && p.vy > 0 && feet >= parrotTop - 30 && feet <= b.y + 8) {
+      bossHit(state, b);
+      p.vy = JUMP_IMPULSE * 0.78;
+      p.isGrounded = false;
+      p.isJumping = true;
+      return;
+    }
+    if (p.x < right && p.x + p.width > left && p.y < b.y && feet > parrotTop &&
+        !(state.coffeeActive && p.power === 'acting')) hurtPlayer(state, b.x);
+    return;
+  }
+
   const pinkIsAirborne = b.kind === 'pink_bird' && b.pinkMode !== 'stunned' && b.pinkMode !== 'central_tremor';
   if (b.kind === 'pink_bird' && (b.pinkStompGraceFrames ?? 0) > 0 && p.vy <= 0) return;
   const pinkStompOpen = b.kind === 'pink_bird' && (b.pinkMode === 'stunned' || (b.pinkMode === 'central_tremor' && b.pinkFinalDiveDone));
