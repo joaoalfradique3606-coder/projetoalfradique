@@ -105,6 +105,7 @@ import pinkSideUrl from '../assets/world/boss-pink-side-pdf.png';
 import featherUrl from '../assets/world/boss-pink-feather-pdf.png';
 import pinkChickUrl from '../assets/world/boss-pink-chick-pdf.png';
 import eggUrl from '../assets/world/boss-pink-egg-pdf.png';
+import grayParrotUserUrl from '../assets/boss-gray-parrot-user.png';
 
 const redCatSitImg = new Image(); redCatSitImg.src = redCatSitAsset.url;
 const redCatJumpImg = new Image(); redCatJumpImg.src = redCatJumpAsset.url;
@@ -128,6 +129,7 @@ const parrotTornadoSpritesImg = new Image(); parrotTornadoSpritesImg.src = parro
 const featherImg = new Image(); featherImg.src = featherUrl;
 const pinkChickImg = new Image(); pinkChickImg.src = pinkChickUrl;
 const eggImg = new Image(); eggImg.src = eggUrl;
+const grayParrotUserImg = new Image(); grayParrotUserImg.src = grayParrotUserUrl;
 
 function drawTransparentSprite(ctx: CanvasRenderingContext2D, image: HTMLImageElement,
   sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number) {
@@ -595,8 +597,10 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       const frame = Math.floor(Date.now() / 130) % 4;
       ctx.save();
       if (b.hitInvincible > 0 && Math.floor(b.hitInvincible / 4) % 2 === 0) ctx.globalAlpha = .4;
-      if (b.parrotSequencePhase === 'runner') {
-        // Forma de pássaro cinza, sem tornado.
+      if (b.parrotSequencePhase === 'runner' && grayParrotUserImg.complete && grayParrotUserImg.naturalWidth > 0) {
+        // Sprite enviado pelo usuário; a remoção do fundo preto mantém apenas a arte.
+        drawTransparentSprite(ctx, grayParrotUserImg, 0, 0, grayParrotUserImg.naturalWidth, grayParrotUserImg.naturalHeight, b.x - 58, b.y - 116, 116, 116);
+      } else if (b.parrotSequencePhase === 'runner') {
         ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.ellipse(b.x, b.y - 38, 43, 30, 0, 0, Math.PI*2); ctx.fill();
         ctx.fillStyle = '#6b7280'; ctx.beginPath(); ctx.ellipse(b.x - 8, b.y - 51, 25, 18, -0.25, 0, Math.PI*2); ctx.fill();
         ctx.fillStyle = '#111827'; ctx.beginPath(); ctx.moveTo(b.x + 35, b.y - 48); ctx.lineTo(b.x + 58, b.y - 40); ctx.lineTo(b.x + 35, b.y - 34); ctx.closePath(); ctx.fill();
