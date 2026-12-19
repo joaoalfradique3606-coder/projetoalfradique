@@ -1181,7 +1181,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   }
 
   // Enemies
-  updateEnemies(state);
+  updateEnemies(state, input);
   updateLasers(state);
 
   // Paper parrot (Andrey)
@@ -1800,7 +1800,7 @@ export function updateLasers(state: GameState) {
   });
 }
 
-function updateGrayChaser(state: GameState, enemy: Enemy) {
+function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
   const p = state.player;
   const phase = enemy.grayChaserPhase || 'chase';
   const groundRow = Math.floor((enemy.y + enemy.height + 1) / TILE_SIZE);
@@ -1852,11 +1852,14 @@ function updateGrayChaser(state: GameState, enemy: Enemy) {
         break;
       }
     }
-    const tx = predictedX, ty = landingY;
-    const dx = tx - (enemy.grayChaserAimX ?? tx), dy = ty - (enemy.grayChaserAimY ?? ty);
-    const distance = Math.hypot(dx, dy) || 1, step = Math.min(2.8, distance);
-    enemy.grayChaserAimX = (enemy.grayChaserAimX ?? tx) + dx / distance * step;
-    enemy.grayChaserAimY = (enemy.grayChaserAimY ?? ty) + dy / distance * step;
+    // A mira fica sob controle do jogador: esquerda/direita ajustam o ponto de queda.
+    const arenaMinX = state.cameraX + 18;
+    const arenaMaxX = state.cameraX + CANVAS_WIDTH - 18;
+    const currentAimX = enemy.grayChaserAimX ?? predictedX;
+    const aimDirection = input.left ? -1 : input.right ? 1 : 0;
+    enemy.grayChaserAimX = Math.max(arenaMinX, Math.min(arenaMaxX, currentAimX + aimDirection * 5));
+    // A altura continua indicando o chão onde o jogador pode aterrissar.
+    enemy.grayChaserAimY = landingY;
     // O chefe tenta se afastar horizontalmente do local marcado pela mira.
     const escapeDir = enemy.x + enemy.width / 2 < (enemy.grayChaserAimX ?? tx) ? -1 : 1;
     enemy.x += escapeDir * 2.2;
@@ -1888,7 +1891,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy) {
           p.isGrounded = false; p.isJumping = true;
         }
         enemy.grayChaserPhase = 'tracking';
-        enemy.grayChaserTimer = 5 * FPS;
+        enemy.grayChaserTimer = 6 * FPS;
         enemy.grayChaserAimX = p.x + p.width / 2;
         enemy.grayChaserAimY = p.y + p.height / 2;
         state.cameraShakeFrames = 18;
@@ -1899,7 +1902,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy) {
   }
 }
 
-function updateEnemies(state: GameState) {
+function updateEnemies(state: GameState, input: InputState) {
   // João Miguel's pajama power puts every enemy to sleep (they still damage on touch)
   const sleeping = state.coffeeActive && state.player.power === 'pajama';
   state.enemies.forEach(e => { e.poweredByGreenBeam = false; });
@@ -1914,7 +1917,7 @@ function updateEnemies(state: GameState) {
       enemy.deathTimer--;
       return;
     }
-    if (enemy.type === 'gray_chaser') { updateGrayChaser(state, enemy); return; }
+    if (enemy.type === 'gray_chaser') { updateGrayChaser(state, enemy, input); return; }
     if (enemy.type === 'shadow_man_v3') {
       if (!enemy.shadowActivated) {
         if (!state.player.isGrounded) return;
