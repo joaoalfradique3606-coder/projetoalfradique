@@ -1263,8 +1263,6 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     state.allyBirdHeartTimer = (state.allyBirdHeartTimer ?? 0) + 1;
     if (state.allyBirdHeartTimer >= 48) {
       state.allyBirdHeartTimer = 0;
-      state.allyBirdChirpTimer = 0;
-      playBirdChirpSfx();
       addFloatingText(state, '♥', state.allyBird.x, state.allyBird.y - 14);
     }
   }
@@ -2140,6 +2138,8 @@ function checkTileInteractions(state: GameState) {
       state.allyBird = createAllyBird(p);
       state.birdHatched = true;
       state.allyBirdHeartTimer = 0;
+      state.allyBirdChirpTimer = 0;
+      playBirdChirpSfx();
       addFloatingText(state, '♥ O filhote nasceu!', p.x + p.width / 2, p.y - 30);
       addParticles(state, eggX + TILE_SIZE / 2, eggY, '#f9a8d4', 24);
     } else {
