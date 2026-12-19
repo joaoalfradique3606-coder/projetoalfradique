@@ -8,7 +8,7 @@ const playerSpriteUrl = joaoIngameAsset.url;
 import playerCoffeeSpriteUrl from '../assets/player-coffee-sprite.png';
 import coffeeRitualSpriteUrl from '../assets/coffee-ritual-sprite.png';
 import allyBirdLevelUrl from '../assets/ally-bird/level.png';
-import eggNestSheetUrl from '../assets/bird-egg-nest-sheet.svg';
+import eggNestSheetUrl from '../assets/bird-egg-nest-sheet.png';
 import allyBirdWorldLeftUrl from '../assets/ally-bird/world-left.png';
 import allyBirdWorldRightUrl from '../assets/ally-bird/world-right.png';
 import allyBirdWorldUpUrl from '../assets/ally-bird/world-up.png';
@@ -1422,11 +1422,11 @@ function drawCatKingBoss(ctx: CanvasRenderingContext2D, state: GameState, b: Bos
 export function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number, y: number, spikeDirection?: 'up' | 'right' | 'down' | 'left', stompCount = 0) {
   switch (type) {
     case 'bird_egg': {
-      if (eggNestSheetImg.complete && eggNestSheetImg.naturalWidth >= 1536) {
+      if (eggNestSheetImg.complete && eggNestSheetImg.naturalWidth >= 300) {
         const frame = Math.max(0, Math.min(5, stompCount));
-        const sx = (frame % 3) * 512, sy = Math.floor(frame / 3) * 512;
-        // Align the nest's transparent-bottom sprite so the nest base rests on the tile floor.
-        ctx.drawImage(eggNestSheetImg, sx, sy, 512, 512, x - 14, y - 31, TILE_SIZE + 28, TILE_SIZE + 28);
+        const sx = (frame % 3) * 100, sy = Math.floor(frame / 3) * 100;
+        // Exact six-frame sprite supplied by the player; position the nest base on the floor.
+        ctx.drawImage(eggNestSheetImg, sx, sy, 100, 100, x - 28, y - 43, TILE_SIZE + 56, TILE_SIZE + 56);
       } else {
         ctx.font = '32px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🪺', x + TILE_SIZE / 2, y + TILE_SIZE / 2 + 10);
       }
