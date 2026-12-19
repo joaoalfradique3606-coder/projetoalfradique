@@ -29,7 +29,7 @@ export type TileType =
   | 'question_used' | 'pipe_tl' | 'pipe_tr' | 'pipe_bl' | 'pipe_br'
   | 'flag_pole' | 'flag_top' | 'star' | 'invisible'
   | 'spring' | 'spikes' | 'boss_trigger' | 'cat_boss_trigger'
-  | 'orange_boss_trigger' | 'pink_boss_trigger' | 'bird_egg';
+  | 'orange_boss_trigger' | 'pink_boss_trigger' | 'parrot_tornado_boss_trigger' | 'bird_egg';
 
 export interface Tile {
   type: TileType;
@@ -223,7 +223,7 @@ export interface Flower {
 
 export type BossPhase = 'idle' | 'spawning_cats' | 'enraged_dive' | 'recover' | 'defeated';
 
-export type BossKind = 'alien' | 'cat_king' | 'orange_runner' | 'pink_bird';
+export type BossKind = 'alien' | 'cat_king' | 'orange_runner' | 'pink_bird' | 'parrot_tornado';
 
 // Alien kitten thrown by the boss. Stomp it and it flies straight up.
 export interface BossCat {
@@ -315,6 +315,9 @@ export interface Boss {
   pinkBlastX?: number;
   pinkBlastY?: number;
   pinkBlastFrames?: number;
+  parrotTornadoMode?: 'parrot' | 'tornado';
+  parrotTornadoTimer?: number;
+  parrotJumpTimer?: number;
 }
 
 export interface BossCopy {
