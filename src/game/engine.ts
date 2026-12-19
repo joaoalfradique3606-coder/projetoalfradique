@@ -2024,19 +2024,33 @@ function checkTileInteractions(state: GameState) {
 
   // Aterrissar no ninho conta uma pisada; sair dele libera a próxima.
   const eggRow = Math.floor((p.y + p.height + 1) / TILE_SIZE);
+  const previousEggKey = state.birdEggPressedKey;
+  if (previousEggKey) {
+    const [previousRow, previousCol] = previousEggKey.split(':').map(Number);
+    const previousEgg = getTile(state, previousCol, previousRow);
+    const stillOnPreviousEgg = previousEgg.type === 'bird_egg' && p.isGrounded &&
+      eggRow === previousRow && p.x < (previousCol + 1) * TILE_SIZE && p.x + p.width > previousCol * TILE_SIZE;
+    if (!stillOnPreviousEgg) {
+      previousEgg.pressed = false;
+      state.birdEggPressedKey = undefined;
+    }
+  }
   for (let c = left; c <= right; c++) {
     const egg = getTile(state, c, eggRow);
     if (egg.type !== 'bird_egg') continue;
     const eggX = c * TILE_SIZE, eggY = eggRow * TILE_SIZE;
     const onTop = p.isGrounded && p.y + p.height <= eggY + 5 &&
       p.x < eggX + TILE_SIZE && p.x + p.width > eggX;
-    if (!onTop) { egg.pressed = false; continue; }
+    if (!onTop) continue;
+    const eggKey = `${eggRow}:${c}`;
     if (egg.pressed) continue;
     egg.pressed = true;
+    state.birdEggPressedKey = eggKey;
     egg.stompCount = Math.min(6, (egg.stompCount ?? 0) + 1);
     addParticles(state, eggX + TILE_SIZE / 2, eggY, '#c4b5fd', 5);
     if (egg.stompCount >= 6) {
       state.tiles[eggRow][c] = { type: 'empty' };
+      state.birdEggPressedKey = undefined;
       state.allyBird = createAllyBird(p);
       state.birdHatched = true;
       state.allyBirdHeartTimer = 0;
