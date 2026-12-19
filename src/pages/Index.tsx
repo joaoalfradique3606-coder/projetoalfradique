@@ -6,7 +6,7 @@ import { LevelData, listLevels, listProgress } from '../game/levels';
 import { unlockSecretMissions, recordSecretMissionRun } from '../game/secretMissions';
 import { setActiveLevelMap, setActiveLevelTime } from '../game/level';
 import { stop as stopMusic, playTrack } from '../game/music';
-import { readAllyBirdPreference, writeAllyBirdPreference, readHatchedBirdPreference } from '../game/allyBirdPrefs';
+import { readAllyBirdPreference, writeAllyBirdPreference } from '../game/allyBirdPrefs';
 import { readAdminUnlimitedLivesPreference, writeAdminUnlimitedLivesPreference } from '../game/adminLivesPrefs';
 
 import EmailAuthScreen from '../components/EmailAuthScreen';
