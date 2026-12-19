@@ -1109,8 +1109,16 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
   }
 
   // Player
-  drawAllyBird(ctx, state);
-  drawPlayer(ctx, state);
+  const parrotAim = state.boss?.kind === 'parrot_tornado' && state.boss.parrotSequencePhase === 'aim';
+  if (!parrotAim) { drawAllyBird(ctx, state); drawPlayer(ctx, state); }
+  if (state.boss?.kind === 'parrot_tornado' && ['tracking','launch','aim'].includes(state.boss.parrotSequencePhase ?? '')) {
+    const tx = state.boss.parrotAimX ?? state.player.x + state.player.width/2;
+    const ty = parrotAim ? state.cameraY + 120 : (state.boss.parrotAimY ?? state.player.y + state.player.height/2);
+    ctx.save(); ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(tx, ty, 24, 0, Math.PI*2); ctx.moveTo(tx-34,ty); ctx.lineTo(tx+34,ty); ctx.moveTo(tx,ty-34); ctx.lineTo(tx,ty+34); ctx.stroke();
+    if (parrotAim) { ctx.fillStyle = '#fff'; ctx.font = 'bold 28px monospace'; ctx.textAlign = 'center'; ctx.fillText(String(Math.ceil((state.boss.parrotCountdown ?? 0)/60)), tx, ty-42); }
+    ctx.restore();
+  }
   if ((state.bossShieldFrames ?? 0) > 0) {
     const player = state.player;
     const pulse = Math.sin((state.bossShieldFrames ?? 0) / 4) * 2;
