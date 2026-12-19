@@ -1842,15 +1842,25 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     return;
   }
   if (phase === 'tracking') {
-    // Suspend the player for the full six-second aiming window.
+    // First launch the player high into the air; only then hold them for aiming.
     enemy.grayChaserHoldX ??= p.x;
-    enemy.grayChaserHoldY ??= p.y;
+    enemy.grayChaserLaunchTimer ??= 24;
     p.x = enemy.grayChaserHoldX;
-    p.y = enemy.grayChaserHoldY;
     p.vx = 0;
-    p.vy = 0;
     p.isGrounded = false;
     p.isJumping = true;
+
+    if (enemy.grayChaserLaunchTimer > 0) {
+      p.vy = -18;
+      enemy.grayChaserLaunchTimer--;
+      enemy.vx = 0;
+      enemy.vy = 0;
+      return;
+    }
+
+    enemy.grayChaserHoldY ??= p.y;
+    p.y = enemy.grayChaserHoldY;
+    p.vy = 0;
 
     // The player controls the crosshair; its final position is kept unchanged.
     const arenaMinX = state.cameraX + 18;
@@ -1886,6 +1896,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     enemy.grayChaserAimY = undefined;
     enemy.grayChaserHoldX = undefined;
     enemy.grayChaserHoldY = undefined;
+    enemy.grayChaserLaunchTimer = undefined;
     return;
   }
   if (phase === 'locked') {
