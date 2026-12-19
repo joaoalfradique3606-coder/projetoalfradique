@@ -14,6 +14,7 @@ import { playTrack, stop as stopMusic, playVictoryJingle, getBossTrackForKind } 
 import { getActiveLevelTime } from '../game/level';
 import MusicToggle from './MusicToggle';
 import { createAllyBird, updateAllyBird } from '../game/allyBird';
+import { readHatchedBirdPreference, writeHatchedBirdPreference } from '../game/allyBirdPrefs';
 
 interface GameCanvasProps {
   selectedCharacter: CharacterId;
@@ -56,10 +57,12 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
     state.selectedCharacter = selectedCharacter;
     state.isAdmin = isAdmin;
     state.unlimitedLives = isAdmin && unlimitedLivesEnabled;
-    state.allyBird = allyBirdEnabled ? createAllyBird(state.player) : null;
+    const hasHatchedBird = readHatchedBirdPreference(currentProfileId);
+    state.birdHatched = hasHatchedBird;
+    state.allyBird = (allyBirdEnabled || hasHatchedBird) ? createAllyBird(state.player) : null;
     stateRef.current = state;
     secretRunRef.current = { jumps: 0, abilities: 0, airborneSeconds: 0, wasAirborne: false };
-  }, [selectedCharacter, allyBirdEnabled, isAdmin, unlimitedLivesEnabled]);
+  }, [selectedCharacter, allyBirdEnabled, isAdmin, unlimitedLivesEnabled, currentProfileId]);
 
   // Background music
   useEffect(() => {
@@ -174,12 +177,14 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
     state.selectedCharacter = selectedCharacter;
     state.isAdmin = isAdmin;
     state.unlimitedLives = isAdmin && unlimitedLivesEnabled;
-    state.allyBird = allyBirdEnabled ? createAllyBird(state.player) : null;
+    const hasHatchedBird = readHatchedBirdPreference(currentProfileId);
+    state.birdHatched = hasHatchedBird;
+    state.allyBird = (allyBirdEnabled || hasHatchedBird) ? createAllyBird(state.player) : null;
     stateRef.current = state;
     setHudState(prev => ({ ...prev, paused: false }));
     lastTimeRef.current = 0;
     accumRef.current = 0;
-  }, [selectedCharacter, allyBirdEnabled, isAdmin, unlimitedLivesEnabled]);
+  }, [selectedCharacter, allyBirdEnabled, isAdmin, unlimitedLivesEnabled, currentProfileId]);
 
   const [rhythmOpen, setRhythmOpen] = useState(false);
   const isTheo = selectedCharacter === 'violonista';
@@ -321,6 +326,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
           input.suppressMovementUntilRelease();
         }
         if (state.allyBird) state.allyBird = updateAllyBird(state.allyBird, state.player);
+        if (state.birdHatched) writeHatchedBirdPreference(currentProfileId, true);
         const airborne = !state.player.isGrounded;
         if (airborne && !secretRunRef.current.wasAirborne && state.player.vy < 0) secretRunRef.current.jumps += 1;
         if (airborne) secretRunRef.current.airborneSeconds += 1 / 60;
