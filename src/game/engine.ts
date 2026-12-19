@@ -1,4 +1,5 @@
 import { GameState, InputState, Tile, Enemy, PowerUp } from './types';
+import { createAllyBird } from './allyBird';
 import { stepStageCamera, stepStageCameraX } from './camera';
 import {
   TILE_SIZE, GRAVITY, WALK_SPEED, RUN_SPEED,
@@ -48,7 +49,7 @@ function getTile(state: GameState, col: number, row: number): Tile {
 }
 
 function isSolid(tile: Tile): boolean {
-  return ['ground', 'brick', 'question', 'question_used', 'pipe_tl', 'pipe_tr', 'pipe_bl', 'pipe_br'].includes(tile.type);
+  return ['ground', 'brick', 'question', 'question_used', 'pipe_tl', 'pipe_tr', 'pipe_bl', 'pipe_br', 'bird_egg'].includes(tile.type);
 }
 
 function blocksLaser(state: GameState, x: number, y: number): boolean {
@@ -1183,6 +1184,15 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     return ft.life > 0;
   });
 
+  // O filhote acompanha o jogador e solta corações de tempos em tempos.
+  if (state.allyBird) {
+    state.allyBirdHeartTimer = (state.allyBirdHeartTimer ?? 0) + 1;
+    if (state.allyBirdHeartTimer >= 48) {
+      state.allyBirdHeartTimer = 0;
+      addFloatingText(state, '♥', state.allyBird.x, state.allyBird.y - 14);
+    }
+  }
+
   // Star check (level end)
   const pRight = p.x + p.width;
   const pBottom = p.y + p.height;
@@ -2009,6 +2019,31 @@ function checkTileInteractions(state: GameState) {
           if (kind === 'orange_runner') state.boss.orangeFirstRun = false;
         }
       }
+    }
+  }
+
+  // Aterrissar no ninho conta uma pisada; sair dele libera a próxima.
+  const eggRow = Math.floor((p.y + p.height + 1) / TILE_SIZE);
+  for (let c = left; c <= right; c++) {
+    const egg = getTile(state, c, eggRow);
+    if (egg.type !== 'bird_egg') continue;
+    const eggX = c * TILE_SIZE, eggY = eggRow * TILE_SIZE;
+    const onTop = p.isGrounded && p.y + p.height <= eggY + 5 &&
+      p.x < eggX + TILE_SIZE && p.x + p.width > eggX;
+    if (!onTop) { egg.pressed = false; continue; }
+    if (egg.pressed) continue;
+    egg.pressed = true;
+    egg.stompCount = Math.min(6, (egg.stompCount ?? 0) + 1);
+    addParticles(state, eggX + TILE_SIZE / 2, eggY, '#c4b5fd', 5);
+    if (egg.stompCount >= 6) {
+      state.tiles[eggRow][c] = { type: 'empty' };
+      state.allyBird = createAllyBird(p);
+      state.birdHatched = true;
+      state.allyBirdHeartTimer = 0;
+      addFloatingText(state, '♥ O filhote nasceu!', p.x + p.width / 2, p.y - 30);
+      addParticles(state, eggX + TILE_SIZE / 2, eggY, '#f9a8d4', 24);
+    } else {
+      addFloatingText(state, `${egg.stompCount}/6`, eggX + TILE_SIZE / 2, eggY - 8);
     }
   }
 
