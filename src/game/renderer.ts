@@ -8,6 +8,7 @@ const playerSpriteUrl = joaoIngameAsset.url;
 import playerCoffeeSpriteUrl from '../assets/player-coffee-sprite.png';
 import coffeeRitualSpriteUrl from '../assets/coffee-ritual-sprite.png';
 import allyBirdLevelUrl from '../assets/ally-bird/level.png';
+import eggNestSheetUrl from '../assets/bird-egg-nest-sheet.png';
 import allyBirdWorldLeftUrl from '../assets/ally-bird/world-left.png';
 import allyBirdWorldRightUrl from '../assets/ally-bird/world-right.png';
 import allyBirdWorldUpUrl from '../assets/ally-bird/world-up.png';
@@ -306,6 +307,7 @@ const daviSantosSpriteImg = new Image(); daviSantosSpriteImg.src = daviSantosSpr
 const daviSantosTromboneImg = new Image(); daviSantosTromboneImg.src = daviSantosTromboneAsset.url;
 const pompomPetImg = new Image(); pompomPetImg.src = pompomPetAsset.url;
 const allyBirdLevelImg = new Image(); allyBirdLevelImg.src = allyBirdLevelUrl;
+const eggNestSheetImg = new Image(); eggNestSheetImg.src = eggNestSheetUrl;
 const allyBirdFlightImgs = [allyBirdWorldLeftUrl, allyBirdWorldRightUrl, allyBirdWorldUpUrl, allyBirdWorldDownUrl].map(url => {
   const image = new Image(); image.src = url; return image;
 });
@@ -397,7 +399,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
     for (let c = startCol; c < endCol; c++) {
       const tile = state.tiles[r]?.[c];
       if (!tile || tile.type === 'empty') continue;
-      drawTile(ctx, tile.type, c * TILE_SIZE, r * TILE_SIZE, tile.spikeDirection);
+      drawTile(ctx, tile.type, c * TILE_SIZE, r * TILE_SIZE, tile.spikeDirection, tile.stompCount ?? 0);
     }
   }
   ctx.restore();
@@ -1417,8 +1419,18 @@ function drawCatKingBoss(ctx: CanvasRenderingContext2D, state: GameState, b: Bos
   }
 }
 
-export function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number, y: number, spikeDirection?: 'up' | 'right' | 'down' | 'left') {
+export function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number, y: number, spikeDirection?: 'up' | 'right' | 'down' | 'left', stompCount = 0) {
   switch (type) {
+    case 'bird_egg': {
+      if (eggNestSheetImg.complete && eggNestSheetImg.naturalWidth >= 1536) {
+        const frame = Math.max(0, Math.min(5, stompCount));
+        const sx = (frame % 3) * 512, sy = Math.floor(frame / 3) * 512;
+        ctx.drawImage(eggNestSheetImg, sx, sy, 512, 512, x - 14, y - 24, TILE_SIZE + 28, TILE_SIZE + 28);
+      } else {
+        ctx.font = '32px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🪺', x + TILE_SIZE / 2, y + TILE_SIZE / 2 + 10);
+      }
+      break;
+    }
     case 'ground':
       ctx.fillStyle = COLORS.ground;
       ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
