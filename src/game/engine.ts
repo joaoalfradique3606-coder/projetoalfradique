@@ -2080,9 +2080,9 @@ function checkTileInteractions(state: GameState) {
     const pc = Math.floor((p.x + p.width / 2) / TILE_SIZE);
     for (let c = pc - 1; c <= pc; c++) for (let r = 0; r < state.levelHeight; r++) {
       const tile = getTile(state, c, r);
-      if (tile.type === 'boss_trigger' || tile.type === 'cat_boss_trigger' || tile.type === 'orange_boss_trigger' || tile.type === 'pink_boss_trigger') {
+      if (tile.type === 'boss_trigger' || tile.type === 'cat_boss_trigger' || tile.type === 'orange_boss_trigger' || tile.type === 'pink_boss_trigger' || tile.type === 'parrot_tornado_boss_trigger') {
         state.tiles[r][c] = { type: 'empty' } as any;
-        const kind = tile.type === 'cat_boss_trigger' ? 'cat_king' : tile.type === 'orange_boss_trigger' ? 'orange_runner' : tile.type === 'pink_boss_trigger' ? 'pink_bird' : 'alien';
+        const kind = tile.type === 'cat_boss_trigger' ? 'cat_king' : tile.type === 'orange_boss_trigger' ? 'orange_runner' : tile.type === 'pink_boss_trigger' ? 'pink_bird' : tile.type === 'parrot_tornado_boss_trigger' ? 'parrot_tornado' : 'alien';
         startBoss(state, kind);
         if ((kind === 'orange_runner' || kind === 'pink_bird') && state.boss) {
           state.orangeCutsceneActive = true;
@@ -2164,7 +2164,7 @@ function checkTileInteractions(state: GameState) {
   }
 }
 
-export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange_runner' | 'pink_bird' = 'alien') {
+export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange_runner' | 'pink_bird' | 'parrot_tornado' = 'alien') {
   const p = state.player;
   if (state.boss) return;
   const bossStartX = state.cameraX + CANVAS_WIDTH / 2;
@@ -2172,7 +2172,7 @@ export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange
   const orangeStartDirection: 1 | -1 = playerCenterX < bossStartX ? -1 : playerCenterX > bossStartX ? 1 : p.facing;
   {
     {
-      const bossName = kind === 'cat_king' ? 'GATO-REI SOMBRIO' : kind === 'orange_runner' ? 'CORREDOR LARANJA' : kind === 'pink_bird' ? 'PÁSSARO ROSA' : 'CHEFE ALIENÍGENA';
+      const bossName = kind === 'cat_king' ? 'GATO-REI SOMBRIO' : kind === 'orange_runner' ? 'CORREDOR LARANJA' : kind === 'pink_bird' ? 'PÁSSARO ROSA' : kind === 'parrot_tornado' ? 'PAPAGAIO TORNADO' : 'CHEFE ALIENÍGENA';
       if (kind !== 'orange_runner' && kind !== 'pink_bird') addFloatingText(state, `⚠ ${bossName}!`, p.x, p.y - 30);
       state.coffeeActive = false;
       state.coffeeTimer = 0;
@@ -2185,8 +2185,8 @@ export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange
       state.alphabetLetters = [];
       state.starShots = [];
       state.boss = {
-        kind, active: true, x: bossStartX, y: kind === 'cat_king' ? p.y - 150 : kind === 'orange_runner' ? bossGroundY(state) : p.y - 180,
-        vx: kind === 'orange_runner' ? orangeStartDirection * 6.8 : kind === 'pink_bird' ? 2.4 : 1.4, vy: 0, hp: 9, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
+        kind, active: true, x: bossStartX, y: kind === 'cat_king' ? p.y - 150 : kind === 'orange_runner' || kind === 'parrot_tornado' ? bossGroundY(state) : p.y - 180,
+        vx: kind === 'orange_runner' ? orangeStartDirection * 6.8 : kind === 'pink_bird' ? 2.4 : 1.4, vy: 0, hp: kind === 'parrot_tornado' ? 6 : 9, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
         attackTimer: kind === 'pink_bird' ? 180 : 60, catsSpawned: 0, catsKilled: 0, diveTargetX: 0, hitInvincible: 0,
         arenaLeftPx: state.cameraX, arenaRightPx: state.cameraX + CANVAS_WIDTH,
         introTimer: 140, cats: [], orbs: [], dogTimer: 0, defeatTimer: 0, paralyzeFrames: 0,
@@ -2199,6 +2199,7 @@ export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange
         pinkFacing: 1,
         pinkSlamDirection: 1, pinkSlamSequence: 0, pinkStompGraceFrames: 0, pinkTremorJumpTimer: 0,
         pinkFeatherRainFrames: 0, pinkFeatherSpawnTimer: 0,
+        parrotTornadoMode: kind === 'parrot_tornado' ? 'parrot' : undefined, parrotTornadoTimer: 0, parrotJumpTimer: 45,
       };
       state.bossShieldCharges = 3;
       state.bossShieldFrames = 0;
@@ -2279,6 +2280,10 @@ function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
   addParticles(state, b.x, b.y, '#4ade80', 20);
   addFloatingText(state, 'ACERTOU!', b.x, b.y - 40);
   playAlienKillSfx();
+  if (b.kind === 'parrot_tornado' && (b.hp === 3 || b.hp === 2)) {
+    b.parrotTornadoMode = 'tornado'; b.parrotTornadoTimer = 10 * 60; b.vx = 0; b.vy = 0;
+    addFloatingText(state, 'TORNADO! CORRA!', b.x, b.y - 55);
+  }
   if (b.hp <= 0) {
     b.phase = 'defeated';
     b.defeatTimer = 150;
@@ -3075,12 +3080,35 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
   bossBodyHit(state, b, 118 * pinkScale, 72 * pinkScale, canStomp, b.stage >= 3 ? 18 : 0);
 }
 
+function updateParrotTornadoBoss(state: GameState, b: NonNullable<GameState['boss']>) {
+  const p = state.player, ground = bossGroundY(state);
+  const left = b.arenaLeftPx + 52, right = b.arenaRightPx - 52;
+  if (b.introTimer > 0) { b.introTimer--; return; }
+  if (b.hitInvincible > 0) b.hitInvincible--;
+  if (b.phase === 'defeated') { b.defeatTimer--; b.y += 1.2; if (b.defeatTimer <= 0) { b.active = false; addFloatingText(state, 'PAPAGAIO TORNADO DERROTADO!', p.x, p.y - 40); } return; }
+  if (b.parrotTornadoMode === 'tornado') {
+    b.parrotTornadoTimer = Math.max(0, (b.parrotTornadoTimer ?? 0) - 1);
+    const targetX = p.x + p.width / 2;
+    b.vx += Math.sign(targetX - b.x) * 0.22; b.vx = Math.max(-7.5, Math.min(7.5, b.vx));
+    b.x = Math.max(left, Math.min(right, b.x + b.vx)); b.y = ground;
+    if (b.parrotTornadoTimer <= 0) { b.parrotTornadoMode = 'parrot'; b.parrotJumpTimer = 35; b.vx = 0; addFloatingText(state, 'O PAPAGAIO VOLTOU!', b.x, b.y - 48); }
+  } else {
+    b.parrotJumpTimer = (b.parrotJumpTimer ?? 0) - 1;
+    if (b.parrotJumpTimer <= 0 && Math.abs(b.vy) < 0.1) { b.vy = -10.5; b.vx = Math.sign(p.x - b.x || 1) * 2.7; b.parrotJumpTimer = 78; }
+    b.x += b.vx; b.y += b.vy; b.vy += 0.55;
+    if (b.y >= ground) { b.y = ground; b.vy = 0; b.vx *= 0.72; }
+    if (b.x < left || b.x > right) { b.x = Math.max(left, Math.min(right, b.x)); b.vx *= -0.7; }
+  }
+  bossBodyHit(state, b, b.parrotTornadoMode === 'tornado' ? 104 : 78, b.parrotTornadoMode === 'tornado' ? 104 : 76, true);
+}
+
 function updateBoss(state: GameState) {
   const b = state.boss;
   if (!b || !b.active) return;
   if (b.kind === 'cat_king') { updateCatKingBoss(state, b); return; }
   if (b.kind === 'orange_runner') { updateOrangeRunner(state, b); return; }
   if (b.kind === 'pink_bird') { updatePinkBird(state, b); return; }
+  if (b.kind === 'parrot_tornado') { updateParrotTornadoBoss(state, b); return; }
   const p = state.player;
   const groundY = bossGroundY(state);
   const left = b.arenaLeftPx + 60;
