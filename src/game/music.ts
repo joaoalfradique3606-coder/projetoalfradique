@@ -21,6 +21,7 @@ const SFX_VOL_KEY = 'game.sfx.vol';
 let ctx: AudioContext | null = null;
 let musicGain: GainNode | null = null; // for background music
 let sfxGain: GainNode | null = null;   // for one-shot SFX
+let eggBirdGain: GainNode | null = null; // efeitos especiais do ovo e filhote, independentes das configurações
 let currentTrack: TrackId | null = null;
 let stopFn: (() => void) | null = null;
 
@@ -128,6 +129,9 @@ function ensureCtx(): AudioContext | null {
       sfxGain = ctx.createGain();
       sfxGain.gain.value = sfxMuted ? 0 : sfxVolume;
       sfxGain.connect(ctx.destination);
+      eggBirdGain = ctx.createGain();
+      eggBirdGain.gain.value = 1;
+      eggBirdGain.connect(ctx.destination);
     } catch { return null; }
   }
   if (ctx.state === 'suspended') { ctx.resume().catch(() => {}); }
@@ -351,7 +355,7 @@ function sfxOsc(type: OscillatorType, startFreq: number, endFreq: number, dur: n
 /** Som curto e crocante para cada pisada no ovo. */
 export function playEggCrackSfx() {
   const ac = ensureCtx();
-  if (!ac || !sfxGain || sfxMuted || sfxVolume <= 0) return;
+  if (!ac || !eggBirdGain) return;
   const now = ac.currentTime;
   const duration = 0.085;
   const buffer = ac.createBuffer(1, Math.floor(ac.sampleRate * duration), ac.sampleRate);
@@ -369,18 +373,34 @@ export function playEggCrackSfx() {
   filter.frequency.exponentialRampToValueAtTime(500, now + duration);
   gain.gain.setValueAtTime(0.95, now);
   gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-  noise.connect(filter).connect(gain).connect(sfxGain);
+  noise.connect(filter).connect(gain).connect(eggBirdGain);
   noise.start(now);
   noise.stop(now + duration);
-  sfxOsc('triangle', 900, 120, 0.16, 0.72);
+  specialSfxOsc('triangle', 900, 120, 0.16, 0.72);
+}
+
+/** Oscilador dos efeitos especiais: volume fixo, fora do controle de SFX. */
+function specialSfxOsc(type: OscillatorType, startFreq: number, endFreq: number, dur: number, gain: number, delay = 0) {
+  const ac = ensureCtx();
+  if (!ac || !eggBirdGain) return;
+  const now = ac.currentTime + delay;
+  const o = ac.createOscillator();
+  const g = ac.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(startFreq, now);
+  o.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+  g.gain.setValueAtTime(0, now);
+  g.gain.linearRampToValueAtTime(gain, now + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  o.connect(g).connect(eggBirdGain);
+  o.start(now); o.stop(now + dur + 0.02);
 }
 
 /** Piadinho agudo em duas notas para o filhote recém-nascido. */
 export function playBirdChirpSfx() {
-  if (sfxMuted || sfxVolume <= 0) return;
-  sfxOsc('sine', 1450, 2800, 0.16, 0.78);
-  sfxOsc('sine', 2800, 1550, 0.18, 0.72, 0.14);
-  sfxOsc('triangle', 1900, 3100, 0.14, 0.62, 0.32);
+  specialSfxOsc('sine', 1450, 2800, 0.16, 0.92);
+  specialSfxOsc('sine', 2800, 1550, 0.18, 0.88, 0.14);
+  specialSfxOsc('triangle', 1900, 3100, 0.14, 0.82, 0.32);
 }
 
 export function playJumpSfx() {
