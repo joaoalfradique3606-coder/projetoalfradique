@@ -431,6 +431,19 @@ async function syncPendingLocalLevels(): Promise<LevelData[]> {
 }
 
 
+function ensureParrotTornadoInPhaseTwo(levels: LevelData[]): LevelData[] {
+  return levels.map(level => {
+    if (level.order_index !== 1 && level.name !== 'Quase uma BR') return level;
+    const rows = [...level.map_data];
+    if (!rows.length || rows.some(row => row.includes('I'))) return level;
+    const starRow = rows.findIndex(row => row.includes('*'));
+    const starCol = starRow >= 0 ? rows[starRow].indexOf('*') : rows[0].length - 8;
+    const triggerCol = Math.max(2, Math.min(rows[0].length - 2, starCol - 10));
+    rows[0] = rows[0].substring(0, triggerCol) + 'I' + rows[0].substring(triggerCol + 1);
+    return { ...level, map_data: rows };
+  });
+}
+
 export async function listLevels(): Promise<LevelData[]> {
   try {
     const { data, error } = await withTimeout(supabase
@@ -439,11 +452,11 @@ export async function listLevels(): Promise<LevelData[]> {
       .order('order_index', { ascending: true }));
     // Se o banco estiver vazio ou temporariamente indisponível, preserva o jogo
     // usando os mapas recuperados, sem apagar nem substituir dados do Supabase.
-    if (error || !data || data.length === 0) return withLocalLevels(RECOVERED_LEVELS);
+    if (error || !data || data.length === 0) return ensureParrotTornadoInPhaseTwo(withLocalLevels(RECOVERED_LEVELS));
     const synced = await syncPendingLocalLevels();
-    return withLocalLevels([...normalizeLevels(data as any[]), ...synced]);
+    return ensureParrotTornadoInPhaseTwo(withLocalLevels([...normalizeLevels(data as any[]), ...synced]));
   } catch {
-    return withLocalLevels(RECOVERED_LEVELS);
+    return ensureParrotTornadoInPhaseTwo(withLocalLevels(RECOVERED_LEVELS));
   }
 }
 
