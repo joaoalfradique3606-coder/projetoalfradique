@@ -30,6 +30,7 @@ import isabellaSpriteAsset from '../assets/sprites/isabella-v3.png.asset.json';
 const daviSpriteUrl = daviSpriteAsset.url;
 const emilySpriteUrl = emilySpriteAsset.url;
 const isabellaSpriteUrl = isabellaSpriteAsset.url;
+import parrotTornadoSpritesUrl from '../assets/papagaio-tornado-sprites.png';
 import phoneWeaponUrl from '../assets/phone-weapon.png';
 import ufoBossUrl from '../assets/ufo-boss.png';
 import catKingUrl from '../assets/gato-rei-verde-pixel.png';
@@ -123,6 +124,7 @@ const orangeBossImg = new Image(); orangeBossImg.src = orangeBossUrl;
 const redBossImg = new Image(); redBossImg.src = redBossUrl;
 const orangeTireImg = new Image(); orangeTireImg.src = tireUrl;
 const pinkSideImg = new Image(); pinkSideImg.src = pinkSideUrl;
+const parrotTornadoSpritesImg = new Image(); parrotTornadoSpritesImg.src = parrotTornadoSpritesUrl;
 const featherImg = new Image(); featherImg.src = featherUrl;
 const pinkChickImg = new Image(); pinkChickImg.src = pinkChickUrl;
 const eggImg = new Image(); eggImg.src = eggUrl;
@@ -590,17 +592,14 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
     if (b.kind === 'cat_king') drawCatKingBoss(ctx, state, b);
     else if (b.kind === 'parrot_tornado') {
       const tornado = b.parrotTornadoMode === 'tornado';
+      const frame = Math.floor(Date.now() / 130) % 4;
       ctx.save();
       if (b.hitInvincible > 0 && Math.floor(b.hitInvincible / 4) % 2 === 0) ctx.globalAlpha = .4;
-      if (tornado) {
-        ctx.fillStyle = '#09090b'; ctx.strokeStyle = '#52525b'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.moveTo(b.x - 48, b.y); ctx.quadraticCurveTo(b.x - 20, b.y - 42, b.x - 30, b.y - 94); ctx.lineTo(b.x + 30, b.y - 94); ctx.quadraticCurveTo(b.x + 20, b.y - 42, b.x + 48, b.y); ctx.closePath(); ctx.fill(); ctx.stroke();
-        for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(b.x, b.y - 18 - i * 19, 18 + i * 7, 5, 0, 0, Math.PI * 2); ctx.stroke(); }
+      if (parrotTornadoSpritesImg.complete && parrotTornadoSpritesImg.naturalWidth > 0) {
+        const sourceY = tornado ? 80 : 0;
+        ctx.drawImage(parrotTornadoSpritesImg, frame * 80, sourceY, 80, 80, b.x - (tornado ? 48 : 42), b.y - (tornado ? 92 : 88), tornado ? 96 : 84, tornado ? 92 : 88);
       } else {
-        ctx.fillStyle = '#9ca3af'; ctx.fillRect(b.x - 30, b.y - 63, 54, 48); ctx.fillRect(b.x - 42, b.y - 51, 18, 30); ctx.fillRect(b.x + 18, b.y - 51, 18, 30);
-        ctx.fillStyle = '#6b7280'; ctx.fillRect(b.x - 23, b.y - 24, 42, 12); ctx.fillStyle = '#111827'; ctx.fillRect(b.x + 20, b.y - 51, 19, 13);
-        ctx.fillStyle = '#f8fafc'; ctx.fillRect(b.x + 7, b.y - 53, 8, 8); ctx.fillStyle = '#111827'; ctx.fillRect(b.x + 10, b.y - 51, 4, 4);
-        ctx.fillStyle = '#9ca3af'; ctx.fillRect(b.x - 18, b.y - 76, 34, 20);
+        ctx.fillStyle = '#9ca3af'; ctx.fillRect(b.x - 30, b.y - 63, 54, 48);
       }
       ctx.restore();
       const bx = state.cameraX + CANVAS_WIDTH / 2 - 160, by = state.cameraY + 30, bw = 320;
