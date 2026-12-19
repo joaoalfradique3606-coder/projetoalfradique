@@ -332,6 +332,7 @@ export interface GameState {
   birdEggPressedKey?: string;
   birdEggCameraLocked?: boolean;
   birdEggCameraCentering?: boolean;
+  birdEggCameraHoldY?: number;
   selectedCharacter: CharacterId;
   tiles: Tile[][];
   enemies: Enemy[];

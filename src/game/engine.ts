@@ -1058,8 +1058,9 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   if (p.invincibleFrames > 0) p.invincibleFrames--;
   if ((state.bossShieldFrames ?? 0) > 0) state.bossShieldFrames!--;
 
-  // A câmera acompanha o jogador normalmente até o ovo entrar na tela.
-  // Quando o ovo aparece, centraliza nele e fica parada enquanto o jogador continua andando.
+  // A câmera acompanha o jogador até o ovo aparecer. Na cena do ovo,
+  // ela nunca desce: mantém a altura inicial e só se ajusta para cima
+  // se necessário. Na horizontal, enquadra o ovo sem deixar o jogador sair da tela.
   let eggCameraTarget: { x: number; y: number } | null = null;
   for (let row = 0; row < state.tiles.length && !eggCameraTarget; row++) {
     const col = state.tiles[row]?.findIndex(tile => tile.type === 'bird_egg') ?? -1;
@@ -1078,26 +1079,30 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       eggCameraTarget.y <= state.cameraY + CANVAS_HEIGHT;
     const maxCameraX = Math.max(0, state.levelWidth * TILE_SIZE - CANVAS_WIDTH);
     const maxCameraY = Math.max(0, state.levelHeight * TILE_SIZE - CANVAS_HEIGHT);
-    const targetX = Math.max(0, Math.min(maxCameraX, eggCameraTarget.x - CANVAS_WIDTH / 2));
-    const targetY = Math.max(0, Math.min(maxCameraY, eggCameraTarget.y - CANVAS_HEIGHT / 2));
 
-    if (state.birdEggCameraLocked) {
-      // Depois de centralizar, mantém o enquadramento parado no ovo.
-      state.cameraX = targetX;
-      state.cameraY = targetY;
-    } else if (state.birdEggCameraCentering || eggIsVisible) {
-      // A câmera desliza até o ovo; não altera a posição do jogador.
+    if (!state.birdEggCameraCentering && !state.birdEggCameraLocked && eggIsVisible) {
       state.birdEggCameraCentering = true;
-      const dx = targetX - state.cameraX;
-      const dy = targetY - state.cameraY;
-      state.cameraX += dx * 0.12;
-      state.cameraY += dy * 0.12;
-      if (Math.abs(dx) < 0.8 && Math.abs(dy) < 0.8) {
-        state.cameraX = targetX;
-        state.cameraY = targetY;
-        state.birdEggCameraLocked = true;
-        state.birdEggCameraCentering = false;
+      state.birdEggCameraHoldY = state.cameraY;
+    }
+
+    if (state.birdEggCameraCentering || state.birdEggCameraLocked) {
+      if (state.birdEggCameraHoldY === undefined) state.birdEggCameraHoldY = state.cameraY;
+      // A altura só pode diminuir (câmera subir); nunca acompanha o ovo para baixo.
+      state.birdEggCameraHoldY = Math.max(0, Math.min(state.birdEggCameraHoldY, p.y - 18));
+      const minCameraX = Math.max(0, p.x + p.width - (CANVAS_WIDTH - 18));
+      const maxPlayerCameraX = Math.min(maxCameraX, p.x - 18);
+      const targetX = Math.max(0, Math.min(maxCameraX, eggCameraTarget.x - CANVAS_WIDTH / 2));
+      if (state.birdEggCameraLocked) {
+        state.cameraX = Math.max(minCameraX, Math.min(maxPlayerCameraX, targetX));
+      } else {
+        state.cameraX += (targetX - state.cameraX) * 0.12;
+        state.cameraX = Math.max(minCameraX, Math.min(maxPlayerCameraX, state.cameraX));
+        if (Math.abs(targetX - state.cameraX) < 0.8) {
+          state.birdEggCameraLocked = true;
+          state.birdEggCameraCentering = false;
+        }
       }
+      state.cameraY = Math.max(0, Math.min(maxCameraY, state.birdEggCameraHoldY));
     } else if (state.boss && state.boss.active) {
       state.cameraX = state.boss.arenaLeftPx;
       state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
@@ -1108,13 +1113,12 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   } else {
     state.birdEggCameraLocked = false;
     state.birdEggCameraCentering = false;
+    state.birdEggCameraHoldY = undefined;
     if (state.boss && state.boss.active) {
-      // During the boss fight the screen is frozen on the arena.
       state.cameraX = state.boss.arenaLeftPx;
       state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
     } else {
       state.cameraX = stepStageCameraX(p.x, state.levelWidth * TILE_SIZE, CANVAS_WIDTH);
-      // Ordinary jumps stay inside a dead zone; climbing stops at the sky ceiling.
       state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
     }
   }

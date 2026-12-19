@@ -1425,10 +1425,10 @@ export function drawTile(ctx: CanvasRenderingContext2D, type: string, x: number,
       if (eggNestSheetImg.complete && eggNestSheetImg.naturalWidth >= 300) {
         const frame = Math.max(0, Math.min(5, stompCount));
         const sx = (frame % 3) * 100, sy = Math.floor(frame / 3) * 100;
-        // Mantém o desenho original e deixa o ovo um pouco maior, apoiado no chão.
-        const eggSize = 50;
-        // Desce alguns pixels para o ninho ficar bem apoiado no piso.
-        ctx.drawImage(eggNestSheetImg, sx, sy, 100, 100, x + (TILE_SIZE - eggSize) / 2, y + TILE_SIZE - eggSize + 3, eggSize, eggSize);
+        // Mantém o desenho original, aumenta o ovo e apoia o ninho no chão.
+        const eggSize = 58;
+        // Desce um pouco mais o desenho sem alterar o piso do mapa.
+        ctx.drawImage(eggNestSheetImg, sx, sy, 100, 100, x + (TILE_SIZE - eggSize) / 2, y + TILE_SIZE - eggSize + 7, eggSize, eggSize);
       } else {
         ctx.font = '32px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🪺', x + TILE_SIZE / 2, y + TILE_SIZE / 2 + 10);
       }
