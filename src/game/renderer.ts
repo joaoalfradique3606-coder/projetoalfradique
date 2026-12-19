@@ -588,6 +588,26 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   if (state.boss && state.boss.active) {
     const b = state.boss;
     if (b.kind === 'cat_king') drawCatKingBoss(ctx, state, b);
+    else if (b.kind === 'parrot_tornado') {
+      const tornado = b.parrotTornadoMode === 'tornado';
+      ctx.save();
+      if (b.hitInvincible > 0 && Math.floor(b.hitInvincible / 4) % 2 === 0) ctx.globalAlpha = .4;
+      if (tornado) {
+        ctx.fillStyle = '#09090b'; ctx.strokeStyle = '#52525b'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(b.x - 48, b.y); ctx.quadraticCurveTo(b.x - 20, b.y - 42, b.x - 30, b.y - 94); ctx.lineTo(b.x + 30, b.y - 94); ctx.quadraticCurveTo(b.x + 20, b.y - 42, b.x + 48, b.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+        for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(b.x, b.y - 18 - i * 19, 18 + i * 7, 5, 0, 0, Math.PI * 2); ctx.stroke(); }
+      } else {
+        ctx.fillStyle = '#9ca3af'; ctx.fillRect(b.x - 30, b.y - 63, 54, 48); ctx.fillRect(b.x - 42, b.y - 51, 18, 30); ctx.fillRect(b.x + 18, b.y - 51, 18, 30);
+        ctx.fillStyle = '#6b7280'; ctx.fillRect(b.x - 23, b.y - 24, 42, 12); ctx.fillStyle = '#111827'; ctx.fillRect(b.x + 20, b.y - 51, 19, 13);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(b.x + 7, b.y - 53, 8, 8); ctx.fillStyle = '#111827'; ctx.fillRect(b.x + 10, b.y - 51, 4, 4);
+        ctx.fillStyle = '#9ca3af'; ctx.fillRect(b.x - 18, b.y - 76, 34, 20);
+      }
+      ctx.restore();
+      const bx = state.cameraX + CANVAS_WIDTH / 2 - 160, by = state.cameraY + 30, bw = 320;
+      ctx.fillStyle = 'rgba(0,0,0,.78)'; ctx.fillRect(bx - 4, by - 4, bw + 8, 22);
+      ctx.fillStyle = '#374151'; ctx.fillRect(bx, by, bw, 14); ctx.fillStyle = '#a3a3a3'; ctx.fillRect(bx, by, bw * Math.max(0, b.hp) / 6, 14);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillText(tornado ? 'PAPAGAIO TORNADO • PERSEGUIÇÃO' : 'PAPAGAIO TORNADO', bx + bw / 2, by - 8);
+    }
     else if (b.kind === 'orange_runner' || b.kind === 'pink_bird') {
       const isOrange = b.kind === 'orange_runner';
       const orangeRedForm = isOrange && b.orangeForm === 'red';
