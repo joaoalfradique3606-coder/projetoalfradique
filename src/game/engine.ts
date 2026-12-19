@@ -1842,39 +1842,54 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     return;
   }
   if (phase === 'tracking') {
-    // A mira prevê o ponto em que o jogador vai aterrissar, usando sua velocidade.
-    const predictedX = p.x + p.width / 2 + p.vx * 18;
-    let landingY = p.y + p.height / 2 + p.vy * 8;
-    const landingCol = Math.max(0, Math.floor(predictedX / TILE_SIZE));
-    for (let row = Math.max(0, Math.floor((p.y + p.height) / TILE_SIZE)); row < state.tiles.length; row++) {
-      if (isSolid(getTile(state, landingCol, row))) {
-        landingY = row * TILE_SIZE - p.height / 2;
-        break;
-      }
-    }
-    // A mira fica sob controle do jogador: esquerda/direita ajustam o ponto de queda.
+    // Suspend the player for the full six-second aiming window.
+    enemy.grayChaserHoldX ??= p.x;
+    enemy.grayChaserHoldY ??= p.y;
+    p.x = enemy.grayChaserHoldX;
+    p.y = enemy.grayChaserHoldY;
+    p.vx = 0;
+    p.vy = 0;
+    p.isGrounded = false;
+    p.isJumping = true;
+
+    // The player controls the crosshair; its final position is kept unchanged.
     const arenaMinX = state.cameraX + 18;
     const arenaMaxX = state.cameraX + CANVAS_WIDTH - 18;
-    const currentAimX = enemy.grayChaserAimX ?? predictedX;
+    const currentAimX = enemy.grayChaserAimX ?? (p.x + p.width / 2);
     const aimDirection = input.left ? -1 : input.right ? 1 : 0;
     enemy.grayChaserAimX = Math.max(arenaMinX, Math.min(arenaMaxX, currentAimX + aimDirection * 5));
-    // A altura continua indicando o chão onde o jogador pode aterrissar.
-    enemy.grayChaserAimY = landingY;
-    // O chefe tenta se afastar horizontalmente do local marcado pela mira.
-    const escapeDir = enemy.x + enemy.width / 2 < (enemy.grayChaserAimX ?? tx) ? -1 : 1;
-    enemy.x += escapeDir * 2.2;
+    enemy.grayChaserAimY = enemy.y;
+    // The square must not move or flee while the player is aiming.
+    enemy.vx = 0;
+    enemy.vy = 0;
     enemy.grayChaserTimer = (enemy.grayChaserTimer || 0) - 1;
-    if (enemy.grayChaserTimer <= 0) { enemy.grayChaserPhase = 'locked'; enemy.grayChaserTimer = FPS; }
+    if (enemy.grayChaserTimer <= 0) {
+      enemy.grayChaserPhase = 'strike';
+      enemy.grayChaserTimer = 0;
+    }
+    return;
+  }
+  if (phase === 'strike') {
+    // On zero, drop extremely quickly at the exact locked crosshair X.
+    const targetX = enemy.grayChaserAimX ?? (enemy.x + enemy.width / 2);
+    enemy.vx = 0;
+    enemy.vy = 0;
+    p.x = targetX - p.width / 2;
+    p.y = enemy.y - p.height - 1;
+    p.vx = 0;
+    p.vy = 50;
+    p.isGrounded = false;
+    p.isJumping = true;
+    enemy.grayChaserPhase = 'chase';
+    enemy.grayChaserJumps = 0;
+    enemy.grayChaserAimX = undefined;
+    enemy.grayChaserAimY = undefined;
+    enemy.grayChaserHoldX = undefined;
+    enemy.grayChaserHoldY = undefined;
     return;
   }
   if (phase === 'locked') {
-    enemy.grayChaserTimer = (enemy.grayChaserTimer || 0) - 1;
-    if (enemy.grayChaserTimer <= 0) {
-      enemy.grayChaserPhase = 'chase';
-      enemy.grayChaserJumps = 0;
-      enemy.grayChaserTimer = 0;
-      enemy.grayChaserAimX = undefined; enemy.grayChaserAimY = undefined;
-    }
+    enemy.grayChaserPhase = 'strike';
     return;
   }
   if (phase === 'fall') {
