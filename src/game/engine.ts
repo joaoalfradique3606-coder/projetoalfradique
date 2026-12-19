@@ -2479,31 +2479,35 @@ function updateCatKingBoss(state: GameState, b: NonNullable<GameState['boss']>) 
 function bossBodyHit(state: GameState, b: NonNullable<GameState['boss']>, width: number, height: number, stompVulnerable = true, stompPadding = 0) {
   const p = state.player;
   const left = b.x - width / 2, right = b.x + width / 2, top = b.y - height, bottom = b.y;
+  // Papagaio Tornado tem colisão própria: não depende da invencibilidade do
+  // jogador nem do retângulo genérico, que podia descartar o contato antes do stomp.
+  if (b.kind === 'parrot_tornado') {
+    if (p.isDead) return;
+    const parrotTop = b.y - height;
+    const feet = p.y + p.height;
+    const horizontalOverlap = p.x < right + 12 && p.x + p.width > left - 12;
+    const crossingHead = feet >= parrotTop - 42 && feet <= parrotTop + 22;
+    if (horizontalOverlap && p.vy > 0 && crossingHead) {
+      bossHit(state, b);
+      p.y = parrotTop - p.height + 1;
+      p.vy = JUMP_IMPULSE * 0.82;
+      p.isGrounded = false;
+      p.isJumping = true;
+      return;
+    }
+    const bodyOverlap = p.x < right && p.x + p.width > left &&
+      p.y < bottom && feet > top;
+    if (bodyOverlap && p.invincibleFrames <= 0 &&
+        !(state.coffeeActive && p.power === 'acting')) hurtPlayer(state, b.x);
+    return;
+  }
+
   const pinkWingStompCandidate = b.kind === 'pink_bird' && stompPadding > 0 && p.vy > 0 &&
     p.x < right + stompPadding && p.x + p.width > left - stompPadding &&
     p.y + p.height > top - 36 && p.y + p.height < bottom;
   if (p.invincibleFrames > 0 || p.isDead || (!pinkWingStompCandidate &&
       (p.x >= right || p.x + p.width <= left || p.y >= bottom || p.y + p.height <= top))) return;
   if (b.kind === 'orange_runner' && b.orangeForm === 'red') { hurtPlayer(state, b.x); return; }
-
-  // Papagaio Tornado: stomp permissivo em qualquer altura do salto do chefe.
-  // A colisão usa a parte superior do chefe e tolera atravessamento de alguns pixels
-  // entre frames, evitando que o jogador seja tratado como colisão lateral.
-  if (b.kind === 'parrot_tornado') {
-    const parrotTop = b.y - height;
-    const overlapsParrotX = p.x < right + 8 && p.x + p.width > left - 8;
-    const feet = p.y + p.height;
-    if (overlapsParrotX && p.vy > 0 && feet >= parrotTop - 30 && feet <= b.y + 8) {
-      bossHit(state, b);
-      p.vy = JUMP_IMPULSE * 0.78;
-      p.isGrounded = false;
-      p.isJumping = true;
-      return;
-    }
-    if (p.x < right && p.x + p.width > left && p.y < b.y && feet > parrotTop &&
-        !(state.coffeeActive && p.power === 'acting')) hurtPlayer(state, b.x);
-    return;
-  }
 
   const pinkIsAirborne = b.kind === 'pink_bird' && b.pinkMode !== 'stunned' && b.pinkMode !== 'central_tremor';
   if (b.kind === 'pink_bird' && (b.pinkStompGraceFrames ?? 0) > 0 && p.vy <= 0) return;
