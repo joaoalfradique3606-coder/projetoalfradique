@@ -306,11 +306,36 @@ export interface LevelInput {
 
 const LOCAL_LEVELS_KEY = 'jp-friends-custom-levels-v1';
 
+function isStoredLevel(value: any): value is LevelData {
+  return !!value && typeof value === 'object' && typeof value.name === 'string'
+    && Array.isArray(value.map_data) && value.map_data.length > 0;
+}
+
 function readLocalLevels(): LevelData[] {
   try {
     const raw = localStorage.getItem(LOCAL_LEVELS_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    const current = Array.isArray(parsed) ? parsed.filter(isStoredLevel) : [];
+    const recovered: LevelData[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i) || '';
+      if (!key || key === LOCAL_LEVELS_KEY || !/(level|fase|map)/i.test(key)) continue;
+      let candidate: any;
+      try { candidate = JSON.parse(localStorage.getItem(key) || 'null'); } catch { continue; }
+      const list = Array.isArray(candidate) ? candidate : Array.isArray(candidate?.levels) ? candidate.levels : [];
+      list.filter(isStoredLevel).forEach((level: LevelData, index: number) => {
+        recovered.push({
+          ...level,
+          id: level.id || `legacy-${key}-${index}`,
+          author: level.author || 'joao',
+          order_index: Number.isFinite(level.order_index) ? level.order_index : 1000 + index,
+          localOnly: true,
+        });
+      });
+    }
+    const merged = new Map<string, LevelData>();
+    [...current, ...recovered].forEach(level => merged.set(level.id, level));
+    return [...merged.values()];
   } catch {
     return [];
   }
@@ -368,7 +393,7 @@ async function syncPendingLocalLevels(): Promise<LevelData[]> {
   const remaining = [...readLocalLevels()];
   for (const level of pending) {
     const payload = {
-      id: level.id.startsWith('local-') ? newLevelId() : level.id,
+      id: /^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(level.id) ? level.id : newLevelId(),
       name: level.name,
       author: level.author || 'joao',
       order_index: level.order_index,
