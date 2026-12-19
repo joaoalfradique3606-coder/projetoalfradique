@@ -332,7 +332,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
         if (airborne) secretRunRef.current.airborneSeconds += 1 / 60;
         secretRunRef.current.wasAirborne = airborne;
         const orangeIntro = !!(state.orangeCutsceneActive && state.boss?.kind === 'orange_runner');
-        const activeBoss = state.boss && state.boss.active && state.boss.phase !== 'defeated' && !orangeIntro ? state.boss : null;
+        const activeBoss = state.boss && state.boss.kind !== 'parrot_tornado' && state.boss.active && state.boss.phase !== 'defeated' && !orangeIntro ? state.boss : null;
         const bossTrack = activeBoss ? getBossTrackForKind(activeBoss.kind) : null;
         if (bossTrack !== bossMusicRef.current) {
           const wasBossTrackPlaying = bossMusicRef.current !== null;
@@ -372,7 +372,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
         shadowCutsceneActive: !!state.shadowCutsceneActive,
         orangeCutsceneActive: !!state.orangeCutsceneActive,
         orangeCutscenePhase: state.orangeCutscenePhase,
-        bossActive: !!(state.boss?.active && state.boss.phase !== 'defeated'),
+        bossActive: !!(state.boss?.kind !== 'parrot_tornado' && state.boss?.active && state.boss.phase !== 'defeated'),
         bossShieldCharges: state.bossShieldCharges ?? 0,
 
       });

@@ -386,14 +386,6 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   if (state.levelComplete || state.gameOver || state.paused) return state;
   if (state.shadowCutsceneActive) return updateShadowCutscene(state, input);
   if (state.orangeCutsceneActive) return updateOrangeCutscene(state, input);
-  if (state.boss?.kind === 'parrot_tornado' && ['aim','fall','runner'].includes(state.boss.parrotSequencePhase ?? '')) {
-    (state as any)._parrotAimDirection = input.left ? -1 : input.right ? 1 : 0;
-    if (state.boss.parrotSequencePhase === 'aim' || state.boss.parrotSequencePhase === 'fall' || state.boss.parrotSequencePhase === 'runner') {
-      updateBoss(state);
-      if (state.cameraShakeFrames && state.cameraShakeFrames > 0) state.cameraShakeFrames--;
-      return state;
-    }
-  }
   if ((state.orangePlayerLockFrames ?? 0) > 0) {
     state.orangePlayerLockFrames = Math.max(0, (state.orangePlayerLockFrames ?? 0) - 1);
     state.player.vx = 0;
@@ -408,7 +400,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   if (state.cameraShakeFrames && state.cameraShakeFrames > 0) state.cameraShakeFrames--;
 
   const p = state.player;
-  const activeBossShield = state.boss?.active && state.boss.phase !== 'defeated';
+  const activeBossShield = state.boss?.kind !== 'parrot_tornado' && state.boss?.active && state.boss.phase !== 'defeated';
   if (activeBossShield && input.coffeePressed) {
     const charges = state.bossShieldCharges ?? 0;
     if (!p.isDead && charges > 0 && p.invincibleFrames <= 0) {
@@ -426,7 +418,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     // During every boss fight, S is reserved for shields instead of character specials.
     input = { ...input, coffeePressed: false };
   }
-  const bossParalyzed = (state.boss?.paralyzeFrames ?? 0) > 0;
+  const bossParalyzed = state.boss?.kind !== 'parrot_tornado' && (state.boss?.paralyzeFrames ?? 0) > 0;
   if (bossParalyzed) {
     input = { ...input, left: false, right: false, jump: false, run: false, shoot: false, shootPressed: false, jumpPressed: false, coffeePressed: false };
     p.vx = 0;
@@ -1112,7 +1104,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       }
       // Altura totalmente fixa: a tela não desce durante a cena.
       state.cameraY = state.birdEggCameraHoldY;
-    } else if (state.boss && state.boss.active) {
+    } else if (state.boss && state.boss.active && state.boss.kind !== 'parrot_tornado') {
       state.cameraX = state.boss.arenaLeftPx;
       state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
     } else {
@@ -1124,7 +1116,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     state.birdEggCameraLocked = false;
     state.birdEggCameraCentering = false;
     state.birdEggCameraHoldY = undefined;
-    if (state.boss && state.boss.active) {
+    if (state.boss && state.boss.active && state.boss.kind !== 'parrot_tornado') {
       state.cameraX = state.boss.arenaLeftPx;
       state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
     } else {
@@ -1147,7 +1139,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   }
 
   // Boss arena: clamp player horizontally
-  if (state.boss && state.boss.active) {
+  if (state.boss && state.boss.active && state.boss.kind !== 'parrot_tornado') {
     const b = state.boss;
     if (p.x < b.arenaLeftPx) { p.x = b.arenaLeftPx; if (p.vx < 0) p.vx = 0; }
     if (p.x + p.width > b.arenaRightPx) { p.x = b.arenaRightPx - p.width; if (p.vx > 0) p.vx = 0; }
@@ -2175,6 +2167,26 @@ function checkTileInteractions(state: GameState) {
 export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange_runner' | 'pink_bird' | 'parrot_tornado' = 'alien') {
   const p = state.player;
   if (state.boss) return;
+  if (kind === 'parrot_tornado') {
+    const ground = bossGroundY(state);
+    state.boss = {
+      kind, active: true, x: p.x + p.width / 2 - p.facing * 72, y: ground,
+      vx: 0, vy: 0, hp: 0, stage: 1, phase: 'spawning_cats', phaseTimer: 0,
+      attackTimer: 0, catsSpawned: 0, catsKilled: 0, diveTargetX: 0, hitInvincible: 0,
+      arenaLeftPx: 0, arenaRightPx: state.levelWidth * TILE_SIZE,
+      introTimer: 0, cats: [], orbs: [], dogTimer: 0, defeatTimer: 0, paralyzeFrames: 0,
+      copies: [], eggs: [], feathers: [], attackCount: 0, vulnerableFrames: 0,
+      currentDirection: p.facing, currentStrength: 0,
+      orangeManeuver: 'straight', orangeManeuverDone: false, orangeJumping: false, orangeFirstRun: false, orangeNextManeuverNormal: false,
+      orangeForm: 'orange', orangeRedPassesRemaining: 0, orangePassArmed: false,
+      orangeOrangePassesRemaining: 0, orangeTirePending: false,
+      pinkModeTimer: 0, pinkEggsLaid: 0, pinkChicksDefeated: 0, pinkFeatherTimer: 300,
+      pinkFacing: 1, pinkSlamDirection: 1, pinkSlamSequence: 0, pinkStompGraceFrames: 0, pinkTremorJumpTimer: 0,
+      pinkFeatherRainFrames: 0, pinkFeatherSpawnTimer: 0,
+      parrotTornadoMode: 'parrot', parrotTornadoTimer: 0, parrotJumpTimer: 0,
+    };
+    return;
+  }
   const bossStartX = state.cameraX + CANVAS_WIDTH / 2;
   const playerCenterX = p.x + p.width / 2;
   const orangeStartDirection: 1 | -1 = playerCenterX < bossStartX ? -1 : playerCenterX > bossStartX ? 1 : p.facing;
@@ -2279,6 +2291,7 @@ function bossGroundY(state: GameState): number {
 }
 
 function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
+  if (b.kind === 'parrot_tornado') return;
   if (b.kind === 'orange_runner' && b.orangeForm === 'red') return;
   if (b.kind === 'pink_bird' && b.pinkMode !== 'stunned' && !(b.pinkMode === 'central_tremor' && b.pinkFinalDiveDone)) return;
   if (b.hitInvincible > 0 && b.kind !== 'parrot_tornado') return;
@@ -3121,132 +3134,58 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
 }
 
 function updateParrotTornadoBoss(state: GameState, b: NonNullable<GameState['boss']>) {
+  // O papagaio cinza é apenas um companheiro: segue atrás, usa gravidade,
+  // pula com o jogador e não participa de combate, dano ou arena de chefe.
   const p = state.player;
-  const ground = bossGroundY(state);
-  const left = b.arenaLeftPx + 58;
-  const right = b.arenaRightPx - 58;
-  const phase = b.parrotSequencePhase ?? 'jumps';
-  const playerCenter = p.x + p.width / 2;
-  const clampX = (x: number) => Math.max(left, Math.min(right, x));
+  const parrotW = 58;
+  const parrotH = 58;
+  const homeX = p.x + p.width / 2 - p.facing * 72;
+  const dx = homeX - b.x;
+  const targetVx = Math.max(-3.8, Math.min(3.8, dx * 0.12));
+  b.vx = b.vx * 0.72 + targetVx * 0.28;
+  if (Math.abs(b.vx) > 0.18) b.currentDirection = b.vx >= 0 ? 1 : -1;
 
-  if (b.introTimer > 0) { b.introTimer--; b.y = ground; return; }
-  if (b.hitInvincible > 0) b.hitInvincible--;
-  if (b.phase === 'defeated') {
-    b.defeatTimer--; b.y += 1.2;
-    if (b.defeatTimer <= 0) { b.active = false; addFloatingText(state, 'PAPAGAIO TORNADO DERROTADO!', p.x, p.y - 40); }
-    return;
+  b.vy += GRAVITY;
+  if (b.vy > 14) b.vy = 14;
+  b.x += b.vx;
+
+  const dir = b.vx >= 0 ? 1 : -1;
+  const probeX = b.x + dir * (parrotW / 2);
+  const midRow = Math.floor((b.y - parrotH / 2) / TILE_SIZE);
+  const topRow = Math.floor((b.y - parrotH) / TILE_SIZE);
+  const wallCol = Math.floor(probeX / TILE_SIZE);
+  let hitWall = false;
+  if (Math.abs(b.vx) > 0.05 && (isSolid(getTile(state, wallCol, midRow)) || isSolid(getTile(state, wallCol, topRow)))) {
+    b.x = dir > 0 ? wallCol * TILE_SIZE - parrotW / 2 - 0.1 : (wallCol + 1) * TILE_SIZE + parrotW / 2 + 0.1;
+    b.vx = 0;
+    hitWall = true;
   }
 
-  // 10 saltos progressivos. O 11º é o salto que sai da tela.
-  if (phase === 'jumps' || phase === 'launch') {
-    if (b.y < ground - 0.5 || b.vy < 0) {
-      b.x += b.vx;
-      b.y += b.vy;
-      b.vy += 0.46;
-      if (b.x < left || b.x > right) { b.x = clampX(b.x); b.vx *= -0.8; }
-      if (phase === 'launch' && b.y <= state.cameraY - 150) {
-        b.parrotSequencePhase = 'tracking';
-        b.parrotCountdown = 300;
-        b.parrotAimX = playerCenter;
-        b.parrotAimY = p.y + p.height / 2;
-        b.vy = 0; b.vx = 0;
-        addFloatingText(state, 'A MIRA ESTÁ TE SEGUINDO!', b.x, state.cameraY + 70);
-      }
-    } else {
-      b.y = ground;
-      const count = b.parrotJumpCount ?? 0;
-      if (count < 10) {
-        b.parrotJumpCount = count + 1;
-        b.vy = -(8.2 + b.parrotJumpCount * 0.95);
-        b.vx = Math.sign(playerCenter - b.x || 1) * (1.5 + b.parrotJumpCount * 0.14);
-        addFloatingText(state, `PULO ${b.parrotJumpCount}/10`, b.x, b.y - 75);
-      } else {
-        b.parrotSequencePhase = 'launch';
-        b.vy = -28;
-        b.vx = Math.sign(playerCenter - b.x || 1) * 2.4;
-        addFloatingText(state, '11º PULO!', b.x, b.y - 75);
-      }
-    }
-    return;
+  b.y += b.vy;
+  b.phase = 'spawning_cats';
+  b.parrotSequencePhase = 'jumps';
+  b.parrotTornadoMode = 'parrot';
+  const footCol = Math.floor(b.x / TILE_SIZE);
+  const footRow = Math.floor(b.y / TILE_SIZE);
+  if (b.vy >= 0 && isSolid(getTile(state, footCol, footRow))) {
+    b.y = footRow * TILE_SIZE;
+    b.vy = 0;
   }
 
-  // A mira acompanha o jogador por exatamente cinco segundos; o jogador não é teleportado.
-  if (phase === 'tracking') {
-    b.y = state.cameraY - 190;
-    const currentAim = b.parrotAimX ?? playerCenter;
-    const delta = playerCenter - currentAim;
-    b.parrotAimX = currentAim + Math.max(-4.2, Math.min(4.2, delta));
-    b.parrotAimY = p.y + p.height / 2;
-    b.parrotCountdown = Math.max(0, (b.parrotCountdown ?? 0) - 1);
-    if ((b.parrotCountdown ?? 0) === 0) {
-      b.parrotSequencePhase = 'slam';
-      b.x = clampX(b.parrotAimX ?? playerCenter);
-      b.y = state.cameraY - 220;
-      b.vy = 10;
-      addFloatingText(state, 'A MIRA PAROU! FUJA!', b.x, state.cameraY + 70);
-    }
-    return;
+  const playerJumping = !p.isGrounded && p.vy < -1;
+  const tooFar = Math.abs(dx) > 115;
+  if (b.vy === 0 && (playerJumping || hitWall || tooFar)) {
+    b.vy = JUMP_IMPULSE * 0.9;
   }
 
-  // O papagaio cai no ponto marcado. Se não for acertado, vira tornado.
-  if (phase === 'slam') {
-    b.y += b.vy;
-    b.vy = Math.min(28, b.vy + 0.85);
-    const headTop = b.y - 82;
-    if (p.vy > 0 && p.x + p.width > b.x - 48 && p.x < b.x + 48 && p.y + p.height >= headTop - 12 && p.y + p.height <= headTop + 30) {
-      bossHit(state, b);
-      p.y = headTop - p.height + 1; p.vy = -12; p.isGrounded = false;
-      return;
-    }
-    if (b.y >= ground) {
-      b.y = ground; b.vy = 0; b.parrotTornadoMode = 'tornado'; b.parrotSequencePhase = 'runner';
-      b.parrotCountdown = 300; b.parrotAimX = playerCenter; b.parrotRunnerDirection = playerCenter < b.x ? -1 : 1;
-      p.vy = -15; p.isGrounded = false; state.cameraShakeFrames = 24;
-      addFloatingText(state, 'TORNADO! CONTROLE A MIRA!', b.x, b.y - 70);
-    }
-    return;
-  }
-
-  // O tornado corre para os dois lados enquanto a mira é controlada com esquerda/direita.
-  if (phase === 'runner' && b.parrotTornadoMode === 'tornado') {
-    b.y = ground;
-    b.vx = (b.parrotRunnerDirection ?? 1) * 5.4;
-    b.x += b.vx;
-    if (b.x <= left || b.x >= right) {
-      b.x = clampX(b.x);
-      b.parrotRunnerDirection = (b.parrotRunnerDirection ?? 1) === 1 ? -1 : 1;
-    }
-    b.parrotCountdown = Math.max(0, (b.parrotCountdown ?? 0) - 1);
-    b.parrotAimX = clampX((b.parrotAimX ?? playerCenter) + inputDirectionForParrot(state) * 4);
-    if ((b.parrotCountdown ?? 0) === 0) {
-      b.parrotSequencePhase = 'fall';
-      b.parrotTornadoMode = 'parrot';
-      b.x = clampX(b.parrotAimX ?? b.x);
-      b.y = state.cameraY - 200; b.vy = 2;
-      p.x = clampX((b.parrotAimX ?? p.x + p.width / 2) - p.width / 2);
-      p.y = state.cameraY - 90; p.vy = 0; p.isGrounded = false;
-      addFloatingText(state, 'A MIRA CHEGOU A ZERO! ACERTE A CABEÇA!', b.x, state.cameraY + 70);
-    }
-    return;
-  }
-
-  // Queda final: o único momento em que a cabeça recebe dano.
-  if (phase === 'fall') {
-    b.y += b.vy; b.vy = Math.min(28, b.vy + 0.9);
-    p.y += p.vy; p.vy = Math.min(24, p.vy + 0.9);
-    const headTop = b.y - 82;
-    if (p.vy > 0 && p.x + p.width > b.x - 48 && p.x < b.x + 48 && p.y + p.height >= headTop - 12 && p.y + p.height <= headTop + 30) {
-      bossHit(state, b);
-      p.y = headTop - p.height + 1; p.vy = -12; p.isGrounded = false;
-      return;
-    }
-    if (b.y >= ground) {
-      b.y = ground; b.vy = 0; b.parrotTornadoMode = 'tornado'; b.parrotSequencePhase = 'runner';
-      b.parrotCountdown = 300; b.parrotAimX = playerCenter; b.parrotRunnerDirection = b.x < playerCenter ? 1 : -1;
-      p.y = ground - p.height - 2; p.vy = -10; p.isGrounded = false;
-    }
+  if (b.y > state.levelHeight * TILE_SIZE + 40 || Math.abs(p.x - b.x) > 420) {
+    b.x = homeX;
+    b.y = p.y + p.height;
+    b.vx = 0;
+    b.vy = 0;
   }
 }
+
 function inputDirectionForParrot(state: GameState) { return (state as any)._parrotAimDirection ?? 0; }
 
 function updateBoss(state: GameState) {

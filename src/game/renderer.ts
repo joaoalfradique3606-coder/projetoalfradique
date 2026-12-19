@@ -593,27 +593,18 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
     const b = state.boss;
     if (b.kind === 'cat_king') drawCatKingBoss(ctx, state, b);
     else if (b.kind === 'parrot_tornado') {
-      const tornado = b.parrotTornadoMode === 'tornado';
-      const frame = Math.floor(Date.now() / 130) % 4;
-      ctx.save();
-      if (b.hitInvincible > 0 && Math.floor(b.hitInvincible / 4) % 2 === 0) ctx.globalAlpha = .4;
-      if (b.parrotSequencePhase === 'runner' && grayParrotUserImg.complete && grayParrotUserImg.naturalWidth > 0) {
-        // Sprite enviado pelo usuário; a remoção do fundo preto mantém apenas a arte.
-        ctx.drawImage(grayParrotUserImg, b.x - 58, b.y - 116, 116, 116);
-      } else if (b.parrotSequencePhase === 'runner') {
-        ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.ellipse(b.x, b.y - 38, 43, 30, 0, 0, Math.PI*2); ctx.fill();
-        ctx.fillStyle = '#6b7280'; ctx.beginPath(); ctx.ellipse(b.x - 8, b.y - 51, 25, 18, -0.25, 0, Math.PI*2); ctx.fill();
-        ctx.fillStyle = '#111827'; ctx.beginPath(); ctx.moveTo(b.x + 35, b.y - 48); ctx.lineTo(b.x + 58, b.y - 40); ctx.lineTo(b.x + 35, b.y - 34); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.x + 18, b.y - 53, 7, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(b.x + 20, b.y - 53, 3, 0, Math.PI*2); ctx.fill();
-      } else if (parrotTornadoSpritesImg.complete && parrotTornadoSpritesImg.naturalWidth > 0) {
-        const sourceY = tornado ? 80 : 0;
-        ctx.drawImage(parrotTornadoSpritesImg, frame * 80, sourceY, 80, 80, b.x - (tornado ? 54 : 42), b.y - (tornado ? 108 : 88), tornado ? 108 : 84, tornado ? 116 : 88);
-      } else { ctx.fillStyle = '#9ca3af'; ctx.fillRect(b.x - 30, b.y - 63, 54, 48); }
-      ctx.restore();
-      const bx = state.cameraX + CANVAS_WIDTH / 2 - 160, by = state.cameraY + 30, bw = 320;
-      ctx.fillStyle = 'rgba(0,0,0,.78)'; ctx.fillRect(bx - 4, by - 4, bw + 8, 22);
-      ctx.fillStyle = '#374151'; ctx.fillRect(bx, by, bw, 14); ctx.fillStyle = '#a3a3a3'; ctx.fillRect(bx, by, bw * Math.max(0, b.hp) / 6, 14);
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillText(tornado ? 'PAPAGAIO TORNADO • PERSEGUIÇÃO' : 'PAPAGAIO TORNADO', bx + bw / 2, by - 8);
+      if (grayParrotUserImg.complete && grayParrotUserImg.naturalWidth > 0) {
+        ctx.save();
+        if (b.currentDirection < 0) {
+          ctx.translate(b.x * 2, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(grayParrotUserImg, b.x - 34, b.y - 68, 68, 68);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#9ca3af';
+        ctx.fillRect(b.x - 30, b.y - 60, 56, 52);
+      }
     }
     else if (b.kind === 'orange_runner' || b.kind === 'pink_bird') {
       const isOrange = b.kind === 'orange_runner';
@@ -1113,16 +1104,8 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
   }
 
   // Player
-  const parrotAim = state.boss?.kind === 'parrot_tornado' && state.boss.parrotSequencePhase === 'aim';
-  if (!parrotAim) { drawAllyBird(ctx, state); drawPlayer(ctx, state); }
-  if (state.boss?.kind === 'parrot_tornado' && ['tracking','launch','aim'].includes(state.boss.parrotSequencePhase ?? '')) {
-    const tx = state.boss.parrotAimX ?? state.player.x + state.player.width/2;
-    const ty = parrotAim ? state.cameraY + 120 : (state.boss.parrotAimY ?? state.player.y + state.player.height/2);
-    ctx.save(); ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(tx, ty, 24, 0, Math.PI*2); ctx.moveTo(tx-34,ty); ctx.lineTo(tx+34,ty); ctx.moveTo(tx,ty-34); ctx.lineTo(tx,ty+34); ctx.stroke();
-    if (parrotAim) { ctx.fillStyle = '#fff'; ctx.font = 'bold 28px monospace'; ctx.textAlign = 'center'; ctx.fillText(String(Math.ceil((state.boss.parrotCountdown ?? 0)/60)), tx, ty-42); }
-    ctx.restore();
-  }
+  drawAllyBird(ctx, state);
+  drawPlayer(ctx, state);
   if ((state.bossShieldFrames ?? 0) > 0) {
     const player = state.player;
     const pulse = Math.sin((state.bossShieldFrames ?? 0) / 4) * 2;
