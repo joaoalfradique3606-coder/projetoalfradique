@@ -28,12 +28,20 @@ export default function LevelSelect({ currentProfile, onSelect, onBack }: Props)
     })();
   }, [currentProfile.id]);
 
-  const isUnlocked = (idx: number): boolean => {
-    // O ADMIN pode testar qualquer fase sem alterar o progresso salvo.
+  // O level do chefe fica na posição definida pelo editor, mas não consome
+  // um número de fase comum nem altera a sequência de desbloqueio.
+  const orderedLevels = [...levels].sort((a, b) => {
+    const slotA = (a as any).world_slot ?? a.order_index;
+    const slotB = (b as any).world_slot ?? b.order_index;
+    return slotA - slotB;
+  });
+
+  const isUnlocked = (level: LevelData): boolean => {
     if ((currentProfile as any).isAdmin === true) return true;
-    if (idx === 0) return true;
-    const prev = levels[idx - 1];
-    return prev ? completed.has(prev.id) : false;
+    const index = orderedLevels.indexOf(level);
+    const previousNormal = orderedLevels.slice(0, index).filter(item => !item.isBossLevel).at(-1);
+    if (!previousNormal) return true;
+    return completed.has(previousNormal.id);
   };
 
   return (
@@ -64,14 +72,14 @@ export default function LevelSelect({ currentProfile, onSelect, onBack }: Props)
               disabled={!unlocked}
               style={{
                 padding: 14, borderRadius: 10,
-                background: done ? 'linear-gradient(180deg, #16a34a, #15803d)' : unlocked ? 'linear-gradient(180deg, #2563eb, #1d4ed8)' : '#1f2937',
+                background: lvl.isBossLevel ? 'linear-gradient(180deg, #991b1b, #450a0a)' : done ? 'linear-gradient(180deg, #16a34a, #15803d)' : unlocked ? 'linear-gradient(180deg, #2563eb, #1d4ed8)' : '#1f2937',
                 border: unlocked ? '2px solid #FFD700' : '2px solid transparent',
                 color: '#fff', cursor: unlocked ? 'pointer' : 'not-allowed', opacity: unlocked ? 1 : 0.5,
                 display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
               }}
             >
-              <span style={{ fontSize: 22 }}>{done ? '⭐' : unlocked ? '▶️' : '🔒'}</span>
-              <span style={{ fontSize: 11, color: '#FFD700', fontWeight: 700 }}>FASE {idx + 1}</span>
+              <span style={{ fontSize: 22 }}>{lvl.isBossLevel ? '☠️' : done ? '⭐' : unlocked ? '▶️' : '🔒'}</span>
+              <span style={{ fontSize: 11, color: lvl.isBossLevel ? '#ff6b6b' : '#FFD700', fontWeight: 700 }}>{lvl.isBossLevel ? '☠ LEVEL DO CHEFE' : `FASE ${orderedLevels.slice(0, idx + 1).filter(item => !item.isBossLevel).length}`}</span>
               <span style={{ fontSize: 10, opacity: 0.85 }}>{lvl.name}</span>
             </button>
           );
