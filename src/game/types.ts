@@ -329,6 +329,7 @@ export interface GameState {
   allyBird?: AllyBirdState | null;
   birdHatched?: boolean;
   allyBirdHeartTimer?: number;
+  birdEggPressedKey?: string;
   selectedCharacter: CharacterId;
   tiles: Tile[][];
   enemies: Enemy[];
