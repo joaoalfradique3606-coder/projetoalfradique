@@ -614,7 +614,7 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
         const flightBob = Math.sin(allyBirdPhaseRef.current * 2.3) * 2;
         ctx.drawImage(birdImage, birdPos.x - birdWidth / 2, birdPos.y - birdHeight / 2 + flightBob, birdWidth, birdHeight);
         if (Math.floor(allyBirdPhaseRef.current * 2) % 4 === 0) {
-          ctx.save(); ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fb7185';
+          ctx.save(); ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ef4444';
           ctx.fillText('♥', birdPos.x + 9, birdPos.y - 9 + flightBob); ctx.restore();
         }
       }
