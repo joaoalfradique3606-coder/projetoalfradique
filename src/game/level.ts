@@ -100,6 +100,9 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
         case 'E': // Caveira rosa / chefe pássaro
           tiles[r][c] = { type: 'pink_boss_trigger' };
           break;
+        case 'I': // Papagaio Tornado: chefe da segunda fase
+          tiles[r][c] = { type: 'parrot_tornado_boss_trigger' };
+          break;
         case 'T':
           tiles[r][c] = { type: 'flag_top' };
           break;
