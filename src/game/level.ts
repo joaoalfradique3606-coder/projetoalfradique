@@ -5,6 +5,7 @@ import { getAIEnemyByChar } from './aiEnemies';
 
 // Legend:
 // . = empty, G = ground, B = brick, ? = question(coin), ! = question(mushroom), F = question(fireflower), C = question(coffee), H = bird egg
+// I = Papagaio Tornado boss trigger
 // * = star (level end)
 // g = goomba, k = koopa, c = coin
 // S = player start
