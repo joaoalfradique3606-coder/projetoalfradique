@@ -340,6 +340,7 @@ export interface GameState {
   birdHatched?: boolean;
   allyBirdHeartTimer?: number;
   allyBirdChirpTimer?: number;
+  allyBirdBirthEffectFrames?: number;
   birdEggPressedKey?: string;
   birdEggCameraLocked?: boolean;
   birdEggCameraCentering?: boolean;
