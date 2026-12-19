@@ -1253,8 +1253,9 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     return ft.life > 0;
   });
 
-  // O filhote acompanha o jogador e solta corações de tempos em tempos.
-  if (state.allyBird) {
+  // Pios e corações acontecem somente durante a comemoração do nascimento.
+  if (state.allyBird && (state.allyBirdBirthEffectFrames ?? 0) > 0) {
+    state.allyBirdBirthEffectFrames = Math.max(0, state.allyBirdBirthEffectFrames - 1);
     state.allyBirdChirpTimer = (state.allyBirdChirpTimer ?? 0) + 1;
     if (state.allyBirdChirpTimer >= 150) {
       state.allyBirdChirpTimer = 0;
@@ -2139,6 +2140,7 @@ function checkTileInteractions(state: GameState) {
       state.birdHatched = true;
       state.allyBirdHeartTimer = 0;
       state.allyBirdChirpTimer = 0;
+      state.allyBirdBirthEffectFrames = 3 * FPS;
       playBirdChirpSfx();
       addFloatingText(state, '♥ O filhote nasceu!', p.x + p.width / 2, p.y - 30);
       addParticles(state, eggX + TILE_SIZE / 2, eggY, '#f9a8d4', 24);
