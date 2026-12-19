@@ -29,13 +29,15 @@ export type TileType =
   | 'question_used' | 'pipe_tl' | 'pipe_tr' | 'pipe_bl' | 'pipe_br'
   | 'flag_pole' | 'flag_top' | 'star' | 'invisible'
   | 'spring' | 'spikes' | 'boss_trigger' | 'cat_boss_trigger'
-  | 'orange_boss_trigger' | 'pink_boss_trigger';
+  | 'orange_boss_trigger' | 'pink_boss_trigger' | 'bird_egg';
 
 export interface Tile {
   type: TileType;
   content?: 'coin' | 'mushroom' | 'fireflower' | 'star' | 'coffee';
   broken?: boolean;
   spikeDirection?: 'up' | 'right' | 'down' | 'left';
+  stompCount?: number;
+  pressed?: boolean;
 }
 
 export type EnemyType = 'goomba' | 'koopa' | 'car' | 'alien_cat' | 'ai' | 'red_cat' | 'yellow_cat' | 'robot_cat' | 'blue_cat' | 'green_cat' | 'white_cat' | 'drill_cat' | 'shadow_man' | 'shadow_man_v2' | 'shadow_man_v3';
@@ -325,6 +327,8 @@ export interface GameState {
   isAdmin?: boolean;
   unlimitedLives?: boolean;
   allyBird?: AllyBirdState | null;
+  birdHatched?: boolean;
+  allyBirdHeartTimer?: number;
   selectedCharacter: CharacterId;
   tiles: Tile[][];
   enemies: Enemy[];
