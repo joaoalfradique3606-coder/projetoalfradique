@@ -39,3 +39,16 @@ export function writeAllyBirdPreference(
     // Storage can be disabled by the browser; the live React state still works.
   }
 }
+
+const hatchedBirdKey = (profileId: string) => `jp.hatched.gray-bird.v1:${profileId}`;
+
+export function readHatchedBirdPreference(profileId: string | undefined): boolean {
+  if (!profileId) return false;
+  try { return typeof localStorage !== 'undefined' && localStorage.getItem(hatchedBirdKey(profileId)) === '1'; }
+  catch { return false; }
+}
+
+export function writeHatchedBirdPreference(profileId: string | undefined, enabled: boolean): void {
+  if (!profileId) return;
+  try { localStorage.setItem(hatchedBirdKey(profileId), enabled ? '1' : '0'); } catch { /* persistence unavailable */ }
+}
