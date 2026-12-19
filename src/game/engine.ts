@@ -1058,8 +1058,8 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   if (p.invincibleFrames > 0) p.invincibleFrames--;
   if ((state.bossShieldFrames ?? 0) > 0) state.bossShieldFrames!--;
 
-  // A câmera segue normalmente até o ovo entrar na tela. Depois faz uma
-  // aproximação suave e congela exatamente no centro do ovo até ele quebrar.
+  // A câmera acompanha o jogador até o ovo aparecer. Depois se aproxima
+  // do ovo sem empurrar o personagem para as bordas do enquadramento.
   let eggCameraTarget: { x: number; y: number } | null = null;
   for (let row = 0; row < state.tiles.length && !eggCameraTarget; row++) {
     const col = state.tiles[row]?.findIndex(tile => tile.type === 'bird_egg') ?? -1;
@@ -1077,7 +1077,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       eggCameraTarget.y >= state.cameraY &&
       eggCameraTarget.y <= state.cameraY + CANVAS_HEIGHT;
     const maxCameraX = Math.max(0, state.levelWidth * TILE_SIZE - CANVAS_WIDTH);
-    const targetX = Math.max(0, Math.min(maxCameraX, eggCameraTarget.x - CANVAS_WIDTH / 2));
+    const desiredX = Math.max(0, Math.min(maxCameraX, eggCameraTarget.x - CANVAS_WIDTH / 2));
 
     if (!state.birdEggCameraCentering && !state.birdEggCameraLocked && eggIsVisible) {
       state.birdEggCameraCentering = true;
@@ -1088,29 +1088,23 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       if (state.birdEggCameraHoldY === undefined) state.birdEggCameraHoldY = state.cameraY;
 
       if (state.birdEggCameraCentering) {
-        // Ease-out suave; não há ajuste pela posição do jogador, evitando puxões.
-        const remaining = targetX - state.cameraX;
-        state.cameraX += remaining * 0.075;
+        // Mantém o jogador longe dos cantos durante a panorâmica.
+        const playerScreenX = p.x - state.cameraX;
+        const safeMinCameraX = Math.max(0, p.x - CANVAS_WIDTH * 0.72);
+        const safeMaxCameraX = Math.min(maxCameraX, p.x - CANVAS_WIDTH * 0.28);
+        const safeTargetX = Math.max(safeMinCameraX, Math.min(safeMaxCameraX, desiredX));
+        const remaining = safeTargetX - state.cameraX;
+        state.cameraX += remaining * 0.055;
         if (Math.abs(remaining) < 0.45) {
-          state.cameraX = targetX;
+          state.cameraX = safeTargetX;
+          // Se o ovo ainda não chegou ao centro, não força o jogador para o canto:
+          // encerra a panorâmica no enquadramento seguro.
           state.birdEggCameraLocked = true;
           state.birdEggCameraCentering = false;
         }
       }
-      // A câmera fica imóvel na vertical e na horizontal até o ovo desaparecer.
+      // Altura totalmente fixa: a tela não desce durante a cena.
       state.cameraY = state.birdEggCameraHoldY;
-
-      // Com a câmera parada, limita o jogador às bordas visíveis para ele
-      // nunca sair do enquadramento durante a cena.
-      const minPlayerX = state.cameraX;
-      const maxPlayerX = state.cameraX + CANVAS_WIDTH - p.width;
-      if (p.x < minPlayerX) {
-        p.x = minPlayerX;
-        if (p.vx < 0) p.vx = 0;
-      } else if (p.x > maxPlayerX) {
-        p.x = maxPlayerX;
-        if (p.vx > 0) p.vx = 0;
-      }
     } else if (state.boss && state.boss.active) {
       state.cameraX = state.boss.arenaLeftPx;
       state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
