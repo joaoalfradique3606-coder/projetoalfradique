@@ -318,6 +318,13 @@ export interface Boss {
   parrotTornadoMode?: 'parrot' | 'tornado';
   parrotTornadoTimer?: number;
   parrotJumpTimer?: number;
+  parrotSequencePhase?: 'jumps' | 'launch' | 'tracking' | 'slam' | 'aim' | 'fall' | 'runner';
+  parrotJumpCount?: number;
+  parrotAimX?: number;
+  parrotAimY?: number;
+  parrotCountdown?: number;
+  parrotRunnerDirection?: 1 | -1;
+  parrotSequenceStarted?: boolean;
 }
 
 export interface BossCopy {

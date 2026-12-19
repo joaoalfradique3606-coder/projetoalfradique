@@ -595,12 +595,16 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       const frame = Math.floor(Date.now() / 130) % 4;
       ctx.save();
       if (b.hitInvincible > 0 && Math.floor(b.hitInvincible / 4) % 2 === 0) ctx.globalAlpha = .4;
-      if (parrotTornadoSpritesImg.complete && parrotTornadoSpritesImg.naturalWidth > 0) {
+      if (b.parrotSequencePhase === 'runner') {
+        // Forma de pássaro cinza, sem tornado.
+        ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.ellipse(b.x, b.y - 38, 43, 30, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#6b7280'; ctx.beginPath(); ctx.ellipse(b.x - 8, b.y - 51, 25, 18, -0.25, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#111827'; ctx.beginPath(); ctx.moveTo(b.x + 35, b.y - 48); ctx.lineTo(b.x + 58, b.y - 40); ctx.lineTo(b.x + 35, b.y - 34); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.x + 18, b.y - 53, 7, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(b.x + 20, b.y - 53, 3, 0, Math.PI*2); ctx.fill();
+      } else if (parrotTornadoSpritesImg.complete && parrotTornadoSpritesImg.naturalWidth > 0) {
         const sourceY = tornado ? 80 : 0;
         ctx.drawImage(parrotTornadoSpritesImg, frame * 80, sourceY, 80, 80, b.x - (tornado ? 54 : 42), b.y - (tornado ? 108 : 88), tornado ? 108 : 84, tornado ? 116 : 88);
-      } else {
-        ctx.fillStyle = '#9ca3af'; ctx.fillRect(b.x - 30, b.y - 63, 54, 48);
-      }
+      } else { ctx.fillStyle = '#9ca3af'; ctx.fillRect(b.x - 30, b.y - 63, 54, 48); }
       ctx.restore();
       const bx = state.cameraX + CANVAS_WIDTH / 2 - 160, by = state.cameraY + 30, bw = 320;
       ctx.fillStyle = 'rgba(0,0,0,.78)'; ctx.fillRect(bx - 4, by - 4, bw + 8, 22);

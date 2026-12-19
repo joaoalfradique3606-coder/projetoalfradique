@@ -386,6 +386,14 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   if (state.levelComplete || state.gameOver || state.paused) return state;
   if (state.shadowCutsceneActive) return updateShadowCutscene(state, input);
   if (state.orangeCutsceneActive) return updateOrangeCutscene(state, input);
+  if (state.boss?.kind === 'parrot_tornado' && ['aim','fall','runner'].includes(state.boss.parrotSequencePhase ?? '')) {
+    (state as any)._parrotAimDirection = input.left ? -1 : input.right ? 1 : 0;
+    if (state.boss.parrotSequencePhase === 'aim' || state.boss.parrotSequencePhase === 'fall' || state.boss.parrotSequencePhase === 'runner') {
+      updateBoss(state);
+      if (state.cameraShakeFrames && state.cameraShakeFrames > 0) state.cameraShakeFrames--;
+      return state;
+    }
+  }
   if ((state.orangePlayerLockFrames ?? 0) > 0) {
     state.orangePlayerLockFrames = Math.max(0, (state.orangePlayerLockFrames ?? 0) - 1);
     state.player.vx = 0;
@@ -3110,6 +3118,61 @@ function updateParrotTornadoBoss(state: GameState, b: NonNullable<GameState['bos
   if (b.introTimer > 0) { b.introTimer--; return; }
   if (b.hitInvincible > 0) b.hitInvincible--;
   if (b.phase === 'defeated') { b.defeatTimer--; b.y += 1.2; if (b.defeatTimer <= 0) { b.active = false; addFloatingText(state, 'PAPAGAIO TORNADO DERROTADO!', p.x, p.y - 40); } return; }
+
+  const seq = b.parrotSequencePhase;
+  if (seq) {
+    const s = b as any;
+    if (seq === 'jumps') {
+      const landed = b.y >= ground - 0.5 && b.vy >= 0;
+      if (landed) {
+        b.y = ground;
+        if ((b.parrotJumpCount ?? 0) >= 10) { b.parrotSequencePhase = 'launch'; b.vy = -23; b.vx = Math.sign(p.x - b.x || 1) * 2.2; }
+        else { b.parrotJumpCount = (b.parrotJumpCount ?? 0) + 1; b.vy = -(7.5 + b.parrotJumpCount * 0.9); b.vx = Math.sign(p.x - b.x || 1) * (1.5 + b.parrotJumpCount * 0.12); }
+      } else { b.x += b.vx; b.y += b.vy; b.vy += 0.38; }
+      if (b.x < left || b.x > right) { b.x = Math.max(left, Math.min(right, b.x)); b.vx *= -0.7; }
+      if (b.parrotJumpCount === 10 && b.y < state.cameraY - 120) { b.parrotSequencePhase = 'tracking'; b.parrotAimX = p.x + p.width/2; b.parrotAimY = p.y + p.height/2; }
+    } else if (seq === 'launch' || seq === 'tracking') {
+      b.x += b.vx; b.y += b.vy; b.vy += 0.32;
+      b.parrotAimX = (b.parrotAimX ?? p.x) + Math.sign(p.x + p.width/2 - (b.parrotAimX ?? p.x)) * 1.25;
+      b.parrotAimY = p.y + p.height/2;
+      if (b.y < state.cameraY - 170) b.parrotSequencePhase = 'tracking';
+      if (seq === 'tracking' && b.y >= state.cameraY - 100) { b.parrotSequencePhase = 'slam'; b.x = Math.max(left, Math.min(right, b.parrotAimX)); b.vy = 19; }
+    } else if (seq === 'slam') {
+      b.y += b.vy; b.vy = Math.min(26, b.vy + 0.9);
+      if (b.y >= ground) {
+        b.y = ground; b.vy = 0; state.cameraShakeFrames = 32;
+        addParticles(state, b.x, ground, '#9ca3af', 38);
+        p.vx = Math.sign(p.x + p.width/2 - b.x || 1) * 10; p.vy = -18; p.isGrounded = false; p.isJumping = true;
+        b.parrotSequencePhase = 'aim'; b.parrotTornadoMode = 'parrot';
+        b.x = Math.max(left, Math.min(right, b.x)); b.parrotCountdown = 5 * 60;
+        b.parrotAimX = Math.max(left, Math.min(right, p.x + p.width/2)); b.parrotAimY = ground - 150;
+        addFloatingText(state, 'MIRE E CAIA NA CABEÇA!', p.x, p.y - 45);
+      }
+    } else if (seq === 'aim') {
+      b.parrotCountdown = Math.max(0, (b.parrotCountdown ?? 0) - 1);
+      b.parrotAimX = Math.max(left + 20, Math.min(right - 20, (b.parrotAimX ?? p.x) + (inputDirectionForParrot(state) * 2.2)));
+      p.x = b.parrotAimX - p.width/2; p.y = state.cameraY - p.height - 30; p.vx = 0; p.vy = 0; p.isGrounded = false;
+      if (b.parrotCountdown === 0) { b.parrotSequencePhase = 'fall'; p.x = b.parrotAimX - p.width/2; p.y = state.cameraY - 80; p.vy = 25; }
+    } else if (seq === 'fall') {
+      p.vx = 0; p.vy = Math.min(30, p.vy + 1.4); p.y += p.vy;
+      b.x += (Math.sign((b.parrotRunnerDirection ?? 1)) * 3.2);
+      if (b.x < left || b.x > right) { b.x = Math.max(left, Math.min(right, b.x)); b.parrotRunnerDirection = (b.parrotRunnerDirection ?? 1) === 1 ? -1 : 1; }
+      if (p.vy > 0 && p.x + p.width > b.x - 55 && p.x < b.x + 55 && p.y + p.height >= ground - 76 && p.y + p.height - p.vy < ground - 35) {
+        bossHit(state, b); p.vy = -12; p.y = ground - 76 - p.height;
+        b.parrotSequencePhase = 'runner'; b.parrotRunnerDirection = b.x > p.x ? -1 : 1;
+      } else if (p.y > ground + 80) {
+        b.parrotSequencePhase = 'aim'; b.parrotCountdown = 5 * 60; p.y = state.cameraY - p.height - 30; p.vy = 0;
+      }
+    } else if (seq === 'runner') {
+      b.x += (b.parrotRunnerDirection ?? 1) * 3.2;
+      if (b.x < left || b.x > right) { b.x = Math.max(left, Math.min(right, b.x)); b.parrotRunnerDirection = (b.parrotRunnerDirection ?? 1) === 1 ? -1 : 1; }
+      p.vy += 0.45; p.y += p.vy;
+      if (p.y + p.height >= ground - 76) { p.y = ground - 76 - p.height; p.vy = 0; p.isGrounded = true; }
+      if (p.x + p.width > b.x - 48 && p.x < b.x + 48 && p.y + p.height >= ground - 76) { bossHit(state, b); p.vy = -11; }
+    }
+    return;
+  }
+
   if (b.parrotTornadoMode === 'tornado') {
     b.parrotTornadoTimer = Math.max(0, (b.parrotTornadoTimer ?? 0) - 1);
     const targetX = p.x + p.width / 2;
@@ -3117,27 +3180,16 @@ function updateParrotTornadoBoss(state: GameState, b: NonNullable<GameState['bos
     b.x = Math.max(left, Math.min(right, b.x + b.vx)); b.y = ground;
     if (b.parrotTornadoTimer <= 0) { b.parrotTornadoMode = 'parrot'; b.parrotJumpTimer = 35; b.vx = 0; addFloatingText(state, 'O PAPAGAIO VOLTOU!', b.x, b.y - 48); }
   } else {
-    // Salta sem parar: ao tocar o chão, já inicia o próximo salto.
     const onGround = b.y >= ground - 0.5 && b.vy >= 0;
     if (onGround) {
-      b.y = ground;
-      b.vy = -12.5;
-      b.vx = Math.sign(p.x - b.x || 1) * 2.0;
-    } else {
-      b.x += b.vx;
-      b.y += b.vy;
-      b.vy += 0.38;
-      if (b.y >= ground) {
-        b.y = ground;
-        b.vy = -12.5;
-        b.vx = Math.sign(p.x - b.x || 1) * 2.0;
-      }
-    }
+      b.y = ground; b.vy = -12.5; b.vx = Math.sign(p.x - b.x || 1) * 2.0;
+      if (!b.parrotSequenceStarted) { b.parrotSequenceStarted = true; b.parrotSequencePhase = 'jumps'; b.parrotJumpCount = 0; }
+    } else { b.x += b.vx; b.y += b.vy; b.vy += 0.38; if (b.y >= ground) { b.y = ground; b.vy = -12.5; b.vx = Math.sign(p.x - b.x || 1) * 2.0; } }
     if (b.x < left || b.x > right) { b.x = Math.max(left, Math.min(right, b.x)); b.vx *= -0.7; }
   }
-  // O jogador pode acertar a cabeça em qualquer salto, sem janela de vulnerabilidade.
   bossBodyHit(state, b, b.parrotTornadoMode === 'tornado' ? 104 : 78, b.parrotTornadoMode === 'tornado' ? 104 : 76, true);
 }
+function inputDirectionForParrot(state: GameState) { return (state as any)._parrotAimDirection ?? 0; }
 
 function updateBoss(state: GameState) {
   const b = state.boss;
