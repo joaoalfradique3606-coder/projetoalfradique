@@ -49,7 +49,7 @@ function getTile(state: GameState, col: number, row: number): Tile {
 }
 
 function isSolid(tile: Tile): boolean {
-  return ['ground', 'brick', 'question', 'question_used', 'pipe_tl', 'pipe_tr', 'pipe_bl', 'pipe_br', 'bird_egg'].includes(tile.type);
+  return ['ground', 'brick', 'question', 'question_used', 'pipe_tl', 'pipe_tr', 'pipe_bl', 'pipe_br'].includes(tile.type);
 }
 
 function blocksLaser(state: GameState, x: number, y: number): boolean {
@@ -1283,8 +1283,11 @@ function resolveCollisionY(state: GameState) {
     const bottom = Math.floor((p.y + p.height) / TILE_SIZE);
     for (let c = left; c <= right; c++) {
       const tile = getTile(state, c, bottom);
-      if (isSolid(tile)) {
-        p.y = bottom * TILE_SIZE - p.height;
+      const tileTop = bottom * TILE_SIZE;
+      const previousFeet = p.y + p.height - p.vy;
+      const landsOnEgg = tile.type === 'bird_egg' && previousFeet <= tileTop + 2;
+      if (landsOnEgg || isSolid(tile)) {
+        p.y = tileTop - p.height;
         p.vy = 0;
         p.isGrounded = true;
         p.isJumping = false;
@@ -2047,6 +2050,10 @@ function checkTileInteractions(state: GameState) {
     egg.pressed = true;
     state.birdEggPressedKey = eggKey;
     egg.stompCount = Math.min(6, (egg.stompCount ?? 0) + 1);
+    // Cada pisada dá um saltinho curto e solta o jogador do ninho.
+    p.vy = JUMP_IMPULSE * 0.48;
+    p.isJumping = true;
+    p.isGrounded = false;
     addParticles(state, eggX + TILE_SIZE / 2, eggY, '#c4b5fd', 5);
     if (egg.stompCount >= 6) {
       state.tiles[eggRow][c] = { type: 'empty' };
