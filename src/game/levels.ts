@@ -22,22 +22,6 @@ export interface LevelData {
 
 
 
-
-type DesignedStage = { width:number; holes:[number,number][]; platforms:[number,number,number,'G'|'B'][]; enemies:[number,number,'D'|'U'|'Z'|'z'|'g'][]; blocks:[number,number,'?'|'B'][]; coins:[number,number][] };
-function buildDesignedStage(stage: DesignedStage): string[] {
-  const height=22, grid=Array.from({length:height},()=>Array(stage.width).fill('.'));
-  for(let x=0;x<stage.width;x++) if(!stage.holes.some(([a,b])=>x>=a&&x<b)) for(let y=19;y<height;y++) grid[y][x]='G';
-  for(const [a,b,y,t] of stage.platforms) for(let x=a;x<b;x++) if(grid[y]?.[x]!==undefined) grid[y][x]=t;
-  for(const [x,y,t] of stage.blocks) if(grid[y]?.[x]!==undefined) grid[y][x]=t;
-  for(const [x,y] of stage.coins) if(grid[y]?.[x]!==undefined) grid[y][x]='c';
-  for(const [x,y,e] of stage.enemies) if(grid[y]?.[x]!==undefined) grid[y][x]=e;
-  grid[18][2]='S'; grid[18][stage.width-4]='*';
-  return grid.map(row=>row.join(''));
-}
-const PHASE_3_MAP=buildDesignedStage({width:150,holes:[[24,29],[51,57],[86,92],[119,125]],platforms:[[10,18,15,'B'],[33,41,12,'G'],[46,54,15,'B'],[64,73,11,'G'],[80,87,14,'B'],[98,108,10,'G'],[113,121,14,'B'],[130,141,12,'G']],enemies:[[18,18,'g'],[38,11,'D'],[45,18,'U'],[69,10,'U'],[82,18,'D'],[104,9,'D'],[116,18,'U'],[136,11,'g']],blocks:[[12,13,'?'],[15,13,'?'],[35,10,'?'],[50,13,'B'],[66,9,'?'],[100,8,'?'],[133,9,'?']],coins:[[20,15],[21,15],[22,15],[31,16],[32,16],[59,15],[60,14],[61,13],[75,9],[76,9],[93,16],[94,15],[95,14],[124,15],[125,14],[126,13],[143,16]]});
-const PHASE_4_MAP=buildDesignedStage({width:165,holes:[[19,25],[42,48],[68,75],[96,103],[126,133],[151,156]],platforms:[[8,16,15,'B'],[28,36,12,'G'],[49,57,14,'B'],[62,69,10,'G'],[79,88,13,'B'],[91,99,9,'G'],[108,118,13,'B'],[122,131,10,'G'],[139,148,14,'B'],[155,161,11,'G']],enemies:[[15,18,'D'],[32,11,'U'],[39,18,'U'],[54,13,'D'],[65,9,'Z'],[83,12,'D'],[94,8,'U'],[111,12,'D'],[125,9,'Z'],[143,13,'U'],[159,10,'D']],blocks:[[10,13,'?'],[13,13,'?'],[30,9,'?'],[51,11,'?'],[63,7,'?'],[81,10,'?'],[93,6,'?'],[110,10,'?'],[123,7,'?'],[141,11,'?'],[157,8,'?']],coins:[[20,15],[21,14],[22,13],[26,16],[37,15],[58,12],[59,12],[74,8],[75,8],[76,8],[88,11],[102,15],[103,14],[104,13],[119,12],[134,16],[135,15],[136,14],[149,12],[152,16]]});
-const PHASE_5_MAP=buildDesignedStage({width:175,holes:[[17,23],[44,51],[73,80],[104,111],[134,141],[160,166]],platforms:[[7,15,15,'B'],[27,35,12,'G'],[39,46,15,'B'],[54,63,11,'G'],[68,75,14,'B'],[83,92,10,'G'],[98,106,14,'B'],[114,124,10,'G'],[130,138,14,'B'],[145,154,11,'G'],[166,172,14,'B']],enemies:[[13,18,'U'],[31,11,'Z'],[42,18,'D'],[58,10,'z'],[70,13,'U'],[87,9,'D'],[101,13,'Z'],[118,9,'U'],[136,13,'z'],[149,10,'D'],[157,18,'Z'],[169,13,'U']],blocks:[[9,13,'?'],[12,13,'?'],[29,9,'?'],[55,8,'?'],[84,7,'?'],[116,7,'?'],[147,8,'?'],[168,11,'?']],coins:[[18,15],[19,14],[20,13],[36,15],[37,14],[52,15],[64,9],[65,9],[80,15],[81,14],[93,8],[94,8],[110,16],[111,15],[112,14],[126,15],[127,14],[142,16],[143,15],[155,9],[156,9],[163,16]]});
-
 // Backup das fases originais recuperadas do projeto Lovable.
 // Mantém os mesmos IDs para não quebrar level_progress quando o banco estiver indisponível.
 const RECOVERED_LEVELS: LevelData[] = [
@@ -132,9 +116,38 @@ const RECOVERED_LEVELS: LevelData[] = [
     "name": "Apenas pule",
     "author": "joao",
     "order_index": 2,
-    "width": 150,
-    "height": 22,
-    "map_data": PHASE_3_MAP,
+    "width": 120,
+    "height": 28,
+    "map_data": [
+      "........................................................................................................................",
+      "........................................................................................................................",
+      "........................................................................................................................",
+      "........................................................................................................................",
+      "........................................................................................................................",
+      "...................................................................................................Y....................",
+      "........................................................G...............................................................",
+      ".......................................................GG...............................................................",
+      ".....................................................XGGG...............................................................",
+      ".....................................................GGGG...........................GGGG................................",
+      "....................................................GGGGG............................G..................................",
+      "..................................................XGGGGGG............................GGG................................",
+      "................???...???...???...................GGGGGGG.........................G..GGG................................",
+      "........???...c.....c.....c.....c................GGGGGGGG............................GGG............*...................",
+      "..............c.....c.....c.....c..............XGGGGGGGGG...........................G.GG................................",
+      "........ccc...c.....c.....c.....c..............GGGGGGGGGG..............................G........V.......................",
+      "........ccc...c.....c.....c.....c.............GGGGGGGGGGG..........................GGG.....GGGGGGGGGGGG.................",
+      "..S.....ccc.....XXX...XXX...XXX..............GGGGGGGGGGGG...........................G.GG...GGGGGGGGGGGG.................",
+      "GGGGGG.......MMMGGGMMMGGGMMMGGGMMM......GGGGGGGGGGGGGGGGG.........................GGGGGG...GGGGGGGGGGGG.................",
+      "GGGGGG..MMM..GGGGGGGGGGGGGGGGGGGGG......GGGGGGGGGGGGGGGGG.........................G..GGG...GGGGGGGGGGGG.................",
+      "GGGGGG..BBB..GGGGGGGGGGGGGGGGGGGGG......GGGGGGGGGGGGGGGGG...........................GGGG...GGGGGGGGGGGG.................",
+      "GGGGGG.......GGGGGGGGGGGGGGGGGGGGG......GGGGGGGGGGGGGGGGG.........................GG..GG...GGGGGGGGGGGG.................",
+      "GGGGGG.......GGGGGGGGGGGGGGGGGGGGG......GGGGGGGGGGGGGGGGG..........................GGGGG...GGGGGGGGGGGG.................",
+      "GGGGGG.......GGGGGGGGGGGGGGGGGGGGG......GGGGGGGGGGGGGGGGG.........................GGGGGG...GGGGGGGGGGGG.................",
+      "GGGGGG.......GGGGGGGGGGGGGGGGGGGGG......GGGGGGGGGGGGGGGGGMMMMMMMMMMMMMMMMMMMMMM...GGGGGG...GGGGGGGGGGGG.................",
+      "........................................GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG...GGGGGG...GGGGGGGGGGGG.................",
+      "........................................GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG...GGGGGG...GGGGGGGGGGGG.................",
+      "........................................GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG...GGGGGG...GGGGGGGGGGGG................."
+    ],
     "time_of_day": "sunset",
     "world_slot": 3,
     "world_x": 173,
@@ -145,9 +158,30 @@ const RECOVERED_LEVELS: LevelData[] = [
     "name": "A vingança dos gatos",
     "author": "joao",
     "order_index": 3,
-    "width": 165,
-    "height": 22,
-    "map_data": PHASE_4_MAP,
+    "width": 110,
+    "height": 20,
+    "map_data": [
+      "..................BB..BB..BB...........B...B...B.BBB..........................................................",
+      "..................BB..BB..BB...........B...B...B.BBB..........................................................",
+      "..................BB..BB..BB...........B...B...B.BBB..........................................................",
+      "..................BB..BB..BB...........B...B...B.BBB..........................................................",
+      "..................BB..BB..BB...........B...B...B.BBB..........................................................",
+      "..................BB..BB..BB...........B...B...B.BBB..........................................................",
+      "..................BB..BB..BB...........c...c...ccBBB..........................................................",
+      "..................BB..BB..BB...V.......c...c...ccBBB..........................................................",
+      "..................BB..BB..BB...BBBBB...B...B...BcBBB..........................................................",
+      "..................BB..BB..BB...........B...B...BcB............................................................",
+      "..................BB..BB..BB...........B...B...BcB............................................................",
+      "..................BB..BB...............B...B...BcB............................................................",
+      ".....cc??cc??cc...BB...............V...B...B...BcB.....................Y.Y....................................",
+      "..............................MGGGGGM..B...B...BcB..............c.c.c.c.c.....................................",
+      "..........................GG..GGGGGGG..B...B...BcB....c????c....c.c.c.c.cY...cccccccc.........................",
+      ".S............R.......GG..GG..GGGGGGG..B...B...Bc...............c.c.c.c.c....cccccccc...ccc...................",
+      "GGGGGGGGGGGGGGGG..GG..GG..GG..GGGGGGG..B...B...Bc.......................................c*c...................",
+      "GGGGGGGGGGGGGGGG..GG..GG..GG..GGGGGGG..B...B...Bc........g..g....................R.R.R..ccc...................",
+      "GGGGGGGGGGGGGGGG..GG..GG..GG..GGGGGGG..B...B...BcB...GGGGGGGG...MGMGMGMGM...GGGGGGGGGG........................",
+      "GGGGGGGGGGGGGGGGXXGGXXGGXXGGXXGGGGGGGXXBXXXBXXXBcB...GGGGGGGG...GGGGGGGGG...GGGGGGGGGG........................"
+    ],
     "time_of_day": "sunset",
     "world_slot": 4,
     "world_x": 921,
@@ -158,9 +192,30 @@ const RECOVERED_LEVELS: LevelData[] = [
     "name": "Travessia do Porto",
     "author": "joao",
     "order_index": 5,
-    "width": 175,
-    "height": 22,
-    "map_data": PHASE_5_MAP,
+    "width": 100,
+    "height": 20,
+    "map_data": [
+      "....................................................................................................",
+      "....................................................................................................",
+      "....................................................................................................",
+      "....................................................................................................",
+      "....................................................................................................",
+      "....................................................................................................",
+      "....................................................................................................",
+      "...........................................Y........................................................",
+      "....................................................................................................",
+      "..................................................................................................*.",
+      ".................................................................................................ZG.",
+      "..............................................?.................................................ZGG.",
+      "........................................?.....c..............c......cccc.....cccc..............ZGGG.",
+      "........................................c.....c....X.X.......c.GGGG.cccc.....cccc...V.B.......MGGGG.",
+      "........................................c..........GcGZ......c.GGGG....ccccccc....GGGGBBBBcBBBBGGGG.",
+      "........?????..................cccccc........GGG...GcGGZ.....c.GGGGXXX.ccccccc.XXXGGGGBBBBcBBBBGGGG.",
+      "...............................cccccc..GGG...GGG...GcGGG.....c.GGGGGGG.........GGGGGGGBBBBBBBBBGGGG.",
+      "............................Z..........GGG...GGG...Gc........c.GGGGGGGXXX...XXXGGGGGGGBBBBBBBBBGGGG.",
+      "..S................g..g....GGGBBBBBBBGGGGGXXXGGG...Gc..........GGGGGGGGGGMMMGGGGGGGGGGBBBBBBBBBGGGG.",
+      "GGGGGGGGGGGGGGGGGGGGGGGGGGGGGGcccccccGGGGGGGGGGGMMMGGGGGGGGGMMMGGGGGGGGGGGGGGGGGGGGGGGBBBBBBBBBGGGG."
+    ],
     "time_of_day": "night",
     "world_slot": 5,
     "world_x": 274,
@@ -271,6 +326,11 @@ function withLocalLevels(levels: LevelData[]): LevelData[] {
   return [...merged.values()].sort((a, b) => a.order_index - b.order_index);
 }
 
+function newLevelId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  return `level-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 const SUPABASE_TIMEOUT_MS = 8000;
 
 function withTimeout<T>(request: PromiseLike<T>, timeoutMs = SUPABASE_TIMEOUT_MS): Promise<T> {
@@ -289,24 +349,51 @@ function normalizeLevels(rows: any[]): LevelData[] {
     if (typeof mapData === 'string') {
       try { mapData = JSON.parse(mapData); } catch { mapData = null; }
     }
-    // As três fases recriadas no código prevalecem sobre mapas antigos ainda salvos no servidor.
-    const recreated = !!recovery && [
-      '9ee91c47-1e55-4f18-9f0a-4cf7bc846187',
-      '97b1b486-873f-440a-aaa7-3d5f94bc1316',
-      '729ac7e3-3b53-4fd6-9f3b-ab48e31a6317',
-    ].includes(recovery.id);
     return {
       ...(recovery || {}),
       ...row,
-      width: recreated ? recovery!.width : (row?.width ?? recovery?.width),
-      height: recreated ? recovery!.height : (row?.height ?? recovery?.height),
-      map_data: recreated ? recovery!.map_data : (Array.isArray(mapData) && mapData.length > 0 ? mapData : (recovery?.map_data || [])),
+      map_data: Array.isArray(mapData) && mapData.length > 0 ? mapData : (recovery?.map_data || []),
       time_of_day: row?.time_of_day ?? recovery?.time_of_day,
       world_slot: row?.world_slot ?? recovery?.world_slot ?? null,
       world_x: row?.world_x ?? recovery?.world_x ?? null,
       world_y: row?.world_y ?? recovery?.world_y ?? null,
     } as LevelData;
   });
+}
+
+async function syncPendingLocalLevels(): Promise<LevelData[]> {
+  const pending = readLocalLevels().filter(level => level.localOnly);
+  if (pending.length === 0) return [];
+  const synced: LevelData[] = [];
+  const remaining = [...readLocalLevels()];
+  for (const level of pending) {
+    const payload = {
+      id: level.id.startsWith('local-') ? newLevelId() : level.id,
+      name: level.name,
+      author: level.author || 'joao',
+      order_index: level.order_index,
+      width: level.width,
+      height: level.height,
+      map_data: level.map_data,
+      time_of_day: level.time_of_day,
+      world_slot: level.world_slot ?? null,
+      world_x: level.world_x ?? null,
+      world_y: level.world_y ?? null,
+    };
+    let data: any = null;
+    let error: any = null;
+    try {
+      ({ data, error } = await withTimeout(supabase.from('levels').insert([payload]).select().single()));
+    } catch (requestError) {
+      error = requestError;
+    }
+    if (error || !data) continue;
+    const index = remaining.findIndex(item => item.id === level.id);
+    if (index >= 0) remaining.splice(index, 1);
+    synced.push(data as LevelData);
+  }
+  if (synced.length > 0) writeLocalLevels(remaining);
+  return synced;
 }
 
 
@@ -319,7 +406,8 @@ export async function listLevels(): Promise<LevelData[]> {
     // Se o banco estiver vazio ou temporariamente indisponível, preserva o jogo
     // usando os mapas recuperados, sem apagar nem substituir dados do Supabase.
     if (error || !data || data.length === 0) return withLocalLevels(RECOVERED_LEVELS);
-    return withLocalLevels(normalizeLevels(data as any[]));
+    const synced = await syncPendingLocalLevels();
+    return withLocalLevels([...normalizeLevels(data as any[]), ...synced]);
   } catch {
     return withLocalLevels(RECOVERED_LEVELS);
   }
@@ -340,7 +428,7 @@ export async function createLevel(input: LevelInput): Promise<LevelData> {
   if (!error && data) return data as any as LevelData;
   const local: LevelData = {
     ...input,
-    id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    id: newLevelId(),
     author: input.author || 'joao',
     created_at: new Date().toISOString(),
     localOnly: true,
