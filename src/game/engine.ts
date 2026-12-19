@@ -2880,7 +2880,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
     c.vy = Math.max(-1.6, Math.min(1.6, c.vy));
     c.x += c.vx;
     c.y += c.vy + Math.sin(c.flyPhase) * 0.5;
-    c.life--;
+    // Os filhotes permanecem na arena até serem derrotados; não expiram por tempo.
     if (c.x < left + c.width / 2) { c.x = left + c.width / 2; c.vx = Math.abs(c.vx); }
     if (c.x > right - c.width / 2) { c.x = right - c.width / 2; c.vx = -Math.abs(c.vx); }
     const ceiling = state.cameraY + 48 + c.height;
@@ -2898,7 +2898,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
       }
       if (p.invincibleFrames <= 0) hurtPlayer(state, c.x);
     }
-    return c.life > 0;
+    return true;
   });
   // Clear the fourth chick when three defeats trigger the dive, so it cannot accumulate into the next cycle.
   if (b.pinkMode === 'pre_dive') b.copies = [];
