@@ -7,7 +7,7 @@ import {
   JUMP_HOLD_GRAVITY_FACTOR, JUMP_HOLD_MAX_FRAMES,
   FIREBALL_SPEED, ENEMY_SPEED, CANVAS_WIDTH, CANVAS_HEIGHT, COINS_FOR_LIFE,
 } from './constants';
-import { playJumpSfx, playSpringSfx, playBlockHitSfx, playStompSfx, playCoinSfx, playAlienKillSfx, playDeathSfx, playDamageSfx, playTromboneSfx, playShadowVanishSfx, playShadowSceneMusic, stop as stopMusic } from './music';
+import { playJumpSfx, playSpringSfx, playBlockHitSfx, playStompSfx, playCoinSfx, playAlienKillSfx, playDeathSfx, playDamageSfx, playTromboneSfx, playShadowVanishSfx, playShadowSceneMusic, playEggCrackSfx, playBirdChirpSfx, stop as stopMusic } from './music';
 import { DAMAGE_FLASH_FRAMES, damagePlayerHeart, defeatEnemy, isEnemyOnScreen, isIndestructibleEnemy, killPlayerByPit, rewardEnemyDefeat } from './combatRules';
 
 const FPS = 60;
@@ -1255,9 +1255,16 @@ function updateGameStep(state: GameState, input: InputState): GameState {
 
   // O filhote acompanha o jogador e solta corações de tempos em tempos.
   if (state.allyBird) {
+    state.allyBirdChirpTimer = (state.allyBirdChirpTimer ?? 0) + 1;
+    if (state.allyBirdChirpTimer >= 150) {
+      state.allyBirdChirpTimer = 0;
+      playBirdChirpSfx();
+    }
     state.allyBirdHeartTimer = (state.allyBirdHeartTimer ?? 0) + 1;
     if (state.allyBirdHeartTimer >= 48) {
       state.allyBirdHeartTimer = 0;
+      state.allyBirdChirpTimer = 0;
+      playBirdChirpSfx();
       addFloatingText(state, '♥', state.allyBird.x, state.allyBird.y - 14);
     }
   }
@@ -2119,6 +2126,7 @@ function checkTileInteractions(state: GameState) {
     egg.pressed = true;
     state.birdEggPressedKey = eggKey;
     egg.stompCount = Math.min(6, (egg.stompCount ?? 0) + 1);
+    playEggCrackSfx();
     // Cada pisada lança o jogador para o lado e um pouco para cima.
     const knockbackDirection = p.facing; // lança para o lado em que o jogador está olhando.
     p.vx = knockbackDirection * 5.5;

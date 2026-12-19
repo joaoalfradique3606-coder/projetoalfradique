@@ -329,6 +329,7 @@ export interface GameState {
   allyBird?: AllyBirdState | null;
   birdHatched?: boolean;
   allyBirdHeartTimer?: number;
+  allyBirdChirpTimer?: number;
   birdEggPressedKey?: string;
   birdEggCameraLocked?: boolean;
   birdEggCameraCentering?: boolean;
