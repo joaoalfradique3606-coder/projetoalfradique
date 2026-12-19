@@ -893,19 +893,23 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     : 1;
   const maxSpeed = (input.run ? RUN_SPEED : WALK_SPEED) * speedBoost * slopeSpeedMultiplier;
   const movementAcceleration = ACCELERATION * slopeSpeedMultiplier;
-  if (playingTrombone) {
-    p.vx = 0;
-  } else if (input.left) {
-    p.vx = Math.max(p.vx - movementAcceleration, -maxSpeed);
-    p.facing = -1;
-  } else if (input.right) {
-    p.vx = Math.min(p.vx + movementAcceleration, maxSpeed);
-    p.facing = 1;
-  } else {
-    if (Math.abs(p.vx) < FRICTION) {
+  // Horizontal steering is available only while grounded. In the air,
+  // preserve the horizontal velocity chosen at takeoff.
+  if (p.isGrounded) {
+    if (playingTrombone) {
       p.vx = 0;
+    } else if (input.left) {
+      p.vx = Math.max(p.vx - movementAcceleration, -maxSpeed);
+      p.facing = -1;
+    } else if (input.right) {
+      p.vx = Math.min(p.vx + movementAcceleration, maxSpeed);
+      p.facing = 1;
     } else {
-      p.vx -= Math.sign(p.vx) * FRICTION;
+      if (Math.abs(p.vx) < FRICTION) {
+        p.vx = 0;
+      } else {
+        p.vx -= Math.sign(p.vx) * FRICTION;
+      }
     }
   }
 
@@ -1880,14 +1884,12 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     return;
   }
   if (phase === 'strike') {
-    // On zero, drop extremely quickly at the exact locked crosshair X.
-    const targetX = enemy.grayChaserAimX ?? (enemy.x + enemy.width / 2);
+    // Release the player from the current airborne position: no teleport and
+    // no mid-air steering. The normal physics carries the player straight down.
     enemy.vx = 0;
     enemy.vy = 0;
-    p.x = targetX - p.width / 2;
-    p.y = enemy.y - p.height - 1;
     p.vx = 0;
-    p.vy = 50;
+    p.vy = 12;
     p.isGrounded = false;
     p.isJumping = true;
     enemy.grayChaserPhase = 'chase';
