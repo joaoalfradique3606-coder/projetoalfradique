@@ -39,6 +39,7 @@ const TOOLS: { id: Tool; label: string; emoji: string; color: string }[] = [
   { id: 'L', label: 'Gato-Rei (Caveirinha Verde)', emoji: '☠️', color: '#22c55e' },
   { id: '%', label: 'Gato Laranja (gatilho da cena e da luta)', emoji: '🟠', color: '#f97316' },
   { id: 'E', label: 'Chefe Pássaro (Caveira Rosa)', emoji: '💀', color: '#db2777' },
+  { id: 'I', label: 'Papagaio Tornado (Chefe)', emoji: '🌪️', color: '#111827' },
   { id: 'H', label: 'Ninho com ovo (filhote após 6 pisadas)', emoji: '🪺', color: '#a16207' },
   { id: '*', label: 'Estrela (Fim)', emoji: '⭐', color: '#fbbf24' },
   { id: 'S', label: 'Início Jogador', emoji: '🚩', color: '#22c55e' },
