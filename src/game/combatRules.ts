@@ -17,7 +17,7 @@ export function isEnemyOnScreen(
 }
 
 export function isIndestructibleEnemy(enemy: Pick<Enemy, 'type'>) {
-  return enemy.type === 'robot_cat' || enemy.type === 'car' || enemy.type === 'gray_chaser';
+  return enemy.type === 'robot_cat' || enemy.type === 'car';
 }
 
 export function defeatEnemy(enemy: Enemy, deathTimer = 30) {
