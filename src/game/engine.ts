@@ -1875,7 +1875,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         enemy.grayChaserPhase = 'chase';
       } else {
         // Após receber dano, ele recua e volta a perseguir quando o jogador pousar.
-        enemy.vx = -enemy.walkDir! * 2;
+        enemy.vx = -(enemy.walkDir ?? 1) * 2;
       }
       return;
     }
