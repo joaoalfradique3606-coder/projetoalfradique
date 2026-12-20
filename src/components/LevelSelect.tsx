@@ -62,8 +62,8 @@ export default function LevelSelect({ currentProfile, onSelect, onBack }: Props)
       )}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 12, maxWidth: 700, margin: '0 auto' }}>
-        {levels.map((lvl, idx) => {
-          const unlocked = isUnlocked(idx);
+        {orderedLevels.map((lvl, idx) => {
+          const unlocked = isUnlocked(lvl);
           const done = completed.has(lvl.id);
           return (
             <button
