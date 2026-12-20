@@ -530,10 +530,25 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
         ctx.fillStyle = boss ? '#dc2626' : done ? '#2f7fd0' : isNext ? '#e0392b' : 'rgba(120,120,130,0.9)';
         ctx.fill();
         ctx.lineWidth = boss ? 3 : 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-        ctx.fillStyle = '#fff';
-        ctx.font = boss ? 'bold 15px system-ui' : 'bold 12px system-ui';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(boss ? '☠' : String(normalNumber), n.x, n.y + 1);
+        if (boss) {
+          // Caveira redesenhada: crânio branco, olhos e nariz escuros, dentes visíveis.
+          ctx.fillStyle = '#fff7ed';
+          ctx.beginPath(); ctx.ellipse(n.x, n.y - 2, 6.5, 7, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillRect(n.x - 5.5, n.y + 2, 11, 5);
+          ctx.fillStyle = '#450a0a';
+          ctx.beginPath(); ctx.ellipse(n.x - 2.7, n.y - 2, 1.8, 2.3, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(n.x + 2.7, n.y - 2, 1.8, 2.3, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(n.x, n.y + 1); ctx.lineTo(n.x - 1.2, n.y + 3); ctx.lineTo(n.x + 1.2, n.y + 3); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 0.8;
+          ctx.beginPath(); ctx.moveTo(n.x - 3, n.y + 4); ctx.lineTo(n.x + 3, n.y + 4); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(n.x - 1, n.y + 3); ctx.lineTo(n.x - 1, n.y + 6); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(n.x + 1, n.y + 3); ctx.lineTo(n.x + 1, n.y + 6); ctx.stroke();
+        } else {
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 12px system-ui';
+          ctx.fillText(String(normalNumber), n.x, n.y + 1);
+        }
         if (lvl) {
           const label = boss ? 'LEVEL DO CHEFE - O CORREDOR' : `FASE ${normalNumber} - ${lvl.name}`;
           ctx.font = 'bold 8px system-ui';
