@@ -26,6 +26,30 @@ export interface LevelData {
 
 // Backup das fases originais recuperadas do projeto Lovable.
 // Mantém os mesmos IDs para não quebrar level_progress quando o banco estiver indisponível.
+function createOCorredorMap(): string[] {
+  const width = 100, height = 20;
+  const rows = Array.from({ length: height }, () => Array(width).fill('.'));
+  // Piso contínuo e teto em trechos para dar a sensação de um corredor abandonado.
+  for (let r = 16; r < height; r++) for (let col = 0; col < width; col++) rows[r][col] = 'G';
+  const platform = (row: number, from: number, to: number, tile = 'B') => {
+    for (let col = from; col <= to; col++) rows[row][col] = tile;
+  };
+  platform(5, 5, 24); platform(5, 34, 48); platform(5, 58, 70);
+  platform(11, 12, 19); platform(11, 27, 34); platform(11, 43, 50);
+  platform(12, 55, 62); platform(11, 66, 71);
+  // Obstáculos e inimigos antes da arena do chefe.
+  for (const col of [18, 19, 36, 37, 53, 54, 64]) rows[15][col] = 'X';
+  for (const col of [10, 30, 47, 60, 70]) rows[15][col] = 'g';
+  rows[15][25] = 'R'; rows[15][42] = 'Y'; rows[15][57] = 'Z';
+  for (const col of [8, 9, 28, 29, 45, 46, 63, 64]) rows[9][col] = 'c';
+  for (const col of [22, 39, 52]) rows[8][col] = '?';
+  // Início, gatilho invisível do Gato Laranja e saída após a batalha.
+  rows[15][2] = 'S';
+  rows[15][78] = '%';
+  rows[15][96] = '*';
+  return rows.map(row => row.join(''));
+}
+
 const RECOVERED_LEVELS: LevelData[] = [
   {
     "id": "93ad652a-4489-4aef-81f5-aeee37c7af89",
@@ -290,6 +314,20 @@ const RECOVERED_LEVELS: LevelData[] = [
     "world_slot": 8,
     "world_x": 599,
     "world_y": 1100
+  },
+  {
+    id: "boss-o-corredor-2026",
+    name: "O Corredor",
+    author: "joao",
+    order_index: 2,
+    width: 100,
+    height: 20,
+    map_data: createOCorredorMap(),
+    time_of_day: "night",
+    world_slot: 2.5,
+    world_x: 640,
+    world_y: 336,
+    isBossLevel: true,
   }
 ] as LevelData[];
 
