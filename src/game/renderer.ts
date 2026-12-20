@@ -2,6 +2,7 @@ import { GameState, Boss } from './types';
 import { stageBackgroundY } from './camera';
 import bossUfoCatAsset from '../assets/boss-ufo-cat.png.asset.json';
 import bossDogAsset from '../assets/boss-dog.png.asset.json';
+import grayChaserTornadoUrl from '../assets/gray-chaser-tornado.svg';
 import { TILE_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT, COLORS } from './constants';
 import joaoIngameAsset from '../assets/sprites/joao-v3.png.asset.json';
 const playerSpriteUrl = joaoIngameAsset.url;
@@ -259,6 +260,8 @@ const bossUfoCatImg = new Image();
 bossUfoCatImg.src = bossUfoCatAsset.url;
 const bossDogImg = new Image();
 bossDogImg.src = bossDogAsset.url;
+const grayChaserTornadoImg = new Image();
+grayChaserTornadoImg.src = grayChaserTornadoUrl;
 const catKingImg = new Image();
 catKingImg.src = catKingUrl;
 const catKingStaffSheetImg = new Image();
@@ -455,8 +458,13 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.filter = 'hue-rotate(180deg) saturate(2) brightness(1.1)';
     }
     if (enemy.type === 'gray_chaser') {
-      ctx.fillStyle = '#9ca3af'; ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
-      ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 2; ctx.strokeRect(enemy.x + 1, enemy.y + 1, enemy.width - 2, enemy.height - 2);
+      if (grayChaserTornadoImg.complete && grayChaserTornadoImg.naturalWidth > 0) {
+        const spriteH = enemy.height * 2.45;
+        const spriteW = spriteH * grayChaserTornadoImg.naturalWidth / grayChaserTornadoImg.naturalHeight;
+        ctx.save(); ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(grayChaserTornadoImg, enemy.x + (enemy.width - spriteW) / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
+        ctx.restore();
+      }
       if (enemy.grayChaserPhase === 'tracking' || enemy.grayChaserPhase === 'locked') {
         const ax = enemy.grayChaserAimX ?? enemy.x, ay = enemy.grayChaserAimY ?? enemy.y;
         ctx.save(); ctx.strokeStyle = enemy.grayChaserPhase === 'locked' ? '#ef4444' : '#facc15'; ctx.lineWidth = 2;
