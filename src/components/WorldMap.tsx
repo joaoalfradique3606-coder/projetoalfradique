@@ -973,7 +973,7 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
             {nodePos.map((n, i) => {
               const boss = isBossLevel(nodeLevels[i]);
               const normalNumber = nodeLevels.slice(0, i + 1).filter(item => !isBossLevel(item)).length;
-              const markerStyle: React.CSSProperties = {
+              const markerStyle = {
                 position: 'absolute', left: `${n.x / MAP_W * 100}%`, top: `${n.y / MAP_H * 100}%`,
                 transform: 'translate(-50%, -50%)', pointerEvents: 'none',
                 width: boss ? 25 : 22, height: boss ? 25 : 22,
