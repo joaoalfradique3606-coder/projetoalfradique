@@ -893,12 +893,10 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     : 1;
   const maxSpeed = (input.run ? RUN_SPEED : WALK_SPEED) * speedBoost * slopeSpeedMultiplier;
   const movementAcceleration = ACCELERATION * slopeSpeedMultiplier;
-  // Horizontal steering is available only while grounded. In the air,
-  // preserve the horizontal velocity chosen at takeoff.
-  if (p.isGrounded) {
-    if (playingTrombone) {
-      p.vx = 0;
-    } else if (input.left) {
+  // Todos os personagens mantêm controle horizontal normal também no ar.
+  // O chefe cinza tem a própria trava de direção em updateGrayChaser.
+  if (!playingTrombone) {
+    if (input.left) {
       p.vx = Math.max(p.vx - movementAcceleration, -maxSpeed);
       p.facing = -1;
     } else if (input.right) {
@@ -911,6 +909,8 @@ function updateGameStep(state: GameState, input: InputState): GameState {
         p.vx -= Math.sign(p.vx) * FRICTION;
       }
     }
+  } else {
+    p.vx = 0;
   }
 
   // A tilted pink-bird floor slowly pulls an idle player toward its lower side.
@@ -1816,9 +1816,13 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
   }
   enemy.grayChaserGrounded = grounded;
   if (phase === 'chase') {
-    const dir = p.x + p.width / 2 >= enemy.x + enemy.width / 2 ? 1 : -1;
-    enemy.walkDir = dir;
-    enemy.vx = dir * 2.8;
+    // Só escolhe a direção quando está no chão; durante todo o salto
+    // conserva a velocidade horizontal definida na decolagem.
+    if (grounded) {
+      const dir = p.x + p.width / 2 >= enemy.x + enemy.width / 2 ? 1 : -1;
+      enemy.walkDir = dir;
+      enemy.vx = dir * 2.8;
+    }
     enemy.x += enemy.vx;
     if (grounded) {
       if ((enemy.grayChaserJumps || 0) >= 10) {
