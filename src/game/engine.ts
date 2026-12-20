@@ -1877,6 +1877,32 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     }
     return;
   }
+  if (phase === 'air_hunt') {
+    // Durante a queda do protagonista, o papagaio patrulha no chão sem pular.
+    if (p.isGrounded) {
+      enemy.grayChaserPhase = 'chase';
+      enemy.grayChaserJumps = 0;
+      enemy.vx = 0;
+      return;
+    }
+    const center = enemy.grayChaserPatrolCenterX ?? (enemy.x + enemy.width / 2);
+    const leftLimit = Math.max(state.cameraX, center - 150);
+    const rightLimit = Math.min(state.cameraX + CANVAS_WIDTH - enemy.width, center + 150);
+    if (!enemy.walkDir) enemy.walkDir = -1;
+    const nextX = enemy.x + enemy.walkDir * 3.2;
+    if (nextX <= leftLimit) {
+      enemy.x = leftLimit;
+      enemy.walkDir = 1;
+    } else if (nextX >= rightLimit) {
+      enemy.x = rightLimit;
+      enemy.walkDir = -1;
+    } else {
+      enemy.x = nextX;
+    }
+    enemy.vx = enemy.walkDir * 3.2;
+    enemy.vy = 0;
+    return;
+  }
   if (phase === 'tracking') {
     // First launch the player high into the air; only then hold them for aiming.
     enemy.grayChaserHoldX ??= p.x;
@@ -1920,6 +1946,9 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     // no mid-air steering. The normal physics carries the player straight down.
     enemy.vx = 0;
     enemy.vy = 0;
+    // O personagem cai exatamente no X escolhido pela mira.
+    const targetX = enemy.grayChaserAimX ?? (p.x + p.width / 2);
+    p.x = Math.max(state.cameraX, Math.min(state.cameraX + CANVAS_WIDTH - p.width, targetX - p.width / 2));
     p.vx = 0;
     p.vy = 34;
     (p as any).grayChaserFastFall = true;
