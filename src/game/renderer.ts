@@ -462,7 +462,10 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
         const spriteH = enemy.height * 2.45;
         const spriteW = spriteH * grayChaserTornadoImg.naturalWidth / grayChaserTornadoImg.naturalHeight;
         ctx.save(); ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(grayChaserTornadoImg, enemy.x + (enemy.width - spriteW) / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
+        // O sprite original olha para a esquerda; espelha quando o chefe segue para a direita.
+        ctx.translate(enemy.x + enemy.width / 2, 0);
+        ctx.scale(enemy.walkDir === 1 ? -1 : 1, 1);
+        ctx.drawImage(grayChaserTornadoImg, -spriteW / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
         ctx.restore();
       }
       if (enemy.grayChaserPhase === 'tracking' || enemy.grayChaserPhase === 'locked') {
