@@ -2,7 +2,7 @@ import { GameState, Boss } from './types';
 import { stageBackgroundY } from './camera';
 import bossUfoCatAsset from '../assets/boss-ufo-cat.png.asset.json';
 import bossDogAsset from '../assets/boss-dog.png.asset.json';
-import grayChaserTornadoUrl from '../assets/gray-chaser-tornado.svg';
+import grayChaserTornadoUrl from '../assets/gray-chaser-tornado.webp';
 import { TILE_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT, COLORS } from './constants';
 import joaoIngameAsset from '../assets/sprites/joao-v3.png.asset.json';
 const playerSpriteUrl = joaoIngameAsset.url;
