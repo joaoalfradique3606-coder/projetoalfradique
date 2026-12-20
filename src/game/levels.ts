@@ -507,7 +507,7 @@ export async function listLevels(): Promise<LevelData[]> {
     // usando os mapas recuperados, sem apagar nem substituir dados do Supabase.
     if (error || !data || data.length === 0) return ensureParrotTornadoInPhaseTwo(withLocalLevels(RECOVERED_LEVELS));
     const synced = await syncPendingLocalLevels();
-    return ensureParrotTornadoInPhaseTwo(withLocalLevels([...normalizeLevels(data as any[]), ...synced]));
+    return ensureParrotTornadoInPhaseTwo(withLocalLevels([...normalizeLevels(data as any[]), ...synced, ...RECOVERED_LEVELS.filter(level => level.isBossLevel)]));
   } catch {
     return ensureParrotTornadoInPhaseTwo(withLocalLevels(RECOVERED_LEVELS));
   }
