@@ -553,7 +553,11 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
           const bubbles = levelNumberBubblesImg.current;
           if (normalNumber >= 1 && normalNumber <= 10 && bubbles?.complete && bubbles.naturalWidth >= 640) {
             const size = 36 * pulse;
+            ctx.save();
+            // Fases bloqueadas usam a mesma arte em cinza; concluídas e a próxima ficam coloridas.
+            ctx.filter = done || isNext ? 'none' : 'grayscale(1)';
             ctx.drawImage(bubbles, (normalNumber - 1) * 64, 0, 64, 64, n.x - size / 2, n.y - size / 2, size, size);
+            ctx.restore();
           } else {
             ctx.beginPath(); ctx.arc(n.x, n.y, 11 * pulse, 0, Math.PI * 2);
             ctx.fillStyle = done ? '#2f7fd0' : isNext ? '#e0392b' : 'rgba(120,120,130,0.9)';
@@ -973,6 +977,7 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
             {nodePos.map((n, i) => {
               const boss = isBossLevel(nodeLevels[i]);
               const normalNumber = nodeLevels.slice(0, i + 1).filter(item => !isBossLevel(item)).length;
+              const isColored = completed.has(nodeLevels[i]?.id ?? '') || i === nextLevelIndex;
               const markerStyle = {
                 position: 'absolute', left: `${n.x / MAP_W * 100}%`, top: `${n.y / MAP_H * 100}%`,
                 transform: 'translate(-50%, -50%)', pointerEvents: 'none',
@@ -981,7 +986,7 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
                 backgroundRepeat: 'no-repeat',
                 backgroundSize: boss ? '25px 25px' : '220px 22px',
                 backgroundPosition: boss ? 'center' : `${-(normalNumber - 1) * 22}px 0px`,
-                filter: 'drop-shadow(0 1px 3px rgba(0,0,0,.65))',
+                filter: `${!boss && !isColored ? 'grayscale(1) ' : ''}drop-shadow(0 1px 3px rgba(0,0,0,.65))`,
               };
               return <span key={nodeLevels[i]?.id ?? i} style={markerStyle} />;
             })}
