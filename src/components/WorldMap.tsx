@@ -524,7 +524,7 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
         const pulse = 1 + Math.sin(time * 4) * 0.08;
         const orb = rouletteOrbImg.current;
         if (orb?.complete && orb.naturalWidth > 0) {
-          const size = 28 * pulse;
+          const size = 36 * pulse;
           ctx.drawImage(orb, roulettePos.x - size / 2, roulettePos.y - size / 2, size, size);
         } else {
           ctx.beginPath(); ctx.arc(roulettePos.x, roulettePos.y, 11 * pulse, 0, Math.PI * 2);
@@ -546,13 +546,13 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
           ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.stroke();
           const skull = bossSkullImg.current;
           if (skull?.complete && skull.naturalWidth > 0) {
-            const size = 23 * pulse;
+            const size = 30 * pulse;
             ctx.drawImage(skull, n.x - size / 2, n.y - size / 2, size, size);
           }
         } else {
           const bubbles = levelNumberBubblesImg.current;
           if (normalNumber >= 1 && normalNumber <= 10 && bubbles?.complete && bubbles.naturalWidth >= 640) {
-            const size = 29 * pulse;
+            const size = 36 * pulse;
             ctx.drawImage(bubbles, (normalNumber - 1) * 64, 0, 64, 64, n.x - size / 2, n.y - size / 2, size, size);
           } else {
             ctx.beginPath(); ctx.arc(n.x, n.y, 11 * pulse, 0, Math.PI * 2);
