@@ -12,6 +12,7 @@ import rouletteRealityMusicUrl from '../assets/audio/roulette-reality-show.mp3';
 import rouletteRealityStageUrl from '../assets/world/roulette-reality-stage.jpg';
 import bossSkullPixelUrl from '../assets/world/boss-skull-pixel.svg';
 import rouletteOrbPixelUrl from '../assets/world/roulette-orb-pixel.svg';
+import levelNumberBubblesUrl from '../assets/world/level-number-bubbles.svg';
 import taxiDownAsset from '../assets/world/taxi_down.png.asset.json';
 import taxiUpAsset from '../assets/world/taxi_up.png.asset.json';
 import taxiLeftAsset from '../assets/world/taxi_left.png.asset.json';
@@ -98,6 +99,7 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
   const mapImg = useRef<HTMLImageElement | null>(null);
   const bossSkullImg = useRef<HTMLImageElement | null>(null);
   const rouletteOrbImg = useRef<HTMLImageElement | null>(null);
+  const levelNumberBubblesImg = useRef<HTMLImageElement | null>(null);
   const spriteImages = useRef<Partial<Record<CharacterId, HTMLImageElement>>>({});
   const townsRef = useRef(createTownsfolk());
   const townImgs = useRef<HTMLImageElement[]>(TOWNSFOLK_URLS.map(u => { const im = new Image(); im.src = u; return im; }));
@@ -173,6 +175,7 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
     const di = new Image(); di.src = taxistaAsset.url; driverImg.current = di;
     const skull = new Image(); skull.src = bossSkullPixelUrl; bossSkullImg.current = skull;
     const orb = new Image(); orb.src = rouletteOrbPixelUrl; rouletteOrbImg.current = orb;
+    const numberedBubbles = new Image(); numberedBubbles.src = levelNumberBubblesUrl; levelNumberBubblesImg.current = numberedBubbles;
     const a = new Image(); a.onload = done; a.onerror = done; a.src = CITY_MAP_URL; mapImg.current = a;
     for (const id of WORLD_CHARACTERS) {
       const url = WORLD_SPRITE_URLS[id];
@@ -536,22 +539,27 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
         const boss = isBossLevel(lvl);
         const normalNumber = nodeLevelsRef.current.slice(0, i + 1).filter(item => !isBossLevel(item)).length;
         const pulse = 1 + Math.sin(time * 3 + i) * 0.06;
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, (boss ? 14 : 11) * pulse, 0, Math.PI * 2);
-        ctx.fillStyle = boss ? '#dc2626' : done ? '#2f7fd0' : isNext ? '#e0392b' : 'rgba(120,120,130,0.9)';
-        ctx.fill();
-        ctx.lineWidth = boss ? 3 : 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         if (boss) {
+          ctx.beginPath(); ctx.arc(n.x, n.y, 14 * pulse, 0, Math.PI * 2);
+          ctx.fillStyle = '#dc2626'; ctx.fill();
+          ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.stroke();
           const skull = bossSkullImg.current;
           if (skull?.complete && skull.naturalWidth > 0) {
             const size = 23 * pulse;
             ctx.drawImage(skull, n.x - size / 2, n.y - size / 2, size, size);
           }
         } else {
-          ctx.fillStyle = '#fff';
-          ctx.font = 'bold 12px system-ui';
-          ctx.fillText(String(normalNumber), n.x, n.y + 1);
+          const bubbles = levelNumberBubblesImg.current;
+          if (normalNumber >= 1 && normalNumber <= 10 && bubbles?.complete && bubbles.naturalWidth >= 640) {
+            const size = 29 * pulse;
+            ctx.drawImage(bubbles, (normalNumber - 1) * 64, 0, 64, 64, n.x - size / 2, n.y - size / 2, size, size);
+          } else {
+            ctx.beginPath(); ctx.arc(n.x, n.y, 11 * pulse, 0, Math.PI * 2);
+            ctx.fillStyle = done ? '#2f7fd0' : isNext ? '#e0392b' : 'rgba(120,120,130,0.9)';
+            ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 12px system-ui'; ctx.fillText(String(normalNumber), n.x, n.y + 1);
+          }
         }
         if (lvl) {
           const label = boss ? 'LEVEL DO CHEFE - O CORREDOR' : `FASE ${normalNumber} - ${lvl.name}`;
