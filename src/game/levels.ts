@@ -389,7 +389,17 @@ function writeLocalLevels(levels: LevelData[]) {
 function withLocalLevels(levels: LevelData[]): LevelData[] {
   const merged = new Map<string, LevelData>();
   [...levels, ...readLocalLevels()].forEach(level => merged.set(level.id, level));
-  return [...merged.values()].sort((a, b) => a.order_index - b.order_index);
+  const all = [...merged.values()];
+  // O Corredor tem uma única versão oficial: a que contém o gatilho do Gato Laranja.
+  const corredor = all.filter(level => /o corredor/i.test(level.name));
+  if (corredor.length > 1) {
+    const official = corredor.find(level => level.id === 'boss-o-corredor-2026')
+      || corredor.find(level => level.map_data?.some(row => row.includes('%')))
+      || corredor[0];
+    return all.filter(level => !/o corredor/i.test(level.name) || level.id === official.id)
+      .sort((a, b) => a.order_index - b.order_index);
+  }
+  return all.sort((a, b) => a.order_index - b.order_index);
 }
 
 function newLevelId(): string {
