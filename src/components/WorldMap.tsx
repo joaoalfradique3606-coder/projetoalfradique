@@ -973,9 +973,19 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
             {nodePos.map((n, i) => {
               const boss = isBossLevel(nodeLevels[i]);
               const normalNumber = nodeLevels.slice(0, i + 1).filter(item => !isBossLevel(item)).length;
-              return <span key={nodeLevels[i]?.id ?? i} className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-[8px]"
-                style={{ left: `${n.x / MAP_W * 100}%`, top: `${n.y / MAP_H * 100}%`, width: boss ? 24 : 16, height: boss ? 24 : 16, background: boss ? '#dc2626' : completed.has(nodeLevels[i]?.id ?? '') ? '#2f7fd0' : i === nextLevelIndex ? '#e0392b' : '#2563eb', border: '2px solid white', boxShadow: '0 0 0 2px rgba(255,255,255,0.35), 0 0 8px rgba(37,99,235,0.65)' }}>{boss ? '☠' : normalNumber}</span>;
+              const markerStyle: React.CSSProperties = {
+                position: 'absolute', left: `${n.x / MAP_W * 100}%`, top: `${n.y / MAP_H * 100}%`,
+                transform: 'translate(-50%, -50%)', pointerEvents: 'none',
+                width: boss ? 25 : 22, height: boss ? 25 : 22,
+                backgroundImage: `url(${boss ? bossSkullPixelUrl : levelNumberBubblesUrl})`,
+                backgroundRepeat: 'no-repeat',
+                backgroundSize: boss ? '25px 25px' : '220px 22px',
+                backgroundPosition: boss ? 'center' : `${-(normalNumber - 1) * 22}px 0px`,
+                filter: 'drop-shadow(0 1px 3px rgba(0,0,0,.65))',
+              };
+              return <span key={nodeLevels[i]?.id ?? i} style={markerStyle} />;
             })}
+            {roulettePos && <img src={rouletteOrbPixelUrl} alt="" className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${roulettePos.x / MAP_W * 100}%`, top: `${roulettePos.y / MAP_H * 100}%`, width: 25, height: 25 }} />}
             {roaming.map(r => (
               <img key={r.id} src={WORLD_SPRITE_URLS[r.id]} alt="" className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 object-cover object-left-top"
                 style={{ left: `${r.spot.x / MAP_W * 100}%`, top: `${r.spot.y / MAP_H * 100}%` }} />
