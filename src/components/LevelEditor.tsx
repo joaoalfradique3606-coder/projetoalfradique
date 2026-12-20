@@ -104,6 +104,7 @@ export default function LevelEditor({ onBack }: Props) {
   const [map, setMap] = useState<string[]>(emptyMap(DEFAULT_W, DEFAULT_H));
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>('day');
   const [worldSlot, setWorldSlot] = useState<number | null>(null);
+  const [isBossLevel, setIsBossLevel] = useState(false);
   const [worldPos, setWorldPos] = useState<{ x: number; y: number } | null>(null);
   const [roulettePos, setRoulettePos] = useState<{ x: number; y: number } | null>(null);
   const [taxiMode, setTaxiMode] = useState(false);
@@ -156,6 +157,7 @@ export default function LevelEditor({ onBack }: Props) {
     setMap(emptyMap(DEFAULT_W, DEFAULT_H));
     setTimeOfDay('day');
     setWorldSlot(null);
+    setIsBossLevel(false);
     setWorldPos(null);
   }
 
@@ -165,6 +167,7 @@ export default function LevelEditor({ onBack }: Props) {
     setMap(lvl.map_data);
     setTimeOfDay((lvl.time_of_day as any) || 'day');
     setWorldSlot((lvl as any).world_slot ?? null);
+    setIsBossLevel(lvl.isBossLevel === true || /o corredor/i.test(lvl.name));
     const wx = (lvl as any).world_x, wy = (lvl as any).world_y;
     setWorldPos(wx != null && wy != null ? { x: Number(wx), y: Number(wy) } : null);
   }
@@ -196,6 +199,7 @@ export default function LevelEditor({ onBack }: Props) {
       const payload = {
         name, width: map[0].length, height: map.length, map_data: map, time_of_day: timeOfDay, world_slot: worldSlot,
         world_x: worldPos ? Math.round(worldPos.x) : null, world_y: worldPos ? Math.round(worldPos.y) : null,
+        isBossLevel,
         order_index: editingId ? (levels.find(l => l.id === editingId)?.order_index ?? levels.length) : levels.length,
       };
       let savedLocally = false;
@@ -352,13 +356,14 @@ export default function LevelEditor({ onBack }: Props) {
         <button onClick={newLevel} style={btn('#2563eb')}>+ Nova</button>
         {levels.map((l, i) => (
           <button key={l.id} onClick={() => loadLevel(l)} style={btn(editingId === l.id ? '#FFD700' : '#1f2937', editingId === l.id ? '#000' : '#fff')}>
-            #{i + 1} {l.name}
+            {l.isBossLevel || /o corredor/i.test(l.name) ? '☠ CHEFE' : `#${levels.slice(0, i + 1).filter(item => !(item.isBossLevel || /o corredor/i.test(item.name))).length}`} {l.name}
           </button>
         ))}
       </div>
 
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8, flexWrap: 'wrap' }}>
         <input value={name} onChange={(e) => setName(e.target.value)} style={{ padding: '6px 10px', borderRadius: 6, background: '#1f2937', color: '#fff', border: '1px solid #374151' }} />
+        <button onClick={() => setIsBossLevel(value => !value)} style={btn(isBossLevel ? '#991b1b' : '#374151')}>{isBossLevel ? '☠ LEVEL DO CHEFE (ATIVO)' : '☠ Marcar como level do chefe'}</button>
         <button onClick={save} disabled={saving} style={btn(saving ? '#a16207' : '#16a34a')}>{saving ? '⏳ Salvando…' : '💾 Salvar'}</button>
         {editingId && <button onClick={remove} style={btn('#dc2626')}>🗑 Apagar</button>}
         <button onClick={() => setShowAI(true)} style={btn('#9333ea')}>🤖 IA Inimigos</button>
