@@ -368,6 +368,16 @@ function withTimeout<T>(request: PromiseLike<T>, timeoutMs = SUPABASE_TIMEOUT_MS
   ]);
 }
 
+const BOSS_LEVEL_IDS_KEY = 'jp-boss-level-ids-v1';
+function readBossLevelIds(): Set<string> {
+  try { return new Set(JSON.parse(localStorage.getItem(BOSS_LEVEL_IDS_KEY) || '[]')); } catch { return new Set(); }
+}
+function saveBossLevelId(id: string, enabled: boolean) {
+  const ids = readBossLevelIds();
+  if (enabled) ids.add(id); else ids.delete(id);
+  try { localStorage.setItem(BOSS_LEVEL_IDS_KEY, JSON.stringify([...ids])); } catch {}
+}
+
 function normalizeLevels(rows: any[]): LevelData[] {
   return rows.map((row, index) => {
     const recovery = RECOVERED_LEVELS.find(r =>
@@ -394,7 +404,7 @@ function normalizeLevels(rows: any[]): LevelData[] {
       world_slot: row?.world_slot ?? recovery?.world_slot ?? null,
       world_x: row?.world_x ?? recovery?.world_x ?? null,
       world_y: row?.world_y ?? recovery?.world_y ?? null,
-      isBossLevel: row?.isBossLevel === true || row?.is_boss_level === true || recovery?.isBossLevel === true,
+      isBossLevel: row?.isBossLevel === true || row?.is_boss_level === true || readBossLevelIds().has(String(row?.id)) || recovery?.isBossLevel === true,
     } as LevelData;
   });
 }
@@ -426,6 +436,7 @@ async function syncPendingLocalLevels(): Promise<LevelData[]> {
       error = requestError;
     }
     if (error || !data) continue;
+    if (level.isBossLevel) saveBossLevelId(data.id, true);
     const index = remaining.findIndex(item => item.id === level.id);
     if (index >= 0) remaining.splice(index, 1);
     synced.push(data as LevelData);
@@ -465,20 +476,25 @@ export async function listLevels(): Promise<LevelData[]> {
 }
 
 export async function createLevel(input: LevelInput): Promise<LevelData> {
+  const { isBossLevel = false, ...databaseInput } = input;
   let data: any = null;
   let error: any = null;
   try {
     ({ data, error } = await withTimeout(supabase
     .from('levels')
-    .insert([{ ...input, author: input.author || 'joao' }])
+    .insert([{ ...databaseInput, author: input.author || 'joao' }])
     .select()
     .single()));
   } catch (requestError) {
     error = requestError;
   }
-  if (!error && data) return data as any as LevelData;
+  if (!error && data) {
+    saveBossLevelId(data.id, isBossLevel);
+    return { ...data, isBossLevel } as LevelData;
+  }
   const local: LevelData = {
     ...input,
+    isBossLevel,
     id: newLevelId(),
     author: input.author || 'joao',
     created_at: new Date().toISOString(),
@@ -489,22 +505,27 @@ export async function createLevel(input: LevelInput): Promise<LevelData> {
 }
 
 export async function updateLevel(id: string, patch: Partial<LevelInput>): Promise<LevelData> {
+  const { isBossLevel, ...databasePatch } = patch;
   let data: any = null;
   let error: any = null;
   try {
     ({ data, error } = await withTimeout(supabase
     .from('levels')
-    .update(patch)
+    .update(databasePatch)
     .eq('id', id)
     .select()
     .single()));
   } catch (requestError) {
     error = requestError;
   }
-  if (!error && data) return data as any as LevelData;
+  if (!error && data) {
+    if (isBossLevel !== undefined) saveBossLevelId(id, isBossLevel);
+    return { ...data, isBossLevel: isBossLevel ?? readBossLevelIds().has(id) } as LevelData;
+  }
   const existing = [...readLocalLevels(), ...RECOVERED_LEVELS].find(level => level.id === id);
   if (!existing) throw error || new Error('Fase não encontrada');
   const updated = { ...existing, ...patch, id, localOnly: true } as LevelData;
+  if (isBossLevel !== undefined) saveBossLevelId(id, isBossLevel);
   writeLocalLevels(readLocalLevels().filter(level => level.id !== id).concat(updated));
   return updated;
 }
