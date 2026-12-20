@@ -1854,7 +1854,31 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     return;
   }
   if (phase === 'air_hunt') {
-    // Durante a queda do protagonista, o papagaio patrulha no chão sem pular.
+    // O papagaio anda continuamente de um lado para o outro enquanto o jogador está no ar.
+    // A colisão de pisão é verificada aqui para não depender do loop genérico de inimigos.
+    const playerBottom = p.y + p.height;
+    const horizontalOverlap = p.x + p.width > enemy.x + 5 && p.x < enemy.x + enemy.width - 5;
+    const crossedTop = p.vy > 0 && playerBottom >= enemy.y && playerBottom - p.vy <= enemy.y + 20;
+    if (!p.isDead && horizontalOverlap && crossedTop) {
+      p.y = enemy.y - p.height;
+      p.vy = -10;
+      p.isGrounded = false;
+      p.isJumping = true;
+      enemy.grayChaserHits = (enemy.grayChaserHits ?? 0) + 1;
+      enemy.hp = Math.max(0, (enemy.hp ?? 6) - 1);
+      state.score += 100;
+      addParticles(state, enemy.x + enemy.width / 2, enemy.y, '#ffffff', 14);
+      addFloatingText(state, 'ACERTOU!', enemy.x + enemy.width / 2, enemy.y - 18);
+      playStompSfx();
+      if (enemy.hp <= 0) {
+        defeatEnemy(enemy, 30);
+        enemy.grayChaserPhase = 'chase';
+      } else {
+        // Após receber dano, ele recua e volta a perseguir quando o jogador pousar.
+        enemy.vx = -enemy.walkDir! * 2;
+      }
+      return;
+    }
     if (p.isGrounded) {
       enemy.grayChaserPhase = 'chase';
       enemy.grayChaserJumps = 0;
@@ -1862,10 +1886,10 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       return;
     }
     const center = enemy.grayChaserPatrolCenterX ?? (enemy.x + enemy.width / 2);
-    const leftLimit = Math.max(state.cameraX, center - 150);
-    const rightLimit = Math.min(state.cameraX + CANVAS_WIDTH - enemy.width, center + 150);
-    if (!enemy.walkDir) enemy.walkDir = -1;
-    const nextX = enemy.x + enemy.walkDir * 3.2;
+    const leftLimit = Math.max(0, center - 190);
+    const rightLimit = Math.min(state.levelWidth - enemy.width, center + 190);
+    const dir = enemy.walkDir === -1 ? -1 : 1;
+    const nextX = enemy.x + dir * 3.8;
     if (nextX <= leftLimit) {
       enemy.x = leftLimit;
       enemy.walkDir = 1;
@@ -1874,8 +1898,9 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       enemy.walkDir = -1;
     } else {
       enemy.x = nextX;
+      enemy.walkDir = dir;
     }
-    enemy.vx = enemy.walkDir * 3.2;
+    enemy.vx = enemy.walkDir * 3.8;
     enemy.vy = 0;
     return;
   }
