@@ -263,11 +263,18 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
 
   // Map each world node to a level (respects the slot chosen in the level editor)
   // Unlimited levels: ordered by the number chosen in the editor, then creation order
-  const nodeLevels: (LevelData | undefined)[] = [...levels].sort((a, b) => {
+  const byWorldOrder = [...levels].sort((a, b) => {
     const sa = (a as any).world_slot ?? 9999 + (a.order_index ?? 0);
     const sb = (b as any).world_slot ?? 9999 + (b.order_index ?? 0);
     return sa - sb;
   });
+  const isBossLevel = (level: LevelData | undefined) =>
+    !!level && (level.isBossLevel === true || /o corredor/i.test(level.name));
+  const normalLevels = byWorldOrder.filter(level => !isBossLevel(level));
+  const bossLevels = byWorldOrder.filter(isBossLevel);
+  const nodeLevels: (LevelData | undefined)[] = [
+    ...normalLevels.slice(0, 2), ...bossLevels, ...normalLevels.slice(2),
+  ];
 
   const completedCount = levels.filter(l => completed.has(l.id)).length;
 
@@ -293,14 +300,20 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
   })();
 
   // Node positions: custom (chosen in the level editor) or the default city spots
-  const nodePos = nodeLevels.map((lvl, i) => {
+  const regularPositions = normalLevels.map((lvl, i) => {
     const base = LEVEL_NODES[i % LEVEL_NODES.length];
-    const n = { x: base.x + Math.floor(i / LEVEL_NODES.length) * 30, y: base.y };
-    const rawX = typeof lvl?.world_x === 'number' ? Number(lvl.world_x) : n.x;
-    const rawY = typeof lvl?.world_y === 'number' ? Number(lvl.world_y) : n.y;
-    const x = Math.max(20, Math.min(MAP_W - 20, rawX));
-    const y = Math.max(20, Math.min(MAP_H - 20, rawY));
-    return { x, y };
+    const fallback = { x: base.x + Math.floor(i / LEVEL_NODES.length) * 30, y: base.y };
+    const rawX = typeof lvl.world_x === 'number' ? Number(lvl.world_x) : fallback.x;
+    const rawY = typeof lvl.world_y === 'number' ? Number(lvl.world_y) : fallback.y;
+    return { x: Math.max(20, Math.min(MAP_W - 20, rawX)), y: Math.max(20, Math.min(MAP_H - 20, rawY)) };
+  });
+  const bossPosition = regularPositions[1] && regularPositions[2]
+    ? { x: (regularPositions[1].x + regularPositions[2].x) / 2, y: (regularPositions[1].y + regularPositions[2].y) / 2 }
+    : { x: 715, y: 300 };
+  const nodePos = nodeLevels.map((lvl, i) => {
+    if (isBossLevel(lvl)) return bossPosition;
+    const normalIndex = nodeLevels.slice(0, i).filter(item => !isBossLevel(item)).length;
+    return regularPositions[normalIndex] ?? { x: 715, y: 300 };
   });
 
   // Keep street characters saved on the account (merge this device's list into the cloud)
@@ -315,6 +328,7 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
   }, [seenKey, profile.id]);
   const roamingRef = useRef(roaming); roamingRef.current = roaming;
   const levelsRef = useRef(nodeLevels); levelsRef.current = nodeLevels;
+  const nodeLevelsRef = useRef(nodeLevels); nodeLevelsRef.current = nodeLevels;
   const completedRef = useRef(completed); completedRef.current = completed;
   const nextRef = useRef(nextLevelIndex); nextRef.current = nextLevelIndex;
   const nodesRef = useRef(nodePos); nodesRef.current = nodePos;
@@ -508,46 +522,31 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
         const n = nodesRef.current[i];
         const done = lvl ? completedRef.current.has(lvl.id) : false;
         const isNext = i === nextRef.current;
+        const boss = isBossLevel(lvl);
+        const normalNumber = nodeLevelsRef.current.slice(0, i + 1).filter(item => !isBossLevel(item)).length;
         const pulse = 1 + Math.sin(time * 3 + i) * 0.06;
         ctx.beginPath();
-        ctx.arc(n.x, n.y, 11 * pulse, 0, Math.PI * 2);
-        ctx.fillStyle = done ? '#2f7fd0' : isNext ? '#e0392b' : 'rgba(120,120,130,0.9)';
+        ctx.arc(n.x, n.y, (boss ? 14 : 11) * pulse, 0, Math.PI * 2);
+        ctx.fillStyle = boss ? '#dc2626' : done ? '#2f7fd0' : isNext ? '#e0392b' : 'rgba(120,120,130,0.9)';
         ctx.fill();
-        ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+        ctx.lineWidth = boss ? 3 : 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
         ctx.fillStyle = '#fff';
-        ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(String(i + 1), n.x, n.y + 1);
+        ctx.font = boss ? 'bold 15px system-ui' : 'bold 12px system-ui';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(boss ? '☠' : String(normalNumber), n.x, n.y + 1);
         if (lvl) {
-          const label = `FASE ${i + 1} - ${lvl.name}`;
+          const label = boss ? 'LEVEL DO CHEFE - O CORREDOR' : `FASE ${normalNumber} - ${lvl.name}`;
           ctx.font = 'bold 8px system-ui';
           const w = ctx.measureText(label).width + 12;
           ctx.fillStyle = 'rgba(4,10,31,0.85)';
           ctx.fillRect(n.x - w / 2, n.y - 30, w, 12);
-          ctx.strokeStyle = done ? '#2f7fd0' : isNext ? '#e0392b' : '#888'; ctx.lineWidth = 1.5;
+          ctx.strokeStyle = boss ? '#ff6b6b' : done ? '#2f7fd0' : isNext ? '#e0392b' : '#888'; ctx.lineWidth = 1.5;
           ctx.strokeRect(n.x - w / 2, n.y - 30, w, 12);
-          ctx.fillStyle = '#ffe9a8';
+          ctx.fillStyle = boss ? '#fecaca' : '#ffe9a8';
           ctx.fillText(label, n.x, n.y - 24);
         }
       }
-      // Zonas reservadas para os chefes: ficam entre as fases 2–3 e 4–5.
-      // Elas são apenas marcadores por enquanto; o conteúdo será construído depois.
-      const bossZonePairs = [[1, 2], [3, 4]] as const;
-      bossZonePairs.forEach(([a, b], zoneIndex) => {
-        const first = nodesRef.current[a], second = nodesRef.current[b];
-        if (!first || !second) return;
-        const zx = (first.x + second.x) / 2;
-        const zy = (first.y + second.y) / 2;
-        const pulse = 1 + Math.sin(time * 3.5 + zoneIndex) * 0.08;
-        ctx.beginPath(); ctx.arc(zx, zy, 13 * pulse, 0, Math.PI * 2);
-        ctx.fillStyle = '#6b1d35'; ctx.fill(); ctx.strokeStyle = '#ffb4c8'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('☠', zx, zy + 1);
-        ctx.font = 'bold 8px system-ui';
-        const label = `ZONA DE CHEFE ${zoneIndex + 1}`;
-        const w = ctx.measureText(label).width + 12;
-        ctx.fillStyle = 'rgba(4,10,31,0.85)'; ctx.fillRect(zx - w / 2, zy - 32, w, 12);
-        ctx.strokeStyle = '#ffb4c8'; ctx.lineWidth = 1.5; ctx.strokeRect(zx - w / 2, zy - 32, w, 12);
-        ctx.fillStyle = '#ffe9a8'; ctx.fillText(label, zx, zy - 26);
-      });
+      // A caveira aparece somente no nó real de O Corredor.
 
       townsRef.current.forEach((t, i) => drawTownsperson(ctx, townImgs.current[i], t, NPC_H));
       // roaming characters
@@ -794,17 +793,21 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
       {nearLevel && !arrivalPhase && (
         <div className="absolute bottom-6 right-5 flex flex-col items-end gap-3">
           <span className="pointer-events-none rounded-lg border-4 border-orange-400 bg-[#0a1230]/95 px-5 py-3 text-[14px] leading-5 text-orange-200 shadow-xl">
-            FASE {nearLevel.index + 1} - {nearLevel.level.name}
+            {isBossLevel(nearLevel.level) ? '☠ LEVEL DO CHEFE - O CORREDOR' : `FASE ${nodeLevels.slice(0, nearLevel.index + 1).filter(item => !isBossLevel(item)).length} - ${nearLevel.level.name}`}
           </span>
           <button
             onClick={() => {
               const next = nextRef.current;
-              if (!profile.isAdmin && next >= 0 && nearLevel.index > next) { flash(`Fase bloqueada! Complete a fase ${next + 1} primeiro`); return; }
+              if (!profile.isAdmin && next >= 0 && nearLevel.index > next) {
+                const required = nodeLevels[next];
+                const requiredLabel = isBossLevel(required) ? 'o level do chefe' : `a fase ${nodeLevels.slice(0, next + 1).filter(item => !isBossLevel(item)).length}`;
+                flash(`Bloqueado! Complete ${requiredLabel} primeiro`); return;
+              }
               onEnterLevel(nearLevel.level, completed.has(nearLevel.level.id));
             }}
             className="animate-pulse rounded-xl border-4 border-green-400 bg-[#03260f] px-10 py-6 text-[22px] tracking-widest text-green-200 shadow-2xl active:translate-y-[2px]"
           >
-            {!profile.isAdmin && nextLevelIndex >= 0 && nearLevel.index > nextLevelIndex ? 'BLOQUEADA' : 'JOGAR'}
+            {!profile.isAdmin && nextLevelIndex >= 0 && nearLevel.index > nextLevelIndex ? 'BLOQUEADA' : isBossLevel(nearLevel.level) ? 'ENFRENTAR CHEFE' : 'JOGAR'}
           </button>
         </div>
       )}
@@ -940,10 +943,12 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
                 const fare = taxiFare(posRef.current, target, !profile.taxiPassUsed);
                 setTaxiPending({ target, fare });
               }} />
-            {nodePos.map((n, i) => (
-              <span key={i} className="pointer-events-none absolute flex h-4 w-4 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-[6px]"
-                style={{ left: `${n.x / MAP_W * 100}%`, top: `${n.y / MAP_H * 100}%`, background: completed.has(nodeLevels[i]?.id ?? '') ? '#2f7fd0' : i === nextLevelIndex ? '#e0392b' : '#2563eb', boxShadow: '0 0 0 2px rgba(255,255,255,0.35), 0 0 8px rgba(37,99,235,0.65)' }}>{i + 1}</span>
-            ))}
+            {nodePos.map((n, i) => {
+              const boss = isBossLevel(nodeLevels[i]);
+              const normalNumber = nodeLevels.slice(0, i + 1).filter(item => !isBossLevel(item)).length;
+              return <span key={nodeLevels[i]?.id ?? i} className="pointer-events-none absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-[8px]"
+                style={{ left: `${n.x / MAP_W * 100}%`, top: `${n.y / MAP_H * 100}%`, width: boss ? 24 : 16, height: boss ? 24 : 16, background: boss ? '#dc2626' : completed.has(nodeLevels[i]?.id ?? '') ? '#2f7fd0' : i === nextLevelIndex ? '#e0392b' : '#2563eb', border: '2px solid white', boxShadow: '0 0 0 2px rgba(255,255,255,0.35), 0 0 8px rgba(37,99,235,0.65)' }}>{boss ? '☠' : normalNumber}</span>;
+            })}
             {roaming.map(r => (
               <img key={r.id} src={WORLD_SPRITE_URLS[r.id]} alt="" className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 object-cover object-left-top"
                 style={{ left: `${r.spot.x / MAP_W * 100}%`, top: `${r.spot.y / MAP_H * 100}%` }} />
