@@ -1722,30 +1722,6 @@ export function updateWhiteRocketCat(state: GameState, enemy: Enemy) {
     if ((enemy.rocketTimer || 0) >= 180) { enemy.rocketPhase = 'locked'; enemy.rocketTimer = 0; }
     return;
   }
-  if (phase === 'air_hunt') {
-    // Não pula enquanto o protagonista estiver no ar: anda de um lado para o outro.
-    if (p.isGrounded) {
-      enemy.grayChaserPhase = 'chase';
-      enemy.grayChaserJumps = 0;
-      enemy.vx = 0;
-      return;
-    }
-    const center = enemy.grayChaserPatrolCenterX ?? (enemy.x + enemy.width / 2);
-    const leftLimit = center - 112;
-    const rightLimit = center + 112;
-    enemy.walkDir = enemy.walkDir || -1;
-    enemy.vx = enemy.walkDir * 2.8;
-    enemy.x += enemy.vx;
-    if (enemy.x <= leftLimit) {
-      enemy.x = leftLimit;
-      enemy.walkDir = 1;
-    } else if (enemy.x + enemy.width >= rightLimit) {
-      enemy.x = rightLimit - enemy.width;
-      enemy.walkDir = -1;
-    }
-    enemy.vy = 0;
-    return;
-  }
   if (phase === 'locked') {
     // A mira fica parada por exatamente 1 segundo antes da queda.
     if ((enemy.rocketTimer || 0) >= 60) {
