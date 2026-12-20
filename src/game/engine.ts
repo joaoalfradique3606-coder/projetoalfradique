@@ -1845,7 +1845,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     if (enemy.y + enemy.height < state.cameraY - 20) {
       // Depois dos dez pulos, o chefe some por cima e prepara a queda inicial.
       enemy.grayChaserPhase = 'fall';
-      enemy.x = p.x + p.width / 2 - enemy.width / 2;
+      // Mantém a posição horizontal real do chefe: ele cai do céu sem teletransportar.
       // Reaparece bem acima do limite visível e cai em velocidade alta,
       // para o jogador enxergar o chefe atravessando o céu até o chão.
       enemy.y = state.cameraY - enemy.height - CANVAS_HEIGHT - 24;
@@ -1879,17 +1879,20 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       }
       return;
     }
-    if (p.isGrounded) {
+    const playerHasLanded = p.isGrounded && p.vy === 0;
+    if (playerHasLanded) {
       enemy.grayChaserPhase = 'chase';
       enemy.grayChaserJumps = 0;
       enemy.vx = 0;
       return;
     }
+    // Patrulha contínua, independente do estado de movimento do chefe.
     const center = enemy.grayChaserPatrolCenterX ?? (enemy.x + enemy.width / 2);
-    const leftLimit = Math.max(0, center - 190);
-    const rightLimit = Math.min(state.levelWidth - enemy.width, center + 190);
-    const dir = enemy.walkDir === -1 ? -1 : 1;
-    const nextX = enemy.x + dir * 3.8;
+    const leftLimit = Math.max(0, center - 220);
+    const rightLimit = Math.min(Math.max(0, state.levelWidth - enemy.width), center + 220);
+    if (enemy.walkDir !== -1 && enemy.walkDir !== 1) enemy.walkDir = 1;
+    const dir = enemy.walkDir;
+    const nextX = enemy.x + dir * 4.5;
     if (nextX <= leftLimit) {
       enemy.x = leftLimit;
       enemy.walkDir = 1;
@@ -1898,9 +1901,8 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       enemy.walkDir = -1;
     } else {
       enemy.x = nextX;
-      enemy.walkDir = dir;
     }
-    enemy.vx = enemy.walkDir * 3.8;
+    enemy.vx = enemy.walkDir * 4.5;
     enemy.vy = 0;
     return;
   }
