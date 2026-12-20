@@ -10,6 +10,8 @@ import { createTaxi, loadTaxiStop, startTaxi, stepTaxi, taxiFare, TaxiState } fr
 import taxistaAsset from '../assets/world/taxista.png.asset.json';
 import rouletteRealityMusicUrl from '../assets/audio/roulette-reality-show.mp3';
 import rouletteRealityStageUrl from '../assets/world/roulette-reality-stage.jpg';
+import bossSkullPixelUrl from '../assets/world/boss-skull-pixel.svg';
+import rouletteOrbPixelUrl from '../assets/world/roulette-orb-pixel.svg';
 import taxiDownAsset from '../assets/world/taxi_down.png.asset.json';
 import taxiUpAsset from '../assets/world/taxi_up.png.asset.json';
 import taxiLeftAsset from '../assets/world/taxi_left.png.asset.json';
@@ -94,6 +96,8 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
   const buttonKeysRef = useRef<Record<string, boolean>>({});
   const [heldDirections, setHeldDirections] = useState<Record<string, boolean>>({});
   const mapImg = useRef<HTMLImageElement | null>(null);
+  const bossSkullImg = useRef<HTMLImageElement | null>(null);
+  const rouletteOrbImg = useRef<HTMLImageElement | null>(null);
   const spriteImages = useRef<Partial<Record<CharacterId, HTMLImageElement>>>({});
   const townsRef = useRef(createTownsfolk());
   const townImgs = useRef<HTMLImageElement[]>(TOWNSFOLK_URLS.map(u => { const im = new Image(); im.src = u; return im; }));
@@ -167,6 +171,8 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
     const done = () => { if (++n === WORLD_CHARACTERS.length + 1 && alive) setLoaded(true); };
     for (const [d, url] of Object.entries({ down: taxiDownAsset.url, up: taxiUpAsset.url, left: taxiLeftAsset.url, right: taxiRightAsset.url })) { const im = new Image(); im.src = url; taxiImgs.current[d] = im; }
     const di = new Image(); di.src = taxistaAsset.url; driverImg.current = di;
+    const skull = new Image(); skull.src = bossSkullPixelUrl; bossSkullImg.current = skull;
+    const orb = new Image(); orb.src = rouletteOrbPixelUrl; rouletteOrbImg.current = orb;
     const a = new Image(); a.onload = done; a.onerror = done; a.src = CITY_MAP_URL; mapImg.current = a;
     for (const id of WORLD_CHARACTERS) {
       const url = WORLD_SPRITE_URLS[id];
@@ -513,9 +519,14 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
       const time = performance.now() / 1000;
       if (roulettePos) {
         const pulse = 1 + Math.sin(time * 4) * 0.08;
-        ctx.beginPath(); ctx.arc(roulettePos.x, roulettePos.y, 11 * pulse, 0, Math.PI * 2);
-        ctx.fillStyle = '#8b2be2'; ctx.fill(); ctx.strokeStyle = '#f0abfc'; ctx.lineWidth = 3; ctx.stroke();
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 17px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('?', roulettePos.x, roulettePos.y + 1);
+        const orb = rouletteOrbImg.current;
+        if (orb?.complete && orb.naturalWidth > 0) {
+          const size = 28 * pulse;
+          ctx.drawImage(orb, roulettePos.x - size / 2, roulettePos.y - size / 2, size, size);
+        } else {
+          ctx.beginPath(); ctx.arc(roulettePos.x, roulettePos.y, 11 * pulse, 0, Math.PI * 2);
+          ctx.fillStyle = '#8b2be2'; ctx.fill(); ctx.strokeStyle = '#f0abfc'; ctx.lineWidth = 3; ctx.stroke();
+        }
       }
       for (let i = 0; i < nodesRef.current.length; i++) {
         const lvl = levelsRef.current[i];
@@ -532,18 +543,11 @@ export default function WorldMap({ profile, character, allyBirdEnabled = false, 
         ctx.lineWidth = boss ? 3 : 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         if (boss) {
-          // Caveira redesenhada: crânio branco, olhos e nariz escuros, dentes visíveis.
-          ctx.fillStyle = '#fff7ed';
-          ctx.beginPath(); ctx.ellipse(n.x, n.y - 2, 6.5, 7, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.fillRect(n.x - 5.5, n.y + 2, 11, 5);
-          ctx.fillStyle = '#450a0a';
-          ctx.beginPath(); ctx.ellipse(n.x - 2.7, n.y - 2, 1.8, 2.3, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.ellipse(n.x + 2.7, n.y - 2, 1.8, 2.3, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.moveTo(n.x, n.y + 1); ctx.lineTo(n.x - 1.2, n.y + 3); ctx.lineTo(n.x + 1.2, n.y + 3); ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = '#7f1d1d'; ctx.lineWidth = 0.8;
-          ctx.beginPath(); ctx.moveTo(n.x - 3, n.y + 4); ctx.lineTo(n.x + 3, n.y + 4); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(n.x - 1, n.y + 3); ctx.lineTo(n.x - 1, n.y + 6); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(n.x + 1, n.y + 3); ctx.lineTo(n.x + 1, n.y + 6); ctx.stroke();
+          const skull = bossSkullImg.current;
+          if (skull?.complete && skull.naturalWidth > 0) {
+            const size = 23 * pulse;
+            ctx.drawImage(skull, n.x - size / 2, n.y - size / 2, size, size);
+          }
         } else {
           ctx.fillStyle = '#fff';
           ctx.font = 'bold 12px system-ui';
