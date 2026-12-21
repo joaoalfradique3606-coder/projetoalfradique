@@ -2852,6 +2852,9 @@ function bossBodyHit(state: GameState, b: NonNullable<GameState['boss']>, width:
       if (p.invincibleFrames <= 0) hurtPlayer(state, b.x);
       return;
     }
+    if ((p as any).orangeBossLaunchActive === true && p.isGrounded) {
+      (p as any).orangeBossLaunchActive = false;
+    }
     const launchedByBoss = (p as any).orangeBossLaunchActive === true;
     const feet = p.y + p.height;
     const horizontalHeadOverlap = p.x < right - 5 && p.x + p.width > left + 5;
