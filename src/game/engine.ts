@@ -1856,7 +1856,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     let floorRow = Math.min(state.levelHeight - 1, Math.floor(groundY / TILE_SIZE));
     // A pilha pode crescer sem limite: quando chega ao topo do mapa,
     // acrescenta duas fileiras vazias acima e desloca o mundo junto com a câmera.
-    while (floorRow - 1 - batch * 2 < 1) {
+    while (floorRow - 1 - batch * 2 < 2) {
       const shift = TILE_SIZE * 2;
       state.tiles.unshift(
         Array.from({ length: state.levelWidth }, () => ({ type: 'empty' as const })),
