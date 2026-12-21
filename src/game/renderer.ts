@@ -638,7 +638,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
 
   // Barra exclusiva do papagaio cinza: visível desde a entrada do chefe.
   const grayBossHud = state.enemies.find(e => !e.isDead && e.type === 'gray_chaser');
-  if (grayBossHud && grayBossHud.grayChaserCameraX !== undefined) {
+  if (grayBossHud && grayBossHud.grayChaserCameraX !== undefined && grayBossHud.grayChaserPhase !== 'gray_flip_spin') {
     const barW = 320, barH = 16;
     const bx = state.cameraX + (CANVAS_WIDTH - barW) / 2;
     const by = state.cameraY + 30;
