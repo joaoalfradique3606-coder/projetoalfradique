@@ -2323,17 +2323,15 @@ function checkEnemyCollision(state: GameState) {
       // Acting is purely defensive: Hennry must never defeat an enemy, including by stomping.
       if (isDisguised) return;
       if (enemy.type === 'gray_chaser') {
-        // O chefe só pode receber dano na fase de caça aérea, após a mira
-        // controlada pelo jogador. Pulos normais e o superpulo são invulneráveis.
-        if (enemy.grayChaserPhase !== 'air_hunt' || !(p as any).grayChaserFastFall) return;
-        if (p.vy > 0 && p.y + p.height - enemy.y < TILE_SIZE / 2) {
-          if (defeatEnemy(enemy, 30)) {
-            p.vy = JUMP_IMPULSE * 0.6;
-            state.score += 500;
-            playStompSfx();
-            addParticles(state, enemy.x + enemy.width / 2, enemy.y, '#9ca3af', 24);
-          }
-        } else {
+        // O dano ao chefe é tratado exclusivamente em updateGrayChaser,
+        // quando a queda guiada pela mira cruza a cabeça durante air_hunt.
+        // Em qualquer outro contato, o chefe machuca o jogador.
+        const aimedHeadFall =
+          enemy.grayChaserPhase === 'air_hunt' &&
+          (p as any).grayChaserFastFall === true &&
+          p.vy > 0 &&
+          p.y + p.height - enemy.y < TILE_SIZE / 2;
+        if (!aimedHeadFall) {
           hurtPlayer(state, enemy.x + enemy.width / 2);
         }
         return;
