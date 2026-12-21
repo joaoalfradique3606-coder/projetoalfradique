@@ -109,7 +109,7 @@ export interface Enemy {
   poweredByGreenBeam?: boolean;
   greenBeamInfiniteRobotLaser?: boolean;
   grayChaserJumps?: number;
-  grayChaserPhase?: 'chase' | 'launch' | 'tracking' | 'locked' | 'fall' | 'strike' | 'air_hunt';
+  grayChaserPhase?: 'chase' | 'launch' | 'tracking' | 'locked' | 'fall' | 'strike' | 'air_hunt' | 'gray_flip_spin';
   grayChaserPatrolCenterX?: number;
   grayChaserHits?: number;
   grayChaserTimer?: number;
