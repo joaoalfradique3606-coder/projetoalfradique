@@ -245,7 +245,7 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
           break;
         case '&': // Chefe retângulo cinza: perseguição, mira e queda invulnerável
           tiles[r][c] = { type: 'empty' };
-          enemies.push({ type: 'gray_chaser', x: c * TILE_SIZE, y: r * TILE_SIZE, vx: 0, vy: 0, width: TILE_SIZE - 2, height: TILE_SIZE - 2, isDead: false, deathTimer: 0, walkDir: 1, hp: 4, grayChaserJumps: 0, grayChaserPhase: 'gray_flip_spin', grayChaserTimer: 5 * 60, grayChaserGrounded: false, grayChaserSpinElapsed: 0 });
+          enemies.push({ type: 'gray_chaser', x: c * TILE_SIZE, y: r * TILE_SIZE, vx: 0, vy: 0, width: TILE_SIZE - 2, height: TILE_SIZE - 2, isDead: false, deathTimer: 0, walkDir: 1, hp: 4, grayChaserJumps: 0, grayChaserPhase: 'chase', grayChaserTimer: 0, grayChaserGrounded: false, grayChaserSpinElapsed: 0 });
           break;
         case 'J': // Homem sombrio v3: queda acionada pela marca dez blocos atrás
           tiles[r][c] = { type: 'empty' };
