@@ -2011,7 +2011,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         p.y = flightTop;
         p.vy = 0;
       }
-      enemy.grayChaserAimY = state.cameraY + CANVAS_HEIGHT * 0.52;
+      enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
       enemy.grayChaserLaunchTimer--;
       return;
     }
@@ -2086,7 +2086,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         enemy.grayChaserHoldX = p.x;
         enemy.grayChaserHoldY = undefined;
         enemy.grayChaserAimX = p.x + p.width / 2;
-        enemy.grayChaserAimY = p.y + p.height / 2;
+        enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
         enemy.grayChaserPatrolCenterX = enemy.x + enemy.width / 2;
         enemy.walkDir = enemy.walkDir === -1 ? -1 : 1;
         state.cameraShakeFrames = 18;
