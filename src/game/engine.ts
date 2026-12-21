@@ -1896,7 +1896,10 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     const horizontalOverlap = p.x + p.width > enemy.x + 5 && p.x < enemy.x + enemy.width - 5;
     const previousBottom = playerBottom - p.vy;
     const crossedTop = p.vy > 0 && playerBottom >= enemy.y - 8 && previousBottom <= enemy.y + 30;
-    if (!p.isDead && horizontalOverlap && crossedTop) {
+    // Só a queda rápida iniciada pela mira do jogador pode acertar a cabeça.
+    // Saltos comuns durante a fase aérea nunca causam dano ao chefe.
+    const isAimedFastFall = (p as any).grayChaserFastFall === true;
+    if (!p.isDead && isAimedFastFall && horizontalOverlap && crossedTop) {
       p.y = enemy.y - p.height;
       p.vy = -10;
       p.isGrounded = false;
