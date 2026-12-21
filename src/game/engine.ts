@@ -1832,15 +1832,19 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     enemy.x += enemy.vx;
     // Mantém também o sprite visual inteiro dentro da arena durante a perseguição normal.
     // O tornado é desenhado maior que a hitbox, então usamos uma margem extra.
-    const visualEdgeMargin = Math.max(24, enemy.width * 0.75);
-    const chaseLeft = state.cameraX + visualEdgeMargin;
-    const chaseRight = Math.max(chaseLeft, state.cameraX + CANVAS_WIDTH - enemy.width - visualEdgeMargin);
-    if (enemy.x <= chaseLeft) {
-      enemy.x = chaseLeft;
+    // O sprite é desenhado centralizado e muito maior que a hitbox.
+    // A margem precisa considerar a largura visual inteira, não só enemy.width.
+    const visualHalfWidth = Math.max(enemy.width / 2, enemy.height * 2);
+    const chaseMinCenter = state.cameraX + visualHalfWidth + 2;
+    const chaseMaxCenter = state.cameraX + CANVAS_WIDTH - visualHalfWidth - 2;
+    const chaseMinX = chaseMinCenter - enemy.width / 2;
+    const chaseMaxX = Math.max(chaseMinX, chaseMaxCenter - enemy.width / 2);
+    if (enemy.x <= chaseMinX) {
+      enemy.x = chaseMinX;
       enemy.walkDir = 1;
       enemy.vx = Math.abs(enemy.vx);
-    } else if (enemy.x >= chaseRight) {
-      enemy.x = chaseRight;
+    } else if (enemy.x >= chaseMaxX) {
+      enemy.x = chaseMaxX;
       enemy.walkDir = -1;
       enemy.vx = -Math.abs(enemy.vx);
     }
@@ -1946,8 +1950,10 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       return;
     }
     // Patrulha restrita à arena visível: nunca sai da tela nem reaparece em outro ponto.
-    const arenaLeft = state.cameraX + 24;
-    const arenaRight = Math.max(arenaLeft, state.cameraX + CANVAS_WIDTH - enemy.width - 24);
+    // Reserva espaço para o sprite grande do tornado também durante a caça aérea.
+    const visualHalfWidth = Math.max(enemy.width / 2, enemy.height * 2);
+    const arenaLeft = state.cameraX + visualHalfWidth + 2 - enemy.width / 2;
+    const arenaRight = Math.max(arenaLeft, state.cameraX + CANVAS_WIDTH - visualHalfWidth - 2 - enemy.width / 2);
     // Guarda a altura da patrulha: encostar em uma parede/borda não faz o
     // papagaio cair para o chão nem interrompe a perseguição.
     const airY = (enemy as any).grayChaserAirHuntY ?? enemy.y;
