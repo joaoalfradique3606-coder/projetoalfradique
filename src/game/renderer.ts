@@ -333,24 +333,8 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
 
   // Clear canvas fully first
   ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-  const flippingBoss = state.enemies.find(e => e.type === 'gray_chaser' && !e.isDead &&
-    (e.grayChaserPhase === 'gray_flip_spin' || (e as any).grayChaserFlipped));
-  let bossScreenRotation = 0;
-  if (flippingBoss) {
-    if ((flippingBoss as any).grayChaserFlipped) {
-      bossScreenRotation = Math.PI;
-    } else {
-      const progress = Math.max(0, Math.min(1,
-        ((flippingBoss as any).grayChaserSpinElapsed ?? 0) / (5 * 60)));
-      bossScreenRotation = progress * (Math.PI * 8 + Math.PI);
-    }
-  }
+  // A luta do papagaio cinza permanece com a tela na orientação normal.
   ctx.save();
-  if (bossScreenRotation !== 0) {
-    ctx.translate(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
-    ctx.rotate(bossScreenRotation);
-    ctx.translate(-CANVAS_WIDTH / 2, -CANVAS_HEIGHT / 2);
-  }
 
   // Dedicated panoramic background per time-of-day (day / sunset / night / green_sky)
   {
