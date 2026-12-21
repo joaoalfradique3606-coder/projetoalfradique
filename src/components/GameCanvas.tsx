@@ -48,7 +48,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
     phoneCount: 0, parcela: 0, parcelaFills: 0,
     larissaShards: 0, ceramicPetTimer: 0, bossActive: false, bossShieldCharges: 0,
     daviBreath: 0, stherWaffles: 0, pedroAmmo: 0, teleportFrozen: false, shadowCutsceneActive: false,
-    orangeCutsceneActive: false, orangeCutscenePhase: undefined as string | undefined,
+    orangeCutsceneActive: false, orangeCutscenePhase: undefined as string | undefined, grayChaserSpin: false,
   });
   const shadowManEncounterKey = getShadowManEncounterKey(currentProfileId, activeLevelId, getActiveLevelMap());
 
@@ -379,6 +379,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
         shadowCutsceneActive: !!state.shadowCutsceneActive,
         orangeCutsceneActive: !!state.orangeCutsceneActive,
         orangeCutscenePhase: state.orangeCutscenePhase,
+        grayChaserSpin: state.enemies.some(e => e.type === 'gray_chaser' && !e.isDead && e.grayChaserPhase === 'gray_flip_spin'),
         bossActive: !!(state.boss?.active && state.boss.phase !== 'defeated'),
         bossShieldCharges: state.bossShieldCharges ?? 0,
 
@@ -465,7 +466,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
 
         {/* HUD overlay */}
         <div className="absolute inset-0" style={{ pointerEvents: 'none' }}>
-          {!hudState.shadowCutsceneActive && !orangeDialogueScene && <GameHUD
+          {!hudState.shadowCutsceneActive && !orangeDialogueScene && !hudState.grayChaserSpin && <GameHUD
             score={hudState.score} coins={hudState.coins} time={hudState.time}
             lives={hudState.lives} attempts={hudState.attempts}
             coffeeActive={hudState.coffeeActive} coffeeTimer={hudState.coffeeTimer}
@@ -483,7 +484,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
         {rhythmOpen && <RhythmMinigame onFinish={finishRhythm} />}
 
         {/* Mobile controls overlay */}
-        {showMobileControls && !rhythmOpen && !hudState.shadowCutsceneActive && !orangeDialogueScene && (
+        {showMobileControls && !rhythmOpen && !hudState.shadowCutsceneActive && !orangeDialogueScene && !hudState.grayChaserSpin && (
           <MobileControls
             onTouchChange={handleTouchChange}
             onCoffeeClick={handleCoffeeClick}
