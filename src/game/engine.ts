@@ -1904,12 +1904,12 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     if (!queue) {
       const minCol = Math.max(1, Math.floor(state.cameraX / TILE_SIZE) + 1);
       const maxCol = Math.min(state.levelWidth - 2, Math.ceil((state.cameraX + CANVAS_WIDTH) / TILE_SIZE) - 2);
-      const randomColumns = Array.from({ length: Math.max(1, maxCol - minCol + 1) }, (_, i) => minCol + i);
-      for (let i = randomColumns.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [randomColumns[i], randomColumns[j]] = [randomColumns[j], randomColumns[i]];
-      }
-      queue = Array.from({ length: 10 }, (_, i) => randomColumns[i % randomColumns.length]);
+      const columnCount = Math.max(1, maxCol - minCol + 1);
+      // Cada tijolo escolhe uma coluna aleatória, com repetição permitida,
+      // para que vários tijolos possam formar pilhas uns sobre os outros.
+      queue = Array.from({ length: 10 }, () =>
+        minCol + Math.floor(Math.random() * columnCount)
+      );
       (enemy as any).grayChaserBrickQueue = queue;
       (enemy as any).grayChaserBrickAiming = [];
       (enemy as any).grayChaserFallingBricks = [];
@@ -1918,7 +1918,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     }
 
     // Uma mira por vez: cada coluna da sequência embaralhada é aleatória.
-    while (queue.length && aiming.length < 1) {
+    while (queue.length && aiming.length < 1 && falling.length === 0) {
       const col = queue.shift()!;
       // O tijolo só para sobre uma superfície sólida; não é colocado suspenso.
       let targetRow = Math.max(0, floorRow - 1);
