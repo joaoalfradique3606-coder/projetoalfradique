@@ -1811,9 +1811,13 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
   const phase = enemy.grayChaserPhase || 'chase';
   const groundRow = Math.floor((enemy.y + enemy.height + 1) / TILE_SIZE);
   let grounded = false;
-  for (let c = Math.floor(enemy.x / TILE_SIZE); c <= Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE); c++) {
-    if (isSolid(getTile(state, c, groundRow)) && enemy.vy >= 0) {
-      enemy.y = groundRow * TILE_SIZE - enemy.height; enemy.vy = 0; grounded = true;
+  // A checagem de chão vale para a perseguição normal. Durante a caça aérea,
+  // o chefe mantém a altura e não pode ser puxado para o piso ao tocar uma borda.
+  if (phase === 'chase') {
+    for (let c = Math.floor(enemy.x / TILE_SIZE); c <= Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE); c++) {
+      if (isSolid(getTile(state, c, groundRow)) && enemy.vy >= 0) {
+        enemy.y = groundRow * TILE_SIZE - enemy.height; enemy.vy = 0; grounded = true;
+      }
     }
   }
   enemy.grayChaserGrounded = grounded;
@@ -1922,6 +1926,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     const playerHasLanded = p.isGrounded && p.vy === 0;
     if (playerHasLanded) {
       enemy.grayChaserPhase = 'chase';
+      (enemy as any).grayChaserAirHuntY = undefined;
       enemy.grayChaserJumps = 0;
       enemy.vx = 0;
       return;
@@ -1929,14 +1934,22 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     // Patrulha restrita à arena visível: nunca sai da tela nem reaparece em outro ponto.
     const arenaLeft = state.cameraX + 24;
     const arenaRight = Math.max(arenaLeft, state.cameraX + CANVAS_WIDTH - enemy.width - 24);
+    // Guarda a altura da patrulha: encostar em uma parede/borda não faz o
+    // papagaio cair para o chão nem interrompe a perseguição.
+    const airY = (enemy as any).grayChaserAirHuntY ?? enemy.y;
+    (enemy as any).grayChaserAirHuntY = airY;
+    enemy.y = airY;
     if (enemy.walkDir !== -1 && enemy.walkDir !== 1) enemy.walkDir = 1;
     const nextX = enemy.x + enemy.walkDir * 4.5;
-    if (nextX <= arenaLeft) {
-      enemy.x = arenaLeft;
-      enemy.walkDir = 1;
-    } else if (nextX >= arenaRight) {
-      enemy.x = arenaRight;
-      enemy.walkDir = -1;
+    const probeX = enemy.walkDir > 0 ? nextX + enemy.width - 1 : nextX;
+    const firstRow = Math.floor(enemy.y / TILE_SIZE);
+    const lastRow = Math.floor((enemy.y + enemy.height - 1) / TILE_SIZE);
+    let wallAhead = false;
+    for (let row = firstRow; row <= lastRow; row++) {
+      if (isSolid(getTile(state, Math.floor(probeX / TILE_SIZE), row))) wallAhead = true;
+    }
+    if (nextX <= arenaLeft || nextX >= arenaRight || wallAhead) {
+      enemy.walkDir *= -1;
     } else {
       enemy.x = nextX;
     }
@@ -2010,6 +2023,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     p.isJumping = true;
     // Enquanto o protagonista está no ar, o papagaio patrulha andando.
     enemy.grayChaserPhase = 'air_hunt';
+    (enemy as any).grayChaserAirHuntY = enemy.y;
     enemy.grayChaserPatrolCenterX = enemy.x + enemy.width / 2;
     enemy.grayChaserJumps = 0;
     enemy.grayChaserAimX = undefined;
