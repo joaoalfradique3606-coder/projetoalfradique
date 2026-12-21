@@ -1828,8 +1828,72 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     enemy.grayChaserTimer = Math.max(0, (enemy.grayChaserTimer ?? 0) - 1);
     if (enemy.grayChaserTimer <= 0) {
       (enemy as any).grayChaserFlipped = true;
-      (enemy as any).grayChaserAirHuntY = enemy.y;
-      enemy.grayChaserPhase = 'air_hunt';
+      enemy.grayChaserPhase = 'brick_exit';
+      enemy.walkDir = 1;
+      enemy.vx = 7;
+    }
+    return;
+  }
+  if (phase === 'brick_exit') {
+    // O tornado atravessa a arena e sai completamente pela lateral.
+    enemy.x += (enemy.walkDir || 1) * 7;
+    if (enemy.x > state.cameraX + CANVAS_WIDTH + enemy.width ||
+        enemy.x + enemy.width < state.cameraX - enemy.width) {
+      enemy.grayChaserPhase = 'brick_rain';
+      (enemy as any).grayChaserBrickBatch = 0;
+      (enemy as any).grayChaserBrickSpawnTimer = 0;
+      (enemy as any).grayChaserFallingBricks = [];
+      (enemy as any).grayChaserBrickQueue = [];
+      enemy.vx = 0;
+      enemy.vy = 0;
+    }
+    return;
+  }
+  if (phase === 'brick_rain') {
+    // Cada lote contém dez tijolos: cinco colunas por duas fileiras.
+    const batch = (enemy as any).grayChaserBrickBatch ?? 0;
+    const groundY = enemy.grayChaserGroundY ?? (state.cameraY + CANVAS_HEIGHT - TILE_SIZE);
+    const floorRow = Math.min(state.levelHeight - 1, Math.floor(groundY / TILE_SIZE));
+    const centerCol = Math.max(2, Math.min(state.levelWidth - 3,
+      Math.floor((state.cameraX + CANVAS_WIDTH / 2) / TILE_SIZE)));
+    let queue = (enemy as any).grayChaserBrickQueue as any[] | undefined;
+    let falling = (enemy as any).grayChaserFallingBricks as any[] | undefined;
+    if (!queue) {
+      queue = [];
+      for (let row = 0; row < 2; row++) for (let col = 0; col < 5; col++) {
+        const targetRow = Math.max(1, floorRow - 1 - batch * 2 - row);
+        queue.push({ col: centerCol - 2 + col, targetRow });
+      }
+      (enemy as any).grayChaserBrickQueue = queue;
+      falling = [];
+      (enemy as any).grayChaserFallingBricks = falling;
+    }
+    const spawnTimer = ((enemy as any).grayChaserBrickSpawnTimer ?? 0) + 1;
+    (enemy as any).grayChaserBrickSpawnTimer = spawnTimer;
+    if (queue.length && spawnTimer >= 12) {
+      const next = queue.shift();
+      falling.push({ x: next.col * TILE_SIZE, y: state.cameraY - TILE_SIZE * 2, col: next.col, targetRow: next.targetRow, vy: 0 });
+      (enemy as any).grayChaserBrickSpawnTimer = 0;
+    }
+    for (let i = falling.length - 1; i >= 0; i--) {
+      const brick = falling[i];
+      brick.vy = Math.min(2.4, brick.vy + 0.08);
+      brick.y += brick.vy;
+      const targetY = brick.targetRow * TILE_SIZE;
+      if (brick.y >= targetY) {
+        if (state.tiles[brick.targetRow] && brick.col >= 0 && brick.col < state.levelWidth) {
+          state.tiles[brick.targetRow][brick.col] = { type: 'brick' };
+        }
+        falling.splice(i, 1);
+      }
+    }
+    if (queue.length === 0 && falling.length === 0) {
+      (enemy as any).grayChaserBrickBatch = batch + 1;
+      // Depois de cada lote, o papagaio mergulha sobre o jogador.
+      enemy.x = Math.max(state.cameraX + 12, Math.min(state.cameraX + CANVAS_WIDTH - enemy.width - 12, p.x + p.width / 2 - enemy.width / 2));
+      enemy.y = state.cameraY - enemy.height - 2;
+      enemy.vy = 0;
+      enemy.grayChaserPhase = 'fall';
     }
     return;
   }
@@ -1990,18 +2054,25 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       if (enemy.hp <= 0) {
         defeatEnemy(enemy, 30);
         enemy.grayChaserPhase = 'chase';
+        (enemy as any).grayChaserFallingBricks = [];
       } else {
-        // Após receber dano, ele recua e volta a perseguir quando o jogador pousar.
-        enemy.vx = -(enemy.walkDir ?? 1) * 2;
+        // Só um acerto confirmado libera o próximo lote de dez tijolos.
+        (enemy as any).grayChaserBrickQueue = undefined;
+        (enemy as any).grayChaserFallingBricks = [];
+        (enemy as any).grayChaserBrickSpawnTimer = 0;
+        enemy.grayChaserPhase = 'brick_rain';
+        enemy.vx = 0;
+        enemy.vy = 0;
       }
       return;
     }
     const playerHasLanded = p.isGrounded && p.vy === 0;
     if (playerHasLanded) {
-      enemy.grayChaserPhase = 'chase';
-      (enemy as any).grayChaserAirHuntY = undefined;
-      enemy.grayChaserJumps = 0;
-      enemy.vx = 0;
+      // Se a mira errou, o papagaio tenta outro mergulho; não reinicia a luta.
+      enemy.x = Math.max(state.cameraX + 12, Math.min(state.cameraX + CANVAS_WIDTH - enemy.width - 12, p.x + p.width / 2 - enemy.width / 2));
+      enemy.y = state.cameraY - enemy.height - 2;
+      enemy.vy = 0;
+      enemy.grayChaserPhase = 'fall';
       return;
     }
     // Patrulha restrita à arena visível: nunca sai da tela nem reaparece em outro ponto.
