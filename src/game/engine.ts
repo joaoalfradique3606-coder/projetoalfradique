@@ -1904,11 +1904,17 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     if (!queue) {
       const minCol = Math.max(1, Math.floor(state.cameraX / TILE_SIZE) + 1);
       const maxCol = Math.min(state.levelWidth - 2, Math.ceil((state.cameraX + CANVAS_WIDTH) / TILE_SIZE) - 2);
-      const columnCount = Math.max(1, maxCol - minCol + 1);
-      // Cada tijolo escolhe uma coluna aleatória, com repetição permitida,
-      // para que vários tijolos possam formar pilhas uns sobre os outros.
+      // Evita a coluna ocupada pelo jogador para que um tijolo não o esmague.
+      const playerLeftCol = Math.floor(p.x / TILE_SIZE);
+      const playerRightCol = Math.floor((p.x + p.width - 1) / TILE_SIZE);
+      const safeColumns = Array.from({ length: Math.max(0, maxCol - minCol + 1) }, (_, i) => minCol + i)
+        .filter(col => col < playerLeftCol || col > playerRightCol);
+      const columns = safeColumns.length ? safeColumns : Array.from(
+        { length: Math.max(1, maxCol - minCol + 1) }, (_, i) => minCol + i
+      );
+      // Repetição permitida para formar pilhas; nunca escolhe a coluna do jogador.
       queue = Array.from({ length: 10 }, () =>
-        minCol + Math.floor(Math.random() * columnCount)
+        columns[Math.floor(Math.random() * columns.length)]
       );
       (enemy as any).grayChaserBrickQueue = queue;
       (enemy as any).grayChaserBrickAiming = [];
@@ -1924,10 +1930,10 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       // imediatamente acima dele. Assim cada novo tijolo pousa sobre a pilha,
       // nunca no mesmo espaço ocupado por outro tijolo.
       let supportRow = -1;
-      // Procura o piso real de baixo para cima em toda a coluna.
-      // floorRow pode ficar desatualizado quando a arena/câmera se desloca;
-      // limitar a busca a ele fazia o tijolo ignorar o chão existente.
-      for (let row = state.levelHeight - 1; row >= 0; row--) {
+      // Encontra a PRIMEIRA superfície sólida de cima para baixo.
+      // O chão tem várias camadas; pegar a última camada colocava a mira
+      // e o tijolo dentro do piso. A primeira sólida é o topo real da pilha.
+      for (let row = 0; row < state.levelHeight; row++) {
         if (isSolid(getTile(state, col, row))) {
           supportRow = row;
           break;
