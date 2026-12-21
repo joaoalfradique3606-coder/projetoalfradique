@@ -1111,16 +1111,8 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       // Altura totalmente fixa: a tela não desce durante a cena.
       state.cameraY = state.birdEggCameraHoldY;
     } else if (state.boss && state.boss.active && state.boss.kind !== 'parrot_tornado') {
-      // A arena permanece fixa horizontalmente, mas acompanha rapidamente o
-      // jogador quando o Corredor Laranja o lança para o alto.
       state.cameraX = state.boss.arenaLeftPx;
-      if (state.boss.kind === 'orange_runner' && (p as any).orangeBossLaunchActive === true) {
-        const maxCameraY = Math.max(0, state.levelHeight * TILE_SIZE - CANVAS_HEIGHT);
-        const targetCameraY = Math.max(0, Math.min(maxCameraY, p.y - CANVAS_HEIGHT * 0.42));
-        state.cameraY += (targetCameraY - state.cameraY) * 0.42;
-      } else {
-        state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
-      }
+      state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
     } else {
       const targetCameraX = stepStageCameraX(p.x, state.levelWidth * TILE_SIZE, CANVAS_WIDTH);
       state.cameraX += (targetCameraX - state.cameraX) * 0.12;
@@ -2849,51 +2841,6 @@ function bossBodyHit(state: GameState, b: NonNullable<GameState['boss']>, width:
       p.y < bottom && feet > top;
     if (bodyOverlap && p.invincibleFrames <= 0 &&
         !(state.coffeeActive && p.power === 'acting')) hurtPlayer(state, b.x);
-    return;
-  }
-
-  // O Corredor Laranja lança o jogador ao encostar nele. O chefe só recebe
-  // dano quando o jogador, marcado por esse lançamento, retorna caindo sobre a cabeça.
-  if (b.kind === 'orange_runner') {
-    if (p.isDead) return;
-    const overlapsBody = p.x < right && p.x + p.width > left &&
-      p.y < bottom && p.y + p.height > top;
-    if (!overlapsBody) return;
-    if (b.orangeForm === 'red') {
-      if (p.invincibleFrames <= 0) hurtPlayer(state, b.x);
-      return;
-    }
-    const launchedByBoss = (p as any).orangeBossLaunchActive === true;
-    const feet = p.y + p.height;
-    const horizontalHeadOverlap = p.x < right - 5 && p.x + p.width > left + 5;
-    const fallingOntoHead = launchedByBoss && p.vy > 0 &&
-      horizontalHeadOverlap && feet >= top - 18 && feet <= top + 20;
-    if (fallingOntoHead) {
-      bossHit(state, b);
-      p.y = top - p.height + 1;
-      p.vy = JUMP_IMPULSE * 0.78;
-      p.isGrounded = false;
-      p.isJumping = true;
-      (p as any).orangeBossLaunchActive = false;
-      p.invincibleFrames = Math.max(p.invincibleFrames, 28);
-      return;
-    }
-    // Enquanto sobe após o lançamento, não recebe dano repetido do mesmo contato.
-    if (launchedByBoss && p.vy <= 0) return;
-    if (!launchedByBoss && p.invincibleFrames <= 0 &&
-        !(state.coffeeActive && p.power === 'acting')) {
-      (p as any).orangeBossLaunchActive = true;
-      p.vy = JUMP_IMPULSE * 1.25;
-      p.isGrounded = false;
-      p.isJumping = true;
-      p.invincibleFrames = Math.max(p.invincibleFrames, 36);
-      return;
-    }
-    if (launchedByBoss && p.invincibleFrames <= 0 &&
-        !(state.coffeeActive && p.power === 'acting')) {
-      (p as any).orangeBossLaunchActive = false;
-      hurtPlayer(state, b.x);
-    }
     return;
   }
 
