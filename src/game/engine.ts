@@ -1077,6 +1077,15 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     }
   }
 
+  // Detecta a entrada do chefe cinza antes de qualquer outro sistema de câmera.
+  const grayBossForCamera = state.enemies.find(e => !e.isDead && e.type === 'gray_chaser');
+  if (grayBossForCamera && grayBossForCamera.grayChaserCameraX === undefined &&
+      grayBossForCamera.x + grayBossForCamera.width >= state.cameraX &&
+      grayBossForCamera.x <= state.cameraX + CANVAS_WIDTH) {
+    grayBossForCamera.grayChaserCameraX = state.cameraX;
+    grayBossForCamera.grayChaserCameraY = state.cameraY;
+  }
+
   if (eggCameraTarget) {
     const eggIsVisible = eggCameraTarget.x >= state.cameraX &&
       eggCameraTarget.x <= state.cameraX + CANVAS_WIDTH &&
@@ -1122,6 +1131,13 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     state.birdEggCameraLocked = false;
     state.birdEggCameraCentering = false;
     state.birdEggCameraHoldY = undefined;
+    // O chefe cinza transforma a tela atual em uma arena fixa assim que entra na tela.
+    const grayBoss = state.enemies.find(e => !e.isDead && e.type === 'gray_chaser');
+    if (grayBoss && grayBoss.grayChaserCameraX === undefined &&
+        grayBoss.x + grayBoss.width >= state.cameraX && grayBoss.x <= state.cameraX + CANVAS_WIDTH) {
+      grayBoss.grayChaserCameraX = state.cameraX;
+      grayBoss.grayChaserCameraY = state.cameraY;
+    }
     if (grayBoss && grayBoss.grayChaserCameraX !== undefined) {
       state.cameraX = grayBoss.grayChaserCameraX;
       state.cameraY = grayBoss.grayChaserCameraY ?? state.cameraY;
@@ -1132,22 +1148,6 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       state.cameraX = stepStageCameraX(p.x, state.levelWidth * TILE_SIZE, CANVAS_WIDTH);
       state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
     }
-  }
-
-  // Captura a câmera somente DEPOIS de atualizar o enquadramento normal.
-  // Assim a arena não herda uma cameraY intermediária durante um salto/pan.
-  const grayBoss = state.enemies.find(e => !e.isDead && e.type === 'gray_chaser');
-  if (grayBoss && grayBoss.grayChaserCameraX === undefined &&
-      grayBoss.x + grayBoss.width >= state.cameraX &&
-      grayBoss.x <= state.cameraX + CANVAS_WIDTH) {
-    grayBoss.grayChaserCameraX = state.cameraX;
-    // Desce o enquadramento da arena para não deixar o jogador e o chefe
-    // presos na faixa inferior escura do cenário.
-    const maxGrayBossCameraY = Math.max(0, state.levelHeight * TILE_SIZE - CANVAS_HEIGHT);
-    grayBoss.grayChaserCameraY = Math.min(
-      maxGrayBossCameraY,
-      Math.max(0, state.cameraY + TILE_SIZE * 3),
-    );
   }
 
   // A arena do chefe cinza tem prioridade sobre ovos e qualquer outra câmera.
@@ -1832,19 +1832,15 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     enemy.x += enemy.vx;
     // Mantém também o sprite visual inteiro dentro da arena durante a perseguição normal.
     // O tornado é desenhado maior que a hitbox, então usamos uma margem extra.
-    // O sprite é desenhado centralizado e muito maior que a hitbox.
-    // A margem precisa considerar a largura visual inteira, não só enemy.width.
-    const visualHalfWidth = Math.max(enemy.width / 2, enemy.height * 2);
-    const chaseMinCenter = state.cameraX + visualHalfWidth + 2;
-    const chaseMaxCenter = state.cameraX + CANVAS_WIDTH - visualHalfWidth - 2;
-    const chaseMinX = chaseMinCenter - enemy.width / 2;
-    const chaseMaxX = Math.max(chaseMinX, chaseMaxCenter - enemy.width / 2);
-    if (enemy.x <= chaseMinX) {
-      enemy.x = chaseMinX;
+    const visualEdgeMargin = Math.max(24, enemy.width * 0.75);
+    const chaseLeft = state.cameraX + visualEdgeMargin;
+    const chaseRight = Math.max(chaseLeft, state.cameraX + CANVAS_WIDTH - enemy.width - visualEdgeMargin);
+    if (enemy.x <= chaseLeft) {
+      enemy.x = chaseLeft;
       enemy.walkDir = 1;
       enemy.vx = Math.abs(enemy.vx);
-    } else if (enemy.x >= chaseMaxX) {
-      enemy.x = chaseMaxX;
+    } else if (enemy.x >= chaseRight) {
+      enemy.x = chaseRight;
       enemy.walkDir = -1;
       enemy.vx = -Math.abs(enemy.vx);
     }
@@ -1950,10 +1946,8 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       return;
     }
     // Patrulha restrita à arena visível: nunca sai da tela nem reaparece em outro ponto.
-    // Reserva espaço para o sprite grande do tornado também durante a caça aérea.
-    const visualHalfWidth = Math.max(enemy.width / 2, enemy.height * 2);
-    const arenaLeft = state.cameraX + visualHalfWidth + 2 - enemy.width / 2;
-    const arenaRight = Math.max(arenaLeft, state.cameraX + CANVAS_WIDTH - visualHalfWidth - 2 - enemy.width / 2);
+    const arenaLeft = state.cameraX + 24;
+    const arenaRight = Math.max(arenaLeft, state.cameraX + CANVAS_WIDTH - enemy.width - 24);
     // Guarda a altura da patrulha: encostar em uma parede/borda não faz o
     // papagaio cair para o chão nem interrompe a perseguição.
     const airY = (enemy as any).grayChaserAirHuntY ?? enemy.y;
@@ -2323,15 +2317,17 @@ function checkEnemyCollision(state: GameState) {
       // Acting is purely defensive: Hennry must never defeat an enemy, including by stomping.
       if (isDisguised) return;
       if (enemy.type === 'gray_chaser') {
-        // O dano ao chefe é tratado exclusivamente em updateGrayChaser,
-        // quando a queda guiada pela mira cruza a cabeça durante air_hunt.
-        // Em qualquer outro contato, o chefe machuca o jogador.
-        const aimedHeadFall =
-          enemy.grayChaserPhase === 'air_hunt' &&
-          (p as any).grayChaserFastFall === true &&
-          p.vy > 0 &&
-          p.y + p.height - enemy.y < TILE_SIZE / 2;
-        if (!aimedHeadFall) {
+        // O chefe só pode receber dano na fase de caça aérea, após a mira
+        // controlada pelo jogador. Pulos normais e o superpulo são invulneráveis.
+        if (enemy.grayChaserPhase !== 'air_hunt' || !(p as any).grayChaserFastFall) return;
+        if (p.vy > 0 && p.y + p.height - enemy.y < TILE_SIZE / 2) {
+          if (defeatEnemy(enemy, 30)) {
+            p.vy = JUMP_IMPULSE * 0.6;
+            state.score += 500;
+            playStompSfx();
+            addParticles(state, enemy.x + enemy.width / 2, enemy.y, '#9ca3af', 24);
+          }
+        } else {
           hurtPlayer(state, enemy.x + enemy.width / 2);
         }
         return;
