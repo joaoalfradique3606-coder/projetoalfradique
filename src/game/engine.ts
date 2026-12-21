@@ -1920,14 +1920,22 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     // Uma mira por vez: cada coluna da sequência embaralhada é aleatória.
     while (queue.length && aiming.length < 1 && falling.length === 0) {
       const col = queue.shift()!;
-      // O tijolo só para sobre uma superfície sólida; não é colocado suspenso.
-      let targetRow = Math.max(0, floorRow - 1);
-      while (targetRow < state.levelHeight - 1 && !isSolid(getTile(state, col, targetRow + 1))) targetRow++;
-      if (targetRow >= state.levelHeight - 1) {
-        state.tiles[targetRow] ??= [];
-        state.tiles[targetRow][col] = { type: 'ground' };
-        targetRow = Math.max(0, targetRow - 1);
+      // Encontra o bloco sólido mais baixo nesta coluna e reserva a célula
+      // imediatamente acima dele. Assim cada novo tijolo pousa sobre a pilha,
+      // nunca no mesmo espaço ocupado por outro tijolo.
+      let supportRow = -1;
+      for (let row = Math.min(floorRow, state.levelHeight - 1); row >= 0; row--) {
+        if (isSolid(getTile(state, col, row))) {
+          supportRow = row;
+          break;
+        }
       }
+      if (supportRow < 0) {
+        supportRow = Math.min(state.levelHeight - 1, floorRow);
+        state.tiles[supportRow] ??= [];
+        state.tiles[supportRow][col] = { type: 'ground' };
+      }
+      const targetRow = Math.max(0, supportRow - 1);
       aiming.push({ col, targetRow, timer: 2 * FPS });
     }
 
@@ -1949,6 +1957,8 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       if (brick.y >= targetY) {
         if (state.tiles[brick.targetRow] && brick.col >= 0 && brick.col < state.levelWidth) {
           state.tiles[brick.targetRow][brick.col] = { type: 'brick' };
+          // Encaixa o sprite exatamente na célula reservada antes de removê-lo.
+          brick.y = targetY;
         }
         falling.splice(i, 1);
       }
