@@ -505,6 +505,24 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
         ctx.drawImage(activeSprite, -spriteW / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
         ctx.restore();
       }
+      if (enemy.grayChaserPhase === 'brick_rain') {
+        const markers = (enemy as any).grayChaserBrickAiming as Array<{col:number;targetRow:number;timer:number}> | undefined;
+        markers?.forEach(marker => {
+          const mx = marker.col * TILE_SIZE + TILE_SIZE / 2;
+          const my = marker.targetRow * TILE_SIZE + TILE_SIZE / 2;
+          const seconds = Math.max(0, Math.ceil(marker.timer / 60));
+          ctx.save();
+          ctx.strokeStyle = '#ef4444'; ctx.fillStyle = 'rgba(239,68,68,0.16)'; ctx.lineWidth = 3;
+          ctx.fillRect(mx - 15, my - 15, 30, 30);
+          ctx.strokeRect(mx - 15, my - 15, 30, 30);
+          ctx.beginPath(); ctx.moveTo(mx - 22, my); ctx.lineTo(mx + 22, my);
+          ctx.moveTo(mx, my - 22); ctx.lineTo(mx, my + 22); ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 17px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.lineWidth = 3; ctx.strokeStyle = '#111827'; ctx.strokeText(String(seconds), mx, my);
+          ctx.fillText(String(seconds), mx, my);
+          ctx.restore();
+        });
+      }
       if (enemy.grayChaserPhase === 'tracking' || enemy.grayChaserPhase === 'locked' || enemy.grayChaserPhase === 'launch') {
         const ax = enemy.grayChaserAimX ?? enemy.x, ay = enemy.grayChaserAimY ?? enemy.y;
         ctx.save(); ctx.strokeStyle = enemy.grayChaserPhase === 'locked' ? '#ef4444' : '#facc15'; ctx.lineWidth = 2;
