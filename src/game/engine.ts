@@ -1859,9 +1859,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     // A altura da mira fica fixa durante a perseguição para não tremer.
     if (!(enemy as any).grayChaserAimLocked) {
       enemy.grayChaserAimX = p.x + p.width / 2;
-      // Mantém a mira dentro da tela mesmo quando o impulso leva o jogador
-      // acima do enquadramento; a mira continua acompanhando o X do jogador.
-      enemy.grayChaserAimY = Math.max(state.cameraY + 42, Math.min(state.cameraY + CANVAS_HEIGHT - 42, p.y + p.height / 2));
+      enemy.grayChaserAimY = p.y + p.height / 2;
     }
     enemy.grayChaserTimer = Math.max(0, (enemy.grayChaserTimer ?? 0) - 1);
     if (enemy.grayChaserTimer <= 0 && !(enemy as any).grayChaserAimLocked) {
@@ -1886,11 +1884,8 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     const playerBottom = p.y + p.height;
     const horizontalOverlap = p.x + p.width > enemy.x + 5 && p.x < enemy.x + enemy.width - 5;
     const previousBottom = playerBottom - p.vy;
-    const crossedTop = p.vy > 0 && playerBottom >= enemy.y - 10 && previousBottom <= enemy.y + 24;
-    // Só a queda iniciada pela mira pode ferir este chefe. Pulos comuns
-    // não causam dano, mesmo que encostem na cabeça.
-    if (!p.isDead && (p as any).grayChaserAimedDrop === true && horizontalOverlap && crossedTop) {
-      (p as any).grayChaserAimedDrop = false;
+    const crossedTop = p.vy > 0 && playerBottom >= enemy.y - 8 && previousBottom <= enemy.y + 30;
+    if (!p.isDead && horizontalOverlap && crossedTop) {
       p.y = enemy.y - p.height;
       p.vy = -10;
       p.isGrounded = false;
@@ -1912,7 +1907,6 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     }
     const playerHasLanded = p.isGrounded && p.vy === 0;
     if (playerHasLanded) {
-      (p as any).grayChaserAimedDrop = false;
       enemy.grayChaserPhase = 'chase';
       enemy.grayChaserJumps = 0;
       enemy.vx = 0;
@@ -1979,8 +1973,8 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     const aimDirection = input.left ? -1 : input.right ? 1 : 0;
     enemy.grayChaserAimX = Math.max(arenaMinX, Math.min(arenaMaxX, currentAimX + aimDirection * 5));
     // Mantém a altura da mira do jogador constante durante toda a queda.
-    enemy.grayChaserAimY = Math.max(state.cameraY + 42, Math.min(state.cameraY + CANVAS_HEIGHT - 42, p.y + p.height / 2));
-    enemy.grayChaserTimer = Math.max(0, (enemy.grayChaserTimer ?? 0) - 1);
+    enemy.grayChaserAimY ??= p.y + p.height / 2;
+    enemy.grayChaserTimer = (enemy.grayChaserTimer || 0) - 1;
     if (enemy.grayChaserTimer <= 0) {
       enemy.grayChaserPhase = 'strike';
       enemy.grayChaserTimer = 0;
@@ -1998,7 +1992,6 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     p.vx = 0;
     p.vy = 34;
     (p as any).grayChaserFastFall = true;
-    (p as any).grayChaserAimedDrop = true;
     p.isGrounded = false;
     p.isJumping = true;
     // Enquanto o protagonista está no ar, o papagaio patrulha andando.
