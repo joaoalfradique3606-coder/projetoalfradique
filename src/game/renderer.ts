@@ -2,7 +2,8 @@ import { GameState, Boss } from './types';
 import { stageBackgroundY } from './camera';
 import bossUfoCatAsset from '../assets/boss-ufo-cat.png.asset.json';
 import bossDogAsset from '../assets/boss-dog.png.asset.json';
-import grayChaserTornadoUrl from '../assets/gray-tornado-only.png';
+import grayChaserParrotUrl from '../assets/gray-chaser-tornado.webp';
+import grayChaserTornadoOnlyUrl from '../assets/gray-tornado-only.png';
 import { TILE_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT, COLORS } from './constants';
 import joaoIngameAsset from '../assets/sprites/joao-v3.png.asset.json';
 const playerSpriteUrl = joaoIngameAsset.url;
@@ -260,8 +261,10 @@ const bossUfoCatImg = new Image();
 bossUfoCatImg.src = bossUfoCatAsset.url;
 const bossDogImg = new Image();
 bossDogImg.src = bossDogAsset.url;
-const grayChaserTornadoImg = new Image();
-grayChaserTornadoImg.src = grayChaserTornadoUrl;
+const grayChaserParrotImg = new Image();
+grayChaserParrotImg.src = grayChaserParrotUrl;
+const grayChaserTornadoOnlyImg = new Image();
+grayChaserTornadoOnlyImg.src = grayChaserTornadoOnlyUrl;
 const catKingImg = new Image();
 catKingImg.src = catKingUrl;
 const catKingStaffSheetImg = new Image();
@@ -460,23 +463,15 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
     if (enemy.type === 'gray_chaser') {
       const tornadoOnly = enemy.grayChaserPhase === 'tracking' ||
         enemy.grayChaserPhase === 'strike' || enemy.grayChaserPhase === 'air_hunt';
-      if (tornadoOnly && grayChaserTornadoImg.complete && grayChaserTornadoImg.naturalWidth > 0) {
-        // Usa exatamente o sprite isolado de tornado criado anteriormente.
+      const activeSprite = tornadoOnly ? grayChaserTornadoOnlyImg : grayChaserParrotImg;
+      if (activeSprite.complete && activeSprite.naturalWidth > 0) {
         const spriteH = enemy.height * 2.45;
-        const spriteW = spriteH * grayChaserTornadoImg.naturalWidth / grayChaserTornadoImg.naturalHeight;
+        const spriteW = spriteH * activeSprite.naturalWidth / activeSprite.naturalHeight;
         ctx.save();
         ctx.imageSmoothingEnabled = false;
         ctx.translate(enemy.x + enemy.width / 2, 0);
         ctx.scale(enemy.walkDir === 1 ? -1 : 1, 1);
-        ctx.drawImage(grayChaserTornadoImg, -spriteW / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
-        ctx.restore();
-      } else if (grayChaserTornadoImg.complete && grayChaserTornadoImg.naturalWidth > 0) {
-        const spriteH = enemy.height * 2.45;
-        const spriteW = spriteH * grayChaserTornadoImg.naturalWidth / grayChaserTornadoImg.naturalHeight;
-        ctx.save(); ctx.imageSmoothingEnabled = false;
-        ctx.translate(enemy.x + enemy.width / 2, 0);
-        ctx.scale(enemy.walkDir === 1 ? -1 : 1, 1);
-        ctx.drawImage(grayChaserTornadoImg, -spriteW / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
+        ctx.drawImage(activeSprite, -spriteW / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
         ctx.restore();
       }
       if (enemy.grayChaserPhase === 'tracking' || enemy.grayChaserPhase === 'locked' || enemy.grayChaserPhase === 'launch') {
