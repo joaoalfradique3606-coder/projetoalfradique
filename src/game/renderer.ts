@@ -469,7 +469,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
         ctx.restore();
       }
       if (enemy.grayChaserPhase === 'tracking' || enemy.grayChaserPhase === 'locked' || enemy.grayChaserPhase === 'launch') {
-        const ax = enemy.grayChaserAimX ?? enemy.x, ay = Math.max(state.cameraY + 42, Math.min(state.cameraY + CANVAS_HEIGHT - 42, enemy.grayChaserAimY ?? enemy.y));
+        const ax = enemy.grayChaserAimX ?? enemy.x, ay = enemy.grayChaserAimY ?? enemy.y;
         ctx.save(); ctx.strokeStyle = enemy.grayChaserPhase === 'locked' ? '#ef4444' : '#facc15'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(ax, ay, 16, 0, Math.PI * 2); ctx.moveTo(ax - 23, ay); ctx.lineTo(ax + 23, ay); ctx.moveTo(ax, ay - 23); ctx.lineTo(ax, ay + 23); ctx.stroke();
         if (enemy.grayChaserPhase === 'tracking' || enemy.grayChaserPhase === 'launch') {
