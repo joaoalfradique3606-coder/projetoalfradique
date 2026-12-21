@@ -1131,9 +1131,10 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       grayBoss.grayChaserCameraY = state.cameraY;
     }
     if (grayBoss && grayBoss.grayChaserCameraX !== undefined) {
-      // A arena trava nos dois eixos assim que o chefe aparece e fica fixa até ele morrer.
+      // Igual aos outros chefes: trava o enquadramento horizontal da arena,
+      // mas acompanha o jogador na vertical durante saltos e lançamentos.
       state.cameraX = grayBoss.grayChaserCameraX;
-      state.cameraY = grayBoss.grayChaserCameraY ?? state.cameraY;
+      state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
     } else if (state.boss && state.boss.active && state.boss.kind !== 'parrot_tornado') {
       state.cameraX = state.boss.arenaLeftPx;
       state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
