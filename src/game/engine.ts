@@ -1141,7 +1141,13 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       grayBoss.x + grayBoss.width >= state.cameraX &&
       grayBoss.x <= state.cameraX + CANVAS_WIDTH) {
     grayBoss.grayChaserCameraX = state.cameraX;
-    grayBoss.grayChaserCameraY = state.cameraY;
+    // Desce o enquadramento da arena para não deixar o jogador e o chefe
+    // presos na faixa inferior escura do cenário.
+    const maxGrayBossCameraY = Math.max(0, state.levelHeight * TILE_SIZE - CANVAS_HEIGHT);
+    grayBoss.grayChaserCameraY = Math.min(
+      maxGrayBossCameraY,
+      Math.max(0, state.cameraY + TILE_SIZE * 3),
+    );
   }
 
   // A arena do chefe cinza tem prioridade sobre ovos e qualquer outra câmera.
