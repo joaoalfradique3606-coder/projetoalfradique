@@ -1808,6 +1808,22 @@ export function updateLasers(state: GameState) {
 function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
   const p = state.player;
   const phase = enemy.grayChaserPhase || 'chase';
+  if (phase === 'gray_flip_spin') {
+    const spinElapsed = (enemy as any).grayChaserSpinElapsed ?? 0;
+    enemy.x = state.cameraX + CANVAS_WIDTH / 2 - enemy.width / 2;
+    const tornadoH = enemy.height * 2.45;
+    enemy.y = state.cameraY + CANVAS_HEIGHT / 2 - enemy.height + tornadoH / 2;
+    enemy.vx = 0;
+    enemy.vy = 0;
+    (enemy as any).grayChaserSpinElapsed = Math.min(5 * FPS, spinElapsed + 1);
+    enemy.grayChaserTimer = Math.max(0, (enemy.grayChaserTimer ?? 0) - 1);
+    if (enemy.grayChaserTimer <= 0) {
+      (enemy as any).grayChaserFlipped = true;
+      (enemy as any).grayChaserAirHuntY = enemy.y;
+      enemy.grayChaserPhase = 'air_hunt';
+    }
+    return;
+  }
   const groundRow = Math.floor((enemy.y + enemy.height + 1) / TILE_SIZE);
   let grounded = false;
   // A checagem de chão vale para a perseguição normal. Durante a caça aérea,
@@ -1938,6 +1954,19 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       p.isJumping = true;
       enemy.grayChaserHits = (enemy.grayChaserHits ?? 0) + 1;
       enemy.hp = Math.max(0, (enemy.hp ?? 6) - 1);
+      if (enemy.hp === 3 && !(enemy as any).grayChaserFlipTriggered) {
+        (enemy as any).grayChaserFlipTriggered = true;
+        (enemy as any).grayChaserSpinElapsed = 0;
+        enemy.grayChaserPhase = 'gray_flip_spin';
+        enemy.grayChaserTimer = 5 * FPS;
+        enemy.x = state.cameraX + CANVAS_WIDTH / 2 - enemy.width / 2;
+        const tornadoH = enemy.height * 2.45;
+        enemy.y = state.cameraY + CANVAS_HEIGHT / 2 - enemy.height + tornadoH / 2;
+        enemy.vx = 0;
+        enemy.vy = 0;
+        (enemy as any).grayChaserAirHuntY = undefined;
+        (p as any).grayChaserFastFall = false;
+      }
       state.score += 100;
       addParticles(state, enemy.x + enemy.width / 2, enemy.y, '#ffffff', 14);
       addFloatingText(state, 'ACERTOU!', enemy.x + enemy.width / 2, enemy.y - 18);
