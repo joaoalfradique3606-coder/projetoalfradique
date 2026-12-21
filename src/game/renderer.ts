@@ -486,11 +486,14 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.filter = 'hue-rotate(180deg) saturate(2) brightness(1.1)';
     }
     if (enemy.type === 'gray_chaser') {
-      const tornadoOnly = !!(enemy as any).grayChaserFlipped ||
+      const postFlipParrot = !!(enemy as any).grayChaserFlipped &&
+        ['brick_rain', 'fall', 'tracking', 'strike', 'air_hunt'].includes(enemy.grayChaserPhase || '');
+      const tornadoOnly = !postFlipParrot && (
+        !!(enemy as any).grayChaserFlipped ||
         enemy.grayChaserPhase === 'gray_flip_spin' ||
         enemy.grayChaserPhase === 'brick_exit' ||
         enemy.grayChaserPhase === 'tracking' ||
-        enemy.grayChaserPhase === 'strike' || enemy.grayChaserPhase === 'air_hunt';
+        enemy.grayChaserPhase === 'strike' || enemy.grayChaserPhase === 'air_hunt');
       const activeSprite = tornadoOnly ? grayChaserTornadoOnlyImg : grayChaserParrotImg;
       if (activeSprite.complete && activeSprite.naturalWidth > 0) {
         const spriteH = enemy.height * 2.45;
