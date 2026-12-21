@@ -9,6 +9,7 @@ import {
 } from './constants';
 import { playJumpSfx, playSpringSfx, playBlockHitSfx, playStompSfx, playCoinSfx, playAlienKillSfx, playDeathSfx, playDamageSfx, playTromboneSfx, playShadowVanishSfx, playShadowSceneMusic, playEggCrackSfx, playBirdChirpSfx, stop as stopMusic } from './music';
 import { DAMAGE_FLASH_FRAMES, damagePlayerHeart, defeatEnemy, isEnemyOnScreen, isIndestructibleEnemy, killPlayerByPit, rewardEnemyDefeat } from './combatRules';
+import { rememberShadowManSeen } from './shadowManMemory';
 
 const FPS = 60;
 const SHADOW_MAN_VISIBLE_FRAMES = Math.round(FPS * 0.5);
@@ -2104,6 +2105,7 @@ function updateEnemies(state: GameState, input: InputState) {
         enemy.shadowActivated = false;
         state.player.x = enemy.shadowTriggerX ?? enemy.x;
         lockShadowPlayer(state);
+        if (!state.isAdmin && state.shadowManEncounterKey) rememberShadowManSeen(state.shadowManEncounterKey);
         state.shadowCutsceneActive = true;
         state.shadowCutscenePhase = 'freeze';
         state.shadowCutsceneFrames = 3 * FPS;
@@ -2114,6 +2116,7 @@ function updateEnemies(state: GameState, input: InputState) {
     if (!isEnemyOnScreen(enemy, state.cameraX, state.cameraY, CANVAS_WIDTH, CANVAS_HEIGHT)
         && !(enemy.type === 'white_cat' && enemy.rocketPhase && enemy.rocketPhase !== 'idle')) return;
     if (enemy.type === 'shadow_man' || enemy.type === 'shadow_man_v2') {
+      if (!state.isAdmin && state.shadowManEncounterKey) rememberShadowManSeen(state.shadowManEncounterKey);
       enemy.shadowTimer = (enemy.shadowTimer || 0) + 1;
       if (enemy.shadowTimer >= SHADOW_MAN_VISIBLE_FRAMES) {
         enemy.isDead = true;

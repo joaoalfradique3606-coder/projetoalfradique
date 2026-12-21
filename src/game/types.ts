@@ -348,6 +348,7 @@ export interface BossCopy {
 export interface GameState {
   player: Player;
   isAdmin?: boolean;
+  shadowManEncounterKey?: string;
   unlimitedLives?: boolean;
   allyBird?: AllyBirdState | null;
   birdHatched?: boolean;

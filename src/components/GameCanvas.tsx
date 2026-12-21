@@ -11,7 +11,8 @@ import MobileControls from './MobileControls';
 import { useIsMobile } from '../hooks/use-mobile';
 import { markCompleted } from '../game/levels';
 import { playTrack, stop as stopMusic, playVictoryJingle, getBossTrackForKind } from '../game/music';
-import { getActiveLevelTime } from '../game/level';
+import { getActiveLevelMap, getActiveLevelTime } from '../game/level';
+import { getShadowManEncounterKey, hidePreviouslySeenShadowMan } from '../game/shadowManMemory';
 import MusicToggle from './MusicToggle';
 import { createAllyBird, updateAllyBird } from '../game/allyBird';
 import { readHatchedBirdPreference, writeHatchedBirdPreference } from '../game/allyBirdPrefs';
@@ -49,6 +50,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
     daviBreath: 0, stherWaffles: 0, pedroAmmo: 0, teleportFrozen: false, shadowCutsceneActive: false,
     orangeCutsceneActive: false, orangeCutscenePhase: undefined as string | undefined,
   });
+  const shadowManEncounterKey = getShadowManEncounterKey(currentProfileId, activeLevelId, getActiveLevelMap());
 
 
   // Init game state
@@ -56,13 +58,15 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
     const state = createInitialState();
     state.selectedCharacter = selectedCharacter;
     state.isAdmin = isAdmin;
+    state.shadowManEncounterKey = shadowManEncounterKey;
+    hidePreviouslySeenShadowMan(state, shadowManEncounterKey, isAdmin);
     state.unlimitedLives = isAdmin && unlimitedLivesEnabled;
     const hasHatchedBird = readHatchedBirdPreference(currentProfileId);
     state.birdHatched = hasHatchedBird;
     state.allyBird = allyBirdEnabled ? createAllyBird(state.player) : null;
     stateRef.current = state;
     secretRunRef.current = { jumps: 0, abilities: 0, airborneSeconds: 0, wasAirborne: false };
-  }, [selectedCharacter, allyBirdEnabled, isAdmin, unlimitedLivesEnabled, currentProfileId]);
+  }, [selectedCharacter, allyBirdEnabled, isAdmin, unlimitedLivesEnabled, currentProfileId, shadowManEncounterKey]);
 
   // Background music
   useEffect(() => {
@@ -125,6 +129,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
   const bossMusicRef = useRef<string | null>(null);
   const resetLevel = useCallback(() => {
     const level = buildLevel();
+    hidePreviouslySeenShadowMan(level, shadowManEncounterKey, isAdmin);
     const s = stateRef.current;
     if (!s) return;
     s.player = {
@@ -170,12 +175,14 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
       s.player.y = (r < s.tiles.length ? r : s.tiles.length - 3) * TILE_SIZE - s.player.height - 2;
       s.cameraX = b.arenaLeftPx;
     }
-  }, []);
+  }, [shadowManEncounterKey, isAdmin]);
 
   const restartGame = useCallback(() => {
     const state = createInitialState();
     state.selectedCharacter = selectedCharacter;
     state.isAdmin = isAdmin;
+    state.shadowManEncounterKey = shadowManEncounterKey;
+    hidePreviouslySeenShadowMan(state, shadowManEncounterKey, isAdmin);
     state.unlimitedLives = isAdmin && unlimitedLivesEnabled;
     const hasHatchedBird = readHatchedBirdPreference(currentProfileId);
     state.birdHatched = hasHatchedBird;
@@ -184,7 +191,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
     setHudState(prev => ({ ...prev, paused: false }));
     lastTimeRef.current = 0;
     accumRef.current = 0;
-  }, [selectedCharacter, allyBirdEnabled, isAdmin, unlimitedLivesEnabled, currentProfileId]);
+  }, [selectedCharacter, allyBirdEnabled, isAdmin, unlimitedLivesEnabled, currentProfileId, shadowManEncounterKey]);
 
   const [rhythmOpen, setRhythmOpen] = useState(false);
   const isTheo = selectedCharacter === 'violonista';

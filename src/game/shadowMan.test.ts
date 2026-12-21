@@ -1,8 +1,27 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { buildLevel, setActiveLevelMap } from './level';
-import { TILE_SIZE } from './constants';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-afterEach(() => setActiveLevelMap(null));
+vi.mock('./music', () => ({
+  playJumpSfx: vi.fn(), playSpringSfx: vi.fn(), playBlockHitSfx: vi.fn(), playStompSfx: vi.fn(),
+  playCoinSfx: vi.fn(), playAlienKillSfx: vi.fn(), playDeathSfx: vi.fn(), playDamageSfx: vi.fn(),
+  playTromboneSfx: vi.fn(), playShadowVanishSfx: vi.fn(), playShadowSceneMusic: vi.fn(),
+  playEggCrackSfx: vi.fn(), playBirdChirpSfx: vi.fn(), stop: vi.fn(),
+}));
+
+import { buildLevel, createInitialState, setActiveLevelMap } from './level';
+import { TILE_SIZE } from './constants';
+import { updateGame } from './engine';
+import { getShadowManEncounterKey, hasSeenShadowMan, hidePreviouslySeenShadowMan, rememberShadowManSeen } from './shadowManMemory';
+import type { Enemy, InputState } from './types';
+
+const IDLE_INPUT: InputState = {
+  left: false, right: false, jump: false, jumpPressed: false,
+  run: false, shoot: false, shootPressed: false, coffeePressed: false,
+};
+
+afterEach(() => {
+  setActiveLevelMap(null);
+  localStorage.clear();
+});
 
 describe('shadow man level placement', () => {
   it('keeps a narrow one-cell hitbox with its feet at the floor line', () => {
@@ -34,5 +53,66 @@ describe('shadow man level placement', () => {
     expect(falling).toBeDefined();
     expect(falling?.shadowTriggerX).toBe(0);
     expect(falling?.shadowTargetY).toBe(TILE_SIZE);
+  });
+
+  it('records the encounter once the non-admin player can see the shadow man', () => {
+    const state = createInitialState();
+    const key = getShadowManEncounterKey('player-1', 'stage-1');
+    const shadowMan: Enemy = { type: 'shadow_man', x: 200, y: 380, width: 32, height: 48, vx: 0, vy: 0, isDead: false, deathTimer: 0 };
+    state.cameraX = 0;
+    state.cameraY = 0;
+    state.player.x = 200;
+    state.enemies = [shadowMan];
+    state.shadowManEncounterKey = key;
+    state.isAdmin = false;
+
+    updateGame(state, IDLE_INPUT);
+
+    expect(hasSeenShadowMan(key)).toBe(true);
+  });
+
+  it('does not record the encounter for an admin', () => {
+    const state = createInitialState();
+    const key = getShadowManEncounterKey('admin-1', 'stage-1');
+    const shadowMan: Enemy = { type: 'shadow_man', x: 200, y: 380, width: 32, height: 48, vx: 0, vy: 0, isDead: false, deathTimer: 0 };
+    state.cameraX = 0;
+    state.cameraY = 0;
+    state.player.x = 200;
+    state.enemies = [shadowMan];
+    state.shadowManEncounterKey = key;
+    state.isAdmin = true;
+
+    updateGame(state, IDLE_INPUT);
+
+    expect(hasSeenShadowMan(key)).toBe(false);
+  });
+
+  it('hides all shadow variants when a non-admin rebuilds the same phase, but leaves them for an admin', () => {
+    const key = getShadowManEncounterKey('player-1', 'stage-1');
+    rememberShadowManSeen(key);
+    const rebuilt = { enemies: [
+      { type: 'shadow_man' as const },
+      { type: 'shadow_man_v2' as const },
+      { type: 'shadow_man_v3' as const },
+      { type: 'goomba' as const },
+    ] };
+
+    hidePreviouslySeenShadowMan(rebuilt, key, false);
+    expect(rebuilt.enemies.map(enemy => enemy.type)).toEqual(['goomba']);
+
+    const adminRetry = { enemies: [
+      { type: 'shadow_man' as const },
+      { type: 'shadow_man_v2' as const },
+      { type: 'shadow_man_v3' as const },
+    ] };
+    hidePreviouslySeenShadowMan(adminRetry, key, true);
+    expect(adminRetry.enemies).toHaveLength(3);
+  });
+
+  it('does not share encounter memory between different players or phases', () => {
+    const key = getShadowManEncounterKey('player-1', 'stage-1');
+    rememberShadowManSeen(key);
+    expect(hasSeenShadowMan(getShadowManEncounterKey('player-2', 'stage-1'))).toBe(false);
+    expect(hasSeenShadowMan(getShadowManEncounterKey('player-1', 'stage-2'))).toBe(false);
   });
 });
