@@ -1131,22 +1131,9 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       grayBoss.grayChaserCameraY = state.cameraY;
     }
     if (grayBoss && grayBoss.grayChaserCameraX !== undefined) {
-      // Arena fixa na horizontal; acompanha o jogador durante o lançamento e a queda guiada.
+      // A arena trava nos dois eixos assim que o chefe aparece e fica fixa até ele morrer.
       state.cameraX = grayBoss.grayChaserCameraX;
-      const grayPhase = grayBoss.grayChaserPhase || 'chase';
-      const isPlayerAirSequence =
-        grayPhase === 'tracking' || grayPhase === 'strike' || grayPhase === 'air_hunt';
-      if (isPlayerAirSequence) {
-        const maxCameraY = Math.max(0, state.levelHeight * TILE_SIZE - CANVAS_HEIGHT);
-        const targetCameraY = Math.max(0, Math.min(maxCameraY, p.y - CANVAS_HEIGHT * 0.42));
-        state.cameraY += (targetCameraY - state.cameraY) * 0.42;
-        // Atualiza o ponto de repouso para a tela não voltar bruscamente
-        // ao enquadramento antigo quando o jogador aterrissar.
-        grayBoss.grayChaserCameraY = state.cameraY;
-      } else {
-        // Fora da sequência aérea, a câmera fica completamente parada.
-        state.cameraY = grayBoss.grayChaserCameraY ?? state.cameraY;
-      }
+      state.cameraY = grayBoss.grayChaserCameraY ?? state.cameraY;
     } else if (state.boss && state.boss.active && state.boss.kind !== 'parrot_tornado') {
       state.cameraX = state.boss.arenaLeftPx;
       state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
