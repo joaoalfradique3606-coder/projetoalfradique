@@ -333,6 +333,24 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
 
   // Clear canvas fully first
   ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  const flippingBoss = state.enemies.find(e => e.type === 'gray_chaser' && !e.isDead &&
+    (e.grayChaserPhase === 'gray_flip_spin' || (e as any).grayChaserFlipped));
+  let bossScreenRotation = 0;
+  if (flippingBoss) {
+    if ((flippingBoss as any).grayChaserFlipped) {
+      bossScreenRotation = Math.PI;
+    } else {
+      const progress = Math.max(0, Math.min(1,
+        ((flippingBoss as any).grayChaserSpinElapsed ?? 0) / (5 * 60)));
+      bossScreenRotation = progress * (Math.PI * 8 + Math.PI);
+    }
+  }
+  ctx.save();
+  if (bossScreenRotation !== 0) {
+    ctx.translate(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
+    ctx.rotate(bossScreenRotation);
+    ctx.translate(-CANVAS_WIDTH / 2, -CANVAS_HEIGHT / 2);
+  }
 
   // Dedicated panoramic background per time-of-day (day / sunset / night / green_sky)
   {
@@ -461,7 +479,9 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.filter = 'hue-rotate(180deg) saturate(2) brightness(1.1)';
     }
     if (enemy.type === 'gray_chaser') {
-      const tornadoOnly = enemy.grayChaserPhase === 'tracking' ||
+      const tornadoOnly = !!(enemy as any).grayChaserFlipped ||
+        enemy.grayChaserPhase === 'gray_flip_spin' ||
+        enemy.grayChaserPhase === 'tracking' ||
         enemy.grayChaserPhase === 'strike' || enemy.grayChaserPhase === 'air_hunt';
       const activeSprite = tornadoOnly ? grayChaserTornadoOnlyImg : grayChaserParrotImg;
       if (activeSprite.complete && activeSprite.naturalWidth > 0) {
@@ -1342,6 +1362,7 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
   if (state.gameOver) {
     drawOverlay(ctx, 'CRITICAL COLLISION', 'PRESS ENTER TO RESTART');
   }
+  ctx.restore();
 }
 
 function drawBackground(ctx: CanvasRenderingContext2D, cam: number) {
