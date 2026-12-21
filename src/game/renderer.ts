@@ -622,11 +622,11 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
     const barW = 320, barH = 16;
     const bx = state.cameraX + (CANVAS_WIDTH - barW) / 2;
     const by = state.cameraY + 30;
-    const hp = Math.max(0, Math.min(6, grayBossHud.hp ?? 6));
+    const hp = Math.max(0, Math.min(4, grayBossHud.hp ?? 4));
     ctx.save();
     ctx.fillStyle = 'rgba(0,0,0,0.82)'; ctx.fillRect(bx - 5, by - 5, barW + 10, barH + 10);
     ctx.fillStyle = '#251018'; ctx.fillRect(bx, by, barW, barH);
-    ctx.fillStyle = '#7f1d1d'; ctx.fillRect(bx, by, barW * hp / 6, barH);
+    ctx.fillStyle = '#7f1d1d'; ctx.fillRect(bx, by, barW * hp / 4, barH);
     // Dois estágios, separados por uma única marca central.
     ctx.fillStyle = '#f8fafc'; ctx.fillRect(bx + barW / 2 - 2, by - 2, 4, barH + 4);
     ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, barW, barH);
