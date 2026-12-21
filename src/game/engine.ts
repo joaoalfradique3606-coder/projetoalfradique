@@ -1856,16 +1856,24 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     enemy.y += enemy.vy;
     // Mira vermelha segue o jogador durante os cinco segundos em que o
     // papagaio fica fora da tela.
-    enemy.grayChaserAimX = p.x + p.width / 2;
-    enemy.grayChaserAimY = p.y + p.height / 2;
+    // A altura da mira fica fixa durante a perseguição para não tremer.
+    if (!(enemy as any).grayChaserAimLocked) {
+      enemy.grayChaserAimX = p.x + p.width / 2;
+      enemy.grayChaserAimY = p.y + p.height / 2;
+    }
     enemy.grayChaserTimer = Math.max(0, (enemy.grayChaserTimer ?? 0) - 1);
-    if (enemy.grayChaserTimer <= 0) {
-      // O papagaio reaparece acima da posição marcada e despenca sobre ela.
+    if (enemy.grayChaserTimer <= 0 && !(enemy as any).grayChaserAimLocked) {
+      // Ao zerar, trava a mira por dois segundos antes do mergulho.
+      (enemy as any).grayChaserAimLocked = true;
+      enemy.grayChaserTimer = 2 * FPS;
+      enemy.vy = 0;
+    } else if (enemy.grayChaserTimer <= 0 && (enemy as any).grayChaserAimLocked) {
       const left = state.cameraX + 12;
       const right = state.cameraX + CANVAS_WIDTH - enemy.width - 12;
       enemy.x = Math.max(left, Math.min(right, (enemy.grayChaserAimX ?? p.x) - enemy.width / 2));
       enemy.y = state.cameraY - enemy.height - 24;
       enemy.vy = 0;
+      (enemy as any).grayChaserAimLocked = false;
       enemy.grayChaserPhase = 'fall';
     }
     return;
@@ -1875,7 +1883,8 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     // A colisão de pisão é verificada aqui para não depender do loop genérico de inimigos.
     const playerBottom = p.y + p.height;
     const horizontalOverlap = p.x + p.width > enemy.x + 5 && p.x < enemy.x + enemy.width - 5;
-    const crossedTop = p.vy > 0 && playerBottom >= enemy.y && playerBottom - p.vy <= enemy.y + 20;
+    const previousBottom = playerBottom - p.vy;
+    const crossedTop = p.vy > 0 && playerBottom >= enemy.y - 8 && previousBottom <= enemy.y + 30;
     if (!p.isDead && horizontalOverlap && crossedTop) {
       p.y = enemy.y - p.height;
       p.vy = -10;
@@ -1963,7 +1972,8 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     const currentAimX = enemy.grayChaserAimX ?? (p.x + p.width / 2);
     const aimDirection = input.left ? -1 : input.right ? 1 : 0;
     enemy.grayChaserAimX = Math.max(arenaMinX, Math.min(arenaMaxX, currentAimX + aimDirection * 5));
-    enemy.grayChaserAimY = enemy.y;
+    // Mantém a altura da mira do jogador constante durante toda a queda.
+    enemy.grayChaserAimY ??= p.y + p.height / 2;
     enemy.grayChaserTimer = (enemy.grayChaserTimer || 0) - 1;
     if (enemy.grayChaserTimer <= 0) {
       enemy.grayChaserPhase = 'strike';
@@ -1993,6 +2003,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     enemy.grayChaserHoldX = undefined;
     enemy.grayChaserHoldY = undefined;
     enemy.grayChaserLaunchTimer = undefined;
+    (enemy as any).grayChaserAimLocked = false;
     return;
   }
   if (phase === 'locked') {
@@ -2014,6 +2025,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         }
         enemy.grayChaserPhase = 'tracking';
         enemy.grayChaserTimer = 5 * FPS;
+        (enemy as any).grayChaserAimLocked = false;
         enemy.grayChaserLaunchTimer = 24;
         enemy.grayChaserHoldX = p.x;
         enemy.grayChaserHoldY = undefined;
