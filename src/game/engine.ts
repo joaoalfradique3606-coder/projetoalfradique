@@ -1932,8 +1932,22 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     const aimDirection = input.left ? -1 : input.right ? 1 : 0;
     enemy.grayChaserAimX = Math.max(arenaMinX, Math.min(arenaMaxX, currentAimX + aimDirection * 5));
     enemy.grayChaserAimY = enemy.y;
-    // The square must not move or flee while the player is aiming.
-    enemy.vx = 0;
+    // Enquanto o jogador controla a mira, o chefe patrulha andando no chão.
+    const patrolCenter = enemy.grayChaserPatrolCenterX ?? (enemy.x + enemy.width / 2);
+    const patrolLeft = Math.max(0, patrolCenter - 220);
+    const patrolRight = Math.min(Math.max(0, state.levelWidth - enemy.width), patrolCenter + 220);
+    if (enemy.walkDir !== -1 && enemy.walkDir !== 1) enemy.walkDir = 1;
+    const patrolNextX = enemy.x + enemy.walkDir * 4.5;
+    if (patrolNextX <= patrolLeft) {
+      enemy.x = patrolLeft;
+      enemy.walkDir = 1;
+    } else if (patrolNextX >= patrolRight) {
+      enemy.x = patrolRight;
+      enemy.walkDir = -1;
+    } else {
+      enemy.x = patrolNextX;
+    }
+    enemy.vx = enemy.walkDir * 4.5;
     enemy.vy = 0;
     enemy.grayChaserTimer = (enemy.grayChaserTimer || 0) - 1;
     if (enemy.grayChaserTimer <= 0) {
@@ -1987,6 +2001,8 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         enemy.grayChaserTimer = 6 * FPS;
         enemy.grayChaserAimX = p.x + p.width / 2;
         enemy.grayChaserAimY = p.y + p.height / 2;
+        enemy.grayChaserPatrolCenterX = enemy.x + enemy.width / 2;
+        enemy.walkDir = enemy.walkDir === -1 ? -1 : 1;
         state.cameraShakeFrames = 18;
         addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height, '#9ca3af', 18);
         break;
