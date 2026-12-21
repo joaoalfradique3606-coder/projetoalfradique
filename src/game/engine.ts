@@ -1828,21 +1828,17 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     enemy.x += enemy.vx;
     if (grounded) {
       if ((enemy.grayChaserJumps || 0) >= 10) {
-        // O chefe permanece visível no chão; a subida é do jogador, não do chefe.
-        enemy.grayChaserPhase = 'tracking';
-        enemy.grayChaserTimer = 6 * FPS;
+        // Super pulo do papagaio: ele sai da tela por cinco segundos.
+        // A mira acompanha a posição do jogador enquanto o chefe está no alto.
+        enemy.grayChaserPhase = 'launch';
+        enemy.grayChaserTimer = 5 * FPS;
         enemy.grayChaserAimX = p.x + p.width / 2;
         enemy.grayChaserAimY = p.y + p.height / 2;
         enemy.grayChaserPatrolCenterX = enemy.x + enemy.width / 2;
-        enemy.grayChaserLaunchTimer = 24;
-        enemy.grayChaserHoldX = p.x;
+        enemy.grayChaserHoldX = undefined;
         enemy.grayChaserHoldY = undefined;
         enemy.vx = 0;
-        enemy.vy = 0;
-        p.vx = 0;
-        p.vy = -18;
-        p.isGrounded = false;
-        p.isJumping = true;
+        enemy.vy = -16;
       } else {
         // Salta assim que toca o chão: não entra em estado de caminhada.
         enemy.vy = -8.5;
@@ -1855,13 +1851,22 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     return;
   }
   if (phase === 'launch') {
-    enemy.vx = 0; enemy.vy = Math.min(0, enemy.vy + GRAVITY); enemy.y += enemy.vy;
-    if (enemy.y + enemy.height < state.cameraY - 20) {
-      // Depois dos dez pulos, o chefe some por cima e prepara a queda inicial.
-      enemy.grayChaserPhase = 'fall';
-      // Mantém a posição vertical alcançada no salto para fora da tela.
-      // Não reposiciona o chefe: ele começa a cair exatamente dali.
+    enemy.vx = 0;
+    enemy.vy = Math.min(-8, enemy.vy + GRAVITY * 0.25);
+    enemy.y += enemy.vy;
+    // Mira vermelha segue o jogador durante os cinco segundos em que o
+    // papagaio fica fora da tela.
+    enemy.grayChaserAimX = p.x + p.width / 2;
+    enemy.grayChaserAimY = p.y + p.height / 2;
+    enemy.grayChaserTimer = Math.max(0, (enemy.grayChaserTimer ?? 0) - 1);
+    if (enemy.grayChaserTimer <= 0) {
+      // O papagaio reaparece acima da posição marcada e despenca sobre ela.
+      const left = state.cameraX + 12;
+      const right = state.cameraX + CANVAS_WIDTH - enemy.width - 12;
+      enemy.x = Math.max(left, Math.min(right, (enemy.grayChaserAimX ?? p.x) - enemy.width / 2));
+      enemy.y = state.cameraY - enemy.height - 24;
       enemy.vy = 0;
+      enemy.grayChaserPhase = 'fall';
     }
     return;
   }
@@ -2001,14 +2006,17 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     for (let c = Math.floor(enemy.x / TILE_SIZE); c <= Math.floor((enemy.x + enemy.width - 1) / TILE_SIZE); c++) {
       if (isSolid(getTile(state, c, row)) && previousBottom <= row * TILE_SIZE) {
         enemy.y = row * TILE_SIZE - enemy.height; enemy.vy = 0;
-        // O impacto lança o jogador para fora da tela; a mira acompanha sua aterrissagem.
+        // A queda do papagaio é o que lança o jogador para o alto.
         if (!p.isDead) {
           p.vy = -18;
-          p.vx = (p.x + p.width / 2 < enemy.x + enemy.width / 2 ? -1 : 1) * 3;
+          p.vx = 0;
           p.isGrounded = false; p.isJumping = true;
         }
         enemy.grayChaserPhase = 'tracking';
-        enemy.grayChaserTimer = 6 * FPS;
+        enemy.grayChaserTimer = 5 * FPS;
+        enemy.grayChaserLaunchTimer = 24;
+        enemy.grayChaserHoldX = p.x;
+        enemy.grayChaserHoldY = undefined;
         enemy.grayChaserAimX = p.x + p.width / 2;
         enemy.grayChaserAimY = p.y + p.height / 2;
         enemy.grayChaserPatrolCenterX = enemy.x + enemy.width / 2;
