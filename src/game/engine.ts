@@ -1874,9 +1874,10 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       const left = state.cameraX + 12;
       const right = state.cameraX + CANVAS_WIDTH - enemy.width - 12;
       enemy.x = Math.max(left, Math.min(right, (enemy.grayChaserAimX ?? p.x) - enemy.width / 2));
-      // Começa o mergulho de fora da tela; o papagaio reaparece caindo.
-      enemy.y = Math.min(enemy.y, state.cameraY - enemy.height - 8);
-      enemy.vy = 0;
+      // No zero da contagem travada de 2 segundos, inicia o mergulho
+      // imediatamente, com velocidade suficiente para reaparecer sem atraso.
+      enemy.y = Math.min(enemy.y, state.cameraY - enemy.height - 2);
+      enemy.vy = 12;
       (enemy as any).grayChaserAimLocked = false;
       enemy.grayChaserPhase = 'fall';
     }
