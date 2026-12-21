@@ -1136,10 +1136,10 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       grayBoss.grayChaserCameraY = state.cameraY;
     }
     if (grayBoss && grayBoss.grayChaserCameraX !== undefined) {
-      // Igual aos outros chefes: trava o enquadramento horizontal da arena,
-      // mas acompanha o jogador na vertical durante saltos e lançamentos.
+      // A arena do papagaio cinza fica totalmente fixa nos dois eixos.
+      // Mesmo quando o jogador é lançado para fora do topo, a câmera não acompanha.
       state.cameraX = grayBoss.grayChaserCameraX;
-      state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
+      state.cameraY = grayBoss.grayChaserCameraY ?? state.cameraY;
     } else if (state.boss && state.boss.active && state.boss.kind !== 'parrot_tornado') {
       state.cameraX = state.boss.arenaLeftPx;
       state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
