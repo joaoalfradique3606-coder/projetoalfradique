@@ -1810,6 +1810,11 @@ export function updateLasers(state: GameState) {
 }
 
 function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
+  // Vida inicial fixa do chefe: começa com dois pontos a menos (4 de 6).
+  if (!(enemy as any).grayChaserHealthInitialized) {
+    enemy.hp = 4;
+    (enemy as any).grayChaserHealthInitialized = true;
+  }
   const p = state.player;
   const phase = enemy.grayChaserPhase || 'chase';
   if (phase === 'gray_flip_spin') {
