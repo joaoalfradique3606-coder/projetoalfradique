@@ -1828,7 +1828,21 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     enemy.x += enemy.vx;
     if (grounded) {
       if ((enemy.grayChaserJumps || 0) >= 10) {
-        enemy.grayChaserPhase = 'launch'; enemy.vx = 0; enemy.vy = -15;
+        // O chefe permanece visível no chão; a subida é do jogador, não do chefe.
+        enemy.grayChaserPhase = 'tracking';
+        enemy.grayChaserTimer = 6 * FPS;
+        enemy.grayChaserAimX = p.x + p.width / 2;
+        enemy.grayChaserAimY = p.y + p.height / 2;
+        enemy.grayChaserPatrolCenterX = enemy.x + enemy.width / 2;
+        enemy.grayChaserLaunchTimer = 24;
+        enemy.grayChaserHoldX = p.x;
+        enemy.grayChaserHoldY = undefined;
+        enemy.vx = 0;
+        enemy.vy = 0;
+        p.vx = 0;
+        p.vy = -18;
+        p.isGrounded = false;
+        p.isJumping = true;
       } else {
         // Salta assim que toca o chão: não entra em estado de caminhada.
         enemy.vy = -8.5;
@@ -1914,11 +1928,28 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     p.isGrounded = false;
     p.isJumping = true;
 
+    // O chefe patrulha durante a subida e durante os seis segundos de mira.
+    const worldMaxX = Math.max(0, state.levelWidth * TILE_SIZE - enemy.width);
+    const patrolCenter = enemy.grayChaserPatrolCenterX ?? (enemy.x + enemy.width / 2);
+    const patrolLeft = Math.max(0, patrolCenter - 220);
+    const patrolRight = Math.max(patrolLeft, Math.min(worldMaxX, patrolCenter + 220));
+    if (enemy.walkDir !== -1 && enemy.walkDir !== 1) enemy.walkDir = 1;
+    const patrolNextX = enemy.x + enemy.walkDir * 4.5;
+    if (patrolNextX <= patrolLeft) {
+      enemy.x = patrolLeft;
+      enemy.walkDir = 1;
+    } else if (patrolNextX >= patrolRight) {
+      enemy.x = patrolRight;
+      enemy.walkDir = -1;
+    } else {
+      enemy.x = patrolNextX;
+    }
+    enemy.vx = enemy.walkDir * 4.5;
+    enemy.vy = 0;
+
     if (enemy.grayChaserLaunchTimer > 0) {
       p.vy = -18;
       enemy.grayChaserLaunchTimer--;
-      enemy.vx = 0;
-      enemy.vy = 0;
       return;
     }
 
@@ -1933,25 +1964,6 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     const aimDirection = input.left ? -1 : input.right ? 1 : 0;
     enemy.grayChaserAimX = Math.max(arenaMinX, Math.min(arenaMaxX, currentAimX + aimDirection * 5));
     enemy.grayChaserAimY = enemy.y;
-    // Durante o controle da mira, o chefe continua andando de um lado para o outro.
-    // Mantém o X atual e apenas muda a direção ao alcançar o limite da patrulha.
-    const worldMaxX = Math.max(0, state.levelWidth * TILE_SIZE - enemy.width);
-    const patrolCenter = enemy.grayChaserPatrolCenterX ?? (enemy.x + enemy.width / 2);
-    const patrolLeft = Math.max(0, patrolCenter - 220);
-    const patrolRight = Math.min(worldMaxX, patrolCenter + 220);
-    if (enemy.walkDir !== -1 && enemy.walkDir !== 1) enemy.walkDir = 1;
-    const patrolNextX = enemy.x + enemy.walkDir * 4.5;
-    if (patrolNextX < patrolLeft) {
-      enemy.x = patrolLeft;
-      enemy.walkDir = 1;
-    } else if (patrolNextX > patrolRight) {
-      enemy.x = patrolRight;
-      enemy.walkDir = -1;
-    } else {
-      enemy.x = patrolNextX;
-    }
-    enemy.vx = enemy.walkDir * 4.5;
-    enemy.vy = 0;
     enemy.grayChaserTimer = (enemy.grayChaserTimer || 0) - 1;
     if (enemy.grayChaserTimer <= 0) {
       enemy.grayChaserPhase = 'strike';
