@@ -2,7 +2,7 @@ import { GameState, Boss } from './types';
 import { stageBackgroundY } from './camera';
 import bossUfoCatAsset from '../assets/boss-ufo-cat.png.asset.json';
 import bossDogAsset from '../assets/boss-dog.png.asset.json';
-import grayChaserTornadoUrl from '../assets/gray-chaser-tornado.webp';
+import grayChaserTornadoUrl from '../assets/gray-tornado-only.png';
 import { TILE_SIZE, CANVAS_WIDTH, CANVAS_HEIGHT, COLORS } from './constants';
 import joaoIngameAsset from '../assets/sprites/joao-v3.png.asset.json';
 const playerSpriteUrl = joaoIngameAsset.url;
@@ -460,40 +460,20 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
     if (enemy.type === 'gray_chaser') {
       const tornadoOnly = enemy.grayChaserPhase === 'tracking' ||
         enemy.grayChaserPhase === 'strike' || enemy.grayChaserPhase === 'air_hunt';
-      if (tornadoOnly) {
-        // Durante o voo do jogador, o chefe se transforma: desenha somente
-        // o tornado em pixel art, sem a cabeça/rosto do papagaio.
-        const cx = enemy.x + enemy.width / 2;
-        const h = enemy.height * 2.35;
-        const w = enemy.height * 2.05;
-        const top = enemy.y + enemy.height - h;
+      if (tornadoOnly && grayChaserTornadoImg.complete && grayChaserTornadoImg.naturalWidth > 0) {
+        // Usa exatamente o sprite isolado de tornado criado anteriormente.
+        const spriteH = enemy.height * 2.45;
+        const spriteW = spriteH * grayChaserTornadoImg.naturalWidth / grayChaserTornadoImg.naturalHeight;
         ctx.save();
         ctx.imageSmoothingEnabled = false;
-        ctx.translate(cx, 0);
+        ctx.translate(enemy.x + enemy.width / 2, 0);
         ctx.scale(enemy.walkDir === 1 ? -1 : 1, 1);
-        ctx.translate(-cx, 0);
-        const poly = (pts, color) => {
-          ctx.fillStyle = color; ctx.beginPath();
-          ctx.moveTo(pts[0][0], pts[0][1]);
-          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-          ctx.closePath(); ctx.fill();
-        };
-        const x = cx - w / 2;
-        poly([[cx-w*.48,top+h*.12],[cx-w*.32,top+h*.02],[cx+w*.30,top+h*.02],[cx+w*.48,top+h*.18],[cx+w*.28,top+h*.42],[cx+w*.18,top+h*.70],[cx,top+h],[cx-w*.14,top+h*.76],[cx-w*.34,top+h*.54],[cx-w*.46,top+h*.30]], '#171923');
-        poly([[cx-w*.42,top+h*.14],[cx-w*.28,top+h*.08],[cx+w*.24,top+h*.08],[cx+w*.40,top+h*.19],[cx+w*.20,top+h*.43],[cx+w*.12,top+h*.69],[cx,top+h*.91],[cx-w*.10,top+h*.72],[cx-w*.29,top+h*.51],[cx-w*.40,top+h*.29]], '#777889');
-        poly([[cx-w*.32,top+h*.17],[cx+w*.25,top+h*.17],[cx+w*.34,top+h*.25],[cx+w*.08,top+h*.40],[cx-w*.18,top+h*.48],[cx-w*.36,top+h*.34]], '#d5d5e1');
-        poly([[cx-w*.30,top+h*.40],[cx+w*.22,top+h*.37],[cx+w*.31,top+h*.47],[cx+w*.02,top+h*.60],[cx-w*.22,top+h*.63],[cx-w*.39,top+h*.53]], '#e5e5ed');
-        poly([[cx-w*.20,top+h*.65],[cx+w*.12,top+h*.61],[cx+w*.18,top+h*.70],[cx-w*.02,top+h*.79],[cx-w*.25,top+h*.76]], '#c4c5d2');
-        ctx.fillStyle = '#f0f0f5';
-        ctx.fillRect(cx-w*.52,top+h*.26,w*.18,h*.055);
-        ctx.fillRect(cx+w*.30,top+h*.48,w*.20,h*.055);
-        ctx.fillRect(cx-w*.40,top+h*.72,w*.20,h*.05);
+        ctx.drawImage(grayChaserTornadoImg, -spriteW / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
         ctx.restore();
       } else if (grayChaserTornadoImg.complete && grayChaserTornadoImg.naturalWidth > 0) {
         const spriteH = enemy.height * 2.45;
         const spriteW = spriteH * grayChaserTornadoImg.naturalWidth / grayChaserTornadoImg.naturalHeight;
         ctx.save(); ctx.imageSmoothingEnabled = false;
-        // O sprite original olha para a esquerda; espelha quando o chefe segue para a direita.
         ctx.translate(enemy.x + enemy.width / 2, 0);
         ctx.scale(enemy.walkDir === 1 ? -1 : 1, 1);
         ctx.drawImage(grayChaserTornadoImg, -spriteW / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
