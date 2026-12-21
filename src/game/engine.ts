@@ -1848,11 +1848,13 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         // Super pulo do papagaio: ele sai da tela por cinco segundos.
         // A mira acompanha a posição do jogador enquanto o chefe está no alto.
         enemy.grayChaserPhase = 'launch';
+        // Guarda a linha do chão antes do chefe sair da tela.
+        enemy.grayChaserGroundY = enemy.y + enemy.height;
         enemy.grayChaserTimer = 5 * FPS;
         const safeAimMinX = state.cameraX + 64;
         const safeAimMaxX = state.cameraX + CANVAS_WIDTH - 64;
         enemy.grayChaserAimX = Math.max(safeAimMinX, Math.min(safeAimMaxX, p.x + p.width / 2));
-        enemy.grayChaserAimY = state.cameraY + CANVAS_HEIGHT * 0.52;
+        enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
         enemy.grayChaserPatrolCenterX = enemy.x + enemy.width / 2;
         enemy.grayChaserHoldX = undefined;
         enemy.grayChaserHoldY = undefined;
@@ -1888,7 +1890,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     // A altura da mira fica fixa durante a perseguição para não tremer.
     if (!(enemy as any).grayChaserAimLocked) {
       enemy.grayChaserAimX = p.x + p.width / 2;
-      enemy.grayChaserAimY = state.cameraY + CANVAS_HEIGHT * 0.52;
+      enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
     }
     enemy.grayChaserTimer = Math.max(0, (enemy.grayChaserTimer ?? 0) - 1);
     if (enemy.grayChaserTimer <= 0 && !(enemy as any).grayChaserAimLocked) {
@@ -2025,7 +2027,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     const aimDirection = input.left ? -1 : input.right ? 1 : 0;
     enemy.grayChaserAimX = Math.max(arenaMinX, Math.min(arenaMaxX, currentAimX + aimDirection * 5));
     // A mira fica alinhada ao jogador agora visível dentro da arena fixa.
-    enemy.grayChaserAimY = p.y + p.height / 2;
+    enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
     enemy.grayChaserTimer = (enemy.grayChaserTimer || 0) - 1;
     if (enemy.grayChaserTimer <= 0) {
       enemy.grayChaserPhase = 'strike';
@@ -2077,6 +2079,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
           p.isGrounded = false; p.isJumping = true;
         }
         enemy.grayChaserPhase = 'tracking';
+        enemy.grayChaserGroundY = enemy.y + enemy.height;
         enemy.grayChaserTimer = 5 * FPS;
         (enemy as any).grayChaserAimLocked = false;
         enemy.grayChaserLaunchTimer = 24;
