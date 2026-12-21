@@ -426,6 +426,13 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       drawTile(ctx, tile.type, c * TILE_SIZE, r * TILE_SIZE, tile.spikeDirection, tile.stompCount ?? 0);
     }
   }
+  // Tijolos ainda no ar são desenhados como blocos reais; só viram colisão ao pousar.
+  state.enemies.forEach(enemy => {
+    if (enemy.type !== 'gray_chaser' || enemy.isDead) return;
+    const falling = (enemy as any).grayChaserFallingBricks as Array<{x:number;y:number}> | undefined;
+    falling?.forEach(brick => drawTile(ctx, 'brick', brick.x, brick.y));
+  });
+
   ctx.restore();
 
   // Coins (floating)
@@ -481,6 +488,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
     if (enemy.type === 'gray_chaser') {
       const tornadoOnly = !!(enemy as any).grayChaserFlipped ||
         enemy.grayChaserPhase === 'gray_flip_spin' ||
+        enemy.grayChaserPhase === 'brick_exit' ||
         enemy.grayChaserPhase === 'tracking' ||
         enemy.grayChaserPhase === 'strike' || enemy.grayChaserPhase === 'air_hunt';
       const activeSprite = tornadoOnly ? grayChaserTornadoOnlyImg : grayChaserParrotImg;
