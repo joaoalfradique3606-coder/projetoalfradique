@@ -1845,11 +1845,9 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     if (enemy.y + enemy.height < state.cameraY - 20) {
       // Depois dos dez pulos, o chefe some por cima e prepara a queda inicial.
       enemy.grayChaserPhase = 'fall';
-      // Mantém a posição horizontal real do chefe: ele cai do céu sem teletransportar.
-      // Reaparece bem acima do limite visível e cai em velocidade alta,
-      // para o jogador enxergar o chefe atravessando o céu até o chão.
-      enemy.y = state.cameraY - enemy.height - CANVAS_HEIGHT - 24;
-      enemy.vy = 24;
+      // Mantém a posição vertical alcançada no salto para fora da tela.
+      // Não reposiciona o chefe: ele começa a cair exatamente dali.
+      enemy.vy = 0;
     }
     return;
   }
