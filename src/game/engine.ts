@@ -1830,6 +1830,20 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       enemy.vx = dir * 2.8;
     }
     enemy.x += enemy.vx;
+    // Mantém também o sprite visual inteiro dentro da arena durante a perseguição normal.
+    // O tornado é desenhado maior que a hitbox, então usamos uma margem extra.
+    const visualEdgeMargin = Math.max(24, enemy.width * 0.75);
+    const chaseLeft = state.cameraX + visualEdgeMargin;
+    const chaseRight = Math.max(chaseLeft, state.cameraX + CANVAS_WIDTH - enemy.width - visualEdgeMargin);
+    if (enemy.x <= chaseLeft) {
+      enemy.x = chaseLeft;
+      enemy.walkDir = 1;
+      enemy.vx = Math.abs(enemy.vx);
+    } else if (enemy.x >= chaseRight) {
+      enemy.x = chaseRight;
+      enemy.walkDir = -1;
+      enemy.vx = -Math.abs(enemy.vx);
+    }
     if (grounded) {
       if ((enemy.grayChaserJumps || 0) >= 10) {
         // Super pulo do papagaio: ele sai da tela por cinco segundos.
