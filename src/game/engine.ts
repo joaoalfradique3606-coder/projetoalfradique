@@ -377,8 +377,6 @@ export function updateGame(state: GameState, input: InputState): GameState {
 }
 
 function updateGameStep(state: GameState, input: InputState): GameState {
-  const invertedBoss = state.enemies.find(e => e.type === 'gray_chaser' && !e.isDead && (e as any).grayChaserFlipped);
-  if (invertedBoss) input = { ...input, left: input.right, right: input.left };
   const spinningBoss = state.enemies.some(e => e.type === 'gray_chaser' && !e.isDead && e.grayChaserPhase === 'gray_flip_spin');
   if (spinningBoss) input = { ...input, left: false, right: false, run: false, jump: false, jumpPressed: false, shoot: false, shootPressed: false, coffeePressed: false };
   // Play the death jingle exactly once when the player dies
@@ -1835,7 +1833,20 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     return;
   }
   if (phase === 'brick_exit') {
-    // O tornado atravessa a arena e sai completamente pela lateral.
+    // Primeiro o tornado desce até o piso da arena; só então atravessa e sai.
+    if (!(enemy as any).grayChaserExitGrounded) {
+      const floorY = state.cameraY + CANVAS_HEIGHT - TILE_SIZE - enemy.height;
+      enemy.x = Math.max(state.cameraX + 16, Math.min(state.cameraX + CANVAS_WIDTH - enemy.width - 16, enemy.x));
+      enemy.y = Math.min(floorY, enemy.y + 12);
+      enemy.vx = 0;
+      enemy.vy = 0;
+      if (enemy.y >= floorY) {
+        enemy.y = floorY;
+        (enemy as any).grayChaserExitGrounded = true;
+        enemy.walkDir = 1;
+      }
+      return;
+    }
     enemy.x += (enemy.walkDir || 1) * 7;
     if (enemy.x > state.cameraX + CANVAS_WIDTH + enemy.width ||
         enemy.x + enemy.width < state.cameraX - enemy.width) {
@@ -1843,7 +1854,8 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       (enemy as any).grayChaserBrickBatch = 0;
       (enemy as any).grayChaserBrickSpawnTimer = 0;
       (enemy as any).grayChaserFallingBricks = [];
-      (enemy as any).grayChaserBrickQueue = [];
+      (enemy as any).grayChaserBrickQueue = undefined;
+      (enemy as any).grayChaserBrickAiming = undefined;
       enemy.vx = 0;
       enemy.vy = 0;
     }
@@ -1905,11 +1917,17 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       falling = (enemy as any).grayChaserFallingBricks;
     }
 
-    // Preenche até três vagas de mira simultâneas, escolhendo colunas aleatórias.
-    while (queue.length && aiming.length < 3) {
+    // Uma mira por vez: cada coluna da sequência embaralhada é aleatória.
+    while (queue.length && aiming.length < 1) {
       const col = queue.shift()!;
+      // O tijolo só para sobre uma superfície sólida; não é colocado suspenso.
       let targetRow = Math.max(0, floorRow - 1);
-      while (targetRow > 0 && isSolid(getTile(state, col, targetRow))) targetRow--;
+      while (targetRow < state.levelHeight - 1 && !isSolid(getTile(state, col, targetRow + 1))) targetRow++;
+      if (targetRow >= state.levelHeight - 1) {
+        state.tiles[targetRow] ??= [];
+        state.tiles[targetRow][col] = { type: 'ground' };
+        targetRow = Math.max(0, targetRow - 1);
+      }
       aiming.push({ col, targetRow, timer: 2 * FPS });
     }
 
@@ -2076,15 +2094,8 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       enemy.grayChaserHits = (enemy.grayChaserHits ?? 0) + 1;
       enemy.hp = Math.max(0, (enemy.hp ?? 6) - 1);
       if (enemy.hp === 1 && !(enemy as any).grayChaserFlipTriggered) {
+        // Mantém a tela em pé: o chefe apenas arremessa o jogador para o lado.
         (enemy as any).grayChaserFlipTriggered = true;
-        (enemy as any).grayChaserSpinElapsed = 0;
-        enemy.grayChaserPhase = 'gray_flip_spin';
-        enemy.grayChaserTimer = 5 * FPS;
-        enemy.x = state.cameraX + CANVAS_WIDTH / 2 - enemy.width / 2;
-        const tornadoH = enemy.height * 2.45;
-        enemy.y = state.cameraY + CANVAS_HEIGHT / 2 - enemy.height + tornadoH / 2;
-        // O terceiro acerto dispara o tornado: ele arremessa o jogador para o lado
-        // antes de a tela começar a girar.
         const launchDir = p.x + p.width / 2 < enemy.x + enemy.width / 2 ? -1 : 1;
         p.vx = launchDir * 13;
         p.vy = -5;
@@ -2198,14 +2209,11 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     p.y = flightTop;
     p.vy = 0;
 
-    // The player controls the crosshair; its final position is kept unchanged.
-    const arenaMinX = state.cameraX + 64;
-    const arenaMaxX = state.cameraX + CANVAS_WIDTH - 64;
-    const currentAimX = enemy.grayChaserAimX ?? (p.x + p.width / 2);
-    const aimDirection = input.left ? -1 : input.right ? 1 : 0;
-    enemy.grayChaserAimX = Math.max(arenaMinX, Math.min(arenaMaxX, currentAimX + aimDirection * 5));
-    // A mira fica alinhada ao jogador agora visível dentro da arena fixa.
-    enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
+    // A mira acompanha a posição real do jogador, inclusive quando ele está sobre blocos.
+    const arenaMinX = state.cameraX + 32;
+    const arenaMaxX = state.cameraX + CANVAS_WIDTH - 32;
+    enemy.grayChaserAimX = Math.max(arenaMinX, Math.min(arenaMaxX, p.x + p.width / 2));
+    enemy.grayChaserAimY = p.y + p.height / 2;
     enemy.grayChaserTimer = (enemy.grayChaserTimer || 0) - 1;
     if (enemy.grayChaserTimer <= 0) {
       enemy.grayChaserPhase = 'strike';
