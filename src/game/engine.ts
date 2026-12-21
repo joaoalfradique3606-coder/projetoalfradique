@@ -1854,11 +1854,11 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     enemy.vx = 0;
     enemy.vy = Math.min(-8, enemy.vy + GRAVITY * 0.25);
     // O chefe sobe apenas até a borda superior da arena visível.
-    // Ao alcançar o limite, fica parado enquanto a contagem continua.
-    enemy.y = Math.max(state.cameraY + 8, enemy.y + enemy.vy);
-    if (enemy.y <= state.cameraY + 8) enemy.vy = 0;
-    // Mira vermelha segue o jogador durante os cinco segundos em que o
-    // papagaio fica fora da tela.
+    // O papagaio sobe até desaparecer completamente, incluindo o sprite
+    // grande do tornado, e permanece fora da tela durante a mira.
+    enemy.y += enemy.vy;
+    if (enemy.y + enemy.height <= state.cameraY - 4) enemy.vy = 0;
+    // Mira vermelha segue o jogador enquanto o papagaio está fora da tela.
     // A altura da mira fica fixa durante a perseguição para não tremer.
     if (!(enemy as any).grayChaserAimLocked) {
       enemy.grayChaserAimX = p.x + p.width / 2;
@@ -1874,8 +1874,8 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       const left = state.cameraX + 12;
       const right = state.cameraX + CANVAS_WIDTH - enemy.width - 12;
       enemy.x = Math.max(left, Math.min(right, (enemy.grayChaserAimX ?? p.x) - enemy.width / 2));
-      // Inicia a queda já dentro da tela, sem fazer o chefe desaparecer.
-      enemy.y = Math.max(state.cameraY + 8, enemy.y);
+      // Começa o mergulho de fora da tela; o papagaio reaparece caindo.
+      enemy.y = Math.min(enemy.y, state.cameraY - enemy.height - 8);
       enemy.vy = 0;
       (enemy as any).grayChaserAimLocked = false;
       enemy.grayChaserPhase = 'fall';
