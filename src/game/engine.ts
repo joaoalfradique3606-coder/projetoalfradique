@@ -1077,15 +1077,6 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     }
   }
 
-  // Detecta a entrada do chefe cinza antes de qualquer outro sistema de câmera.
-  const grayBossForCamera = state.enemies.find(e => !e.isDead && e.type === 'gray_chaser');
-  if (grayBossForCamera && grayBossForCamera.grayChaserCameraX === undefined &&
-      grayBossForCamera.x + grayBossForCamera.width >= state.cameraX &&
-      grayBossForCamera.x <= state.cameraX + CANVAS_WIDTH) {
-    grayBossForCamera.grayChaserCameraX = state.cameraX;
-    grayBossForCamera.grayChaserCameraY = state.cameraY;
-  }
-
   if (eggCameraTarget) {
     const eggIsVisible = eggCameraTarget.x >= state.cameraX &&
       eggCameraTarget.x <= state.cameraX + CANVAS_WIDTH &&
@@ -1131,13 +1122,6 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     state.birdEggCameraLocked = false;
     state.birdEggCameraCentering = false;
     state.birdEggCameraHoldY = undefined;
-    // O chefe cinza transforma a tela atual em uma arena fixa assim que entra na tela.
-    const grayBoss = state.enemies.find(e => !e.isDead && e.type === 'gray_chaser');
-    if (grayBoss && grayBoss.grayChaserCameraX === undefined &&
-        grayBoss.x + grayBoss.width >= state.cameraX && grayBoss.x <= state.cameraX + CANVAS_WIDTH) {
-      grayBoss.grayChaserCameraX = state.cameraX;
-      grayBoss.grayChaserCameraY = state.cameraY;
-    }
     if (grayBoss && grayBoss.grayChaserCameraX !== undefined) {
       state.cameraX = grayBoss.grayChaserCameraX;
       state.cameraY = grayBoss.grayChaserCameraY ?? state.cameraY;
@@ -1148,6 +1132,16 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       state.cameraX = stepStageCameraX(p.x, state.levelWidth * TILE_SIZE, CANVAS_WIDTH);
       state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
     }
+  }
+
+  // Captura a câmera somente DEPOIS de atualizar o enquadramento normal.
+  // Assim a arena não herda uma cameraY intermediária durante um salto/pan.
+  const grayBoss = state.enemies.find(e => !e.isDead && e.type === 'gray_chaser');
+  if (grayBoss && grayBoss.grayChaserCameraX === undefined &&
+      grayBoss.x + grayBoss.width >= state.cameraX &&
+      grayBoss.x <= state.cameraX + CANVAS_WIDTH) {
+    grayBoss.grayChaserCameraX = state.cameraX;
+    grayBoss.grayChaserCameraY = state.cameraY;
   }
 
   // A arena do chefe cinza tem prioridade sobre ovos e qualquer outra câmera.
