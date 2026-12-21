@@ -1077,15 +1077,6 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     }
   }
 
-  // Detecta a entrada do chefe cinza antes de qualquer outro sistema de câmera.
-  const grayBossForCamera = state.enemies.find(e => !e.isDead && e.type === 'gray_chaser');
-  if (grayBossForCamera && grayBossForCamera.grayChaserCameraX === undefined &&
-      grayBossForCamera.x + grayBossForCamera.width >= state.cameraX &&
-      grayBossForCamera.x <= state.cameraX + CANVAS_WIDTH) {
-    grayBossForCamera.grayChaserCameraX = state.cameraX;
-    grayBossForCamera.grayChaserCameraY = state.cameraY;
-  }
-
   if (eggCameraTarget) {
     const eggIsVisible = eggCameraTarget.x >= state.cameraX &&
       eggCameraTarget.x <= state.cameraX + CANVAS_WIDTH &&
@@ -1148,13 +1139,6 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       state.cameraX = stepStageCameraX(p.x, state.levelWidth * TILE_SIZE, CANVAS_WIDTH);
       state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
     }
-  }
-
-  // A arena do chefe cinza tem prioridade sobre ovos e qualquer outra câmera.
-  const fixedGrayBoss = state.enemies.find(e => !e.isDead && e.type === 'gray_chaser' && e.grayChaserCameraX !== undefined);
-  if (fixedGrayBoss) {
-    state.cameraX = fixedGrayBoss.grayChaserCameraX!;
-    state.cameraY = fixedGrayBoss.grayChaserCameraY ?? state.cameraY;
   }
 
   // Durante a cena do ovo, a câmera fica parada e o jogador não pode sair da tela.
