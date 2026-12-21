@@ -377,6 +377,10 @@ export function updateGame(state: GameState, input: InputState): GameState {
 }
 
 function updateGameStep(state: GameState, input: InputState): GameState {
+  const invertedBoss = state.enemies.find(e => e.type === 'gray_chaser' && !e.isDead && (e as any).grayChaserFlipped);
+  if (invertedBoss) input = { ...input, left: input.right, right: input.left };
+  const spinningBoss = state.enemies.some(e => e.type === 'gray_chaser' && !e.isDead && e.grayChaserPhase === 'gray_flip_spin');
+  if (spinningBoss) input = { ...input, left: false, right: false, run: false, jump: false, jumpPressed: false, shoot: false, shootPressed: false, coffeePressed: false };
   // Play the death jingle exactly once when the player dies
   {
     const s = state as any;
@@ -1954,7 +1958,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       p.isJumping = true;
       enemy.grayChaserHits = (enemy.grayChaserHits ?? 0) + 1;
       enemy.hp = Math.max(0, (enemy.hp ?? 6) - 1);
-      if (enemy.hp === 3 && !(enemy as any).grayChaserFlipTriggered) {
+      if (enemy.hp === 1 && !(enemy as any).grayChaserFlipTriggered) {
         (enemy as any).grayChaserFlipTriggered = true;
         (enemy as any).grayChaserSpinElapsed = 0;
         enemy.grayChaserPhase = 'gray_flip_spin';
@@ -1962,6 +1966,13 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         enemy.x = state.cameraX + CANVAS_WIDTH / 2 - enemy.width / 2;
         const tornadoH = enemy.height * 2.45;
         enemy.y = state.cameraY + CANVAS_HEIGHT / 2 - enemy.height + tornadoH / 2;
+        // O terceiro acerto dispara o tornado: ele arremessa o jogador para o lado
+        // antes de a tela começar a girar.
+        const launchDir = p.x + p.width / 2 < enemy.x + enemy.width / 2 ? -1 : 1;
+        p.vx = launchDir * 13;
+        p.vy = -5;
+        p.isGrounded = false;
+        p.isJumping = true;
         enemy.vx = 0;
         enemy.vy = 0;
         (enemy as any).grayChaserAirHuntY = undefined;
