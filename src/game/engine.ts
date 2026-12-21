@@ -1850,12 +1850,11 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     return;
   }
   if (phase === 'brick_rain') {
-    // Cada lote contém dez tijolos: cinco colunas por duas fileiras.
+    // Dez tijolos por ciclo, cada um com mira de dois segundos; no máximo três miras ativas.
     const batch = (enemy as any).grayChaserBrickBatch ?? 0;
     let groundY = enemy.grayChaserGroundY ?? (state.cameraY + CANVAS_HEIGHT - TILE_SIZE);
     let floorRow = Math.min(state.levelHeight - 1, Math.floor(groundY / TILE_SIZE));
-    // A pilha pode crescer sem limite: quando chega ao topo do mapa,
-    // acrescenta duas fileiras vazias acima e desloca o mundo junto com a câmera.
+    // Expande o mapa para a pilha continuar crescendo sem limite vertical.
     while (floorRow - 1 - batch * 2 < 2) {
       const shift = TILE_SIZE * 2;
       state.tiles.unshift(
@@ -1884,30 +1883,44 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       floorRow += 2;
       enemy.grayChaserGroundY = groundY;
     }
-    const centerCol = Math.max(2, Math.min(state.levelWidth - 3,
-      Math.floor((state.cameraX + CANVAS_WIDTH / 2) / TILE_SIZE)));
-    let queue = (enemy as any).grayChaserBrickQueue as any[] | undefined;
+
+    let queue = (enemy as any).grayChaserBrickQueue as number[] | undefined;
+    let aiming = (enemy as any).grayChaserBrickAiming as any[] | undefined;
     let falling = (enemy as any).grayChaserFallingBricks as any[] | undefined;
     if (!queue) {
-      queue = [];
-      for (let row = 0; row < 2; row++) for (let col = 0; col < 5; col++) {
-        const targetRow = Math.max(1, floorRow - 1 - batch * 2 - row);
-        queue.push({ col: centerCol - 2 + col, targetRow });
-      }
+      queue = Array.from({ length: 10 }, () => {
+        const minCol = Math.max(1, Math.floor(state.cameraX / TILE_SIZE) + 1);
+        const maxCol = Math.min(state.levelWidth - 2, Math.ceil((state.cameraX + CANVAS_WIDTH) / TILE_SIZE) - 2);
+        return Math.floor(minCol + Math.random() * Math.max(1, maxCol - minCol + 1));
+      });
       (enemy as any).grayChaserBrickQueue = queue;
-      falling = [];
-      (enemy as any).grayChaserFallingBricks = falling;
+      (enemy as any).grayChaserBrickAiming = [];
+      (enemy as any).grayChaserFallingBricks = [];
+      aiming = (enemy as any).grayChaserBrickAiming;
+      falling = (enemy as any).grayChaserFallingBricks;
     }
-    const spawnTimer = ((enemy as any).grayChaserBrickSpawnTimer ?? 0) + 1;
-    (enemy as any).grayChaserBrickSpawnTimer = spawnTimer;
-    if (queue.length && spawnTimer >= 12) {
-      const next = queue.shift();
-      falling.push({ x: next.col * TILE_SIZE, y: state.cameraY - TILE_SIZE * 2, col: next.col, targetRow: next.targetRow, vy: 0 });
-      (enemy as any).grayChaserBrickSpawnTimer = 0;
+
+    // Preenche até três vagas de mira simultâneas, escolhendo colunas aleatórias.
+    while (queue.length && aiming.length < 3) {
+      const col = queue.shift()!;
+      let targetRow = Math.max(0, floorRow - 1);
+      while (targetRow > 0 && isSolid(getTile(state, col, targetRow))) targetRow--;
+      aiming.push({ col, targetRow, timer: 2 * FPS });
+    }
+
+    for (let i = aiming.length - 1; i >= 0; i--) {
+      const marker = aiming[i];
+      marker.timer--;
+      if (marker.timer <= 0) {
+        // Ao zerar a contagem, o tijolo despenca muito rápido.
+        falling.push({ x: marker.col * TILE_SIZE, y: state.cameraY - TILE_SIZE * 2,
+          col: marker.col, targetRow: marker.targetRow, vy: 0 });
+        aiming.splice(i, 1);
+      }
     }
     for (let i = falling.length - 1; i >= 0; i--) {
       const brick = falling[i];
-      brick.vy = Math.min(2.4, brick.vy + 0.08);
+      brick.vy = Math.min(30, brick.vy + 3.2);
       brick.y += brick.vy;
       const targetY = brick.targetRow * TILE_SIZE;
       if (brick.y >= targetY) {
@@ -1917,9 +1930,9 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         falling.splice(i, 1);
       }
     }
-    if (queue.length === 0 && falling.length === 0) {
+
+    if (queue.length === 0 && aiming.length === 0 && falling.length === 0) {
       (enemy as any).grayChaserBrickBatch = batch + 1;
-      // Depois de cada lote, o papagaio mergulha sobre o jogador.
       enemy.x = Math.max(state.cameraX + 12, Math.min(state.cameraX + CANVAS_WIDTH - enemy.width - 12, p.x + p.width / 2 - enemy.width / 2));
       enemy.y = state.cameraY - enemy.height - 2;
       enemy.vy = 0;
