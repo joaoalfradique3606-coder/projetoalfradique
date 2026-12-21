@@ -1,4 +1,5 @@
 import { GameState, InputState, Tile, Enemy, PowerUp } from './types';
+import { findGrayChaserBrickLandingRow, grayChaserBrickOverlapsPlayer } from './grayChaserBricks';
 import { createAllyBird } from './allyBird';
 import { stepStageCamera, stepStageCameraX } from './camera';
 import {
@@ -1833,15 +1834,37 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     return;
   }
   if (phase === 'brick_exit') {
-    // Primeiro o tornado desce até o piso da arena; só então atravessa e sai.
+    // Desce até a superfície real dos tiles visíveis, não até uma altura
+    // inventada a partir da borda inferior da tela.
     if (!(enemy as any).grayChaserExitGrounded) {
-      const floorY = state.cameraY + CANVAS_HEIGHT - TILE_SIZE - enemy.height;
+      const bottomVisibleRow = Math.min(
+        state.levelHeight - 1,
+        Math.floor((state.cameraY + CANVAS_HEIGHT - 1) / TILE_SIZE),
+      );
+      const centerCol = Math.max(0, Math.min(
+        state.levelWidth - 1,
+        Math.floor((enemy.x + enemy.width / 2) / TILE_SIZE),
+      ));
+      let landingRow = findGrayChaserBrickLandingRow(state.tiles, centerCol, bottomVisibleRow);
+      if (landingRow === null) {
+        let bestDistance = Infinity;
+        for (let col = 0; col < state.levelWidth; col++) {
+          const candidate = findGrayChaserBrickLandingRow(state.tiles, col, bottomVisibleRow);
+          if (candidate === null) continue;
+          const distance = Math.abs(col * TILE_SIZE + TILE_SIZE / 2 - (enemy.x + enemy.width / 2));
+          if (distance < bestDistance) { bestDistance = distance; landingRow = candidate; }
+        }
+      }
+      if (landingRow === null) return;
+      const floorSurfaceY = (landingRow + 1) * TILE_SIZE;
+      const floorEnemyY = floorSurfaceY - enemy.height;
       enemy.x = Math.max(state.cameraX + 16, Math.min(state.cameraX + CANVAS_WIDTH - enemy.width - 16, enemy.x));
-      enemy.y = Math.min(floorY, enemy.y + 12);
+      enemy.y = Math.min(floorEnemyY, enemy.y + 12);
       enemy.vx = 0;
       enemy.vy = 0;
-      if (enemy.y >= floorY) {
-        enemy.y = floorY;
+      if (enemy.y >= floorEnemyY) {
+        enemy.y = floorEnemyY;
+        enemy.grayChaserGroundY = floorSurfaceY;
         (enemy as any).grayChaserExitGrounded = true;
         enemy.walkDir = 1;
       }
@@ -1862,20 +1885,38 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     return;
   }
   if (phase === 'brick_rain') {
-    // Dez tijolos por ciclo, cada um com mira de dois segundos; no máximo três miras ativas.
     const batch = (enemy as any).grayChaserBrickBatch ?? 0;
-    let groundY = enemy.grayChaserGroundY ?? (state.cameraY + CANVAS_HEIGHT - TILE_SIZE);
-    let floorRow = Math.min(state.levelHeight - 1, Math.floor(groundY / TILE_SIZE));
-    // Expande o mapa em um único passo. Evita um loop de expansão por frame,
-    // que pode congelar o jogo quando a pilha de tijolos cresce.
-    const rowsToAdd = Math.max(0, Math.ceil((2 - (floorRow - 1 - batch * 2)) / 2));
-    if (rowsToAdd > 0) {
+    let bottomVisibleRow = Math.min(
+      state.levelHeight - 1,
+      Math.floor((state.cameraY + CANVAS_HEIGHT - 1) / TILE_SIZE),
+    );
+
+    let queue = (enemy as any).grayChaserBrickQueue as number[] | undefined;
+    let aiming = (enemy as any).grayChaserBrickAiming as any[] | undefined;
+    let falling = (enemy as any).grayChaserFallingBricks as any[] | undefined;
+    const minCol = Math.max(1, Math.floor(state.cameraX / TILE_SIZE) + 1);
+    const maxCol = Math.min(state.levelWidth - 2, Math.ceil((state.cameraX + CANVAS_WIDTH) / TILE_SIZE) - 2);
+    const getLandingRow = (col: number) =>
+      findGrayChaserBrickLandingRow(state.tiles, col, bottomVisibleRow);
+
+    if (!queue) {
+      const columnCount = Math.max(1, maxCol - minCol + 1);
+      queue = Array.from({ length: 10 }, () => minCol + Math.floor(Math.random() * columnCount));
+      (enemy as any).grayChaserBrickQueue = queue;
+      (enemy as any).grayChaserBrickAiming = [];
+      (enemy as any).grayChaserFallingBricks = [];
+      aiming = (enemy as any).grayChaserBrickAiming;
+      falling = (enemy as any).grayChaserFallingBricks;
+    }
+
+    const addRowsAboveArena = () => {
+      const rowsToAdd = 2;
       const shift = TILE_SIZE * rowsToAdd;
-      const newRows = Array.from({ length: rowsToAdd * 2 }, () =>
+      const newRows = Array.from({ length: rowsToAdd }, () =>
         Array.from({ length: state.levelWidth }, () => ({ type: 'empty' as const }))
       );
       state.tiles.unshift(...newRows);
-      state.levelHeight += rowsToAdd * 2;
+      state.levelHeight += rowsToAdd;
       const shiftObject = (obj: any) => {
         if (!obj || typeof obj !== 'object') return;
         if (typeof obj.y === 'number') obj.y += shift;
@@ -1892,51 +1933,33 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         const value = (state as any)[key];
         if (Array.isArray(value) && key !== 'tiles') value.forEach(shiftObject);
       }
+      // Objetos da chuva ficam aninhados no inimigo e precisam acompanhar
+      // a mesma mudança de coordenadas do mapa.
+      for (const brick of falling) if (typeof brick.y === 'number') brick.y += shift;
+      for (const marker of aiming) marker.targetRow += rowsToAdd;
+      for (const brick of falling) brick.targetRow += rowsToAdd;
       state.cameraY += shift;
-      groundY += shift;
-      floorRow += rowsToAdd * 2;
-      enemy.grayChaserGroundY = groundY;
-    }
-
-    let queue = (enemy as any).grayChaserBrickQueue as number[] | undefined;
-    let aiming = (enemy as any).grayChaserBrickAiming as any[] | undefined;
-    let falling = (enemy as any).grayChaserFallingBricks as any[] | undefined;
-    if (!queue) {
-      const minCol = Math.max(1, Math.floor(state.cameraX / TILE_SIZE) + 1);
-      const maxCol = Math.min(state.levelWidth - 2, Math.ceil((state.cameraX + CANVAS_WIDTH) / TILE_SIZE) - 2);
-      const columnCount = Math.max(1, maxCol - minCol + 1);
-      queue = Array.from({ length: 10 }, () => minCol + Math.floor(Math.random() * columnCount));
-      (enemy as any).grayChaserBrickQueue = queue;
-      (enemy as any).grayChaserBrickAiming = [];
-      (enemy as any).grayChaserFallingBricks = [];
-      aiming = (enemy as any).grayChaserBrickAiming;
-      falling = (enemy as any).grayChaserFallingBricks;
-    }
-
-    // O piso da arena é conhecido pela altura em que o chefe tocou o chão.
-    // Procuramos a superfície a partir dessa linha, subindo pelas pilhas;
-    // nunca usamos blocos que estejam abaixo do piso ou em outras áreas do mapa.
-    const getSupportRow = (col: number) => {
-      for (let row = Math.min(floorRow, state.levelHeight - 1); row >= 0; row--) {
-        if (isSolid(getTile(state, col, row))) return row;
-      }
-      return Math.min(floorRow, state.levelHeight - 1);
+      bottomVisibleRow += rowsToAdd;
     };
-    // Uma coluna só é segura se o tijolo inteiro não ocupar o espaço do jogador.
+
+    const playerColumnRange = () => ({
+      left: Math.floor(p.x / TILE_SIZE),
+      right: Math.floor((p.x + p.width - 1) / TILE_SIZE),
+    });
     const getSafeColumn = (preferred: number): number | null => {
-      const minCol = Math.max(1, Math.floor(state.cameraX / TILE_SIZE) + 1);
-      const maxCol = Math.min(state.levelWidth - 2, Math.ceil((state.cameraX + CANVAS_WIDTH) / TILE_SIZE) - 2);
-      const playerLeft = Math.floor(p.x / TILE_SIZE);
-      const playerRight = Math.floor((p.x + p.width - 1) / TILE_SIZE);
-      const safe: number[] = [];
+      const playerCols = playerColumnRange();
+      const candidates: number[] = [];
       for (let col = minCol; col <= maxCol; col++) {
-        if (col < playerLeft || col > playerRight) safe.push(col);
+        if (col >= playerCols.left && col <= playerCols.right) continue;
+        if (getLandingRow(col) !== null) candidates.push(col);
       }
-      if (!safe.length) return null;
-      return safe.reduce((best, col) => Math.abs(col - preferred) < Math.abs(best - preferred) ? col : best, safe[0]);
+      if (!candidates.length) return null;
+      return candidates.reduce((best, col) =>
+        Math.abs(col - preferred) < Math.abs(best - preferred) ? col : best, candidates[0]);
     };
 
-    // Só existe uma mira/tijolo ativo por vez.
+    // Só há uma mira e um tijolo ativo. A mira fica exatamente na célula
+    // acima da pilha sólida que começa no piso visível da arena.
     while (queue.length && aiming.length < 1 && falling.length === 0) {
       const preferredCol = queue.shift()!;
       const col = getSafeColumn(preferredCol);
@@ -1944,8 +1967,20 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         queue.unshift(preferredCol);
         break;
       }
-      const supportRow = getSupportRow(col);
-      const targetRow = Math.max(0, supportRow - 1);
+      let targetRow = getLandingRow(col);
+      if (targetRow === null) {
+        queue.unshift(preferredCol);
+        break;
+      }
+      // Abre espaço no topo do mapa quando uma pilha fica alta.
+      if (targetRow <= 1) {
+        addRowsAboveArena();
+        targetRow = getLandingRow(col);
+      }
+      if (targetRow === null || targetRow < 0) {
+        queue.unshift(preferredCol);
+        break;
+      }
       aiming.push({ col, targetRow, timer: 2 * FPS });
     }
 
@@ -1953,43 +1988,52 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       const marker = aiming[i];
       marker.timer--;
       if (marker.timer <= 0) {
-        // Revalida a coluna: o jogador pode ter caminhado para baixo da mira.
         const safeCol = getSafeColumn(marker.col);
         if (safeCol === null) {
           marker.timer = 1;
           continue;
         }
         marker.col = safeCol;
-        marker.targetRow = Math.max(0, getSupportRow(safeCol) - 1);
-        falling.push({ x: safeCol * TILE_SIZE, y: state.cameraY - TILE_SIZE * 2,
-          col: safeCol, targetRow: marker.targetRow, vy: 0 });
+        const targetRow = getLandingRow(safeCol);
+        if (targetRow === null) {
+          aiming.splice(i, 1);
+          continue;
+        }
+        marker.targetRow = targetRow;
+        falling.push({
+          x: safeCol * TILE_SIZE,
+          y: state.cameraY - TILE_SIZE * 2,
+          col: safeCol,
+          targetRow,
+          vy: 0,
+        });
         aiming.splice(i, 1);
       }
     }
+
     for (let i = falling.length - 1; i >= 0; i--) {
       const brick = falling[i];
       brick.vy = Math.min(30, brick.vy + 3.2);
       brick.y += brick.vy;
-      // Revalida no pouso para nunca materializar um tijolo sobre o jogador.
-      const safeCol = getSafeColumn(brick.col);
-      if (safeCol === null) {
+
+      // Se o jogador entrar na trajetória, cancela o tijolo. Ele nunca
+      // teletransporta para outra coluna nem esmaga/tira vida do personagem.
+      if (grayChaserBrickOverlapsPlayer(brick.x, brick.y, TILE_SIZE, p)) {
         falling.splice(i, 1);
         continue;
       }
-      brick.col = safeCol;
-      brick.x = safeCol * TILE_SIZE;
-      brick.targetRow = Math.max(0, getSupportRow(safeCol) - 1);
-      const targetY = brick.targetRow * TILE_SIZE;
+
+      const targetRow = getLandingRow(brick.col);
+      if (targetRow === null) {
+        falling.splice(i, 1);
+        continue;
+      }
+      brick.targetRow = targetRow;
+      const targetY = targetRow * TILE_SIZE;
       if (brick.y >= targetY) {
-        const playerLeft = p.x;
-        const playerRight = p.x + p.width;
-        const tileLeft = brick.col * TILE_SIZE;
-        const tileRight = tileLeft + TILE_SIZE;
-        const overlapsPlayer = playerLeft < tileRight && playerRight > tileLeft &&
-          p.y < targetY + TILE_SIZE && p.y + p.height > targetY;
-        if (!overlapsPlayer && state.tiles[brick.targetRow] &&
-            brick.col >= 0 && brick.col < state.levelWidth) {
-          state.tiles[brick.targetRow][brick.col] = { type: 'brick' };
+        if (!grayChaserBrickOverlapsPlayer(brick.x, targetY, TILE_SIZE, p) &&
+            state.tiles[targetRow] && brick.col >= 0 && brick.col < state.levelWidth) {
+          state.tiles[targetRow][brick.col] = { type: 'brick' };
           brick.y = targetY;
         }
         falling.splice(i, 1);
