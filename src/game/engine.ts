@@ -1888,11 +1888,14 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     let aiming = (enemy as any).grayChaserBrickAiming as any[] | undefined;
     let falling = (enemy as any).grayChaserFallingBricks as any[] | undefined;
     if (!queue) {
-      queue = Array.from({ length: 10 }, () => {
-        const minCol = Math.max(1, Math.floor(state.cameraX / TILE_SIZE) + 1);
-        const maxCol = Math.min(state.levelWidth - 2, Math.ceil((state.cameraX + CANVAS_WIDTH) / TILE_SIZE) - 2);
-        return Math.floor(minCol + Math.random() * Math.max(1, maxCol - minCol + 1));
-      });
+      const minCol = Math.max(1, Math.floor(state.cameraX / TILE_SIZE) + 1);
+      const maxCol = Math.min(state.levelWidth - 2, Math.ceil((state.cameraX + CANVAS_WIDTH) / TILE_SIZE) - 2);
+      const randomColumns = Array.from({ length: Math.max(1, maxCol - minCol + 1) }, (_, i) => minCol + i);
+      for (let i = randomColumns.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [randomColumns[i], randomColumns[j]] = [randomColumns[j], randomColumns[i]];
+      }
+      queue = Array.from({ length: 10 }, (_, i) => randomColumns[i % randomColumns.length]);
       (enemy as any).grayChaserBrickQueue = queue;
       (enemy as any).grayChaserBrickAiming = [];
       (enemy as any).grayChaserFallingBricks = [];
