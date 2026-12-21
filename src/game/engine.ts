@@ -1914,14 +1914,25 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     // O papagaio anda continuamente de um lado para o outro enquanto o jogador está no ar.
     // A colisão de pisão é verificada aqui para não depender do loop genérico de inimigos.
     const playerBottom = p.y + p.height;
-    const horizontalOverlap = p.x + p.width > enemy.x + 5 && p.x < enemy.x + enemy.width - 5;
     const previousBottom = playerBottom - p.vy;
-    const crossedTop = p.vy > 0 && playerBottom >= enemy.y - 8 && previousBottom <= enemy.y + 30;
-    // Só a queda rápida iniciada pela mira do jogador pode acertar a cabeça.
-    // Saltos comuns durante a fase aérea nunca causam dano ao chefe.
+    // A arte do tornado é muito maior que a hitbox física do chefe:
+    // 2,45x a altura e 0,903 de proporção. Use a área visual inteira
+    // para que acertar as pontas também conte como acerto.
+    const tornadoHeight = enemy.height * 2.45;
+    const tornadoWidth = tornadoHeight * 0.9034707158;
+    const tornadoLeft = enemy.x + enemy.width / 2 - tornadoWidth / 2;
+    const tornadoRight = tornadoLeft + tornadoWidth;
+    const tornadoTop = enemy.y + enemy.height - tornadoHeight;
+    const tornadoBottom = enemy.y + enemy.height;
+    const horizontalOverlap = p.x + p.width > tornadoLeft && p.x < tornadoRight;
+    const crossedTornado = p.vy > 0 &&
+      previousBottom <= tornadoBottom &&
+      playerBottom >= tornadoTop;
+    // Só a queda rápida iniciada pela mira pode ferir o tornado; saltos
+    // normais continuam sem causar dano.
     const isAimedFastFall = (p as any).grayChaserFastFall === true;
-    if (!p.isDead && isAimedFastFall && horizontalOverlap && crossedTop) {
-      p.y = enemy.y - p.height;
+    if (!p.isDead && isAimedFastFall && horizontalOverlap && crossedTornado) {
+      p.y = tornadoTop - p.height;
       p.vy = -10;
       p.isGrounded = false;
       p.isJumping = true;
@@ -2337,16 +2348,11 @@ function checkEnemyCollision(state: GameState) {
         // Qualquer outro contato com o chefe machuca o jogador.
         const aimedFall = enemy.grayChaserPhase === 'air_hunt' &&
           (p as any).grayChaserFastFall === true;
-        const horizontalHeadOverlap =
-          p.x + p.width > enemy.x + 5 && p.x < enemy.x + enemy.width - 5;
-        const previousBottom = p.y + p.height - p.vy;
-        const crossedHead = p.vy > 0 &&
-          p.y + p.height >= enemy.y - 8 &&
-          previousBottom <= enemy.y + 30;
-        if (!aimedFall || !horizontalHeadOverlap || !crossedHead) {
+        if (!aimedFall) {
           hurtPlayer(state, enemy.x + enemy.width / 2);
         }
-        // O dano válido da queda guiada é aplicado exclusivamente em updateGrayChaser.
+        // Durante a queda guiada, updateGrayChaser verifica a área visual
+        // completa do tornado, inclusive as pontas, e decide se houve acerto.
         return;
       }
       if (enemy.type === 'blue_cat') {
