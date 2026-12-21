@@ -1172,8 +1172,8 @@ function updateGameStep(state: GameState, input: InputState): GameState {
   // Enquanto o chefe cinza estiver ativo, o jogador não sai da tela parada.
   const grayArena = state.enemies.find(e => !e.isDead && e.type === 'gray_chaser' && e.grayChaserCameraX !== undefined);
   if (grayArena) {
-    const minPlayerX = state.cameraX + 8;
-    const maxPlayerX = state.cameraX + CANVAS_WIDTH - p.width - 8;
+    const minPlayerX = state.cameraX + 64;
+    const maxPlayerX = state.cameraX + CANVAS_WIDTH - p.width - 64;
     if (p.x < minPlayerX) { p.x = minPlayerX; if (p.vx < 0) p.vx = 0; }
     if (p.x > maxPlayerX) { p.x = maxPlayerX; if (p.vx > 0) p.vx = 0; }
   }
@@ -1844,13 +1844,15 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       enemy.vx = -Math.abs(enemy.vx);
     }
     if (grounded) {
-      if ((enemy.grayChaserJumps || 0) >= 10) {
+      if ((enemy.grayChaserJumps || 0) >= 15) {
         // Super pulo do papagaio: ele sai da tela por cinco segundos.
         // A mira acompanha a posição do jogador enquanto o chefe está no alto.
         enemy.grayChaserPhase = 'launch';
         enemy.grayChaserTimer = 5 * FPS;
-        enemy.grayChaserAimX = p.x + p.width / 2;
-        enemy.grayChaserAimY = p.y + p.height / 2;
+        const safeAimMinX = state.cameraX + 64;
+        const safeAimMaxX = state.cameraX + CANVAS_WIDTH - 64;
+        enemy.grayChaserAimX = Math.max(safeAimMinX, Math.min(safeAimMaxX, p.x + p.width / 2));
+        enemy.grayChaserAimY = state.cameraY + CANVAS_HEIGHT * 0.52;
         enemy.grayChaserPatrolCenterX = enemy.x + enemy.width / 2;
         enemy.grayChaserHoldX = undefined;
         enemy.grayChaserHoldY = undefined;
@@ -1886,7 +1888,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     // A altura da mira fica fixa durante a perseguição para não tremer.
     if (!(enemy as any).grayChaserAimLocked) {
       enemy.grayChaserAimX = p.x + p.width / 2;
-      enemy.grayChaserAimY = p.y + p.height / 2;
+      enemy.grayChaserAimY = state.cameraY + CANVAS_HEIGHT * 0.52;
     }
     enemy.grayChaserTimer = Math.max(0, (enemy.grayChaserTimer ?? 0) - 1);
     if (enemy.grayChaserTimer <= 0 && !(enemy as any).grayChaserAimLocked) {
@@ -1972,7 +1974,9 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
   }
   if (phase === 'tracking') {
     // First launch the player high into the air; only then hold them for aiming.
-    enemy.grayChaserHoldX ??= p.x;
+    const safePlayerMinX = state.cameraX + 64;
+    const safePlayerMaxX = state.cameraX + CANVAS_WIDTH - p.width - 64;
+    enemy.grayChaserHoldX = Math.max(safePlayerMinX, Math.min(safePlayerMaxX, enemy.grayChaserHoldX ?? p.x));
     enemy.grayChaserLaunchTimer ??= 24;
     p.x = enemy.grayChaserHoldX;
     p.vx = 0;
@@ -1996,7 +2000,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     enemy.vx = enemy.walkDir * 4.5;
     enemy.vy = 0;
 
-    const flightTop = state.cameraY + CANVAS_HEIGHT * 0.3;
+    const flightTop = state.cameraY - p.height - 8;
     if (enemy.grayChaserLaunchTimer > 0) {
       p.vy = -18;
       // A câmera da arena fica parada; limite a subida para que o avatar e a
@@ -2005,18 +2009,18 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         p.y = flightTop;
         p.vy = 0;
       }
-      enemy.grayChaserAimY = p.y + p.height / 2;
+      enemy.grayChaserAimY = state.cameraY + CANVAS_HEIGHT * 0.52;
       enemy.grayChaserLaunchTimer--;
       return;
     }
 
-    enemy.grayChaserHoldY ??= Math.max(p.y, flightTop);
-    p.y = Math.max(enemy.grayChaserHoldY, flightTop);
+    enemy.grayChaserHoldY = flightTop;
+    p.y = flightTop;
     p.vy = 0;
 
     // The player controls the crosshair; its final position is kept unchanged.
-    const arenaMinX = state.cameraX + 18;
-    const arenaMaxX = state.cameraX + CANVAS_WIDTH - 18;
+    const arenaMinX = state.cameraX + 64;
+    const arenaMaxX = state.cameraX + CANVAS_WIDTH - 64;
     const currentAimX = enemy.grayChaserAimX ?? (p.x + p.width / 2);
     const aimDirection = input.left ? -1 : input.right ? 1 : 0;
     enemy.grayChaserAimX = Math.max(arenaMinX, Math.min(arenaMaxX, currentAimX + aimDirection * 5));
