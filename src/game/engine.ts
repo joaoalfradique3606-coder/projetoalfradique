@@ -1852,12 +1852,19 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
   }
   if (phase === 'launch') {
     enemy.vx = 0;
-    enemy.vy = Math.min(-8, enemy.vy + GRAVITY * 0.25);
-    // O chefe sobe apenas até a borda superior da arena visível.
-    // O papagaio sobe até desaparecer completamente, incluindo o sprite
-    // grande do tornado, e permanece fora da tela durante a mira.
-    enemy.y += enemy.vy;
-    if (enemy.y + enemy.height <= state.cameraY - 4) enemy.vy = 0;
+    // Sobe somente até o corpo inteiro passar da borda superior.
+    // Depois congela a posição: não continua voando para longe da tela.
+    if (enemy.y + enemy.height > state.cameraY - 4) {
+      enemy.vy = Math.min(-8, enemy.vy + GRAVITY * 0.25);
+      enemy.y += enemy.vy;
+      if (enemy.y + enemy.height <= state.cameraY - 4) {
+        enemy.y = state.cameraY - enemy.height - 4;
+        enemy.vy = 0;
+      }
+    } else {
+      enemy.y = state.cameraY - enemy.height - 4;
+      enemy.vy = 0;
+    }
     // Mira vermelha segue o jogador enquanto o papagaio está fora da tela.
     // A altura da mira fica fixa durante a perseguição para não tremer.
     if (!(enemy as any).grayChaserAimLocked) {
@@ -1874,10 +1881,9 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       const left = state.cameraX + 12;
       const right = state.cameraX + CANVAS_WIDTH - enemy.width - 12;
       enemy.x = Math.max(left, Math.min(right, (enemy.grayChaserAimX ?? p.x) - enemy.width / 2));
-      // No zero da contagem travada de 2 segundos, inicia o mergulho
-      // imediatamente, com velocidade suficiente para reaparecer sem atraso.
-      enemy.y = Math.min(enemy.y, state.cameraY - enemy.height - 2);
-      enemy.vy = 12;
+      // Ao terminar os 2 segundos, começa a cair imediatamente da borda.
+      enemy.y = state.cameraY - enemy.height - 1;
+      enemy.vy = 24;
       (enemy as any).grayChaserAimLocked = false;
       enemy.grayChaserPhase = 'fall';
     }
@@ -2280,7 +2286,9 @@ function checkEnemyCollision(state: GameState) {
       // Acting is purely defensive: Hennry must never defeat an enemy, including by stomping.
       if (isDisguised) return;
       if (enemy.type === 'gray_chaser') {
-        // Só elimina o chefe acertando sua cabeça durante a queda.
+        // O chefe só pode receber dano na fase de caça aérea, após a mira
+        // controlada pelo jogador. Pulos normais e o superpulo são invulneráveis.
+        if (enemy.grayChaserPhase !== 'air_hunt' || !(p as any).grayChaserFastFall) return;
         if (p.vy > 0 && p.y + p.height - enemy.y < TILE_SIZE / 2) {
           if (defeatEnemy(enemy, 30)) {
             p.vy = JUMP_IMPULSE * 0.6;
