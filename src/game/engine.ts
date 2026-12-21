@@ -1126,7 +1126,12 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     // O chefe cinza transforma a tela atual em uma arena fixa assim que entra na tela.
     const grayBoss = state.enemies.find(e => !e.isDead && e.type === 'gray_chaser');
     if (grayBoss && grayBoss.grayChaserCameraX === undefined &&
-        grayBoss.x + grayBoss.width >= state.cameraX && grayBoss.x <= state.cameraX + CANVAS_WIDTH) {
+        grayBoss.x + grayBoss.width >= state.cameraX &&
+        grayBoss.x <= state.cameraX + CANVAS_WIDTH &&
+        grayBoss.y + grayBoss.height >= state.cameraY &&
+        grayBoss.y <= state.cameraY + CANVAS_HEIGHT) {
+      // Só fixa a arena quando o chefe está realmente visível nos dois eixos.
+      // Evita capturar uma câmera ainda enquadrando o céu/chão errado.
       grayBoss.grayChaserCameraX = state.cameraX;
       grayBoss.grayChaserCameraY = state.cameraY;
     }
