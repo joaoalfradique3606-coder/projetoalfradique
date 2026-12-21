@@ -1924,14 +1924,18 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       // imediatamente acima dele. Assim cada novo tijolo pousa sobre a pilha,
       // nunca no mesmo espaço ocupado por outro tijolo.
       let supportRow = -1;
-      for (let row = Math.min(floorRow, state.levelHeight - 1); row >= 0; row--) {
+      // Procura o piso real de baixo para cima em toda a coluna.
+      // floorRow pode ficar desatualizado quando a arena/câmera se desloca;
+      // limitar a busca a ele fazia o tijolo ignorar o chão existente.
+      for (let row = state.levelHeight - 1; row >= 0; row--) {
         if (isSolid(getTile(state, col, row))) {
           supportRow = row;
           break;
         }
       }
       if (supportRow < 0) {
-        supportRow = Math.min(state.levelHeight - 1, floorRow);
+        // Coluna sem piso: cria uma base na última linha do mapa.
+        supportRow = state.levelHeight - 1;
         state.tiles[supportRow] ??= [];
         state.tiles[supportRow][col] = { type: 'ground' };
       }
