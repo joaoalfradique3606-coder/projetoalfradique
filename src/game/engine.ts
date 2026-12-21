@@ -1887,7 +1887,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     // Patrulha contínua, independente do estado de movimento do chefe.
     const center = enemy.grayChaserPatrolCenterX ?? (enemy.x + enemy.width / 2);
     const leftLimit = Math.max(0, center - 220);
-    const rightLimit = Math.min(Math.max(0, state.levelWidth - enemy.width), center + 220);
+    const rightLimit = Math.min(Math.max(0, state.levelWidth * TILE_SIZE - enemy.width), center + 220);
     if (enemy.walkDir !== -1 && enemy.walkDir !== 1) enemy.walkDir = 1;
     const dir = enemy.walkDir;
     const nextX = enemy.x + dir * 4.5;
@@ -1935,7 +1935,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     // Enquanto o jogador controla a mira, o chefe patrulha andando no chão.
     const patrolCenter = enemy.grayChaserPatrolCenterX ?? (enemy.x + enemy.width / 2);
     const patrolLeft = Math.max(0, patrolCenter - 220);
-    const patrolRight = Math.min(Math.max(0, state.levelWidth - enemy.width), patrolCenter + 220);
+    const patrolRight = Math.min(Math.max(0, state.levelWidth * TILE_SIZE - enemy.width), patrolCenter + 220);
     if (enemy.walkDir !== -1 && enemy.walkDir !== 1) enemy.walkDir = 1;
     const patrolNextX = enemy.x + enemy.walkDir * 4.5;
     if (patrolNextX <= patrolLeft) {
