@@ -1130,13 +1130,13 @@ function updateGameStep(state: GameState, input: InputState): GameState {
         grayBoss.x <= state.cameraX + CANVAS_WIDTH &&
         grayBoss.y + grayBoss.height >= state.cameraY &&
         grayBoss.y <= state.cameraY + CANVAS_HEIGHT) {
-      // Enquadra a arena no instante em que o chefe aparece: o jogador fica
-      // um pouco abaixo do centro, deixando espaço para o chão e para o lançamento.
+      // Enquadra a arena no instante em que o chefe aparece: o jogador e o chão
+      // ficam mais baixos no quadro, com espaço livre para a sequência aérea.
       // Depois desse ajuste inicial, a câmera não acompanha mais o voo vertical.
       const maxCameraY = Math.max(0, state.levelHeight * TILE_SIZE - CANVAS_HEIGHT);
       const arenaCameraY = Math.max(
         0,
-        Math.min(maxCameraY, p.y + p.height / 2 - CANVAS_HEIGHT * 0.55)
+        Math.min(maxCameraY, p.y + p.height / 2 - CANVAS_HEIGHT * 0.62)
       );
       grayBoss.grayChaserCameraX = state.cameraX;
       grayBoss.grayChaserCameraY = arenaCameraY;
@@ -1144,7 +1144,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     }
     if (grayBoss && grayBoss.grayChaserCameraX !== undefined) {
       // A arena do papagaio cinza fica totalmente fixa nos dois eixos.
-      // Mesmo quando o jogador é lançado para fora do topo, a câmera não acompanha.
+      // O motor limita o lançamento para que o jogador continue visível no quadro.
       state.cameraX = grayBoss.grayChaserCameraX;
       state.cameraY = grayBoss.grayChaserCameraY ?? state.cameraY;
     } else if (state.boss && state.boss.active && state.boss.kind !== 'parrot_tornado') {
@@ -1996,14 +1996,22 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     enemy.vx = enemy.walkDir * 4.5;
     enemy.vy = 0;
 
+    const flightTop = state.cameraY + CANVAS_HEIGHT * 0.3;
     if (enemy.grayChaserLaunchTimer > 0) {
       p.vy = -18;
+      // A câmera da arena fica parada; limite a subida para que o avatar e a
+      // mira não sumam acima do quadro durante o lançamento.
+      if (p.y < flightTop) {
+        p.y = flightTop;
+        p.vy = 0;
+      }
+      enemy.grayChaserAimY = p.y + p.height / 2;
       enemy.grayChaserLaunchTimer--;
       return;
     }
 
-    enemy.grayChaserHoldY ??= p.y;
-    p.y = enemy.grayChaserHoldY;
+    enemy.grayChaserHoldY ??= Math.max(p.y, flightTop);
+    p.y = Math.max(enemy.grayChaserHoldY, flightTop);
     p.vy = 0;
 
     // The player controls the crosshair; its final position is kept unchanged.
@@ -2012,8 +2020,8 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     const currentAimX = enemy.grayChaserAimX ?? (p.x + p.width / 2);
     const aimDirection = input.left ? -1 : input.right ? 1 : 0;
     enemy.grayChaserAimX = Math.max(arenaMinX, Math.min(arenaMaxX, currentAimX + aimDirection * 5));
-    // Mantém a altura da mira do jogador constante durante toda a queda.
-    enemy.grayChaserAimY ??= p.y + p.height / 2;
+    // A mira fica alinhada ao jogador agora visível dentro da arena fixa.
+    enemy.grayChaserAimY = p.y + p.height / 2;
     enemy.grayChaserTimer = (enemy.grayChaserTimer || 0) - 1;
     if (enemy.grayChaserTimer <= 0) {
       enemy.grayChaserPhase = 'strike';
