@@ -1854,14 +1854,16 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     const batch = (enemy as any).grayChaserBrickBatch ?? 0;
     let groundY = enemy.grayChaserGroundY ?? (state.cameraY + CANVAS_HEIGHT - TILE_SIZE);
     let floorRow = Math.min(state.levelHeight - 1, Math.floor(groundY / TILE_SIZE));
-    // Expande o mapa para a pilha continuar crescendo sem limite vertical.
-    while (floorRow - 1 - batch * 2 < 2) {
-      const shift = TILE_SIZE * 2;
-      state.tiles.unshift(
-        Array.from({ length: state.levelWidth }, () => ({ type: 'empty' as const })),
+    // Expande o mapa em um único passo. Evita um loop de expansão por frame,
+    // que pode congelar o jogo quando a pilha de tijolos cresce.
+    const rowsToAdd = Math.max(0, Math.ceil((2 - (floorRow - 1 - batch * 2)) / 2));
+    if (rowsToAdd > 0) {
+      const shift = TILE_SIZE * rowsToAdd;
+      const newRows = Array.from({ length: rowsToAdd * 2 }, () =>
         Array.from({ length: state.levelWidth }, () => ({ type: 'empty' as const }))
       );
-      state.levelHeight += 2;
+      state.tiles.unshift(...newRows);
+      state.levelHeight += rowsToAdd * 2;
       const shiftObject = (obj: any) => {
         if (!obj || typeof obj !== 'object') return;
         if (typeof obj.y === 'number') obj.y += shift;
@@ -1880,7 +1882,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       }
       state.cameraY += shift;
       groundY += shift;
-      floorRow += 2;
+      floorRow += rowsToAdd * 2;
       enemy.grayChaserGroundY = groundY;
     }
 
