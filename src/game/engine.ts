@@ -2082,9 +2082,12 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     // papagaio cair para o chão nem interrompe a perseguição.
     const airY = (enemy as any).grayChaserAirHuntY ?? enemy.y;
     (enemy as any).grayChaserAirHuntY = airY;
-    enemy.y = airY;
+    // No padrão invertido, ele avança em pequenos pulos em vez de correr.
+    const hopFrame = ((enemy as any).grayChaserHopFrame ?? 0) + 1;
+    (enemy as any).grayChaserHopFrame = hopFrame % 48;
+    enemy.y = airY - Math.abs(Math.sin(hopFrame / 48 * Math.PI * 2)) * 22;
     if (enemy.walkDir !== -1 && enemy.walkDir !== 1) enemy.walkDir = 1;
-    const nextX = enemy.x + enemy.walkDir * 4.5;
+    const nextX = enemy.x + enemy.walkDir * 2.6;
     const probeX = enemy.walkDir > 0 ? nextX + enemy.width - 1 : nextX;
     const firstRow = Math.floor(enemy.y / TILE_SIZE);
     const lastRow = Math.floor((enemy.y + enemy.height - 1) / TILE_SIZE);
@@ -2097,7 +2100,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     } else {
       enemy.x = nextX;
     }
-    enemy.vx = enemy.walkDir * 4.5;
+    enemy.vx = enemy.walkDir * 2.6;
     enemy.vy = 0;
     return;
   }
