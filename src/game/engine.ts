@@ -1898,19 +1898,16 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       enemy.vx = 0;
       return;
     }
-    // Patrulha em movimento contínuo: só inverte a direção ao tocar nos limites.
-    // A posição nunca é reposicionada para o centro nem para a posição do jogador.
-    const worldMaxX = Math.max(0, state.levelWidth * TILE_SIZE - enemy.width);
-    const center = enemy.grayChaserPatrolCenterX ?? (enemy.x + enemy.width / 2);
-    const leftLimit = Math.max(0, center - 220);
-    const rightLimit = Math.min(worldMaxX, center + 220);
+    // Patrulha restrita à arena visível: nunca sai da tela nem reaparece em outro ponto.
+    const arenaLeft = state.cameraX + 24;
+    const arenaRight = Math.max(arenaLeft, state.cameraX + CANVAS_WIDTH - enemy.width - 24);
     if (enemy.walkDir !== -1 && enemy.walkDir !== 1) enemy.walkDir = 1;
     const nextX = enemy.x + enemy.walkDir * 4.5;
-    if (nextX < leftLimit) {
-      enemy.x = leftLimit;
+    if (nextX <= arenaLeft) {
+      enemy.x = arenaLeft;
       enemy.walkDir = 1;
-    } else if (nextX > rightLimit) {
-      enemy.x = rightLimit;
+    } else if (nextX >= arenaRight) {
+      enemy.x = arenaRight;
       enemy.walkDir = -1;
     } else {
       enemy.x = nextX;
@@ -1928,18 +1925,16 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     p.isGrounded = false;
     p.isJumping = true;
 
-    // O chefe patrulha durante a subida e durante os seis segundos de mira.
-    const worldMaxX = Math.max(0, state.levelWidth * TILE_SIZE - enemy.width);
-    const patrolCenter = enemy.grayChaserPatrolCenterX ?? (enemy.x + enemy.width / 2);
-    const patrolLeft = Math.max(0, patrolCenter - 220);
-    const patrolRight = Math.max(patrolLeft, Math.min(worldMaxX, patrolCenter + 220));
+    // Patrulha sempre dentro da arena travada da luta, sem teletransporte.
+    const arenaLeft = state.cameraX + 24;
+    const arenaRight = Math.max(arenaLeft, state.cameraX + CANVAS_WIDTH - enemy.width - 24);
     if (enemy.walkDir !== -1 && enemy.walkDir !== 1) enemy.walkDir = 1;
     const patrolNextX = enemy.x + enemy.walkDir * 4.5;
-    if (patrolNextX <= patrolLeft) {
-      enemy.x = patrolLeft;
+    if (patrolNextX <= arenaLeft) {
+      enemy.x = arenaLeft;
       enemy.walkDir = 1;
-    } else if (patrolNextX >= patrolRight) {
-      enemy.x = patrolRight;
+    } else if (patrolNextX >= arenaRight) {
+      enemy.x = arenaRight;
       enemy.walkDir = -1;
     } else {
       enemy.x = patrolNextX;
