@@ -1138,8 +1138,18 @@ function updateGameStep(state: GameState, input: InputState): GameState {
       grayBoss.grayChaserCameraY = state.cameraY;
     }
     if (grayBoss && grayBoss.grayChaserCameraX !== undefined) {
+      // Arena fixa na horizontal; acompanha o jogador durante o lançamento e a queda guiada.
       state.cameraX = grayBoss.grayChaserCameraX;
-      state.cameraY = grayBoss.grayChaserCameraY ?? state.cameraY;
+      const grayPhase = grayBoss.grayChaserPhase || 'chase';
+      const isPlayerAirSequence =
+        grayPhase === 'tracking' || grayPhase === 'strike' || grayPhase === 'air_hunt';
+      if (isPlayerAirSequence) {
+        const maxCameraY = Math.max(0, state.levelHeight * TILE_SIZE - CANVAS_HEIGHT);
+        const targetCameraY = Math.max(0, Math.min(maxCameraY, p.y - CANVAS_HEIGHT * 0.42));
+        state.cameraY += (targetCameraY - state.cameraY) * 0.32;
+      } else {
+        state.cameraY = grayBoss.grayChaserCameraY ?? state.cameraY;
+      }
     } else if (state.boss && state.boss.active && state.boss.kind !== 'parrot_tornado') {
       state.cameraX = state.boss.arenaLeftPx;
       state.cameraY = stepStageCamera(state.cameraY, p.y, state.levelHeight * TILE_SIZE, CANVAS_HEIGHT);
@@ -2309,19 +2319,20 @@ function checkEnemyCollision(state: GameState) {
       // Acting is purely defensive: Hennry must never defeat an enemy, including by stomping.
       if (isDisguised) return;
       if (enemy.type === 'gray_chaser') {
-        // O chefe só pode receber dano na fase de caça aérea, após a mira
-        // controlada pelo jogador. Pulos normais e o superpulo são invulneráveis.
-        if (enemy.grayChaserPhase !== 'air_hunt' || !(p as any).grayChaserFastFall) return;
-        if (p.vy > 0 && p.y + p.height - enemy.y < TILE_SIZE / 2) {
-          if (defeatEnemy(enemy, 30)) {
-            p.vy = JUMP_IMPULSE * 0.6;
-            state.score += 500;
-            playStompSfx();
-            addParticles(state, enemy.x + enemy.width / 2, enemy.y, '#9ca3af', 24);
-          }
-        } else {
+        // Só a queda rápida escolhida pela mira pode ferir a cabeça.
+        // Qualquer outro contato com o chefe machuca o jogador.
+        const aimedFall = enemy.grayChaserPhase === 'air_hunt' &&
+          (p as any).grayChaserFastFall === true;
+        const horizontalHeadOverlap =
+          p.x + p.width > enemy.x + 5 && p.x < enemy.x + enemy.width - 5;
+        const previousBottom = p.y + p.height - p.vy;
+        const crossedHead = p.vy > 0 &&
+          p.y + p.height >= enemy.y - 8 &&
+          previousBottom <= enemy.y + 30;
+        if (!aimedFall || !horizontalHeadOverlap || !crossedHead) {
           hurtPlayer(state, enemy.x + enemy.width / 2);
         }
+        // O dano válido da queda guiada é aplicado exclusivamente em updateGrayChaser.
         return;
       }
       if (enemy.type === 'blue_cat') {
@@ -2851,9 +2862,6 @@ function bossBodyHit(state: GameState, b: NonNullable<GameState['boss']>, width:
     if (b.orangeForm === 'red') {
       if (p.invincibleFrames <= 0) hurtPlayer(state, b.x);
       return;
-    }
-    if ((p as any).orangeBossLaunchActive === true && p.isGrounded) {
-      (p as any).orangeBossLaunchActive = false;
     }
     const launchedByBoss = (p as any).orangeBossLaunchActive === true;
     const feet = p.y + p.height;
