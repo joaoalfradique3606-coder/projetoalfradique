@@ -1130,10 +1130,17 @@ function updateGameStep(state: GameState, input: InputState): GameState {
         grayBoss.x <= state.cameraX + CANVAS_WIDTH &&
         grayBoss.y + grayBoss.height >= state.cameraY &&
         grayBoss.y <= state.cameraY + CANVAS_HEIGHT) {
-      // Só fixa a arena quando o chefe está realmente visível nos dois eixos.
-      // Evita capturar uma câmera ainda enquadrando o céu/chão errado.
+      // Enquadra a arena no instante em que o chefe aparece: o jogador fica
+      // um pouco abaixo do centro, deixando espaço para o chão e para o lançamento.
+      // Depois desse ajuste inicial, a câmera não acompanha mais o voo vertical.
+      const maxCameraY = Math.max(0, state.levelHeight * TILE_SIZE - CANVAS_HEIGHT);
+      const arenaCameraY = Math.max(
+        0,
+        Math.min(maxCameraY, p.y + p.height / 2 - CANVAS_HEIGHT * 0.55)
+      );
       grayBoss.grayChaserCameraX = state.cameraX;
-      grayBoss.grayChaserCameraY = state.cameraY;
+      grayBoss.grayChaserCameraY = arenaCameraY;
+      state.cameraY = arenaCameraY;
     }
     if (grayBoss && grayBoss.grayChaserCameraX !== undefined) {
       // A arena do papagaio cinza fica totalmente fixa nos dois eixos.
