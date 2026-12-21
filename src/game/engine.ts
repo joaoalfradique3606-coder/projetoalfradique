@@ -1852,8 +1852,38 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
   if (phase === 'brick_rain') {
     // Cada lote contém dez tijolos: cinco colunas por duas fileiras.
     const batch = (enemy as any).grayChaserBrickBatch ?? 0;
-    const groundY = enemy.grayChaserGroundY ?? (state.cameraY + CANVAS_HEIGHT - TILE_SIZE);
-    const floorRow = Math.min(state.levelHeight - 1, Math.floor(groundY / TILE_SIZE));
+    let groundY = enemy.grayChaserGroundY ?? (state.cameraY + CANVAS_HEIGHT - TILE_SIZE);
+    let floorRow = Math.min(state.levelHeight - 1, Math.floor(groundY / TILE_SIZE));
+    // A pilha pode crescer sem limite: quando chega ao topo do mapa,
+    // acrescenta duas fileiras vazias acima e desloca o mundo junto com a câmera.
+    while (floorRow - 1 - batch * 2 < 1) {
+      const shift = TILE_SIZE * 2;
+      state.tiles.unshift(
+        Array.from({ length: state.levelWidth }, () => ({ type: 'empty' as const })),
+        Array.from({ length: state.levelWidth }, () => ({ type: 'empty' as const }))
+      );
+      state.levelHeight += 2;
+      const shiftObject = (obj: any) => {
+        if (!obj || typeof obj !== 'object') return;
+        if (typeof obj.y === 'number') obj.y += shift;
+        for (const key of ['grayChaserGroundY', 'grayChaserAimY', 'grayChaserHoldY', 'grayChaserAirHuntY']) {
+          if (typeof obj[key] === 'number') obj[key] += shift;
+        }
+      };
+      shiftObject(state.player);
+      shiftObject(state.boss);
+      shiftObject(state.allyBird);
+      shiftObject(state.paperParrot);
+      shiftObject(state.phoneOrbit);
+      for (const key of Object.keys(state)) {
+        const value = (state as any)[key];
+        if (Array.isArray(value) && key !== 'tiles') value.forEach(shiftObject);
+      }
+      state.cameraY += shift;
+      groundY += shift;
+      floorRow += 2;
+      enemy.grayChaserGroundY = groundY;
+    }
     const centerCol = Math.max(2, Math.min(state.levelWidth - 3,
       Math.floor((state.cameraX + CANVAS_WIDTH / 2) / TILE_SIZE)));
     let queue = (enemy as any).grayChaserBrickQueue as any[] | undefined;
