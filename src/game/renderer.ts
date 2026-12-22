@@ -489,8 +489,11 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
         ctx.drawImage(activeSprite, -spriteW / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
         ctx.restore();
       }
-      if (enemy.grayChaserPhase === 'brick_rain') {
-        const markers = (enemy as any).grayChaserBrickAiming as Array<{col:number;targetRow:number;timer:number}> | undefined;
+      {
+        // A mira pertence à sequência de tijolos, não à animação do chefe.
+        // Desenhá-la enquanto houver marcador evita que suma quando a fase
+        // visual do chefe mudar durante a queda do tijolo.
+        const markers = (enemy as any).grayChaserBrickAiming as Array<{col:number;targetRow:number;timer:number;launched?:boolean}> | undefined;
         markers?.forEach(marker => {
           const mx = marker.col * TILE_SIZE + TILE_SIZE / 2;
           const my = marker.targetRow * TILE_SIZE + TILE_SIZE / 2;
