@@ -2051,10 +2051,19 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
 
     if (queue.length === 0 && aiming.length === 0 && falling.length === 0) {
       (enemy as any).grayChaserBrickBatch = batch + 1;
+      // Depois que todos os tijolos pousam, o papagaio permanece fora da tela.
+      // A mira acompanha o jogador por 5 segundos, trava por mais 2 e só então
+      // o chefe mergulha de volta na arena.
       enemy.x = Math.max(state.cameraX + 12, Math.min(state.cameraX + CANVAS_WIDTH - enemy.width - 12, p.x + p.width / 2 - enemy.width / 2));
-      enemy.y = state.cameraY - enemy.height - 2;
+      enemy.y = state.cameraY - enemy.height - 4;
+      enemy.vx = 0;
       enemy.vy = 0;
-      enemy.grayChaserPhase = 'fall';
+      enemy.grayChaserGroundY = (bottomVisibleRow + 1) * TILE_SIZE;
+      enemy.grayChaserAimX = p.x + p.width / 2;
+      enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
+      enemy.grayChaserTimer = 5 * FPS;
+      (enemy as any).grayChaserAimLocked = false;
+      enemy.grayChaserPhase = 'launch';
     }
     return;
   }
@@ -2240,33 +2249,38 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       enemy.grayChaserPhase = 'fall';
       return;
     }
-    // Patrulha restrita à arena visível: nunca sai da tela nem reaparece em outro ponto.
+    // O papagaio não caminha: faz saltos laterais separados, com pausa
+    // curta entre eles, para escapar da mira sem sair dos limites da arena.
     const arenaLeft = state.cameraX + 24;
     const arenaRight = Math.max(arenaLeft, state.cameraX + CANVAS_WIDTH - enemy.width - 24);
-    // Guarda a altura da patrulha: encostar em uma parede/borda não faz o
-    // papagaio cair para o chão nem interrompe a perseguição.
-    const airY = (enemy as any).grayChaserAirHuntY ?? enemy.y;
-    (enemy as any).grayChaserAirHuntY = airY;
-    // No padrão invertido, ele avança em pequenos pulos em vez de correr.
     const hopFrame = ((enemy as any).grayChaserHopFrame ?? 0) + 1;
-    (enemy as any).grayChaserHopFrame = hopFrame % 48;
-    enemy.y = airY - Math.abs(Math.sin(hopFrame / 48 * Math.PI * 2)) * 22;
+    const hopDuration = 34;
+    const pauseDuration = 12;
+    const cycle = hopDuration + pauseDuration;
+    (enemy as any).grayChaserHopFrame = hopFrame % cycle;
     if (enemy.walkDir !== -1 && enemy.walkDir !== 1) enemy.walkDir = 1;
-    const nextX = enemy.x + enemy.walkDir * 2.6;
-    const probeX = enemy.walkDir > 0 ? nextX + enemy.width - 1 : nextX;
-    const firstRow = Math.floor(enemy.y / TILE_SIZE);
-    const lastRow = Math.floor((enemy.y + enemy.height - 1) / TILE_SIZE);
-    let wallAhead = false;
-    for (let row = firstRow; row <= lastRow; row++) {
-      if (isSolid(getTile(state, Math.floor(probeX / TILE_SIZE), row))) wallAhead = true;
+    const frameInCycle = hopFrame % cycle;
+    if (frameInCycle === 1) {
+      (enemy as any).grayChaserHopStartX = enemy.x;
+      (enemy as any).grayChaserHopStartY = enemy.y;
+      const proposed = enemy.x + enemy.walkDir * 118;
+      if (proposed < arenaLeft || proposed > arenaRight) enemy.walkDir *= -1;
+      (enemy as any).grayChaserHopTargetX = Math.max(arenaLeft, Math.min(arenaRight, enemy.x + enemy.walkDir * 118));
     }
-    if (nextX <= arenaLeft || nextX >= arenaRight || wallAhead) {
-      enemy.walkDir *= -1;
+    if (frameInCycle > 0 && frameInCycle <= hopDuration) {
+      const t = frameInCycle / hopDuration;
+      const startX = (enemy as any).grayChaserHopStartX ?? enemy.x;
+      const targetX = (enemy as any).grayChaserHopTargetX ?? enemy.x;
+      const baseY = (enemy as any).grayChaserHopStartY ?? enemy.y;
+      enemy.x = startX + (targetX - startX) * t;
+      enemy.y = baseY - Math.sin(t * Math.PI) * 54;
+      enemy.vx = (targetX - startX) / hopDuration;
+      enemy.vy = 0;
     } else {
-      enemy.x = nextX;
+      enemy.vx = 0;
+      enemy.vy = 0;
+      enemy.y = (enemy as any).grayChaserHopStartY ?? enemy.y;
     }
-    enemy.vx = enemy.walkDir * 2.6;
-    enemy.vy = 0;
     return;
   }
   if (phase === 'tracking') {
