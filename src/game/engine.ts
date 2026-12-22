@@ -2179,7 +2179,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       p.isJumping = true;
       enemy.grayChaserHits = (enemy.grayChaserHits ?? 0) + 1;
       enemy.hp = Math.max(0, (enemy.hp ?? 6) - 1);
-      if (enemy.hp === 1 && !(enemy as any).grayChaserFlipTriggered) {
+      if (enemy.hp === 3 && !(enemy as any).grayChaserFlipTriggered) {
         // Mantém a tela em pé: o chefe apenas arremessa o jogador para o lado.
         (enemy as any).grayChaserFlipTriggered = true;
         const launchDir = p.x + p.width / 2 < enemy.x + enemy.width / 2 ? -1 : 1;
@@ -2201,11 +2201,22 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         enemy.grayChaserPhase = 'chase';
         (enemy as any).grayChaserFallingBricks = [];
       } else {
-        // Só um acerto confirmado libera o próximo lote de dez tijolos.
+        // O primeiro acerto (4 -> 3 vidas) inicia a transformação:
+        // o tornado gira por cinco segundos, sem girar/inverter a tela.
         (enemy as any).grayChaserBrickQueue = undefined;
         (enemy as any).grayChaserFallingBricks = [];
+        (enemy as any).grayChaserBrickAiming = [];
         (enemy as any).grayChaserBrickSpawnTimer = 0;
-        enemy.grayChaserPhase = 'brick_rain';
+        if (enemy.hp === 3 && (enemy as any).grayChaserFlipTriggered) {
+          enemy.grayChaserPhase = 'gray_flip_spin';
+          enemy.grayChaserTimer = 5 * FPS;
+          (enemy as any).grayChaserSpinElapsed = 0;
+          (enemy as any).grayChaserFlipped = false;
+          (enemy as any).grayChaserExitGrounded = false;
+        } else {
+          // Os próximos acertos mantêm o ciclo de blocos da luta.
+          enemy.grayChaserPhase = 'brick_rain';
+        }
         enemy.vx = 0;
         enemy.vy = 0;
       }
