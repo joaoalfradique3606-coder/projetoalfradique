@@ -128,7 +128,7 @@ describe('chefe rosa', () => {
     expect(distanceAfter).toBeLessThan(distanceBefore);
   });
 
-  it('remove cada filhote após cinco segundos', () => {
+  it('mantém cada filhote na arena até ser derrotado, mesmo após cinco segundos', () => {
     const { state, boss } = startPinkBoss();
     boss.pinkEggsLaid = 3;
     boss.attackTimer = 10000;
@@ -140,7 +140,7 @@ describe('chefe rosa', () => {
     for (let i = 0; i < 299; i++) updateGame(state, idle);
     expect(boss.copies).toHaveLength(1);
     updateGame(state, idle);
-    expect(boss.copies).toHaveLength(0);
+    expect(boss.copies).toHaveLength(1);
   });
 
   it('ao tocar um filhote no chão, o jogador não perde vida e o filhote é derrotado', () => {
@@ -585,19 +585,41 @@ describe('chefe rosa', () => {
     expect(bossFirstStep).toBeGreaterThan(2);
     expect(bossFirstStep).toBeLessThanOrEqual(2.2);
     expect(bossFirstStep).toBeLessThan(playerFirstStep);
-    expect(boss.y).toBe(eggReleaseY);
+    expect(boss.y).toBeGreaterThan(eggReleaseY);
     expect(boss.diveTargetX).toBeCloseTo(boss.x);
 
     for (let i = 1; i < 179; i++) updateGame(state, idle);
     expect(boss.pinkMode).toBe('pre_dive');
-    expect(boss.y).toBe(eggReleaseY);
+    const trackedY = Math.max(state.cameraY + 90 + 72 * 1.55, player.y - 18);
+    expect(Math.abs(boss.y - trackedY)).toBeLessThanOrEqual(6);
     updateGame(state, idle);
     expect(boss.pinkMode).toBe('dive_lock');
     const stoppedInAirX = boss.x;
+    const stoppedInAirY = boss.y;
     expect(boss.diveTargetX).toBeCloseTo(stoppedInAirX);
     updateGame(state, idle);
     expect(boss.pinkMode).toBe('dive');
     expect(boss.x).toBeCloseTo(stoppedInAirX);
+    expect(boss.y).toBe(stoppedInAirY);
+  });
+
+  it('acompanha verticalmente o jogador durante a perseguição aérea', () => {
+    const { state, boss } = startPinkBoss();
+    boss.stage = 3;
+    boss.pinkMode = 'pre_dive';
+    boss.pinkModeTimer = 0;
+    boss.attackTimer = 10000;
+    const player = state.player;
+    player.y = floorYAt(state, player.x + player.width / 2, player.y) - player.height;
+    player.vx = 0; player.vy = 0; player.isGrounded = true; player.invincibleFrames = 10000;
+    const targetY = player.y - 18;
+    boss.y = targetY - 120;
+    const startingY = boss.y;
+
+    for (let i = 0; i < 20; i++) updateGame(state, idle);
+
+    expect(boss.y).toBeGreaterThan(startingY);
+    expect(Math.abs(boss.y - targetY)).toBeLessThan(12);
   });
 
   it('continua perseguindo o protagonista na altura fixa de liberação dos ovos', () => {

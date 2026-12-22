@@ -2289,8 +2289,13 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     const safePlayerMaxX = state.cameraX + CANVAS_WIDTH - p.width - 64;
     enemy.grayChaserHoldX = Math.max(safePlayerMinX, Math.min(safePlayerMaxX, enemy.grayChaserHoldX ?? p.x));
     enemy.grayChaserLaunchTimer ??= 24;
-    p.x = enemy.grayChaserHoldX;
-    p.vx = 0;
+    // Segura o ponto de lançamento durante a subida inicial; depois libera o direcional para controlar a mira.
+    if (enemy.grayChaserLaunchTimer > 0) {
+      p.x = enemy.grayChaserHoldX;
+      p.vx = 0;
+    } else {
+      p.x = Math.max(safePlayerMinX, Math.min(safePlayerMaxX, p.x));
+    }
     p.isGrounded = false;
     p.isJumping = true;
 
@@ -2311,11 +2316,10 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     enemy.vx = enemy.walkDir * 4.5;
     enemy.vy = 0;
 
-    const flightTop = state.cameraY - p.height - 8;
+    const flightTop = state.cameraY + Math.min(CANVAS_HEIGHT * 0.3, CANVAS_HEIGHT - p.height - 8);
     if (enemy.grayChaserLaunchTimer > 0) {
       p.vy = -18;
-      // A câmera da arena fica parada; limite a subida para que o avatar e a
-      // mira não sumam acima do quadro durante o lançamento.
+      // A câmera fica parada; mantenha o avatar e a mira na faixa superior visível.
       if (p.y < flightTop) {
         p.y = flightTop;
         p.vy = 0;
@@ -3357,7 +3361,7 @@ function trackPinkBirdAbovePlayer(state: GameState, b: NonNullable<GameState['bo
   if (holdY === undefined) {
     const scale = b.pinkTransformScale ?? (b.stage >= 3 ? 1.55 : 1);
     const targetY = Math.max(state.cameraY + 90 + 72 * scale, p.y - 18);
-    b.y += Math.max(-3.5, Math.min(3.5, targetY - b.y));
+    b.y += Math.max(-6, Math.min(6, targetY - b.y));
   } else {
     b.y = holdY;
   }
@@ -3444,7 +3448,7 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
       }
     }
   } else if (mode === 'pre_dive') {
-    trackPinkBirdAbovePlayer(state, b, left, right, b.pinkEggReleaseY ?? b.y);
+    trackPinkBirdAbovePlayer(state, b, left, right);
     b.diveTargetX = b.x;
     if (b.pinkModeTimer >= 180) {
       b.pinkModeTimer = 0;

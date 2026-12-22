@@ -7,7 +7,7 @@ vi.mock('./music', () => ({
   playEggCrackSfx: vi.fn(), playBirdChirpSfx: vi.fn(), stop: vi.fn(),
 }));
 
-import { CANVAS_HEIGHT } from './constants';
+import { CANVAS_HEIGHT, CANVAS_WIDTH } from './constants';
 import { updateGame } from './engine';
 import { createInitialState } from './level';
 import type { Enemy, InputState } from './types';
@@ -49,5 +49,14 @@ describe('gray chaser arena camera', () => {
     expect(state.player.y).toBeGreaterThanOrEqual(lockedCameraY + CANVAS_HEIGHT * 0.3);
     expect(state.player.y + state.player.height).toBeLessThan(lockedCameraY + CANVAS_HEIGHT);
     expect(boss.grayChaserAimY).toBeCloseTo(state.player.y + state.player.height / 2);
+    expect(boss.grayChaserAimX).toBeGreaterThan(state.cameraX);
+    expect(boss.grayChaserAimX).toBeLessThan(state.cameraX + CANVAS_WIDTH);
+    expect(boss.grayChaserAimY).toBeGreaterThanOrEqual(state.cameraY);
+    expect(boss.grayChaserAimY).toBeLessThan(state.cameraY + CANVAS_HEIGHT);
+
+    const aimXBeforeControl = boss.grayChaserAimX!;
+    for (let frame = 0; frame < 8; frame++) updateGame(state, { ...IDLE_INPUT, right: true });
+    expect(boss.grayChaserAimX).toBeGreaterThan(aimXBeforeControl);
+    expect(boss.grayChaserAimX).toBeLessThan(state.cameraX + CANVAS_WIDTH);
   });
 });
