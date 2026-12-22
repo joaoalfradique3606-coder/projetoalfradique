@@ -1986,6 +1986,9 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
 
     for (let i = aiming.length - 1; i >= 0; i--) {
       const marker = aiming[i];
+      // A mira fica visível durante a contagem e continua travada no alvo
+      // enquanto o tijolo percorre a queda. Só some quando ele pousa/cancela.
+      if (marker.launched) continue;
       marker.timer--;
       if (marker.timer <= 0) {
         const safeCol = getSafeColumn(marker.col);
@@ -1996,18 +1999,20 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         marker.col = safeCol;
         const targetRow = getLandingRow(safeCol);
         if (targetRow === null) {
-          aiming.splice(i, 1);
+          marker.timer = 1;
           continue;
         }
         marker.targetRow = targetRow;
+        marker.timer = 0;
+        marker.launched = true;
         falling.push({
           x: safeCol * TILE_SIZE,
           y: state.cameraY - TILE_SIZE * 2,
           col: safeCol,
           targetRow,
           vy: 0,
+          marker,
         });
-        aiming.splice(i, 1);
       }
     }
 
@@ -2019,6 +2024,8 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       // Se o jogador entrar na trajetória, cancela o tijolo. Ele nunca
       // teletransporta para outra coluna nem esmaga/tira vida do personagem.
       if (grayChaserBrickOverlapsPlayer(brick.x, brick.y, TILE_SIZE, p)) {
+        const markerIndex = aiming.indexOf(brick.marker);
+        if (markerIndex >= 0) aiming.splice(markerIndex, 1);
         falling.splice(i, 1);
         continue;
       }
@@ -2036,6 +2043,8 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
           state.tiles[targetRow][brick.col] = { type: 'brick' };
           brick.y = targetY;
         }
+        const markerIndex = aiming.indexOf(brick.marker);
+        if (markerIndex >= 0) aiming.splice(markerIndex, 1);
         falling.splice(i, 1);
       }
     }
