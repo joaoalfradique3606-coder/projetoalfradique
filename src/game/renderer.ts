@@ -510,8 +510,13 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
           ctx.restore();
         });
       }
-      if (enemy.grayChaserPhase === 'tracking' || enemy.grayChaserPhase === 'locked' || enemy.grayChaserPhase === 'launch') {
-        const ax = enemy.grayChaserAimX ?? enemy.x, ay = enemy.grayChaserAimY ?? enemy.y;
+      // A mira aérea continua visível durante todas as etapas em que o alvo
+      // está ativo: perseguição, trava, queda do chefe e preparação do próximo salto.
+      // Ela só é desligada pelo motor quando a sequência de ataque realmente começa.
+      const aimActive = ['tracking', 'locked', 'launch', 'fall'].includes(enemy.grayChaserPhase || '') &&
+        Number.isFinite(enemy.grayChaserAimX) && Number.isFinite(enemy.grayChaserAimY);
+      if (aimActive) {
+        const ax = enemy.grayChaserAimX!, ay = enemy.grayChaserAimY!;
         ctx.save(); ctx.strokeStyle = enemy.grayChaserPhase === 'locked' ? '#ef4444' : '#facc15'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(ax, ay, 16, 0, Math.PI * 2); ctx.moveTo(ax - 23, ay); ctx.lineTo(ax + 23, ay); ctx.moveTo(ax, ay - 23); ctx.lineTo(ax, ay + 23); ctx.stroke();
         if (enemy.grayChaserPhase === 'tracking' || enemy.grayChaserPhase === 'launch') {
