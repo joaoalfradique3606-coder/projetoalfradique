@@ -386,8 +386,10 @@ export function updateGame(state: GameState, input: InputState): GameState {
 }
 
 function updateGameStep(state: GameState, input: InputState): GameState {
-  const spinningBoss = state.enemies.some(e => e.type === 'gray_chaser' && !e.isDead && e.grayChaserPhase === 'gray_flip_spin');
+  const grayFlipBoss = state.enemies.find(e => e.type === 'gray_chaser' && !e.isDead);
+  const spinningBoss = grayFlipBoss?.grayChaserPhase === 'gray_flip_spin';
   if (spinningBoss) input = { ...input, left: false, right: false, run: false, jump: false, jumpPressed: false, shoot: false, shootPressed: false, coffeePressed: false };
+  else if ((grayFlipBoss as any)?.grayChaserFlipped) input = { ...input, left: input.right, right: input.left };
   // Play the death jingle exactly once when the player dies
   {
     const s = state as any;
@@ -2025,7 +2027,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       const shiftObject = (obj: any) => {
         if (!obj || typeof obj !== 'object') return;
         if (typeof obj.y === 'number') obj.y += shift;
-        for (const key of ['grayChaserGroundY', 'grayChaserAimY', 'grayChaserHoldY', 'grayChaserAirHuntY']) {
+        for (const key of ['grayChaserGroundY', 'grayChaserAimY', 'grayChaserFixedAimY', 'grayChaserHoldY', 'grayChaserAirHuntY']) {
           if (typeof obj[key] === 'number') obj[key] += shift;
         }
       };
@@ -2098,22 +2100,14 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       if (marker.launched) continue;
       marker.timer--;
       if (marker.timer <= 0) {
-        const safeCol = getSafeColumn(marker.col);
-        if (safeCol === null) {
-          marker.timer = 1;
-          continue;
-        }
-        marker.col = safeCol;
-        const targetRow = getLandingRow(safeCol);
-        if (targetRow === null) {
-          marker.timer = 1;
-          continue;
-        }
+        // Mantém a coluna anunciada: o tijolo pode cair exatamente na cabeça do jogador.
+        const targetRow = getLandingRow(marker.col);
+        if (targetRow === null) { marker.timer = 1; continue; }
         marker.targetRow = targetRow;
         marker.timer = 0;
         marker.launched = true;
         falling.push({
-          x: safeCol * TILE_SIZE,
+          x: marker.col * TILE_SIZE,
           y: state.cameraY - TILE_SIZE * 2,
           col: safeCol,
           targetRow,
@@ -2177,7 +2171,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       // A altura vertical da mira é definida uma vez e não acompanha pilhas
       // que cresçam nem os saltos do chefe.
       if (!Number.isFinite((enemy as any).grayChaserFixedAimY)) {
-        (enemy as any).grayChaserFixedAimY = enemy.grayChaserGroundY - 6;
+        (enemy as any).grayChaserFixedAimY = state.cameraY + CANVAS_HEIGHT * 0.72;
       }
       const aimMinX = state.cameraX + 32;
       const aimMaxX = state.cameraX + CANVAS_WIDTH - 32;
