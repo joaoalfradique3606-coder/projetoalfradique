@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findGrayChaserBrickLandingRow, grayChaserBrickOverlapsPlayer, grayChaserHasObstacleAt } from './grayChaserBricks';
+import { findGrayChaserBrickLandingRow, findGrayChaserFloorSurfaceY, grayChaserBrickOverlapsPlayer, grayChaserHasObstacleAt, isGrayChaserAimVisible } from './grayChaserBricks';
 
 const empty = () => ({ type: 'empty' });
 const ground = () => ({ type: 'ground' });
@@ -52,5 +52,36 @@ describe('chuva de tijolos do Papagaio Cinza', () => {
     tiles[2][2] = brick();
     expect(grayChaserHasObstacleAt(tiles, 96, 96, 40, 40, 48)).toBe(true);
     expect(grayChaserHasObstacleAt(tiles, 0, 96, 40, 40, 48)).toBe(false);
+  });
+});
+
+
+describe('mira e pouso da segunda fase', () => {
+  it('encontra o piso real e não a borda inferior da tela', () => {
+    const tiles = Array.from({ length: 12 }, () => Array.from({ length: 4 }, empty));
+    tiles[8][1] = ground();
+    tiles[9][1] = ground();
+    tiles[10][1] = ground();
+    expect(findGrayChaserFloorSurfaceY(tiles, 1, 11, 48)).toBe(8 * 48);
+  });
+
+  it('procura uma coluna vizinha quando a coluna do chefe está vazia', () => {
+    const tiles = Array.from({ length: 10 }, () => Array.from({ length: 3 }, empty));
+    tiles[8][2] = ground();
+    tiles[9][2] = ground();
+    expect(findGrayChaserFloorSurfaceY(tiles, 0, 9, 48)).toBe(8 * 48);
+  });
+
+  it('não considera uma coluna sem chão como superfície válida', () => {
+    const tiles = Array.from({ length: 8 }, () => [empty()]);
+    expect(findGrayChaserFloorSurfaceY(tiles, 0, 7, 48)).toBeNull();
+  });
+
+  it('mantém a mira visível durante o strike e a caça aérea', () => {
+    expect(isGrayChaserAimVisible('strike', 160, 300)).toBe(true);
+    expect(isGrayChaserAimVisible('air_hunt', 160, 300)).toBe(true);
+    expect(isGrayChaserAimVisible('tracking', 160, 300)).toBe(true);
+    expect(isGrayChaserAimVisible('strike', undefined, 300)).toBe(false);
+    expect(isGrayChaserAimVisible('chase', 160, 300)).toBe(false);
   });
 });
