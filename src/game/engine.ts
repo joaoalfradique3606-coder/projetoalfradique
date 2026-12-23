@@ -1,5 +1,5 @@
 import { GameState, InputState, Tile, Enemy, PowerUp } from './types';
-import { findGrayChaserBrickLandingRow, findGrayChaserFloorSurfaceY, grayChaserBrickOverlapsPlayer, grayChaserHasObstacleAt, grayChaserHasSupport, moveGrayChaserWithTileCollision } from './grayChaserBricks';
+import { findGrayChaserBrickLandingRow, findGrayChaserFloorSurfaceY, getOrSetGrayChaserFixedAimY, grayChaserBrickOverlapsPlayer, grayChaserHasObstacleAt, grayChaserHasSupport, moveGrayChaserWithTileCollision } from './grayChaserBricks';
 import { createAllyBird } from './allyBird';
 import { stepStageCamera, stepStageCameraX } from './camera';
 import {
@@ -1874,6 +1874,9 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     (enemy as any).grayChaserHealthInitialized = true;
   }
   const p = state.player;
+  // Uma única coordenada vertical mundial para a mira durante toda a luta.
+  // Mudanças no chão, nas pilhas e nos saltos do chefe não a recalculam.
+  const fixedAimY = getOrSetGrayChaserFixedAimY(enemy, state.cameraY, CANVAS_HEIGHT);
   const phase = enemy.grayChaserPhase || 'chase';
   if (phase === 'gray_flip_spin') {
     const spinElapsed = (enemy as any).grayChaserSpinElapsed ?? 0;
@@ -1977,7 +1980,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         enemy.grayChaserAimX = Math.max(state.cameraX + 32, Math.min(
           state.cameraX + CANVAS_WIDTH - 32, p.x + p.width / 2,
         ));
-        enemy.grayChaserAimY = (enemy as any).grayChaserFixedAimY ?? ((enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6);
+        enemy.grayChaserAimY = fixedAimY;
       } else {
         enemy.grayChaserPhase = 'brick_rain';
         (enemy as any).grayChaserBrickQueue = undefined;
@@ -2176,7 +2179,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       const aimMinX = state.cameraX + 32;
       const aimMaxX = state.cameraX + CANVAS_WIDTH - 32;
       enemy.grayChaserAimX = Math.max(aimMinX, Math.min(aimMaxX, p.x + p.width / 2));
-      enemy.grayChaserAimY = (enemy as any).grayChaserFixedAimY;
+      enemy.grayChaserAimY = fixedAimY;
       enemy.grayChaserTimer = 5 * FPS;
       (enemy as any).grayChaserAimLocked = false;
       enemy.grayChaserPhase = 'launch';
@@ -2233,7 +2236,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         const safeAimMinX = state.cameraX + 64;
         const safeAimMaxX = state.cameraX + CANVAS_WIDTH - 64;
         enemy.grayChaserAimX = Math.max(safeAimMinX, Math.min(safeAimMaxX, p.x + p.width / 2));
-        enemy.grayChaserAimY = (enemy as any).grayChaserFixedAimY ?? ((enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6);
+        enemy.grayChaserAimY = fixedAimY;
         enemy.grayChaserPatrolCenterX = enemy.x + enemy.width / 2;
         enemy.grayChaserHoldX = undefined;
         enemy.grayChaserHoldY = undefined;
@@ -2270,7 +2273,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       const aimMinX = state.cameraX + 32;
       const aimMaxX = state.cameraX + CANVAS_WIDTH - 32;
       enemy.grayChaserAimX = Math.max(aimMinX, Math.min(aimMaxX, p.x + p.width / 2));
-      enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
+      enemy.grayChaserAimY = fixedAimY;
     }
     enemy.grayChaserTimer = Math.max(0, (enemy.grayChaserTimer ?? 0) - 1);
     if (enemy.grayChaserTimer <= 0 && !(enemy as any).grayChaserAimLocked) {
@@ -2401,7 +2404,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       if (!(enemy as any).grayChaserAimLocked) {
         const aimMinX = state.cameraX + 32, aimMaxX = state.cameraX + CANVAS_WIDTH - 32;
         enemy.grayChaserAimX = Math.max(aimMinX, Math.min(aimMaxX, p.x + p.width / 2));
-        enemy.grayChaserAimY = (enemy as any).grayChaserFixedAimY ?? (groundY - 6);
+        enemy.grayChaserAimY = fixedAimY;
       }
     } else {
       (enemy as any).grayChaserTornadoForm = true;
@@ -2420,7 +2423,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       enemy.grayChaserAimX = Math.max(state.cameraX + 32, Math.min(state.cameraX + CANVAS_WIDTH - 32, p.x + p.width / 2));
     }
     if (!Number.isFinite(enemy.grayChaserAimY)) {
-      enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
+      enemy.grayChaserAimY = fixedAimY;
     }
     // Segura o ponto de lançamento durante a subida inicial; depois libera o direcional para controlar a mira.
     if (enemy.grayChaserLaunchTimer > 0) {
@@ -2477,7 +2480,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     const arenaMaxX = state.cameraX + CANVAS_WIDTH - 32;
     enemy.grayChaserAimControlX = Math.max(arenaMinX, Math.min(arenaMaxX, p.x + p.width / 2));
     enemy.grayChaserAimX = enemy.grayChaserAimControlX;
-    enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
+    enemy.grayChaserAimY = fixedAimY;
     enemy.grayChaserTimer = (enemy.grayChaserTimer || 0) - 1;
     if (enemy.grayChaserTimer <= 0) {
       enemy.grayChaserPhase = 'strike';
@@ -2539,7 +2542,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         enemy.grayChaserHoldX = p.x;
         enemy.grayChaserHoldY = undefined;
         enemy.grayChaserAimX = p.x + p.width / 2;
-        enemy.grayChaserAimY = floorY - 6;
+        enemy.grayChaserAimY = fixedAimY;
         enemy.grayChaserPatrolCenterX = enemy.x + enemy.width / 2;
         enemy.walkDir = enemy.walkDir === -1 ? -1 : 1;
         state.cameraShakeFrames = 18;
@@ -2565,7 +2568,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         enemy.grayChaserHoldX = p.x;
         enemy.grayChaserHoldY = undefined;
         enemy.grayChaserAimX = p.x + p.width / 2;
-        enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
+        enemy.grayChaserAimY = fixedAimY;
         enemy.grayChaserPatrolCenterX = enemy.x + enemy.width / 2;
         enemy.walkDir = enemy.walkDir === -1 ? -1 : 1;
         state.cameraShakeFrames = 18;
