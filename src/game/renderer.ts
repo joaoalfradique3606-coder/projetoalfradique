@@ -473,7 +473,9 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       const phase = enemy.grayChaserPhase || '';
       const postBrickChase = phase === 'chase' && (enemy.grayChaserBrickBatch ?? 0) > 0;
       const jumpingAgain = phase === 'chase' && !postBrickChase;
-      const tornadoOnly = postBrickChase || !jumpingAgain && (
+      const postBrickParrot = (enemy.grayChaserBrickBatch ?? 0) > 0 &&
+        (phase === 'tracking' || phase === 'strike' || phase === 'air_hunt' || phase === 'fall');
+      const tornadoOnly = !postBrickParrot && (postBrickChase || !jumpingAgain && (
         phase === 'air_hunt' ||
         !!enemy.grayChaserTornadoForm ||
         !!(enemy as any).grayChaserFlipped ||
@@ -482,7 +484,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
         phase === 'gray_rise' ||
         phase === 'tracking' ||
         phase === 'strike' ||
-        (phase === 'fall' && (enemy.grayChaserBrickBatch ?? 0) > 0));
+        (phase === 'fall' && (enemy.grayChaserBrickBatch ?? 0) > 0)));
       const activeSprite = tornadoOnly ? grayChaserTornadoOnlyImg : grayChaserParrotImg;
       if (activeSprite.complete && activeSprite.naturalWidth > 0) {
         const spriteH = enemy.height * 2.45;
