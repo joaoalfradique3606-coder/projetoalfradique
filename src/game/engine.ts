@@ -1,5 +1,5 @@
 import { GameState, InputState, Tile, Enemy, PowerUp } from './types';
-import { findGrayChaserBrickLandingRow, findGrayChaserFloorSurfaceY, grayChaserBrickOverlapsPlayer, grayChaserHasObstacleAt, moveGrayChaserWithTileCollision } from './grayChaserBricks';
+import { findGrayChaserBrickLandingRow, findGrayChaserFloorSurfaceY, grayChaserBrickOverlapsPlayer, grayChaserHasObstacleAt, grayChaserHasSupport, moveGrayChaserWithTileCollision } from './grayChaserBricks';
 import { createAllyBird } from './allyBird';
 import { stepStageCamera, stepStageCameraX } from './camera';
 import {
@@ -1834,7 +1834,11 @@ function stepGrayChaserBrickJump(state: GameState, enemy: Enemy) {
   const minX = state.cameraX + 24;
   const maxX = state.cameraX + CANVAS_WIDTH - enemy.width - 24;
   if (enemy.walkDir !== -1 && enemy.walkDir !== 1) enemy.walkDir = 1;
-  if (enemy.vy === 0) enemy.vy = -9;
+  // Só decola quando está realmente apoiado em um tile sólido. Bater no teto
+  // zera a velocidade, mas não pode ser confundido com uma aterrissagem.
+  if (enemy.vy === 0 && grayChaserHasSupport(state.tiles, enemy, TILE_SIZE)) {
+    enemy.vy = -9;
+  }
   const horizontal = moveGrayChaserWithTileCollision(
     state.tiles, enemy, enemy.walkDir * 4.5, 0, TILE_SIZE,
   );
@@ -1938,12 +1942,24 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     if (enemy.y <= skyY) {
       enemy.y = skyY;
       enemy.vy = 0;
-      enemy.grayChaserPhase = 'brick_rain';
-      (enemy as any).grayChaserBrickQueue = undefined;
-      (enemy as any).grayChaserBrickAiming = [];
-      (enemy as any).grayChaserFallingBricks = [];
-      (enemy as any).grayChaserBrickSpawnTimer = 0;
       (enemy as any).grayChaserTornadoForm = true;
+      if ((enemy as any).grayChaserRetryAfterRise) {
+        // Após acerto ou erro, não repete a chuva: volta direto à mira e ao mergulho.
+        (enemy as any).grayChaserRetryAfterRise = false;
+        enemy.grayChaserPhase = 'launch';
+        enemy.grayChaserTimer = 5 * FPS;
+        enemy.grayChaserAimLocked = false;
+        enemy.grayChaserAimX = Math.max(state.cameraX + 32, Math.min(
+          state.cameraX + CANVAS_WIDTH - 32, p.x + p.width / 2,
+        ));
+        enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
+      } else {
+        enemy.grayChaserPhase = 'brick_rain';
+        (enemy as any).grayChaserBrickQueue = undefined;
+        (enemy as any).grayChaserBrickAiming = [];
+        (enemy as any).grayChaserFallingBricks = [];
+        (enemy as any).grayChaserBrickSpawnTimer = 0;
+      }
     }
     return;
   }
@@ -2329,14 +2345,16 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
           // Depois do impacto, ele sobe em forma de tornado e só então
           // reinicia outro ataque de dez blocos.
           enemy.grayChaserPhase = 'gray_rise';
-          enemy.grayChaserRiseDelay = (enemy.grayChaserBrickBatch ?? 0) > 0 ? 2 * FPS : undefined;
+          enemy.grayChaserRiseDelay = 2 * FPS;
+          (enemy as any).grayChaserRetryAfterRise = true;
         }
         enemy.vx = 0;
         enemy.vy = 0;
       }
       return;
     }
-    const playerHasLanded = p.isGrounded && p.vy === 0;
+    const playerHasLanded = (p.isGrounded && p.vy === 0) ||
+      (!(p as any).grayChaserFastFall && p.vy === 0);
     if (playerHasLanded) {
       // Se a mira errou, o chefe volta ao chão e recomeça a sequência de 15 pulos.
       enemy.y = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - enemy.height;
@@ -2354,6 +2372,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       // e sobe para iniciar uma nova perseguição com mira.
       enemy.grayChaserPhase = 'gray_rise';
       enemy.grayChaserRiseDelay = 2 * FPS;
+      (enemy as any).grayChaserRetryAfterRise = true;
       (enemy as any).grayChaserTornadoForm = true;
       (enemy as any).grayChaserAimLocked = false;
       (p as any).grayChaserFastFall = false;
