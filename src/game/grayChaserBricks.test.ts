@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findGrayChaserBrickLandingRow, findGrayChaserFloorSurfaceY, grayChaserBrickOverlapsPlayer, grayChaserHasObstacleAt, isGrayChaserAimVisible, moveGrayChaserWithTileCollision } from './grayChaserBricks';
+import { findGrayChaserBrickLandingRow, findGrayChaserFloorSurfaceY, grayChaserBrickOverlapsPlayer, grayChaserHasObstacleAt, isGrayChaserAimVisible, grayChaserHasSupport, moveGrayChaserWithTileCollision } from './grayChaserBricks';
 
 const empty = () => ({ type: 'empty' });
 const ground = () => ({ type: 'ground' });
@@ -112,5 +112,32 @@ describe('colisão do pulo do Papagaio Cinza com tijolos', () => {
     const hit = moveGrayChaserWithTileCollision(tiles, body, 0, -12, 48);
     expect(hit.hitCeiling).toBe(true);
     expect(body.y).toBe(3 * 48);
+  });
+});
+
+describe('pulo e colisão contínua do chefe', () => {
+  it('reconhece o topo de um tijolo como apoio para o próximo pulo', () => {
+    const tiles = Array.from({ length: 6 }, () => Array.from({ length: 4 }, empty));
+    tiles[3][1] = brick();
+    const body = { x: 50, y: 3 * 48 - 30, width: 30, height: 30 };
+    expect(grayChaserHasSupport(tiles, body, 48)).toBe(true);
+  });
+
+  it('não considera uma batida no teto como apoio para saltar de novo', () => {
+    const tiles = Array.from({ length: 6 }, () => Array.from({ length: 4 }, empty));
+    tiles[2][1] = brick();
+    const body = { x: 50, y: 3 * 48, width: 30, height: 30 };
+    const hit = moveGrayChaserWithTileCollision(tiles, body, 0, -20, 48);
+    expect(hit.hitCeiling).toBe(true);
+    expect(grayChaserHasSupport(tiles, body, 48)).toBe(false);
+  });
+
+  it('não atravessa um tijolo mesmo quando o deslocamento vertical é maior que um tile', () => {
+    const tiles = Array.from({ length: 8 }, () => Array.from({ length: 4 }, empty));
+    tiles[4][1] = brick();
+    const body = { x: 50, y: 2 * 48, width: 30, height: 30 };
+    const hit = moveGrayChaserWithTileCollision(tiles, body, 0, 100, 48);
+    expect(hit.landed).toBe(true);
+    expect(body.y).toBe(4 * 48 - 30);
   });
 });
