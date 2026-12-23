@@ -2182,8 +2182,6 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       const aimMinX = state.cameraX + 32;
       const aimMaxX = state.cameraX + CANVAS_WIDTH - 32;
       enemy.grayChaserAimX = Math.max(aimMinX, Math.min(aimMaxX, p.x + p.width / 2));
-      const aimMinY = state.cameraY + 32;
-      const aimMaxY = state.cameraY + CANVAS_HEIGHT - 32;
       enemy.grayChaserAimY = (enemy as any).grayChaserFixedAimY;
       enemy.grayChaserTimer = 5 * FPS;
       (enemy as any).grayChaserAimLocked = false;
