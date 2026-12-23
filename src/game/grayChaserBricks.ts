@@ -100,3 +100,62 @@ export function isGrayChaserAimVisible(
   return ['tracking', 'locked', 'launch', 'fall', 'strike', 'air_hunt'].includes(phase ?? '') &&
     Number.isFinite(aimX) && Number.isFinite(aimY);
 }
+
+
+/** Moves the boss one axis at a time, resolving every solid tile like a platform/wall. */
+export function moveGrayChaserWithTileCollision(
+  tiles: ReadonlyArray<ReadonlyArray<{ type: string } | undefined>>,
+  body: { x: number; y: number; width: number; height: number },
+  dx: number,
+  dy: number,
+  tileSize: number,
+): { hitWall: boolean; landed: boolean; hitCeiling: boolean } {
+  const result = { hitWall: false, landed: false, hitCeiling: false };
+  if (tileSize <= 0) return result;
+  const solid = (col: number, row: number) => SOLID_TILE_TYPES.has(tiles[row]?.[col]?.type ?? '');
+
+  if (dx !== 0) {
+    const nextX = body.x + dx;
+    const left = Math.floor(nextX / tileSize);
+    const right = Math.floor((nextX + body.width - 1) / tileSize);
+    const top = Math.floor(body.y / tileSize);
+    const bottom = Math.floor((body.y + body.height - 1) / tileSize);
+    let blocked = false;
+    for (let row = top; row <= bottom && !blocked; row++) {
+      for (let col = left; col <= right; col++) {
+        if (!solid(col, row)) continue;
+        blocked = true;
+        if (dx > 0) body.x = col * tileSize - body.width;
+        else body.x = (col + 1) * tileSize;
+        break;
+      }
+    }
+    if (!blocked) body.x = nextX;
+    result.hitWall = blocked;
+  }
+
+  if (dy !== 0) {
+    const nextY = body.y + dy;
+    const left = Math.floor(body.x / tileSize);
+    const right = Math.floor((body.x + body.width - 1) / tileSize);
+    const top = Math.floor(nextY / tileSize);
+    const bottom = Math.floor((nextY + body.height - 1) / tileSize);
+    let blocked = false;
+    for (let row = top; row <= bottom && !blocked; row++) {
+      for (let col = left; col <= right; col++) {
+        if (!solid(col, row)) continue;
+        blocked = true;
+        if (dy > 0) {
+          body.y = row * tileSize - body.height;
+          result.landed = true;
+        } else {
+          body.y = (row + 1) * tileSize;
+          result.hitCeiling = true;
+        }
+        break;
+      }
+    }
+    if (!blocked) body.y = nextY;
+  }
+  return result;
+}
