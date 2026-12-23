@@ -102,7 +102,23 @@ export function isGrayChaserAimVisible(
 }
 
 
-/** Moves the boss one axis at a time, resolving every solid tile like a platform/wall. */
+/** True when a solid tile is directly under the boss hitbox. */
+export function grayChaserHasSupport(
+  tiles: ReadonlyArray<ReadonlyArray<{ type: string } | undefined>>,
+  body: { x: number; y: number; width: number; height: number },
+  tileSize: number,
+): boolean {
+  if (tileSize <= 0) return false;
+  const row = Math.floor((body.y + body.height + 1) / tileSize);
+  const left = Math.floor(body.x / tileSize);
+  const right = Math.floor((body.x + body.width - 1) / tileSize);
+  for (let col = left; col <= right; col++) {
+    if (SOLID_TILE_TYPES.has(tiles[row]?.[col]?.type ?? '')) return true;
+  }
+  return false;
+}
+
+/** Swept, pixel-step collision against the same solid tile types as the game engine. */
 export function moveGrayChaserWithTileCollision(
   tiles: ReadonlyArray<ReadonlyArray<{ type: string } | undefined>>,
   body: { x: number; y: number; width: number; height: number },
@@ -112,50 +128,46 @@ export function moveGrayChaserWithTileCollision(
 ): { hitWall: boolean; landed: boolean; hitCeiling: boolean } {
   const result = { hitWall: false, landed: false, hitCeiling: false };
   if (tileSize <= 0) return result;
-  const solid = (col: number, row: number) => SOLID_TILE_TYPES.has(tiles[row]?.[col]?.type ?? '');
-
-  if (dx !== 0) {
-    const nextX = body.x + dx;
-    const left = Math.floor(nextX / tileSize);
-    const right = Math.floor((nextX + body.width - 1) / tileSize);
-    const top = Math.floor(body.y / tileSize);
-    const bottom = Math.floor((body.y + body.height - 1) / tileSize);
-    let blocked = false;
-    for (let row = top; row <= bottom && !blocked; row++) {
+  const solid = (x: number, y: number) => {
+    const left = Math.floor(x / tileSize);
+    const right = Math.floor((x + body.width - 1) / tileSize);
+    const top = Math.floor(y / tileSize);
+    const bottom = Math.floor((y + body.height - 1) / tileSize);
+    for (let row = top; row <= bottom; row++) {
       for (let col = left; col <= right; col++) {
-        if (!solid(col, row)) continue;
-        blocked = true;
-        if (dx > 0) body.x = col * tileSize - body.width;
-        else body.x = (col + 1) * tileSize;
-        break;
+        if (SOLID_TILE_TYPES.has(tiles[row]?.[col]?.type ?? '')) return true;
       }
     }
-    if (!blocked) body.x = nextX;
-    result.hitWall = blocked;
+    return false;
+  };
+  const horizontalSteps = Math.max(1, Math.ceil(Math.abs(dx)));
+  const horizontalStep = dx / horizontalSteps;
+  for (let i = 0; i < horizontalSteps && dx !== 0; i++) {
+    const nextX = body.x + horizontalStep;
+    if (solid(nextX, body.y)) {
+      const col = horizontalStep > 0
+        ? Math.floor((nextX + body.width - 1) / tileSize)
+        : Math.floor(nextX / tileSize);
+      body.x = horizontalStep > 0 ? col * tileSize - body.width : (col + 1) * tileSize;
+      result.hitWall = true;
+      break;
+    }
+    body.x = nextX;
   }
-
-  if (dy !== 0) {
-    const nextY = body.y + dy;
-    const left = Math.floor(body.x / tileSize);
-    const right = Math.floor((body.x + body.width - 1) / tileSize);
-    const top = Math.floor(nextY / tileSize);
-    const bottom = Math.floor((nextY + body.height - 1) / tileSize);
-    let blocked = false;
-    for (let row = top; row <= bottom && !blocked; row++) {
-      for (let col = left; col <= right; col++) {
-        if (!solid(col, row)) continue;
-        blocked = true;
-        if (dy > 0) {
-          body.y = row * tileSize - body.height;
-          result.landed = true;
-        } else {
-          body.y = (row + 1) * tileSize;
-          result.hitCeiling = true;
-        }
-        break;
-      }
+  const verticalSteps = Math.max(1, Math.ceil(Math.abs(dy)));
+  const verticalStep = dy / verticalSteps;
+  for (let i = 0; i < verticalSteps && dy !== 0; i++) {
+    const nextY = body.y + verticalStep;
+    if (solid(body.x, nextY)) {
+      const row = verticalStep > 0
+        ? Math.floor((nextY + body.height - 1) / tileSize)
+        : Math.floor(nextY / tileSize);
+      body.y = verticalStep > 0 ? row * tileSize - body.height : (row + 1) * tileSize;
+      if (verticalStep > 0) result.landed = true;
+      else result.hitCeiling = true;
+      break;
     }
-    if (!blocked) body.y = nextY;
+    body.y = nextY;
   }
   return result;
 }
