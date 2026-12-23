@@ -2271,17 +2271,6 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     }
     return;
   }
-  if (phase === 'air_hunt' && (enemy.grayChaserBrickBatch ?? 0) > 0) {
-    // O papagaio continua saltando enquanto o jogador está no ar.
-    const groundY = enemy.grayChaserGroundY ?? (enemy.y + enemy.height);
-    stepGrayChaserBrickJump(state, enemy);
-    if (!(enemy as any).grayChaserAimLocked) {
-      const aimMinX = state.cameraX + 32, aimMaxX = state.cameraX + CANVAS_WIDTH - 32;
-      enemy.grayChaserAimX = Math.max(aimMinX, Math.min(aimMaxX, p.x + p.width / 2));
-      enemy.grayChaserAimY = groundY - 6;
-    }
-    return;
-  }
   if (phase === 'air_hunt') {
     // O tornado fica parado enquanto o jogador ainda está no ar.
     // A colisão de pisão é verificada aqui para não depender do loop genérico de inimigos.
