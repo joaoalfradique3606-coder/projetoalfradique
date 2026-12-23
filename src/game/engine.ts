@@ -1719,6 +1719,37 @@ export function updateWhiteRocketCat(state: GameState, enemy: Enemy) {
     }
     return;
   }
+  if (phase === 'tracking' && (enemy.grayChaserBrickBatch ?? 0) > 0) {
+    // Segunda etapa: o jogador conserva a física normal. A mira controla apenas X.
+    const groundY = enemy.grayChaserGroundY ?? (enemy.y + enemy.height);
+    const minX = state.cameraX + 24;
+    const maxX = state.cameraX + CANVAS_WIDTH - enemy.width - 24;
+    if (enemy.grayChaserLaunchTimer === undefined) enemy.grayChaserLaunchTimer = 24;
+    if (enemy.grayChaserLaunchTimer > 0) enemy.grayChaserLaunchTimer--;
+    if (enemy.grayChaserLaunchTimer <= 0 && !(enemy as any).grayChaserAimLocked) {
+      const aimMinX = state.cameraX + 32, aimMaxX = state.cameraX + CANVAS_WIDTH - 32;
+      enemy.grayChaserAimX = Math.max(aimMinX, Math.min(aimMaxX, p.x + p.width / 2));
+      enemy.grayChaserAimY = groundY - 6;
+    }
+    // O papagaio salta lateralmente, sem caminhar no piso.
+    if (enemy.vy === 0 && enemy.y + enemy.height >= groundY - 1) enemy.vy = -9;
+    enemy.x += enemy.walkDir * 4.5;
+    if (enemy.x <= minX) { enemy.x = minX; enemy.walkDir = 1; }
+    if (enemy.x >= maxX) { enemy.x = maxX; enemy.walkDir = -1; }
+    enemy.vy = Math.min(12, enemy.vy + GRAVITY);
+    enemy.y += enemy.vy;
+    if (enemy.y + enemy.height >= groundY) { enemy.y = groundY - enemy.height; enemy.vy = 0; }
+    enemy.vx = enemy.walkDir * 4.5;
+    enemy.grayChaserTimer = Math.max(0, (enemy.grayChaserTimer ?? 0) - 1);
+    if (enemy.grayChaserTimer <= 0 && !(enemy as any).grayChaserAimLocked) {
+      (enemy as any).grayChaserAimLocked = true;
+      enemy.grayChaserTimer = 2 * FPS;
+    } else if (enemy.grayChaserTimer <= 0 && (enemy as any).grayChaserAimLocked) {
+      enemy.grayChaserPhase = 'strike';
+      enemy.grayChaserTimer = 0;
+    }
+    return;
+  }
   if (phase === 'tracking') {
     enemy.rocketTargetX = p.x + p.width / 2; enemy.rocketTargetY = p.y + p.height / 2;
     if ((enemy.rocketTimer || 0) >= 180) { enemy.rocketPhase = 'locked'; enemy.rocketTimer = 0; }
@@ -2182,19 +2213,12 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       enemy.y = state.cameraY - enemy.height - 4;
       enemy.vy = 0;
     }
-    // Após os dez blocos, a mira acompanha também a altura do jogador.
-    // Na primeira fase, ela continua presa ao chão.
+    // A mira escolhe somente a coluna de queda; a altura fica presa ao piso.
     if (!(enemy as any).grayChaserAimLocked) {
       const aimMinX = state.cameraX + 32;
       const aimMaxX = state.cameraX + CANVAS_WIDTH - 32;
       enemy.grayChaserAimX = Math.max(aimMinX, Math.min(aimMaxX, p.x + p.width / 2));
-      if (((enemy as any).grayChaserBrickBatch ?? 0) > 0) {
-        const aimMinY = state.cameraY + 32;
-        const aimMaxY = state.cameraY + CANVAS_HEIGHT - 32;
-        enemy.grayChaserAimY = Math.max(aimMinY, Math.min(aimMaxY, p.y + p.height / 2));
-      } else {
-        enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
-      }
+      enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
     }
     enemy.grayChaserTimer = Math.max(0, (enemy.grayChaserTimer ?? 0) - 1);
     if (enemy.grayChaserTimer <= 0 && !(enemy as any).grayChaserAimLocked) {
@@ -2206,13 +2230,31 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       const left = state.cameraX + 12;
       const right = state.cameraX + CANVAS_WIDTH - enemy.width - 12;
       enemy.x = Math.max(left, Math.min(right, (enemy.grayChaserAimX ?? p.x) - enemy.width / 2));
-      enemy.grayChaserDiveTargetY = (enemy.grayChaserBrickBatch ?? 0) > 0
-        ? (enemy.grayChaserAimY ?? (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6)
-        : undefined;
+      // O chefe mergulha até o chão; a mira nunca determina a altura.
+      enemy.grayChaserDiveTargetY = undefined;
       // Ao terminar os 2 segundos, começa a cair imediatamente da borda.
       enemy.y = state.cameraY - enemy.height - 1;
       enemy.vy = 24;
       enemy.grayChaserPhase = 'fall';
+    }
+    return;
+  }
+  if (phase === 'air_hunt' && (enemy.grayChaserBrickBatch ?? 0) > 0) {
+    // O papagaio continua saltando enquanto o jogador está no ar.
+    const groundY = enemy.grayChaserGroundY ?? (enemy.y + enemy.height);
+    const minX = state.cameraX + 24, maxX = state.cameraX + CANVAS_WIDTH - enemy.width - 24;
+    if (enemy.vy === 0 && enemy.y + enemy.height >= groundY - 1) enemy.vy = -9;
+    enemy.x += enemy.walkDir * 4.5;
+    if (enemy.x <= minX) { enemy.x = minX; enemy.walkDir = 1; }
+    if (enemy.x >= maxX) { enemy.x = maxX; enemy.walkDir = -1; }
+    enemy.vy = Math.min(12, enemy.vy + GRAVITY);
+    enemy.y += enemy.vy;
+    if (enemy.y + enemy.height >= groundY) { enemy.y = groundY - enemy.height; enemy.vy = 0; }
+    enemy.vx = enemy.walkDir * 4.5;
+    if (!(enemy as any).grayChaserAimLocked) {
+      const aimMinX = state.cameraX + 32, aimMaxX = state.cameraX + CANVAS_WIDTH - 32;
+      enemy.grayChaserAimX = Math.max(aimMinX, Math.min(aimMaxX, p.x + p.width / 2));
+      enemy.grayChaserAimY = groundY - 6;
     }
     return;
   }
