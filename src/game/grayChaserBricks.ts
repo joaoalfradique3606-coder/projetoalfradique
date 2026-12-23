@@ -171,3 +171,21 @@ export function moveGrayChaserWithTileCollision(
   }
   return result;
 }
+
+
+/**
+ * Captures the aim's world-space height once for the whole Gray Chaser fight.
+ * Later changes to the floor, brick stacks, and boss landing surface cannot
+ * move the aim. Camera/world shifts must translate this value together with
+ * the rest of the arena.
+ */
+export function getOrSetGrayChaserFixedAimY(
+  enemy: { grayChaserFixedAimY?: number },
+  cameraY: number,
+  canvasHeight: number,
+): number {
+  if (!Number.isFinite(enemy.grayChaserFixedAimY)) {
+    enemy.grayChaserFixedAimY = cameraY + canvasHeight * 0.72;
+  }
+  return enemy.grayChaserFixedAimY!;
+}
