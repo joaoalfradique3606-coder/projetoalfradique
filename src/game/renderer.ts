@@ -1,5 +1,6 @@
 import { GameState, Boss } from './types';
 import { stageBackgroundY } from './camera';
+import { isGrayChaserAimVisible } from './grayChaserBricks';
 import bossUfoCatAsset from '../assets/boss-ufo-cat.png.asset.json';
 import bossDogAsset from '../assets/boss-dog.png.asset.json';
 import grayChaserParrotUrl from '../assets/gray-chaser-tornado.webp';
@@ -514,11 +515,10 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
         });
       }
       // Mantém o alvo visível inclusive durante a queda do jogador, até acertar ou pousar.
-      const aimActive = ['tracking', 'locked', 'launch', 'fall', 'air_hunt'].includes(enemy.grayChaserPhase || '') &&
-        Number.isFinite(enemy.grayChaserAimX) && Number.isFinite(enemy.grayChaserAimY);
+      const aimActive = isGrayChaserAimVisible(enemy.grayChaserPhase, enemy.grayChaserAimX, enemy.grayChaserAimY);
       if (aimActive) {
         const ax = enemy.grayChaserAimX!, ay = enemy.grayChaserAimY!;
-        const aimLocked = enemy.grayChaserPhase === 'locked' || enemy.grayChaserPhase === 'air_hunt' || (enemy as any).grayChaserAimLocked === true;
+        const aimLocked = enemy.grayChaserPhase === 'locked' || enemy.grayChaserPhase === 'strike' || enemy.grayChaserPhase === 'air_hunt' || (enemy as any).grayChaserAimLocked === true;
         ctx.save(); ctx.strokeStyle = aimLocked ? '#ef4444' : '#facc15'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(ax, ay, 16, 0, Math.PI * 2); ctx.moveTo(ax - 23, ay); ctx.lineTo(ax + 23, ay); ctx.moveTo(ax, ay - 23); ctx.lineTo(ax, ay + 23); ctx.stroke();
         if (enemy.grayChaserPhase === 'tracking' || enemy.grayChaserPhase === 'launch') {
