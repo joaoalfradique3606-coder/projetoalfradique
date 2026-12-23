@@ -77,13 +77,21 @@ function addFloatingText(state: GameState, text: string, x: number, y: number) {
   state.floatingTexts.push({ text, x, y, vy: -2, life: 40 });
 }
 
-function hurtPlayer(state: GameState, sourceX = state.player.x) {
-  const result = damagePlayerHeart(state.player, state.lives, sourceX, state.unlimitedLives === true);
-  if (!result.damaged) return false;
-  state.lives = result.lives;
+function hurtPlayer(state: GameState, sourceX = state.player.x, hearts = 1) {
+  let damaged = false;
+  const player = state.player;
+  for (let i = 0; i < Math.max(1, Math.floor(hearts)); i++) {
+    if (i > 0) player.invincibleFrames = 0;
+    const result = damagePlayerHeart(player, state.lives, sourceX, state.unlimitedLives === true);
+    if (!result.damaged) break;
+    state.lives = result.lives;
+    damaged = true;
+    if (player.isDead) break;
+  }
+  if (!damaged) return false;
   state.damageFlashFrames = DAMAGE_FLASH_FRAMES;
   playDamageSfx();
-  addParticles(state, state.player.x + state.player.width / 2, state.player.y + state.player.height / 2, '#ef4444', 10);
+  addParticles(state, player.x + player.width / 2, player.y + player.height / 2, '#ef4444', 10);
   return true;
 }
 
@@ -1727,7 +1735,7 @@ export function updateWhiteRocketCat(state: GameState, enemy: Enemy) {
     if (enemy.grayChaserLaunchTimer <= 0 && !(enemy as any).grayChaserAimLocked) {
       const aimMinX = state.cameraX + 32, aimMaxX = state.cameraX + CANVAS_WIDTH - 32;
       enemy.grayChaserAimX = Math.max(aimMinX, Math.min(aimMaxX, p.x + p.width / 2));
-      enemy.grayChaserAimY = groundY - 6;
+      enemy.grayChaserAimY = (enemy as any).grayChaserFixedAimY ?? (groundY - 6);
     }
     // O papagaio colide com paredes e pousa sobre qualquer tijolo da pilha.
     stepGrayChaserBrickJump(state, enemy);
@@ -1967,7 +1975,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         enemy.grayChaserAimX = Math.max(state.cameraX + 32, Math.min(
           state.cameraX + CANVAS_WIDTH - 32, p.x + p.width / 2,
         ));
-        enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
+        enemy.grayChaserAimY = (enemy as any).grayChaserFixedAimY ?? ((enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6);
       } else {
         enemy.grayChaserPhase = 'brick_rain';
         (enemy as any).grayChaserBrickQueue = undefined;
@@ -2117,12 +2125,18 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
 
     for (let i = falling.length - 1; i >= 0; i--) {
       const brick = falling[i];
+      const previousBrickY = brick.y;
       brick.vy = Math.min(48, brick.vy + 8);
       brick.y += brick.vy;
 
-      // Se o jogador entrar na trajetória, cancela o tijolo. Ele nunca
-      // teletransporta para outra coluna nem esmaga/tira vida do personagem.
-      if (grayChaserBrickOverlapsPlayer(brick.x, brick.y, TILE_SIZE, p)) {
+      // Tijolo que atinge o jogador durante a queda causa três corações de dano.
+      // A caixa varrida entre a posição anterior e a atual evita atravessar o jogador
+      // mesmo quando o tijolo acelera vários pixels por quadro.
+      const hitsPlayerOnPath =
+        brick.x < p.x + p.width && brick.x + TILE_SIZE > p.x &&
+        previousBrickY < p.y + p.height && brick.y + TILE_SIZE > p.y;
+      if (hitsPlayerOnPath) {
+        hurtPlayer(state, brick.x + TILE_SIZE / 2, 3);
         const markerIndex = aiming.indexOf(brick.marker);
         if (markerIndex >= 0) aiming.splice(markerIndex, 1);
         falling.splice(i, 1);
@@ -2160,12 +2174,17 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       const landingCol = Math.floor((enemy.x + enemy.width / 2) / TILE_SIZE);
       enemy.grayChaserGroundY = findGrayChaserFloorSurfaceY(state.tiles, landingCol, bottomVisibleRow, TILE_SIZE)
         ?? Math.min(bottomVisibleRow * TILE_SIZE, state.cameraY + CANVAS_HEIGHT);
+      // A altura vertical da mira é definida uma vez e não acompanha pilhas
+      // que cresçam nem os saltos do chefe.
+      if (!Number.isFinite((enemy as any).grayChaserFixedAimY)) {
+        (enemy as any).grayChaserFixedAimY = enemy.grayChaserGroundY - 6;
+      }
       const aimMinX = state.cameraX + 32;
       const aimMaxX = state.cameraX + CANVAS_WIDTH - 32;
       enemy.grayChaserAimX = Math.max(aimMinX, Math.min(aimMaxX, p.x + p.width / 2));
       const aimMinY = state.cameraY + 32;
       const aimMaxY = state.cameraY + CANVAS_HEIGHT - 32;
-      enemy.grayChaserAimY = Math.max(aimMinY, Math.min(aimMaxY, p.y + p.height / 2));
+      enemy.grayChaserAimY = (enemy as any).grayChaserFixedAimY;
       enemy.grayChaserTimer = 5 * FPS;
       (enemy as any).grayChaserAimLocked = false;
       enemy.grayChaserPhase = 'launch';
@@ -2805,7 +2824,10 @@ function checkEnemyCollision(state: GameState) {
         // Qualquer outro contato com o chefe machuca o jogador.
         const aimedFall = enemy.grayChaserPhase === 'air_hunt' &&
           (p as any).grayChaserFastFall === true;
-        if (!aimedFall) {
+        const airborneOverBrickArena = (enemy.grayChaserBrickBatch ?? 0) > 0 && !p.isGrounded;
+        // Na segunda fase, contato lateral com o chefe não tira vida enquanto
+        // o jogador estiver saltando sobre a plataforma de tijolos.
+        if (!aimedFall && !airborneOverBrickArena) {
           hurtPlayer(state, enemy.x + enemy.width / 2);
         }
         // Durante a queda guiada, updateGrayChaser verifica a área visual
