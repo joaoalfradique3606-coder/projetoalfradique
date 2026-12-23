@@ -2239,7 +2239,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         const safeAimMinX = state.cameraX + 64;
         const safeAimMaxX = state.cameraX + CANVAS_WIDTH - 64;
         enemy.grayChaserAimX = Math.max(safeAimMinX, Math.min(safeAimMaxX, p.x + p.width / 2));
-        enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
+        enemy.grayChaserAimY = (enemy as any).grayChaserFixedAimY ?? ((enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6);
         enemy.grayChaserPatrolCenterX = enemy.x + enemy.width / 2;
         enemy.grayChaserHoldX = undefined;
         enemy.grayChaserHoldY = undefined;
@@ -2407,7 +2407,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       if (!(enemy as any).grayChaserAimLocked) {
         const aimMinX = state.cameraX + 32, aimMaxX = state.cameraX + CANVAS_WIDTH - 32;
         enemy.grayChaserAimX = Math.max(aimMinX, Math.min(aimMaxX, p.x + p.width / 2));
-        enemy.grayChaserAimY = groundY - 6;
+        enemy.grayChaserAimY = (enemy as any).grayChaserFixedAimY ?? (groundY - 6);
       }
     } else {
       (enemy as any).grayChaserTornadoForm = true;
