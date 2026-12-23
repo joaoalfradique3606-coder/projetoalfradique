@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findGrayChaserBrickLandingRow, findGrayChaserFloorSurfaceY, grayChaserBrickOverlapsPlayer, grayChaserHasObstacleAt, isGrayChaserAimVisible } from './grayChaserBricks';
+import { findGrayChaserBrickLandingRow, findGrayChaserFloorSurfaceY, grayChaserBrickOverlapsPlayer, grayChaserHasObstacleAt, isGrayChaserAimVisible, moveGrayChaserWithTileCollision } from './grayChaserBricks';
 
 const empty = () => ({ type: 'empty' });
 const ground = () => ({ type: 'ground' });
@@ -83,5 +83,34 @@ describe('mira e pouso da segunda fase', () => {
     expect(isGrayChaserAimVisible('tracking', 160, 300)).toBe(true);
     expect(isGrayChaserAimVisible('strike', undefined, 300)).toBe(false);
     expect(isGrayChaserAimVisible('chase', 160, 300)).toBe(false);
+  });
+});
+
+describe('colisão do pulo do Papagaio Cinza com tijolos', () => {
+  it('pousa sobre o topo de um tijolo em vez de atravessá-lo', () => {
+    const tiles = Array.from({ length: 6 }, () => Array.from({ length: 4 }, empty));
+    tiles[3][1] = brick();
+    const body = { x: 50, y: 80, width: 30, height: 30 };
+    const hit = moveGrayChaserWithTileCollision(tiles, body, 0, 20, 48);
+    expect(hit.landed).toBe(true);
+    expect(body.y).toBe(3 * 48 - 30);
+  });
+
+  it('bloqueia a passagem lateral e sinaliza que o gato deve inverter a direção', () => {
+    const tiles = Array.from({ length: 5 }, () => Array.from({ length: 5 }, empty));
+    tiles[2][2] = brick();
+    const body = { x: 48, y: 2 * 48 + 4, width: 40, height: 36 };
+    const hit = moveGrayChaserWithTileCollision(tiles, body, 8, 0, 48);
+    expect(hit.hitWall).toBe(true);
+    expect(body.x).toBe(2 * 48 - 40);
+  });
+
+  it('impede que o gato atravesse a parte de baixo de um tijolo ao subir', () => {
+    const tiles = Array.from({ length: 5 }, () => Array.from({ length: 4 }, empty));
+    tiles[2][1] = brick();
+    const body = { x: 52, y: 2 * 48 + 48, width: 30, height: 30 };
+    const hit = moveGrayChaserWithTileCollision(tiles, body, 0, -12, 48);
+    expect(hit.hitCeiling).toBe(true);
+    expect(body.y).toBe(3 * 48);
   });
 });
