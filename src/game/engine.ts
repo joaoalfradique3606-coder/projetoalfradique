@@ -2109,9 +2109,13 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     // Só escolhe a direção quando está no chão; durante todo o salto
     // conserva a velocidade horizontal definida na decolagem.
     if (grounded) {
-      const dir = p.x + p.width / 2 >= enemy.x + enemy.width / 2 ? 1 : -1;
+      let dir = p.x + p.width / 2 >= enemy.x + enemy.width / 2 ? 1 : -1;
+      if (grayChaserHasObstacleAt(state.tiles, enemy.x + dir * 2.8, enemy.y, enemy.width, enemy.height, TILE_SIZE)) dir *= -1;
       enemy.walkDir = dir;
       enemy.vx = dir * 2.8;
+    } else if (grayChaserHasObstacleAt(state.tiles, enemy.x + enemy.vx, enemy.y, enemy.width, enemy.height, TILE_SIZE)) {
+      enemy.walkDir = enemy.walkDir === -1 ? 1 : -1;
+      enemy.vx = enemy.walkDir * 2.8;
     }
     enemy.x += enemy.vx;
     // Mantém também o sprite visual inteiro dentro da arena durante a perseguição normal.
@@ -2203,7 +2207,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     return;
   }
   if (phase === 'air_hunt') {
-    // O papagaio anda continuamente de um lado para o outro enquanto o jogador está no ar.
+    // O tornado fica parado enquanto o jogador ainda está no ar.
     // A colisão de pisão é verificada aqui para não depender do loop genérico de inimigos.
     const playerBottom = p.y + p.height;
     const previousBottom = playerBottom - p.vy;
@@ -2284,6 +2288,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       enemy.grayChaserTimer = 0;
       enemy.grayChaserAimX = undefined;
       enemy.grayChaserAimY = undefined;
+      enemy.grayChaserAimControlX = undefined;
       enemy.grayChaserHoldX = undefined;
       enemy.grayChaserHoldY = undefined;
       enemy.grayChaserLaunchTimer = undefined;
@@ -2293,48 +2298,10 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       (p as any).grayChaserFastFall = false;
       return;
     }
-    // O papagaio não caminha: faz saltos laterais separados, com pausa
-    // curta entre eles, para escapar da mira sem sair dos limites da arena.
-    const arenaLeft = state.cameraX + 24;
-    const arenaRight = Math.max(arenaLeft, state.cameraX + CANVAS_WIDTH - enemy.width - 24);
-    const hopFrame = ((enemy as any).grayChaserHopFrame ?? 0) + 1;
-    const hopDuration = 34;
-    const pauseDuration = 12;
-    const cycle = hopDuration + pauseDuration;
-    (enemy as any).grayChaserHopFrame = hopFrame % cycle;
-    if (enemy.walkDir !== -1 && enemy.walkDir !== 1) enemy.walkDir = 1;
-    const frameInCycle = hopFrame % cycle;
-    if (frameInCycle === 1) {
-      (enemy as any).grayChaserHopStartX = enemy.x;
-      (enemy as any).grayChaserHopStartY = enemy.y;
-      const proposed = enemy.x + enemy.walkDir * 118;
-      if (proposed < arenaLeft || proposed > arenaRight) enemy.walkDir *= -1;
-      (enemy as any).grayChaserHopTargetX = Math.max(arenaLeft, Math.min(arenaRight, enemy.x + enemy.walkDir * 118));
-    }
-    if (frameInCycle > 0 && frameInCycle <= hopDuration) {
-      const t = frameInCycle / hopDuration;
-      const startX = (enemy as any).grayChaserHopStartX ?? enemy.x;
-      const targetX = (enemy as any).grayChaserHopTargetX ?? enemy.x;
-      const baseY = (enemy as any).grayChaserHopStartY ?? enemy.y;
-      const nextX = startX + (targetX - startX) * t;
-      const nextY = baseY - Math.sin(t * Math.PI) * 54;
-      if (grayChaserHasObstacleAt(state.tiles, nextX, nextY, enemy.width, enemy.height, TILE_SIZE)) {
-        enemy.walkDir *= -1;
-        enemy.y = baseY;
-        enemy.vx = 0;
-        enemy.vy = 0;
-        (enemy as any).grayChaserHopFrame = cycle - 1;
-        return;
-      }
-      enemy.x = nextX;
-      enemy.y = nextY;
-      enemy.vx = (targetX - startX) / hopDuration;
-      enemy.vy = 0;
-    } else {
-      enemy.vx = 0;
-      enemy.vy = 0;
-      enemy.y = (enemy as any).grayChaserHopStartY ?? enemy.y;
-    }
+    // Não retoma os pulos nem sai da forma tornado até o jogador pousar ou acertar.
+    (enemy as any).grayChaserTornadoForm = true;
+    enemy.vx = 0;
+    enemy.vy = 0;
     return;
   }
   if (phase === 'tracking') {
@@ -2348,7 +2315,14 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       p.x = enemy.grayChaserHoldX;
       p.vx = 0;
     } else {
-      p.x = Math.max(safePlayerMinX, Math.min(safePlayerMaxX, p.x));
+      const arenaMinX = state.cameraX + 32;
+      const arenaMaxX = state.cameraX + CANVAS_WIDTH - 32;
+      enemy.grayChaserAimControlX ??= p.x + p.width / 2;
+      const horizontalInput = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      enemy.grayChaserAimControlX = Math.max(arenaMinX, Math.min(arenaMaxX, enemy.grayChaserAimControlX + horizontalInput * 6));
+      p.x = Math.max(safePlayerMinX, Math.min(safePlayerMaxX, enemy.grayChaserAimControlX - p.width / 2));
+      // A mira não herda velocidade residual do movimento normal do jogador.
+      p.vx = 0;
     }
     p.isGrounded = false;
     p.isJumping = true;
@@ -2389,7 +2363,8 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     // Fora da tela, o direcional move a mira horizontalmente; o alvo fica no chão.
     const arenaMinX = state.cameraX + 32;
     const arenaMaxX = state.cameraX + CANVAS_WIDTH - 32;
-    enemy.grayChaserAimX = Math.max(arenaMinX, Math.min(arenaMaxX, p.x + p.width / 2));
+    enemy.grayChaserAimControlX = Math.max(arenaMinX, Math.min(arenaMaxX, p.x + p.width / 2));
+    enemy.grayChaserAimX = enemy.grayChaserAimControlX;
     enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
     enemy.grayChaserTimer = (enemy.grayChaserTimer || 0) - 1;
     if (enemy.grayChaserTimer <= 0) {
@@ -2403,6 +2378,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     // no mid-air steering. The normal physics carries the player straight down.
     enemy.vx = 0;
     enemy.vy = 0;
+    enemy.grayChaserAimControlX = undefined;
     // O personagem cai exatamente no X escolhido pela mira.
     const targetX = enemy.grayChaserAimX ?? (p.x + p.width / 2);
     p.x = Math.max(state.cameraX, Math.min(state.cameraX + CANVAS_WIDTH - p.width, targetX - p.width / 2));

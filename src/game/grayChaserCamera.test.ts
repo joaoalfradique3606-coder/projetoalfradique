@@ -58,6 +58,10 @@ describe('gray chaser arena camera', () => {
     for (let frame = 0; frame < 8; frame++) updateGame(state, { ...IDLE_INPUT, right: true });
     expect(boss.grayChaserAimX).toBeGreaterThan(aimXBeforeControl);
     expect(boss.grayChaserAimX).toBeLessThan(state.cameraX + CANVAS_WIDTH);
+    const aimXAfterControl = boss.grayChaserAimX!;
+    for (let frame = 0; frame < 4; frame++) updateGame(state, IDLE_INPUT);
+    expect(boss.grayChaserAimX).toBe(aimXAfterControl);
+    expect(state.player.vx).toBe(0);
 
     for (let frame = 0; frame < 400 && boss.grayChaserPhase === 'tracking'; frame++) {
       updateGame(state, IDLE_INPUT);
@@ -92,6 +96,31 @@ describe('gray chaser arena camera', () => {
     for (let frame = 0; frame < 120; frame++) updateGame(state, IDLE_INPUT);
     expect(boss.grayChaserPhase).toBe('fall');
     expect((boss as any).grayChaserAimLocked).toBe(true);
+  });
+
+  it('mantém o chefe parado em tornado durante todo o tempo em que o jogador está no ar', () => {
+    const state = createInitialState();
+    state.cameraX = 0;
+    state.cameraY = 0;
+    state.player.x = 20;
+    state.player.y = 20;
+    state.player.vx = 0;
+    state.player.vy = 0;
+    state.player.isGrounded = false;
+    state.player.isJumping = true;
+    const boss: Enemy = {
+      type: 'gray_chaser', x: 420, y: 364, vx: 0, vy: 0,
+      width: 56, height: 56, isDead: false, deathTimer: 0, walkDir: 1,
+      grayChaserPhase: 'air_hunt', grayChaserGroundY: 420,
+    };
+    state.enemies = [boss];
+
+    for (let frame = 0; frame < 12; frame++) updateGame(state, IDLE_INPUT);
+
+    expect(boss.grayChaserPhase).toBe('air_hunt');
+    expect(boss.x).toBe(420);
+    expect(boss.y).toBe(364);
+    expect((boss as any).grayChaserTornadoForm).toBe(true);
   });
 
   it('mantém dez blocos no lote, mostra até duas miras sem números e acelera a queda', () => {

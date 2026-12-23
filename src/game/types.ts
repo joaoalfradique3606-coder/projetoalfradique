@@ -115,6 +115,7 @@ export interface Enemy {
   grayChaserTimer?: number;
   grayChaserAimX?: number;
   grayChaserAimY?: number;
+  grayChaserAimControlX?: number;
   grayChaserHoldX?: number;
   grayChaserHoldY?: number;
   grayChaserLaunchTimer?: number;

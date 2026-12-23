@@ -471,8 +471,9 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
     }
     if (enemy.type === 'gray_chaser') {
       const phase = enemy.grayChaserPhase || '';
-      const evadingAim = phase === 'air_hunt';
-      const tornadoOnly = !evadingAim && (
+      const jumpingAgain = phase === 'chase';
+      const tornadoOnly = !jumpingAgain && (
+        phase === 'air_hunt' ||
         !!enemy.grayChaserTornadoForm ||
         !!(enemy as any).grayChaserFlipped ||
         phase === 'gray_flip_spin' ||
