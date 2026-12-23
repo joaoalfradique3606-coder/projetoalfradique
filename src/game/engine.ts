@@ -1722,8 +1722,6 @@ export function updateWhiteRocketCat(state: GameState, enemy: Enemy) {
   if (phase === 'tracking' && (enemy.grayChaserBrickBatch ?? 0) > 0) {
     // Segunda etapa: o jogador conserva a física normal. A mira controla apenas X.
     const groundY = enemy.grayChaserGroundY ?? (enemy.y + enemy.height);
-    const minX = state.cameraX + 24;
-    const maxX = state.cameraX + CANVAS_WIDTH - enemy.width - 24;
     if (enemy.grayChaserLaunchTimer === undefined) enemy.grayChaserLaunchTimer = 24;
     if (enemy.grayChaserLaunchTimer > 0) enemy.grayChaserLaunchTimer--;
     if (enemy.grayChaserLaunchTimer <= 0 && !(enemy as any).grayChaserAimLocked) {
@@ -2254,7 +2252,6 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
   if (phase === 'air_hunt' && (enemy.grayChaserBrickBatch ?? 0) > 0) {
     // O papagaio continua saltando enquanto o jogador está no ar.
     const groundY = enemy.grayChaserGroundY ?? (enemy.y + enemy.height);
-    const minX = state.cameraX + 24, maxX = state.cameraX + CANVAS_WIDTH - enemy.width - 24;
     stepGrayChaserBrickJump(state, enemy);
     if (!(enemy as any).grayChaserAimLocked) {
       const aimMinX = state.cameraX + 32, aimMaxX = state.cameraX + CANVAS_WIDTH - 32;
@@ -2365,7 +2362,6 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     // Na segunda fase o papagaio salta de um lado para o outro enquanto o jogador cai.
     if ((enemy.grayChaserBrickBatch ?? 0) > 0) {
       const groundY = enemy.grayChaserGroundY ?? (enemy.y + enemy.height);
-      const minX = state.cameraX + 24, maxX = state.cameraX + CANVAS_WIDTH - enemy.width - 24;
       stepGrayChaserBrickJump(state, enemy);
       if (!(enemy as any).grayChaserAimLocked) {
         const aimMinX = state.cameraX + 32, aimMaxX = state.cameraX + CANVAS_WIDTH - 32;
