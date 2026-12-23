@@ -1847,7 +1847,13 @@ function stepGrayChaserBrickJump(state: GameState, enemy: Enemy) {
   if (enemy.x >= maxX) { enemy.x = maxX; enemy.walkDir = -1; }
   enemy.vy = Math.min(12, enemy.vy + GRAVITY);
   const vertical = moveGrayChaserWithTileCollision(state.tiles, enemy, 0, enemy.vy, TILE_SIZE);
-  if (vertical.landed || vertical.hitCeiling) enemy.vy = 0;
+  if (vertical.landed) {
+    enemy.vy = 0;
+    // Atualiza o piso de referência para o topo do tijolo em que pousou.
+    enemy.grayChaserGroundY = enemy.y + enemy.height;
+  } else if (vertical.hitCeiling) {
+    enemy.vy = 0;
+  }
   enemy.vx = enemy.walkDir * 4.5;
 }
 
@@ -1948,7 +1954,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         (enemy as any).grayChaserRetryAfterRise = false;
         enemy.grayChaserPhase = 'launch';
         enemy.grayChaserTimer = 5 * FPS;
-        enemy.grayChaserAimLocked = false;
+        (enemy as any).grayChaserAimLocked = false;
         enemy.grayChaserAimX = Math.max(state.cameraX + 32, Math.min(
           state.cameraX + CANVAS_WIDTH - 32, p.x + p.width / 2,
         ));
