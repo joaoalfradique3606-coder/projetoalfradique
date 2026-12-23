@@ -66,3 +66,37 @@ export function grayChaserHasObstacleAt(
   }
   return false;
 }
+
+
+/** Finds the real top surface of the floor/brick stack, searching nearby columns if needed. */
+export function findGrayChaserFloorSurfaceY(
+  tiles: ReadonlyArray<ReadonlyArray<{ type: string } | undefined>>,
+  preferredCol: number,
+  bottomVisibleRow: number,
+  tileSize: number,
+): number | null {
+  if (tileSize <= 0 || tiles.length === 0) return null;
+  const maxCol = Math.max(0, ...tiles.map(row => row.length)) - 1;
+  if (maxCol < 0) return null;
+  const origin = Math.max(0, Math.min(maxCol, Math.floor(preferredCol)));
+  const bottom = Math.min(tiles.length - 1, Math.max(0, Math.floor(bottomVisibleRow)));
+  for (let distance = 0; distance <= maxCol; distance++) {
+    const candidates = distance === 0 ? [origin] : [origin - distance, origin + distance];
+    for (const col of candidates) {
+      if (col < 0 || col > maxCol) continue;
+      const landingRow = findGrayChaserBrickLandingRow(tiles, col, bottom);
+      if (landingRow !== null) return (landingRow + 1) * tileSize;
+    }
+  }
+  return null;
+}
+
+/** The target remains rendered during the entire aimed fall, not just while tracking. */
+export function isGrayChaserAimVisible(
+  phase: string | undefined,
+  aimX: number | undefined,
+  aimY: number | undefined,
+): boolean {
+  return ['tracking', 'locked', 'launch', 'fall', 'strike', 'air_hunt'].includes(phase ?? '') &&
+    Number.isFinite(aimX) && Number.isFinite(aimY);
+}
