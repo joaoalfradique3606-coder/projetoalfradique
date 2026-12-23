@@ -471,8 +471,9 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
     }
     if (enemy.type === 'gray_chaser') {
       const phase = enemy.grayChaserPhase || '';
-      const jumpingAgain = phase === 'chase';
-      const tornadoOnly = !jumpingAgain && (
+      const postBrickChase = phase === 'chase' && (enemy.grayChaserBrickBatch ?? 0) > 0;
+      const jumpingAgain = phase === 'chase' && !postBrickChase;
+      const tornadoOnly = postBrickChase || !jumpingAgain && (
         phase === 'air_hunt' ||
         !!enemy.grayChaserTornadoForm ||
         !!(enemy as any).grayChaserFlipped ||
@@ -510,14 +511,12 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
           ctx.restore();
         });
       }
-      // A mira aérea continua visível durante todas as etapas em que o alvo
-      // está ativo: perseguição, trava, queda do chefe e preparação do próximo salto.
-      // Ela só é desligada pelo motor quando a sequência de ataque realmente começa.
-      const aimActive = ['tracking', 'locked', 'launch', 'fall'].includes(enemy.grayChaserPhase || '') &&
+      // Mantém o alvo visível inclusive durante a queda do jogador, até acertar ou pousar.
+      const aimActive = ['tracking', 'locked', 'launch', 'fall', 'air_hunt'].includes(enemy.grayChaserPhase || '') &&
         Number.isFinite(enemy.grayChaserAimX) && Number.isFinite(enemy.grayChaserAimY);
       if (aimActive) {
         const ax = enemy.grayChaserAimX!, ay = enemy.grayChaserAimY!;
-        const aimLocked = enemy.grayChaserPhase === 'locked' || (enemy as any).grayChaserAimLocked === true;
+        const aimLocked = enemy.grayChaserPhase === 'locked' || enemy.grayChaserPhase === 'air_hunt' || (enemy as any).grayChaserAimLocked === true;
         ctx.save(); ctx.strokeStyle = aimLocked ? '#ef4444' : '#facc15'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(ax, ay, 16, 0, Math.PI * 2); ctx.moveTo(ax - 23, ay); ctx.lineTo(ax + 23, ay); ctx.moveTo(ax, ay - 23); ctx.lineTo(ax, ay + 23); ctx.stroke();
         if (enemy.grayChaserPhase === 'tracking' || enemy.grayChaserPhase === 'launch') {

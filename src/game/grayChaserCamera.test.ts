@@ -73,6 +73,8 @@ describe('gray chaser arena camera', () => {
     expect(boss.grayChaserPhase).toBe('air_hunt');
     expect((state.player as any).grayChaserFastFall).toBe(true);
     expect(state.player.vy).toBe(34);
+    expect(Number.isFinite(boss.grayChaserAimX)).toBe(true);
+    expect(Number.isFinite(boss.grayChaserAimY)).toBe(true);
   });
 
   it('trava a mira vermelha por dois segundos antes de o chefe cair', () => {
@@ -203,6 +205,46 @@ describe('gray chaser arena camera', () => {
     expect(boss.grayChaserGroundY).toBe(420);
   });
 
+  it('mantém a mira visível e faz o tornado parar na altura travada no ciclo pós-blocos', () => {
+    const state = createInitialState();
+    state.cameraX = 0;
+    state.cameraY = 0;
+    state.player.x = 180;
+    state.player.y = 170;
+    state.player.vx = 0;
+    state.player.vy = 0;
+    state.player.isGrounded = false;
+    state.player.isJumping = true;
+    const boss: Enemy = {
+      type: 'gray_chaser', x: 420, y: -60, vx: 0, vy: 0,
+      width: 56, height: 56, isDead: false, deathTimer: 0, walkDir: 1,
+      grayChaserPhase: 'launch', grayChaserTimer: 1, grayChaserBrickBatch: 1,
+      grayChaserGroundY: 420, grayChaserAimX: 200, grayChaserAimY: 200,
+    };
+    state.enemies = [boss];
+
+    updateGame(state, IDLE_INPUT);
+    expect((boss as any).grayChaserAimLocked).toBe(true);
+    expect(Number.isFinite(boss.grayChaserAimX)).toBe(true);
+    expect(Number.isFinite(boss.grayChaserAimY)).toBe(true);
+    const lockedY = boss.grayChaserAimY!;
+    expect(lockedY).toBeLessThan(414);
+
+    for (let frame = 0; frame < 120; frame++) {
+      state.player.y = 170;
+      state.player.vy = 0;
+      state.player.isGrounded = false;
+      updateGame(state, IDLE_INPUT);
+    }
+    expect(boss.grayChaserPhase).toBe('fall');
+    expect(boss.grayChaserDiveTargetY).toBe(lockedY);
+    expect(Number.isFinite(boss.grayChaserAimY)).toBe(true);
+
+    for (let frame = 0; frame < 120 && boss.grayChaserPhase === 'fall'; frame++) updateGame(state, IDLE_INPUT);
+    expect(boss.grayChaserPhase).toBe('tracking');
+    expect(boss.y + boss.height).toBe(lockedY);
+  });
+
   it('sobe como tornado após o acerto e só então reinicia a chuva de dez blocos', () => {
     const state = createInitialState();
     state.cameraX = 0;
@@ -254,6 +296,42 @@ describe('gray chaser arena camera', () => {
     for (let frame = 0; frame < 20 && boss.hp === 4; frame++) updateGame(state, IDLE_INPUT);
     expect(boss.hp).toBe(3);
     expect(boss.grayChaserHits).toBe(1);
+  });
+
+  it('para em forma de tornado por 2 segundos após um acerto pós-blocos e depois sobe', () => {
+    const state = createInitialState();
+    state.cameraX = 0;
+    state.cameraY = 0;
+    state.player.x = 430;
+    state.player.y = -60;
+    state.player.vx = 0;
+    state.player.vy = 0;
+    state.player.isGrounded = false;
+    state.player.isJumping = true;
+    const boss: Enemy = {
+      type: 'gray_chaser', x: 420, y: 364, vx: 0, vy: 0,
+      width: 56, height: 56, isDead: false, deathTimer: 0, walkDir: 1, hp: 6,
+      grayChaserPhase: 'tracking', grayChaserLaunchTimer: 0, grayChaserTimer: 1,
+      grayChaserGroundY: 420, grayChaserAimX: 452, grayChaserAimY: 414,
+      grayChaserBrickBatch: 1,
+    };
+    state.enemies = [boss];
+    (boss as any).grayChaserHealthInitialized = true;
+
+    updateGame(state, IDLE_INPUT);
+    updateGame(state, IDLE_INPUT);
+    for (let frame = 0; frame < 20 && boss.hp === 6; frame++) updateGame(state, IDLE_INPUT);
+    expect(boss.hp).toBe(5);
+    expect(boss.grayChaserPhase).toBe('gray_rise');
+    expect(boss.grayChaserRiseDelay).toBe(120);
+    const tornadoY = boss.y;
+
+    for (let frame = 0; frame < 120; frame++) updateGame(state, IDLE_INPUT);
+    expect(boss.grayChaserPhase).toBe('gray_rise');
+    expect(boss.y).toBe(tornadoY);
+    expect(boss.grayChaserRiseDelay).toBe(0);
+    updateGame(state, IDLE_INPUT);
+    expect(boss.y).toBeLessThan(tornadoY);
   });
 
   it('recomeça os 15 pulos quando o jogador erra a queda marcada', () => {

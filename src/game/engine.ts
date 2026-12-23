@@ -1885,6 +1885,13 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     return;
   }
   if (phase === 'gray_rise') {
+    if ((enemy.grayChaserRiseDelay ?? 0) > 0) {
+      enemy.grayChaserRiseDelay--;
+      enemy.vx = 0;
+      enemy.vy = 0;
+      return;
+    }
+    enemy.grayChaserRiseDelay = undefined;
     const skyY = state.cameraY - enemy.height - 4;
     enemy.vx = 0;
     enemy.vy = -12;
@@ -2199,6 +2206,9 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       const left = state.cameraX + 12;
       const right = state.cameraX + CANVAS_WIDTH - enemy.width - 12;
       enemy.x = Math.max(left, Math.min(right, (enemy.grayChaserAimX ?? p.x) - enemy.width / 2));
+      enemy.grayChaserDiveTargetY = (enemy.grayChaserBrickBatch ?? 0) > 0
+        ? (enemy.grayChaserAimY ?? (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6)
+        : undefined;
       // Ao terminar os 2 segundos, começa a cair imediatamente da borda.
       enemy.y = state.cameraY - enemy.height - 1;
       enemy.vy = 24;
@@ -2229,6 +2239,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     if (!p.isDead && isAimedFastFall && horizontalOverlap && crossedTornado) {
       p.y = tornadoTop - p.height;
       p.vy = -10;
+      (p as any).grayChaserFastFall = false;
       p.isGrounded = false;
       p.isJumping = true;
       enemy.grayChaserHits = (enemy.grayChaserHits ?? 0) + 1;
@@ -2251,6 +2262,8 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       addParticles(state, enemy.x + enemy.width / 2, enemy.y, '#ffffff', 14);
       addFloatingText(state, 'ACERTOU!', enemy.x + enemy.width / 2, enemy.y - 18);
       playStompSfx();
+      enemy.grayChaserAimX = undefined;
+      enemy.grayChaserAimY = undefined;
       if (enemy.hp <= 0) {
         defeatEnemy(enemy, 30);
         enemy.grayChaserPhase = 'chase';
@@ -2272,6 +2285,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
           // Depois do impacto, ele sobe em forma de tornado e só então
           // reinicia outro ataque de dez blocos.
           enemy.grayChaserPhase = 'gray_rise';
+          enemy.grayChaserRiseDelay = (enemy.grayChaserBrickBatch ?? 0) > 0 ? 2 * FPS : undefined;
         }
         enemy.vx = 0;
         enemy.vy = 0;
@@ -2310,6 +2324,12 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     const safePlayerMaxX = state.cameraX + CANVAS_WIDTH - p.width - 64;
     enemy.grayChaserHoldX = Math.max(safePlayerMinX, Math.min(safePlayerMaxX, enemy.grayChaserHoldX ?? p.x));
     enemy.grayChaserLaunchTimer ??= 24;
+    if (!Number.isFinite(enemy.grayChaserAimX)) {
+      enemy.grayChaserAimX = Math.max(state.cameraX + 32, Math.min(state.cameraX + CANVAS_WIDTH - 32, p.x + p.width / 2));
+    }
+    if (!Number.isFinite(enemy.grayChaserAimY)) {
+      enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
+    }
     // Segura o ponto de lançamento durante a subida inicial; depois libera o direcional para controlar a mira.
     if (enemy.grayChaserLaunchTimer > 0) {
       p.x = enemy.grayChaserHoldX;
@@ -2392,8 +2412,6 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     (enemy as any).grayChaserAirHuntY = enemy.y;
     enemy.grayChaserPatrolCenterX = enemy.x + enemy.width / 2;
     enemy.grayChaserJumps = 0;
-    enemy.grayChaserAimX = undefined;
-    enemy.grayChaserAimY = undefined;
     enemy.grayChaserHoldX = undefined;
     enemy.grayChaserHoldY = undefined;
     enemy.grayChaserLaunchTimer = undefined;
@@ -2407,10 +2425,11 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
   if (phase === 'fall') {
     enemy.vy = Math.min(24, enemy.vy + 1.5);
     const previousBottom = enemy.y + enemy.height; enemy.y += enemy.vy;
-    const postBrickDive = ((enemy as any).grayChaserBrickBatch ?? 0) > 0 &&
-      Number.isFinite(enemy.grayChaserAimY);
-    if (postBrickDive) {
-      const targetY = enemy.grayChaserAimY!;
+    const postBrickDiveTargetY = (enemy.grayChaserBrickBatch ?? 0) > 0
+      ? (enemy.grayChaserDiveTargetY ?? enemy.grayChaserAimY)
+      : undefined;
+    if (Number.isFinite(postBrickDiveTargetY)) {
+      const targetY = postBrickDiveTargetY as number;
       if (enemy.y + enemy.height >= targetY) {
         enemy.y = targetY - enemy.height;
         enemy.vy = 0;
@@ -2424,6 +2443,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         // real para que a próxima mira controlada continue no chão.
         enemy.grayChaserGroundY ??= targetY;
         enemy.grayChaserPhase = 'tracking';
+        enemy.grayChaserDiveTargetY = undefined;
         enemy.grayChaserTimer = 5 * FPS;
         (enemy as any).grayChaserAimLocked = false;
         enemy.grayChaserLaunchTimer = 24;
