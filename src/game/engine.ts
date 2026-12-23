@@ -1,5 +1,5 @@
 import { GameState, InputState, Tile, Enemy, PowerUp } from './types';
-import { findGrayChaserBrickLandingRow, grayChaserBrickOverlapsPlayer, grayChaserHasObstacleAt } from './grayChaserBricks';
+import { findGrayChaserBrickLandingRow, findGrayChaserFloorSurfaceY, grayChaserBrickOverlapsPlayer, grayChaserHasObstacleAt } from './grayChaserBricks';
 import { createAllyBird } from './allyBird';
 import { stepStageCamera, stepStageCameraX } from './camera';
 import {
@@ -2118,7 +2118,9 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       enemy.y = state.cameraY - enemy.height - 4;
       enemy.vx = 0;
       enemy.vy = 0;
-      enemy.grayChaserGroundY = (bottomVisibleRow + 1) * TILE_SIZE;
+      const landingCol = Math.floor((enemy.x + enemy.width / 2) / TILE_SIZE);
+      enemy.grayChaserGroundY = findGrayChaserFloorSurfaceY(state.tiles, landingCol, bottomVisibleRow, TILE_SIZE)
+        ?? Math.min(bottomVisibleRow * TILE_SIZE, state.cameraY + CANVAS_HEIGHT);
       const aimMinX = state.cameraX + 32;
       const aimMaxX = state.cameraX + CANVAS_WIDTH - 32;
       enemy.grayChaserAimX = Math.max(aimMinX, Math.min(aimMaxX, p.x + p.width / 2));
@@ -2354,10 +2356,28 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       (p as any).grayChaserFastFall = false;
       return;
     }
-    // Não retoma os pulos nem sai da forma tornado até o jogador pousar ou acertar.
-    (enemy as any).grayChaserTornadoForm = true;
-    enemy.vx = 0;
-    enemy.vy = 0;
+    // Na segunda fase o papagaio salta de um lado para o outro enquanto o jogador cai.
+    if ((enemy.grayChaserBrickBatch ?? 0) > 0) {
+      const groundY = enemy.grayChaserGroundY ?? (enemy.y + enemy.height);
+      const minX = state.cameraX + 24, maxX = state.cameraX + CANVAS_WIDTH - enemy.width - 24;
+      if (enemy.vy === 0 && enemy.y + enemy.height >= groundY - 1) enemy.vy = -9;
+      enemy.x += enemy.walkDir * 4.5;
+      if (enemy.x <= minX) { enemy.x = minX; enemy.walkDir = 1; }
+      if (enemy.x >= maxX) { enemy.x = maxX; enemy.walkDir = -1; }
+      enemy.vy = Math.min(12, enemy.vy + GRAVITY);
+      enemy.y += enemy.vy;
+      if (enemy.y + enemy.height >= groundY) { enemy.y = groundY - enemy.height; enemy.vy = 0; }
+      enemy.vx = enemy.walkDir * 4.5;
+      if (!(enemy as any).grayChaserAimLocked) {
+        const aimMinX = state.cameraX + 32, aimMaxX = state.cameraX + CANVAS_WIDTH - 32;
+        enemy.grayChaserAimX = Math.max(aimMinX, Math.min(aimMaxX, p.x + p.width / 2));
+        enemy.grayChaserAimY = groundY - 6;
+      }
+    } else {
+      (enemy as any).grayChaserTornadoForm = true;
+      enemy.vx = 0;
+      enemy.vy = 0;
+    }
     return;
   }
   if (phase === 'tracking') {
@@ -2389,22 +2409,28 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     p.isGrounded = false;
     p.isJumping = true;
 
-    // Patrulha sempre dentro da arena travada da luta, sem teletransporte.
+    // O chefe salta lateralmente na segunda fase; na primeira mantém a patrulha original.
     const arenaLeft = state.cameraX + 24;
     const arenaRight = Math.max(arenaLeft, state.cameraX + CANVAS_WIDTH - enemy.width - 24);
     if (enemy.walkDir !== -1 && enemy.walkDir !== 1) enemy.walkDir = 1;
-    const patrolNextX = enemy.x + enemy.walkDir * 4.5;
-    if (patrolNextX <= arenaLeft) {
-      enemy.x = arenaLeft;
-      enemy.walkDir = 1;
-    } else if (patrolNextX >= arenaRight) {
-      enemy.x = arenaRight;
-      enemy.walkDir = -1;
+    if ((enemy.grayChaserBrickBatch ?? 0) > 0) {
+      const groundY = enemy.grayChaserGroundY ?? (enemy.y + enemy.height);
+      if (enemy.vy === 0 && enemy.y + enemy.height >= groundY - 1) enemy.vy = -9;
+      enemy.x += enemy.walkDir * 4.5;
+      if (enemy.x <= arenaLeft) { enemy.x = arenaLeft; enemy.walkDir = 1; }
+      if (enemy.x >= arenaRight) { enemy.x = arenaRight; enemy.walkDir = -1; }
+      enemy.vy = Math.min(12, enemy.vy + GRAVITY);
+      enemy.y += enemy.vy;
+      if (enemy.y + enemy.height >= groundY) { enemy.y = groundY - enemy.height; enemy.vy = 0; }
+      enemy.vx = enemy.walkDir * 4.5;
     } else {
-      enemy.x = patrolNextX;
+      const patrolNextX = enemy.x + enemy.walkDir * 4.5;
+      if (patrolNextX <= arenaLeft) { enemy.x = arenaLeft; enemy.walkDir = 1; }
+      else if (patrolNextX >= arenaRight) { enemy.x = arenaRight; enemy.walkDir = -1; }
+      else enemy.x = patrolNextX;
+      enemy.vx = enemy.walkDir * 4.5;
+      enemy.vy = 0;
     }
-    enemy.vx = enemy.walkDir * 4.5;
-    enemy.vy = 0;
 
     const flightTop = state.cameraY - p.height - 8;
     if (enemy.grayChaserLaunchTimer > 0) {
@@ -2467,23 +2493,20 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
   if (phase === 'fall') {
     enemy.vy = Math.min(24, enemy.vy + 1.5);
     const previousBottom = enemy.y + enemy.height; enemy.y += enemy.vy;
-    const postBrickDiveTargetY = (enemy.grayChaserBrickBatch ?? 0) > 0
-      ? (enemy.grayChaserDiveTargetY ?? enemy.grayChaserAimY)
-      : undefined;
-    if (Number.isFinite(postBrickDiveTargetY)) {
-      const targetY = postBrickDiveTargetY as number;
-      if (enemy.y + enemy.height >= targetY) {
-        enemy.y = targetY - enemy.height;
+    if ((enemy.grayChaserBrickBatch ?? 0) > 0) {
+      const bottomVisibleRow = Math.min(state.levelHeight - 1, Math.floor((state.cameraY + CANVAS_HEIGHT - 1) / TILE_SIZE));
+      const landingCol = Math.floor((enemy.x + enemy.width / 2) / TILE_SIZE);
+      const floorY = findGrayChaserFloorSurfaceY(state.tiles, landingCol, bottomVisibleRow, TILE_SIZE)
+        ?? enemy.grayChaserGroundY
+        ?? Math.min(bottomVisibleRow * TILE_SIZE, state.cameraY + CANVAS_HEIGHT);
+      // Colisão vertical com o piso real: nunca usa a altura da mira e nunca atravessa o chão.
+      if (enemy.y + enemy.height >= floorY) {
+        enemy.y = floorY - enemy.height;
+        enemy.grayChaserGroundY = floorY;
         enemy.vy = 0;
         if (!p.isDead) {
-          p.vy = -18;
-          p.vx = 0;
-          p.isGrounded = false;
-          p.isJumping = true;
+          p.vy = -18; p.vx = 0; p.isGrounded = false; p.isJumping = true;
         }
-        // O alvo do mergulho pode estar no ar; preserve a posição do piso
-        // real para que a próxima mira controlada continue no chão.
-        enemy.grayChaserGroundY ??= targetY;
         enemy.grayChaserPhase = 'tracking';
         enemy.grayChaserDiveTargetY = undefined;
         enemy.grayChaserTimer = 5 * FPS;
@@ -2492,11 +2515,11 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         enemy.grayChaserHoldX = p.x;
         enemy.grayChaserHoldY = undefined;
         enemy.grayChaserAimX = p.x + p.width / 2;
-        enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
+        enemy.grayChaserAimY = floorY - 6;
         enemy.grayChaserPatrolCenterX = enemy.x + enemy.width / 2;
         enemy.walkDir = enemy.walkDir === -1 ? -1 : 1;
         state.cameraShakeFrames = 18;
-        addParticles(state, enemy.x + enemy.width / 2, enemy.y + enemy.height, '#9ca3af', 18);
+        addParticles(state, enemy.x + enemy.width / 2, floorY, '#9ca3af', 18);
       }
       return;
     }
