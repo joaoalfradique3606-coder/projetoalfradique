@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findGrayChaserBrickLandingRow, findGrayChaserFloorSurfaceY, grayChaserBrickOverlapsPlayer, grayChaserHasObstacleAt, isGrayChaserAimVisible, grayChaserHasSupport, moveGrayChaserWithTileCollision } from './grayChaserBricks';
+import { findGrayChaserBrickLandingRow, findGrayChaserFloorSurfaceY, getOrSetGrayChaserFixedAimY, grayChaserBrickOverlapsPlayer, grayChaserHasObstacleAt, isGrayChaserAimVisible, grayChaserHasSupport, moveGrayChaserWithTileCollision } from './grayChaserBricks';
 
 const empty = () => ({ type: 'empty' });
 const ground = () => ({ type: 'ground' });
@@ -145,7 +145,6 @@ describe('pulo e colisão contínua do chefe', () => {
 
 describe('altura fixa da mira do Papagaio Cinza', () => {
   it('define a altura uma vez e ignora mudanças posteriores no chão', async () => {
-    const { getOrSetGrayChaserFixedAimY } = await import('./grayChaserBricks');
     const enemy: { grayChaserFixedAimY?: number } = {};
     const first = getOrSetGrayChaserFixedAimY(enemy, 100, 600);
     expect(first).toBe(532);
