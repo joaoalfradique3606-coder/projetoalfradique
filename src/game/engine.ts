@@ -1,5 +1,5 @@
 import { GameState, InputState, Tile, Enemy, PowerUp } from './types';
-import { findGrayChaserBrickLandingRow, findGrayChaserFloorSurfaceY, grayChaserBrickOverlapsPlayer, grayChaserHasObstacleAt } from './grayChaserBricks';
+import { findGrayChaserBrickLandingRow, findGrayChaserFloorSurfaceY, grayChaserBrickOverlapsPlayer, grayChaserHasObstacleAt, moveGrayChaserWithTileCollision } from './grayChaserBricks';
 import { createAllyBird } from './allyBird';
 import { stepStageCamera, stepStageCameraX } from './camera';
 import {
@@ -1731,15 +1731,8 @@ export function updateWhiteRocketCat(state: GameState, enemy: Enemy) {
       enemy.grayChaserAimX = Math.max(aimMinX, Math.min(aimMaxX, p.x + p.width / 2));
       enemy.grayChaserAimY = groundY - 6;
     }
-    // O papagaio salta lateralmente, sem caminhar no piso.
-    if (enemy.vy === 0 && enemy.y + enemy.height >= groundY - 1) enemy.vy = -9;
-    enemy.x += enemy.walkDir * 4.5;
-    if (enemy.x <= minX) { enemy.x = minX; enemy.walkDir = 1; }
-    if (enemy.x >= maxX) { enemy.x = maxX; enemy.walkDir = -1; }
-    enemy.vy = Math.min(12, enemy.vy + GRAVITY);
-    enemy.y += enemy.vy;
-    if (enemy.y + enemy.height >= groundY) { enemy.y = groundY - enemy.height; enemy.vy = 0; }
-    enemy.vx = enemy.walkDir * 4.5;
+    // O papagaio colide com paredes e pousa sobre qualquer tijolo da pilha.
+    stepGrayChaserBrickJump(state, enemy);
     enemy.grayChaserTimer = Math.max(0, (enemy.grayChaserTimer ?? 0) - 1);
     if (enemy.grayChaserTimer <= 0 && !(enemy as any).grayChaserAimLocked) {
       (enemy as any).grayChaserAimLocked = true;
@@ -1837,6 +1830,23 @@ export function updateLasers(state: GameState) {
     }
     return true;
   });
+}
+
+function stepGrayChaserBrickJump(state: GameState, enemy: Enemy) {
+  const minX = state.cameraX + 24;
+  const maxX = state.cameraX + CANVAS_WIDTH - enemy.width - 24;
+  if (enemy.walkDir !== -1 && enemy.walkDir !== 1) enemy.walkDir = 1;
+  if (enemy.vy === 0) enemy.vy = -9;
+  const horizontal = moveGrayChaserWithTileCollision(
+    state.tiles, enemy, enemy.walkDir * 4.5, 0, TILE_SIZE,
+  );
+  if (horizontal.hitWall) enemy.walkDir = enemy.walkDir === -1 ? 1 : -1;
+  if (enemy.x <= minX) { enemy.x = minX; enemy.walkDir = 1; }
+  if (enemy.x >= maxX) { enemy.x = maxX; enemy.walkDir = -1; }
+  enemy.vy = Math.min(12, enemy.vy + GRAVITY);
+  const vertical = moveGrayChaserWithTileCollision(state.tiles, enemy, 0, enemy.vy, TILE_SIZE);
+  if (vertical.landed || vertical.hitCeiling) enemy.vy = 0;
+  enemy.vx = enemy.walkDir * 4.5;
 }
 
 function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
@@ -2245,14 +2255,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     // O papagaio continua saltando enquanto o jogador está no ar.
     const groundY = enemy.grayChaserGroundY ?? (enemy.y + enemy.height);
     const minX = state.cameraX + 24, maxX = state.cameraX + CANVAS_WIDTH - enemy.width - 24;
-    if (enemy.vy === 0 && enemy.y + enemy.height >= groundY - 1) enemy.vy = -9;
-    enemy.x += enemy.walkDir * 4.5;
-    if (enemy.x <= minX) { enemy.x = minX; enemy.walkDir = 1; }
-    if (enemy.x >= maxX) { enemy.x = maxX; enemy.walkDir = -1; }
-    enemy.vy = Math.min(12, enemy.vy + GRAVITY);
-    enemy.y += enemy.vy;
-    if (enemy.y + enemy.height >= groundY) { enemy.y = groundY - enemy.height; enemy.vy = 0; }
-    enemy.vx = enemy.walkDir * 4.5;
+    stepGrayChaserBrickJump(state, enemy);
     if (!(enemy as any).grayChaserAimLocked) {
       const aimMinX = state.cameraX + 32, aimMaxX = state.cameraX + CANVAS_WIDTH - 32;
       enemy.grayChaserAimX = Math.max(aimMinX, Math.min(aimMaxX, p.x + p.width / 2));
@@ -2350,8 +2353,11 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       enemy.grayChaserHoldX = undefined;
       enemy.grayChaserHoldY = undefined;
       enemy.grayChaserLaunchTimer = undefined;
-      enemy.grayChaserPhase = 'chase';
-      (enemy as any).grayChaserTornadoForm = false;
+      // Errou: retorna à forma completa de tornado, espera dois segundos
+      // e sobe para iniciar uma nova perseguição com mira.
+      enemy.grayChaserPhase = 'gray_rise';
+      enemy.grayChaserRiseDelay = 2 * FPS;
+      (enemy as any).grayChaserTornadoForm = true;
       (enemy as any).grayChaserAimLocked = false;
       (p as any).grayChaserFastFall = false;
       return;
@@ -2360,14 +2366,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     if ((enemy.grayChaserBrickBatch ?? 0) > 0) {
       const groundY = enemy.grayChaserGroundY ?? (enemy.y + enemy.height);
       const minX = state.cameraX + 24, maxX = state.cameraX + CANVAS_WIDTH - enemy.width - 24;
-      if (enemy.vy === 0 && enemy.y + enemy.height >= groundY - 1) enemy.vy = -9;
-      enemy.x += enemy.walkDir * 4.5;
-      if (enemy.x <= minX) { enemy.x = minX; enemy.walkDir = 1; }
-      if (enemy.x >= maxX) { enemy.x = maxX; enemy.walkDir = -1; }
-      enemy.vy = Math.min(12, enemy.vy + GRAVITY);
-      enemy.y += enemy.vy;
-      if (enemy.y + enemy.height >= groundY) { enemy.y = groundY - enemy.height; enemy.vy = 0; }
-      enemy.vx = enemy.walkDir * 4.5;
+      stepGrayChaserBrickJump(state, enemy);
       if (!(enemy as any).grayChaserAimLocked) {
         const aimMinX = state.cameraX + 32, aimMaxX = state.cameraX + CANVAS_WIDTH - 32;
         enemy.grayChaserAimX = Math.max(aimMinX, Math.min(aimMaxX, p.x + p.width / 2));
