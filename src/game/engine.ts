@@ -2164,7 +2164,6 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       // Ao terminar os 2 segundos, começa a cair imediatamente da borda.
       enemy.y = state.cameraY - enemy.height - 1;
       enemy.vy = 24;
-      (enemy as any).grayChaserAimLocked = false;
       enemy.grayChaserPhase = 'fall';
     }
     return;
@@ -2242,11 +2241,20 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     }
     const playerHasLanded = p.isGrounded && p.vy === 0;
     if (playerHasLanded) {
-      // Se a mira errou, o papagaio tenta outro mergulho; não reinicia a luta.
-      enemy.x = Math.max(state.cameraX + 12, Math.min(state.cameraX + CANVAS_WIDTH - enemy.width - 12, p.x + p.width / 2 - enemy.width / 2));
-      enemy.y = state.cameraY - enemy.height - 2;
+      // Se a mira errou, o chefe volta ao chão e recomeça a sequência de 15 pulos.
+      enemy.y = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - enemy.height;
+      enemy.grayChaserJumps = 0;
       enemy.vy = 0;
-      enemy.grayChaserPhase = 'fall';
+      enemy.vx = 0;
+      enemy.grayChaserTimer = 0;
+      enemy.grayChaserAimX = undefined;
+      enemy.grayChaserAimY = undefined;
+      enemy.grayChaserHoldX = undefined;
+      enemy.grayChaserHoldY = undefined;
+      enemy.grayChaserLaunchTimer = undefined;
+      enemy.grayChaserPhase = 'chase';
+      (enemy as any).grayChaserAimLocked = false;
+      (p as any).grayChaserFastFall = false;
       return;
     }
     // O papagaio não caminha: faz saltos laterais separados, com pausa
@@ -2316,15 +2324,14 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     enemy.vx = enemy.walkDir * 4.5;
     enemy.vy = 0;
 
-    const flightTop = state.cameraY + Math.min(CANVAS_HEIGHT * 0.3, CANVAS_HEIGHT - p.height - 8);
+    const flightTop = state.cameraY - p.height - 8;
     if (enemy.grayChaserLaunchTimer > 0) {
       p.vy = -18;
-      // A câmera fica parada; mantenha o avatar e a mira na faixa superior visível.
-      if (p.y < flightTop) {
+      // O protagonista sai do quadro; a câmera da arena permanece fixa.
+      if (p.y <= flightTop) {
         p.y = flightTop;
         p.vy = 0;
       }
-      enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
       enemy.grayChaserLaunchTimer--;
       return;
     }
@@ -2333,11 +2340,11 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     p.y = flightTop;
     p.vy = 0;
 
-    // A mira acompanha a posição real do jogador, inclusive quando ele está sobre blocos.
+    // Fora da tela, o direcional move a mira horizontalmente; o alvo fica no chão.
     const arenaMinX = state.cameraX + 32;
     const arenaMaxX = state.cameraX + CANVAS_WIDTH - 32;
     enemy.grayChaserAimX = Math.max(arenaMinX, Math.min(arenaMaxX, p.x + p.width / 2));
-    enemy.grayChaserAimY = p.y + p.height / 2;
+    enemy.grayChaserAimY = (enemy.grayChaserGroundY ?? (enemy.y + enemy.height)) - 6;
     enemy.grayChaserTimer = (enemy.grayChaserTimer || 0) - 1;
     if (enemy.grayChaserTimer <= 0) {
       enemy.grayChaserPhase = 'strike';

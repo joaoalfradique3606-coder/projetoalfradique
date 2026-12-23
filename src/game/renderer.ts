@@ -517,7 +517,8 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
         Number.isFinite(enemy.grayChaserAimX) && Number.isFinite(enemy.grayChaserAimY);
       if (aimActive) {
         const ax = enemy.grayChaserAimX!, ay = enemy.grayChaserAimY!;
-        ctx.save(); ctx.strokeStyle = enemy.grayChaserPhase === 'locked' ? '#ef4444' : '#facc15'; ctx.lineWidth = 2;
+        const aimLocked = enemy.grayChaserPhase === 'locked' || (enemy as any).grayChaserAimLocked === true;
+        ctx.save(); ctx.strokeStyle = aimLocked ? '#ef4444' : '#facc15'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(ax, ay, 16, 0, Math.PI * 2); ctx.moveTo(ax - 23, ay); ctx.lineTo(ax + 23, ay); ctx.moveTo(ax, ay - 23); ctx.lineTo(ax, ay + 23); ctx.stroke();
         if (enemy.grayChaserPhase === 'tracking' || enemy.grayChaserPhase === 'launch') {
           const secondsLeft = Math.max(0, Math.ceil((enemy.grayChaserTimer || 0) / 60));
