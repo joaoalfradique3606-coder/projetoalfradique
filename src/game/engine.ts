@@ -1706,6 +1706,9 @@ export function updateGreenCat(state: GameState, enemy: Enemy) {
 
 export function updateWhiteRocketCat(state: GameState, enemy: Enemy) {
   const p = state.player;
+  // O ramo do papagaio que usa a rotina de foguete também precisa consultar
+  // a mesma coordenada fixa; nunca deve derivá-la da altura do chão.
+  const fixedAimY = getOrSetGrayChaserFixedAimY(enemy, state.cameraY, CANVAS_HEIGHT);
   const phase = enemy.rocketPhase || 'idle';
   enemy.rocketTimer = (enemy.rocketTimer || 0) + 1;
   if (phase === 'idle') {
@@ -1737,7 +1740,7 @@ export function updateWhiteRocketCat(state: GameState, enemy: Enemy) {
     if (enemy.grayChaserLaunchTimer <= 0 && !(enemy as any).grayChaserAimLocked) {
       const aimMinX = state.cameraX + 32, aimMaxX = state.cameraX + CANVAS_WIDTH - 32;
       enemy.grayChaserAimX = Math.max(aimMinX, Math.min(aimMaxX, p.x + p.width / 2));
-      enemy.grayChaserAimY = (enemy as any).grayChaserFixedAimY ?? (groundY - 6);
+      enemy.grayChaserAimY = fixedAimY;
     }
     // O papagaio colide com paredes e pousa sobre qualquer tijolo da pilha.
     stepGrayChaserBrickJump(state, enemy);
