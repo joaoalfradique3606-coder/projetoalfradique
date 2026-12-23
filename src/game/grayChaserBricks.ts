@@ -76,7 +76,7 @@ export function findGrayChaserFloorSurfaceY(
   tileSize: number,
 ): number | null {
   if (tileSize <= 0 || tiles.length === 0) return null;
-  const maxCol = Math.max(0, ...tiles.map(row => row.length)) - 1;
+  const maxCol = tiles.reduce((max, row) => Math.max(max, row.length), 0) - 1;
   if (maxCol < 0) return null;
   const origin = Math.max(0, Math.min(maxCol, Math.floor(preferredCol)));
   const bottom = Math.min(tiles.length - 1, Math.max(0, Math.floor(bottomVisibleRow)));
