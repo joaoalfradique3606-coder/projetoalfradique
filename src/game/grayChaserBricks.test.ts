@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findGrayChaserBrickLandingRow, grayChaserBrickOverlapsPlayer } from './grayChaserBricks';
+import { findGrayChaserBrickLandingRow, grayChaserBrickOverlapsPlayer, grayChaserHasObstacleAt } from './grayChaserBricks';
 
 const empty = () => ({ type: 'empty' });
 const ground = () => ({ type: 'ground' });
@@ -45,5 +45,12 @@ describe('chuva de tijolos do Papagaio Cinza', () => {
     expect(grayChaserBrickOverlapsPlayer(96, 96, 48, {
       x: 50, y: 100, width: 30, height: 40,
     })).toBe(false);
+  });
+
+  it('detecta o bloco no caminho do pulo lateral do chefe', () => {
+    const tiles = Array.from({ length: 5 }, () => Array.from({ length: 5 }, empty));
+    tiles[2][2] = brick();
+    expect(grayChaserHasObstacleAt(tiles, 96, 96, 40, 40, 48)).toBe(true);
+    expect(grayChaserHasObstacleAt(tiles, 0, 96, 40, 40, 48)).toBe(false);
   });
 });

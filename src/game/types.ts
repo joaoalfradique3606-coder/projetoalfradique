@@ -109,7 +109,7 @@ export interface Enemy {
   poweredByGreenBeam?: boolean;
   greenBeamInfiniteRobotLaser?: boolean;
   grayChaserJumps?: number;
-  grayChaserPhase?: 'chase' | 'launch' | 'tracking' | 'locked' | 'fall' | 'strike' | 'air_hunt' | 'gray_flip_spin' | 'brick_exit' | 'brick_rain';
+  grayChaserPhase?: 'chase' | 'launch' | 'tracking' | 'locked' | 'fall' | 'strike' | 'air_hunt' | 'gray_flip_spin' | 'brick_exit' | 'brick_rain' | 'gray_rise';
   grayChaserPatrolCenterX?: number;
   grayChaserHits?: number;
   grayChaserTimer?: number;
@@ -121,6 +121,8 @@ export interface Enemy {
   grayChaserGrounded?: boolean;
   grayChaserCameraX?: number;
   grayChaserCameraY?: number;
+  grayChaserBrickBatch?: number;
+  grayChaserTornadoForm?: boolean;
   coinAwarded?: boolean;  // exactly one coin per defeated destructible enemy
 }
 

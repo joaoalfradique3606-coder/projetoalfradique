@@ -43,3 +43,26 @@ export function grayChaserBrickOverlapsPlayer(
     player.y < brickY + tileSize &&
     player.y + player.height > brickY;
 }
+
+/** Returns whether a rectangular enemy hitbox overlaps any solid map tile. */
+export function grayChaserHasObstacleAt(
+  tiles: ReadonlyArray<ReadonlyArray<{ type: string } | undefined>>,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  tileSize: number,
+): boolean {
+  if (tileSize <= 0 || width <= 0 || height <= 0) return false;
+  const left = Math.floor(x / tileSize);
+  const right = Math.floor((x + width - 1) / tileSize);
+  const top = Math.floor(y / tileSize);
+  const bottom = Math.floor((y + height - 1) / tileSize);
+
+  for (let row = top; row <= bottom; row++) {
+    for (let col = left; col <= right; col++) {
+      if (SOLID_TILE_TYPES.has(tiles[row]?.[col]?.type ?? '')) return true;
+    }
+  }
+  return false;
+}

@@ -470,14 +470,17 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       ctx.filter = 'hue-rotate(180deg) saturate(2) brightness(1.1)';
     }
     if (enemy.type === 'gray_chaser') {
-      const postFlipParrot = !!(enemy as any).grayChaserFlipped &&
-        ['brick_rain', 'fall', 'tracking', 'strike', 'air_hunt'].includes(enemy.grayChaserPhase || '');
-      const tornadoOnly = !postFlipParrot && (
+      const phase = enemy.grayChaserPhase || '';
+      const evadingAim = phase === 'air_hunt';
+      const tornadoOnly = !evadingAim && (
+        !!enemy.grayChaserTornadoForm ||
         !!(enemy as any).grayChaserFlipped ||
-        enemy.grayChaserPhase === 'gray_flip_spin' ||
-        enemy.grayChaserPhase === 'brick_exit' ||
-        enemy.grayChaserPhase === 'tracking' ||
-        enemy.grayChaserPhase === 'strike' || enemy.grayChaserPhase === 'air_hunt');
+        phase === 'gray_flip_spin' ||
+        phase === 'brick_exit' ||
+        phase === 'gray_rise' ||
+        phase === 'tracking' ||
+        phase === 'strike' ||
+        (phase === 'fall' && (enemy.grayChaserBrickBatch ?? 0) > 0));
       const activeSprite = tornadoOnly ? grayChaserTornadoOnlyImg : grayChaserParrotImg;
       if (activeSprite.complete && activeSprite.naturalWidth > 0) {
         const spriteH = enemy.height * 2.45;
@@ -497,16 +500,12 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
         markers?.forEach(marker => {
           const mx = marker.col * TILE_SIZE + TILE_SIZE / 2;
           const my = marker.targetRow * TILE_SIZE + TILE_SIZE / 2;
-          const seconds = Math.max(0, Math.ceil(marker.timer / 60));
           ctx.save();
           ctx.strokeStyle = '#ef4444'; ctx.fillStyle = 'rgba(239,68,68,0.16)'; ctx.lineWidth = 3;
           ctx.fillRect(mx - 15, my - 15, 30, 30);
           ctx.strokeRect(mx - 15, my - 15, 30, 30);
           ctx.beginPath(); ctx.moveTo(mx - 22, my); ctx.lineTo(mx + 22, my);
           ctx.moveTo(mx, my - 22); ctx.lineTo(mx, my + 22); ctx.stroke();
-          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 17px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.lineWidth = 3; ctx.strokeStyle = '#111827'; ctx.strokeText(String(seconds), mx, my);
-          ctx.fillText(String(seconds), mx, my);
           ctx.restore();
         });
       }

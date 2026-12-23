@@ -94,6 +94,109 @@ describe('gray chaser arena camera', () => {
     expect((boss as any).grayChaserAimLocked).toBe(true);
   });
 
+  it('mantém dez blocos no lote, mostra até duas miras sem números e acelera a queda', () => {
+    const state = createInitialState();
+    state.cameraX = 0;
+    state.cameraY = 0;
+    const bottomVisibleRow = Math.floor((CANVAS_HEIGHT - 1) / TILE_SIZE);
+    for (let col = 1; col < state.levelWidth - 1; col++) {
+      state.tiles[bottomVisibleRow][col] = { type: 'ground' };
+    }
+    state.player.x = 0;
+    state.player.y = 0;
+    state.player.vx = 0;
+    state.player.vy = 0;
+    state.player.isGrounded = false;
+    state.player.isJumping = true;
+
+    const boss: Enemy = {
+      type: 'gray_chaser', x: 420, y: -60, vx: 0, vy: 0,
+      width: 56, height: 56, isDead: false, deathTimer: 0, walkDir: 1,
+      grayChaserPhase: 'brick_rain', grayChaserCameraX: 0, grayChaserCameraY: 0,
+    };
+    state.enemies = [boss];
+
+    updateGame(state, IDLE_INPUT);
+    const queue = (boss as any).grayChaserBrickQueue as number[];
+    const aiming = (boss as any).grayChaserBrickAiming as Array<{ timer: number; launched?: boolean }>;
+    expect(queue).toHaveLength(9);
+    expect(aiming).toHaveLength(1);
+    expect(aiming[0].timer).toBe(59);
+
+    for (let frame = 0; frame < 24; frame++) updateGame(state, IDLE_INPUT);
+    expect(queue).toHaveLength(8);
+    expect(aiming).toHaveLength(2);
+    expect(aiming.every(marker => marker.timer > 0 && marker.launched !== true)).toBe(true);
+
+    for (let frame = 0; frame < 40; frame++) updateGame(state, IDLE_INPUT);
+    const falling = (boss as any).grayChaserFallingBricks as Array<{ vy: number }>;
+    expect(falling.length).toBeGreaterThan(0);
+    expect(Math.max(...falling.map(brick => brick.vy))).toBeGreaterThanOrEqual(40);
+    expect(aiming.length).toBeLessThanOrEqual(2);
+  });
+
+  it('faz a mira pós-blocos acompanhar a altura do jogador e o tornado mergulhar no ponto travado', () => {
+    const state = createInitialState();
+    state.cameraX = 0;
+    state.cameraY = 0;
+    state.player.x = 180;
+    state.player.y = 160;
+    state.player.vx = 0;
+    state.player.vy = 0;
+    state.player.isGrounded = false;
+    state.player.isJumping = true;
+    const boss: Enemy = {
+      type: 'gray_chaser', x: 420, y: -60, vx: 0, vy: 0,
+      width: 56, height: 56, isDead: false, deathTimer: 0, walkDir: 1,
+      grayChaserPhase: 'launch', grayChaserTimer: 300, grayChaserBrickBatch: 1,
+      grayChaserGroundY: 420, grayChaserAimX: 200, grayChaserAimY: 200,
+      grayChaserCameraX: 0, grayChaserCameraY: 0,
+    } as Enemy;
+    state.enemies = [boss];
+
+    updateGame(state, IDLE_INPUT);
+    const firstAimY = boss.grayChaserAimY!;
+    expect(firstAimY).toBeCloseTo(state.player.y + state.player.height / 2, 0);
+    state.player.y = 260;
+    state.player.vy = 0;
+    updateGame(state, IDLE_INPUT);
+    expect(boss.grayChaserAimY).toBeGreaterThan(firstAimY + 50);
+
+    boss.grayChaserPhase = 'fall';
+    boss.grayChaserAimY = 220;
+    boss.y = state.cameraY - boss.height - 1;
+    boss.vy = 24;
+    for (let frame = 0; frame < 30 && boss.grayChaserPhase === 'fall'; frame++) {
+      updateGame(state, IDLE_INPUT);
+    }
+    expect(boss.grayChaserPhase).toBe('tracking');
+    expect(boss.y + boss.height).toBe(220);
+    expect(boss.grayChaserGroundY).toBe(420);
+  });
+
+  it('sobe como tornado após o acerto e só então reinicia a chuva de dez blocos', () => {
+    const state = createInitialState();
+    state.cameraX = 0;
+    state.cameraY = 0;
+    const boss: Enemy = {
+      type: 'gray_chaser', x: 420, y: 360, vx: 0, vy: 0,
+      width: 56, height: 56, isDead: false, deathTimer: 0, walkDir: 1,
+      grayChaserPhase: 'gray_rise', grayChaserCameraX: 0, grayChaserCameraY: 0,
+    };
+    (boss as any).grayChaserTornadoForm = true;
+    state.enemies = [boss];
+
+    for (let frame = 0; frame < 60 && boss.grayChaserPhase === 'gray_rise'; frame++) {
+      updateGame(state, IDLE_INPUT);
+    }
+    expect(boss.grayChaserPhase).toBe('brick_rain');
+    expect(boss.y).toBe(state.cameraY - boss.height - 4);
+    expect((boss as any).grayChaserTornadoForm).toBe(true);
+
+    updateGame(state, IDLE_INPUT);
+    expect((boss as any).grayChaserBrickQueue).toHaveLength(10);
+  });
+
   it('causa dano quando o jogador cai pela mira e acerta o tornado', () => {
     const state = createInitialState();
     state.cameraX = 0;
