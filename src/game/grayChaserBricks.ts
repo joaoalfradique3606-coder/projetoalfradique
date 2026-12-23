@@ -180,7 +180,7 @@ export function moveGrayChaserWithTileCollision(
  * the rest of the arena.
  */
 export function getOrSetGrayChaserFixedAimY(
-  enemy: { grayChaserFixedAimY?: number },
+  enemy: any,
   cameraY: number,
   canvasHeight: number,
 ): number {
