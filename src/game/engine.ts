@@ -1949,8 +1949,17 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       enemy.y = skyY;
       enemy.vy = 0;
       (enemy as any).grayChaserTornadoForm = true;
-      if ((enemy as any).grayChaserRetryAfterRise) {
-        // Após acerto ou erro, não repete a chuva: volta direto à mira e ao mergulho.
+      if ((enemy as any).grayChaserRainAfterRise) {
+        // Acertar o chefe na segunda fase faz a subida seguinte iniciar dez novos tijolos.
+        (enemy as any).grayChaserRainAfterRise = false;
+        (enemy as any).grayChaserRetryAfterRise = false;
+        enemy.grayChaserPhase = 'brick_rain';
+        (enemy as any).grayChaserBrickQueue = undefined;
+        (enemy as any).grayChaserBrickAiming = [];
+        (enemy as any).grayChaserFallingBricks = [];
+        (enemy as any).grayChaserBrickSpawnTimer = 0;
+      } else if ((enemy as any).grayChaserRetryAfterRise) {
+        // Se errar, volta direto à mira sem convocar outra chuva.
         (enemy as any).grayChaserRetryAfterRise = false;
         enemy.grayChaserPhase = 'launch';
         enemy.grayChaserTimer = 5 * FPS;
@@ -2342,6 +2351,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
           enemy.grayChaserPhase = 'gray_rise';
           enemy.grayChaserRiseDelay = 2 * FPS;
           (enemy as any).grayChaserRetryAfterRise = true;
+          (enemy as any).grayChaserRainAfterRise = (enemy.grayChaserBrickBatch ?? 0) > 0;
         }
         enemy.vx = 0;
         enemy.vy = 0;
@@ -2423,15 +2433,9 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     const arenaRight = Math.max(arenaLeft, state.cameraX + CANVAS_WIDTH - enemy.width - 24);
     if (enemy.walkDir !== -1 && enemy.walkDir !== 1) enemy.walkDir = 1;
     if ((enemy.grayChaserBrickBatch ?? 0) > 0) {
-      const groundY = enemy.grayChaserGroundY ?? (enemy.y + enemy.height);
-      if (enemy.vy === 0 && enemy.y + enemy.height >= groundY - 1) enemy.vy = -9;
-      enemy.x += enemy.walkDir * 4.5;
-      if (enemy.x <= arenaLeft) { enemy.x = arenaLeft; enemy.walkDir = 1; }
-      if (enemy.x >= arenaRight) { enemy.x = arenaRight; enemy.walkDir = -1; }
-      enemy.vy = Math.min(12, enemy.vy + GRAVITY);
-      enemy.y += enemy.vy;
-      if (enemy.y + enemy.height >= groundY) { enemy.y = groundY - enemy.height; enemy.vy = 0; }
-      enemy.vx = enemy.walkDir * 4.5;
+      // Usa colisão contínua também durante a mira da segunda fase.
+      stepGrayChaserBrickJump(state, enemy);
+      enemy.x = Math.max(arenaLeft, Math.min(arenaRight, enemy.x));
     } else {
       const patrolNextX = enemy.x + enemy.walkDir * 4.5;
       if (patrolNextX <= arenaLeft) { enemy.x = arenaLeft; enemy.walkDir = 1; }
