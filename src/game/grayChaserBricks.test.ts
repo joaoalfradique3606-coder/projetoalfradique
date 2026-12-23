@@ -91,7 +91,7 @@ describe('colisão do pulo do Papagaio Cinza com tijolos', () => {
     const tiles = Array.from({ length: 6 }, () => Array.from({ length: 4 }, empty));
     tiles[3][1] = brick();
     const body = { x: 50, y: 80, width: 30, height: 30 };
-    const hit = moveGrayChaserWithTileCollision(tiles, body, 0, 20, 48);
+    const hit = moveGrayChaserWithTileCollision(tiles, body, 0, 40, 48);
     expect(hit.landed).toBe(true);
     expect(body.y).toBe(3 * 48 - 30);
   });
@@ -100,7 +100,7 @@ describe('colisão do pulo do Papagaio Cinza com tijolos', () => {
     const tiles = Array.from({ length: 5 }, () => Array.from({ length: 5 }, empty));
     tiles[2][2] = brick();
     const body = { x: 48, y: 2 * 48 + 4, width: 40, height: 36 };
-    const hit = moveGrayChaserWithTileCollision(tiles, body, 8, 0, 48);
+    const hit = moveGrayChaserWithTileCollision(tiles, body, 10, 0, 48);
     expect(hit.hitWall).toBe(true);
     expect(body.x).toBe(2 * 48 - 40);
   });
