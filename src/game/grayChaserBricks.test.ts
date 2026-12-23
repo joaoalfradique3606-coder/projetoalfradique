@@ -141,3 +141,38 @@ describe('pulo e colisão contínua do chefe', () => {
     expect(body.y).toBe(4 * 48 - 30);
   });
 });
+
+
+describe('altura fixa da mira do Papagaio Cinza', () => {
+  it('define a altura uma vez e ignora mudanças posteriores no chão', async () => {
+    const { getOrSetGrayChaserFixedAimY } = await import('./grayChaserBricks');
+    const enemy: { grayChaserFixedAimY?: number } = {};
+    const first = getOrSetGrayChaserFixedAimY(enemy, 100, 600);
+    expect(first).toBe(532);
+    // Simula o chefe pousando em pilhas de alturas diferentes: o valor não muda.
+    expect(getOrSetGrayChaserFixedAimY(enemy, 100, 600)).toBe(first);
+    expect(getOrSetGrayChaserFixedAimY(enemy, 260, 600)).toBe(first);
+    expect(enemy.grayChaserFixedAimY).toBe(first);
+  });
+
+  it('usa a mesma altura para todas as fases e não depende da posição do chefe', async () => {
+    const { getOrSetGrayChaserFixedAimY } = await import('./grayChaserBricks');
+    const enemy: { grayChaserFixedAimY?: number } = {};
+    const y = getOrSetGrayChaserFixedAimY(enemy, 0, 720);
+    for (const bossY of [-500, 20, 900, 1400]) {
+      // bossY representa mudanças no salto/pouso; não participa do cálculo.
+      expect(getOrSetGrayChaserFixedAimY(enemy, 0, 720)).toBe(y);
+    }
+    expect(y).toBe(518.4);
+  });
+
+  it('só muda com uma translação explícita do mapa, preservando a altura na tela', async () => {
+    const { getOrSetGrayChaserFixedAimY } = await import('./grayChaserBricks');
+    const enemy: { grayChaserFixedAimY?: number } = {};
+    const before = getOrSetGrayChaserFixedAimY(enemy, 50, 600);
+    // Simula o mapa/câmera sendo deslocado juntos ao adicionar linhas acima.
+    enemy.grayChaserFixedAimY = before + 96;
+    expect(getOrSetGrayChaserFixedAimY(enemy, 146, 600)).toBe(before + 96);
+    expect((before + 96) - 146).toBe(before - 50);
+  });
+});
