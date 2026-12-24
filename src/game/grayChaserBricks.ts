@@ -185,7 +185,7 @@ export function getOrSetGrayChaserFixedAimY(
   canvasHeight: number,
 ): number {
   if (!Number.isFinite(enemy.grayChaserFixedAimY)) {
-    enemy.grayChaserFixedAimY = cameraY + canvasHeight * 0.72;
+    enemy.grayChaserFixedAimY = cameraY + canvasHeight * 0.5;
   }
   return enemy.grayChaserFixedAimY!;
 }
