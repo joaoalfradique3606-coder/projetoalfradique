@@ -653,7 +653,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
     ctx.fillStyle = '#f8fafc'; ctx.fillRect(bx + barW / 2 - 2, by - 2, 4, barH + 4);
     ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, barW, barH);
     ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
-    ctx.fillText('PAPAGAIO CINZA', bx + barW / 2, by - 9);
+    ctx.fillText('CHEFE GATO CINZA', bx + barW / 2, by - 9);
     ctx.restore();
   }
 
