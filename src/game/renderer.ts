@@ -515,7 +515,9 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
         const markers = (enemy as any).grayChaserBrickAiming as Array<{col:number;targetRow:number;timer:number;launched?:boolean}> | undefined;
         markers?.forEach(marker => {
           const mx = marker.col * TILE_SIZE + TILE_SIZE / 2;
-          const my = marker.targetRow * TILE_SIZE + TILE_SIZE / 2;
+          const my = Number.isFinite((enemy as any).grayChaserFixedAimY)
+            ? (enemy as any).grayChaserFixedAimY
+            : state.cameraY + CANVAS_HEIGHT * 0.62;
           ctx.save();
           ctx.strokeStyle = '#ef4444'; ctx.fillStyle = 'rgba(239,68,68,0.16)'; ctx.lineWidth = 3;
           ctx.fillRect(mx - 15, my - 15, 30, 30);
