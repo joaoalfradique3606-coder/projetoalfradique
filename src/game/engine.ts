@@ -9,7 +9,7 @@ import {
   FIREBALL_SPEED, ENEMY_SPEED, CANVAS_WIDTH, CANVAS_HEIGHT, COINS_FOR_LIFE,
 } from './constants';
 import { playJumpSfx, playSpringSfx, playBlockHitSfx, playStompSfx, playCoinSfx, playAlienKillSfx, playDeathSfx, playDamageSfx, playTromboneSfx, playShadowVanishSfx, playShadowSceneMusic, playEggCrackSfx, playBirdChirpSfx, stop as stopMusic } from './music';
-import { DAMAGE_FLASH_FRAMES, damagePlayerHeart, defeatEnemy, isEnemyOnScreen, isIndestructibleEnemy, killPlayerByPit, rewardEnemyDefeat } from './combatRules';
+import { DAMAGE_FLASH_FRAMES, DAMAGE_INVINCIBLE_FRAMES, damagePlayerHeart, defeatEnemy, isEnemyOnScreen, isIndestructibleEnemy, killPlayerByPit, rewardEnemyDefeat } from './combatRules';
 import { rememberShadowManSeen } from './shadowManMemory';
 import { isGrayParrotBossLevel } from './level';
 
@@ -96,6 +96,19 @@ function hurtPlayer(state: GameState, sourceX = state.player.x, hearts = 1) {
   playDamageSfx();
   addParticles(state, player.x + player.width / 2, player.y + player.height / 2, '#ef4444', 10);
   return true;
+}
+
+function bumpPlayerFromGrayChaser(state: GameState, sourceX: number) {
+  const player = state.player;
+  const direction = player.x + player.width / 2 < sourceX ? -1 : 1;
+  player.vx = direction * 6;
+  player.vy = -6;
+  player.isJumping = true;
+  player.isGrounded = false;
+  player.invincibleFrames = Math.max(player.invincibleFrames, DAMAGE_INVINCIBLE_FRAMES);
+  state.damageFlashFrames = DAMAGE_FLASH_FRAMES;
+  playDamageSfx();
+  addParticles(state, player.x + player.width / 2, player.y + player.height / 2, '#ef4444', 10);
 }
 
 function addParticles(state: GameState, x: number, y: number, color: string, count: number) {
@@ -373,19 +386,26 @@ function updateShadowWallBossScene(state: GameState, input: InputState): GameSta
   const p = state.player;
   const wallHeight = CANVAS_HEIGHT * 0.78;
   const wallWidth = wallHeight * (1312 / 3149);
-  const direction = input.left ? -1 : input.right ? 1 : 0;
-  if (direction < 0) {
-    p.x -= input.run ? RUN_SPEED : WALK_SPEED;
+  const playingTrombone = state.selectedCharacter === 'davisantos' && state.tromboneAnimFrame > 0;
+  const speedBoost = state.coffeeActive && p.power === 'speedster' ? 1.75 : 1;
+  const maxSpeed = (input.run ? RUN_SPEED : WALK_SPEED) * speedBoost;
+  if (!playingTrombone && input.left) {
+    p.vx = Math.max(p.vx - ACCELERATION, -maxSpeed);
     p.facing = -1;
-  } else if (direction > 0) {
-    p.x += input.run ? RUN_SPEED : WALK_SPEED;
+  } else if (!playingTrombone && input.right) {
+    p.vx = Math.min(p.vx + ACCELERATION, maxSpeed);
     p.facing = 1;
+  } else if (Math.abs(p.vx) < FRICTION || playingTrombone) {
+    p.vx = 0;
+  } else {
+    p.vx -= Math.sign(p.vx) * FRICTION;
   }
+  p.x += p.vx;
   const minPlayerX = Math.max(0, state.cameraX + 8);
   const maxPlayerX = Math.min(state.levelWidth * TILE_SIZE - p.width, state.cameraX + CANVAS_WIDTH - p.width - 8);
-  p.x = Math.max(minPlayerX, Math.min(maxPlayerX, p.x));
+  if (p.x < minPlayerX) { p.x = minPlayerX; if (p.vx < 0) p.vx = 0; }
+  if (p.x > maxPlayerX) { p.x = maxPlayerX; if (p.vx > 0) p.vx = 0; }
   p.y = scene.playerY;
-  p.vx = 0;
   p.vy = 0;
   p.isJumping = false;
   p.isGrounded = true;
@@ -1997,9 +2017,9 @@ function stepGrayChaserBrickJump(state: GameState, enemy: Enemy) {
 }
 
 function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
-  // Vida inicial fixa do chefe: começa com dois pontos a menos (4 de 6).
+  // Três acertos bastam para derrotar o chefe (em vez de quatro).
   if (!(enemy as any).grayChaserHealthInitialized) {
-    enemy.hp = 4;
+    enemy.hp = 3;
     (enemy as any).grayChaserHealthInitialized = true;
   }
   const p = state.player;
@@ -2007,6 +2027,34 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
   // Mudanças no chão, nas pilhas e nos saltos do chefe não a recalculam.
   const fixedAimY = getOrSetGrayChaserFixedAimY(enemy, state.cameraY, CANVAS_HEIGHT);
   const phase = enemy.grayChaserPhase || 'chase';
+  if (enemy.grayChaserFinishBirdFrames !== undefined) {
+    const framesLeft = enemy.grayChaserFinishBirdFrames;
+    const elapsed = 49 - framesLeft;
+    const progress = Math.max(0, Math.min(1, elapsed / 48));
+    const horizontalProgress = progress <= 0.5 ? progress * 2 : (1 - progress) * 2;
+    const targetX = enemy.x + enemy.width / 2;
+    const startX = enemy.grayChaserFinishBirdStartX ?? targetX + 140;
+    const startY = state.cameraY + 24;
+    const tornadoHeight = enemy.height * 2.45;
+    const impactY = enemy.y + enemy.height - tornadoHeight + 24;
+    enemy.grayChaserFinishBirdX = startX + (targetX - startX) * horizontalProgress;
+    enemy.grayChaserFinishBirdY = startY + (impactY - startY) * 4 * progress * (1 - progress);
+    if (elapsed >= 24 && !enemy.grayChaserFinishBirdImpactDone) {
+      enemy.grayChaserFinishBirdImpactDone = true;
+      playDamageSfx();
+      addParticles(state, targetX, impactY, '#fef08a', 18);
+      addParticles(state, targetX, impactY, '#ffffff', 10);
+      addFloatingText(state, 'GOLPE AÉREO!', targetX, impactY - 20);
+    }
+    enemy.grayChaserFinishBirdFrames = Math.max(0, framesLeft - 1);
+    if (framesLeft <= 1) {
+      defeatEnemy(enemy, 30);
+      enemy.grayChaserPhase = 'chase';
+      enemy.grayChaserFinishBirdFrames = undefined;
+      playAlienKillSfx();
+      return;
+    }
+  }
   if (phase === 'gray_flip_spin') {
     const spinElapsed = (enemy as any).grayChaserSpinElapsed ?? 0;
     enemy.x = state.cameraX + CANVAS_WIDTH / 2 - enemy.width / 2;
@@ -2433,9 +2481,13 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
     // para que acertar as pontas também conte como acerto.
     const tornadoHeight = enemy.height * 2.45;
     const tornadoWidth = tornadoHeight * 0.9034707158;
+    const minTornadoTop = state.cameraY + 4;
+    const maxTornadoTop = state.cameraY + CANVAS_HEIGHT - tornadoHeight - 4;
+    const rawTornadoTop = enemy.y + enemy.height - tornadoHeight;
+    const tornadoTop = Math.max(minTornadoTop, Math.min(maxTornadoTop, rawTornadoTop));
+    if (tornadoTop !== rawTornadoTop) enemy.y += tornadoTop - rawTornadoTop;
     const tornadoLeft = enemy.x + enemy.width / 2 - tornadoWidth / 2;
     const tornadoRight = tornadoLeft + tornadoWidth;
-    const tornadoTop = enemy.y + enemy.height - tornadoHeight;
     const horizontalOverlap = p.x + p.width > tornadoLeft && p.x < tornadoRight;
     const crossedTornado = p.vy > 0 &&
       previousBottom <= tornadoTop &&
@@ -2452,7 +2504,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       enemy.grayChaserHits = (enemy.grayChaserHits ?? 0) + 1;
       enemy.hp = Math.max(0, (enemy.hp ?? 6) - 1);
       (enemy as any).grayChaserTornadoForm = true;
-      if (enemy.hp === 3 && !(enemy as any).grayChaserFlipTriggered) {
+      if (enemy.hp === 2 && !(enemy as any).grayChaserFlipTriggered) {
         // Mantém a tela em pé: o chefe apenas arremessa o jogador para o lado.
         (enemy as any).grayChaserFlipTriggered = true;
         const launchDir = p.x + p.width / 2 < enemy.x + enemy.width / 2 ? -1 : 1;
@@ -2472,17 +2524,27 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       enemy.grayChaserAimX = undefined;
       enemy.grayChaserAimY = undefined;
       if (enemy.hp <= 0) {
-        defeatEnemy(enemy, 30);
+        // O pássaro desce e sobe em arco; durante toda a trajetória o chefe
+        // permanece vivo e segue andando até o golpe visual terminar.
         enemy.grayChaserPhase = 'chase';
         (enemy as any).grayChaserFallingBricks = [];
+        enemy.grayChaserJumps = 0;
+        enemy.vy = 0;
+        enemy.vx = (enemy.walkDir || 1) * 2.8;
+        enemy.grayChaserFinishBirdFrames = 48;
+        enemy.grayChaserFinishBirdStartX = Math.max(
+          state.cameraX + 40,
+          Math.min(state.cameraX + CANVAS_WIDTH - 40, enemy.x + enemy.width / 2 + 140),
+        );
+        enemy.grayChaserFinishBirdImpactDone = false;
       } else {
-        // O primeiro acerto (4 -> 3 vidas) inicia a transformação:
+        // O primeiro acerto (3 -> 2 vidas) inicia a transformação:
         // o tornado gira por cinco segundos, sem girar/inverter a tela.
         (enemy as any).grayChaserBrickQueue = undefined;
         (enemy as any).grayChaserFallingBricks = [];
         (enemy as any).grayChaserBrickAiming = [];
         (enemy as any).grayChaserBrickSpawnTimer = 0;
-        if (enemy.hp === 3 && (enemy as any).grayChaserFlipTriggered) {
+        if (enemy.hp === 2 && (enemy as any).grayChaserFlipTriggered) {
           enemy.grayChaserPhase = 'gray_flip_spin';
           enemy.grayChaserTimer = 5 * FPS;
           (enemy as any).grayChaserSpinElapsed = 0;
@@ -2945,14 +3007,16 @@ function checkEnemyCollision(state: GameState) {
       if (isDisguised) return;
       if (enemy.type === 'gray_chaser') {
         // Só a queda rápida escolhida pela mira pode ferir a cabeça.
-        // Qualquer outro contato com o chefe machuca o jogador.
+          // Contato normal só empurra o jogador, sem tirar uma vida.
         const aimedFall = enemy.grayChaserPhase === 'air_hunt' &&
           (p as any).grayChaserFastFall === true;
         const airborneOverBrickArena = (enemy.grayChaserBrickBatch ?? 0) > 0 && !p.isGrounded;
         // Na segunda fase, contato lateral com o chefe não tira vida enquanto
         // o jogador estiver saltando sobre a plataforma de tijolos.
         if (!aimedFall && !airborneOverBrickArena) {
-          hurtPlayer(state, enemy.x + enemy.width / 2);
+          // O toque lateral do tornado só empurra o jogador e dá invencibilidade;
+          // a perda de vida fica reservada aos ataques telegráficos do chefe.
+          bumpPlayerFromGrayChaser(state, enemy.x + enemy.width / 2);
         }
         // Durante a queda guiada, updateGrayChaser verifica a área visual
         // completa do tornado, inclusive as pontas, e decide se houve acerto.

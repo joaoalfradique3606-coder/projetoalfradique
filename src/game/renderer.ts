@@ -508,11 +508,26 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
       if (activeSprite.complete && activeSprite.naturalWidth > 0) {
         const spriteH = enemy.height * 2.45;
         const spriteW = spriteH * activeSprite.naturalWidth / activeSprite.naturalHeight;
+        const rawSpriteY = enemy.y + enemy.height - spriteH;
+        const visibleTornado = tornadoOnly && (phase === 'air_hunt' || phase === 'gray_flip_spin' || phase === 'brick_exit');
+        const spriteY = visibleTornado
+          ? Math.max(state.cameraY + 4, Math.min(state.cameraY + CANVAS_HEIGHT - spriteH - 4, rawSpriteY))
+          : rawSpriteY;
         ctx.save();
         ctx.imageSmoothingEnabled = false;
         ctx.translate(enemy.x + enemy.width / 2, 0);
         ctx.scale(enemy.walkDir === 1 ? -1 : 1, 1);
-        ctx.drawImage(activeSprite, -spriteW / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
+        ctx.drawImage(activeSprite, -spriteW / 2, spriteY, spriteW, spriteH);
+        ctx.restore();
+      }
+      if (enemy.grayChaserFinishBirdFrames !== undefined &&
+          enemy.grayChaserFinishBirdX !== undefined && enemy.grayChaserFinishBirdY !== undefined &&
+          allyBirdLevelImg.complete && allyBirdLevelImg.naturalWidth > 0) {
+        const birdH = 38;
+        const birdW = birdH * allyBirdLevelImg.naturalWidth / allyBirdLevelImg.naturalHeight;
+        ctx.save();
+        ctx.drawImage(allyBirdLevelImg, enemy.grayChaserFinishBirdX - birdW / 2,
+          enemy.grayChaserFinishBirdY - birdH / 2, birdW, birdH);
         ctx.restore();
       }
     } else if (enemy.type === 'goomba' || enemy.type === 'alien_cat') {

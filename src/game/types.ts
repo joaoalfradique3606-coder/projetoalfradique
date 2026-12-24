@@ -139,6 +139,11 @@ export interface Enemy {
   grayChaserCameraY?: number;
   grayChaserBrickBatch?: number;
   grayChaserTornadoForm?: boolean;
+  grayChaserFinishBirdFrames?: number;
+  grayChaserFinishBirdStartX?: number;
+  grayChaserFinishBirdX?: number;
+  grayChaserFinishBirdY?: number;
+  grayChaserFinishBirdImpactDone?: boolean;
   coinAwarded?: boolean;  // exactly one coin per defeated destructible enemy
 }
 

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createInitialState, setActiveLevelMap } from './level';
 import { updateGame } from './engine';
-import { CANVAS_WIDTH, CANVAS_HEIGHT, TILE_SIZE } from './constants';
+import { ACCELERATION, CANVAS_WIDTH, CANVAS_HEIGHT, TILE_SIZE } from './constants';
 import type { GameState, InputState } from './types';
 
 const idle: InputState = {
@@ -51,9 +51,10 @@ describe('shadow wall boss scene', () => {
     const lockedCameraX = state.cameraX;
     updateGame(state, { ...idle, right: true, jump: true, jumpPressed: true });
     expect(state.player.x).toBeGreaterThan(lockedX);
+    expect(state.player.x - lockedX).toBeCloseTo(ACCELERATION);
     expect(state.player.y).toBe(lockedY);
     expect(state.cameraX).toBe(lockedCameraX);
-    expect(state.player.vx).toBe(0);
+    expect(state.player.vx).toBeCloseTo(ACCELERATION);
     expect(state.player.vy).toBe(0);
   });
 

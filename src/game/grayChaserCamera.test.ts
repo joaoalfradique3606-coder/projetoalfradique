@@ -10,6 +10,7 @@ vi.mock('./music', () => ({
 import { CANVAS_HEIGHT, CANVAS_WIDTH, TILE_SIZE } from './constants';
 import { updateGame } from './engine';
 import { createInitialState } from './level';
+import { playDamageSfx } from './music';
 import type { Enemy, InputState } from './types';
 
 const IDLE_INPUT: InputState = {
@@ -281,7 +282,7 @@ describe('gray chaser arena camera', () => {
 
     const boss: Enemy = {
       type: 'gray_chaser', x: 420, y: 364, vx: 0, vy: 0,
-      width: 56, height: 56, isDead: false, deathTimer: 0, walkDir: 1, hp: 4,
+      width: 56, height: 56, isDead: false, deathTimer: 0, walkDir: 1, hp: 3,
       grayChaserPhase: 'tracking', grayChaserLaunchTimer: 0, grayChaserTimer: 1,
       grayChaserGroundY: 420, grayChaserAimX: 452, grayChaserAimY: 414,
       grayChaserCameraX: 0, grayChaserCameraY: 0,
@@ -293,9 +294,73 @@ describe('gray chaser arena camera', () => {
     updateGame(state, IDLE_INPUT);
     expect(boss.grayChaserPhase).toBe('air_hunt');
 
-    for (let frame = 0; frame < 20 && boss.hp === 4; frame++) updateGame(state, IDLE_INPUT);
-    expect(boss.hp).toBe(3);
+    for (let frame = 0; frame < 20 && boss.hp === 3; frame++) updateGame(state, IDLE_INPUT);
+    expect(boss.hp).toBe(2);
     expect(boss.grayChaserHits).toBe(1);
+  });
+
+  it('não tira vida no contato comum e finaliza com o pássaro sem parar o chefe', () => {
+    const state = createInitialState();
+    state.cameraX = 0;
+    state.cameraY = 0;
+    state.player.x = 430;
+    state.player.y = 364;
+    state.player.vx = 0;
+    state.player.vy = 0;
+    state.player.isGrounded = true;
+    const livesBefore = state.lives;
+    const touchingBoss: Enemy = {
+      type: 'gray_chaser', x: 420, y: 364, vx: 0, vy: 0,
+      width: 56, height: 56, isDead: false, deathTimer: 0, walkDir: 1,
+      grayChaserPhase: 'chase', grayChaserGroundY: 420,
+    };
+    state.enemies = [touchingBoss];
+    updateGame(state, IDLE_INPUT);
+    expect(state.lives).toBe(livesBefore);
+    expect(state.player.isDead).toBe(false);
+    expect(state.player.invincibleFrames).toBeGreaterThan(0);
+
+    state.player.x = 430;
+    state.player.y = -60;
+    state.player.vx = 0;
+    state.player.vy = 0;
+    state.player.isGrounded = false;
+    state.player.isJumping = true;
+    touchingBoss.y = 364;
+    touchingBoss.vx = 0;
+    touchingBoss.vy = 0;
+    touchingBoss.hp = 1;
+    touchingBoss.grayChaserPhase = 'tracking';
+    touchingBoss.grayChaserLaunchTimer = 0;
+    touchingBoss.grayChaserTimer = 1;
+    touchingBoss.grayChaserGroundY = 420;
+    touchingBoss.grayChaserAimX = 452;
+    touchingBoss.grayChaserAimY = 414;
+    touchingBoss.grayChaserCameraX = 0;
+    touchingBoss.grayChaserCameraY = 0;
+    (touchingBoss as any).grayChaserHealthInitialized = true;
+    (touchingBoss as any).grayChaserTornadoForm = true;
+    (state.player as any).grayChaserFastFall = false;
+    vi.mocked(playDamageSfx).mockClear();
+
+    updateGame(state, IDLE_INPUT);
+    updateGame(state, IDLE_INPUT);
+    for (let frame = 0; frame < 20 && touchingBoss.grayChaserFinishBirdFrames === undefined; frame++) {
+      updateGame(state, IDLE_INPUT);
+    }
+    expect(touchingBoss.hp).toBe(0);
+    expect(touchingBoss.isDead).toBe(false);
+    expect(touchingBoss.grayChaserPhase).toBe('chase');
+    expect(touchingBoss.grayChaserFinishBirdFrames).toBe(48);
+    const xAtStart = touchingBoss.x;
+    for (let frame = 0; frame < 24; frame++) updateGame(state, IDLE_INPUT);
+    expect(touchingBoss.x).not.toBe(xAtStart);
+    expect(playDamageSfx).toHaveBeenCalledTimes(1);
+    expect(touchingBoss.grayChaserFinishBirdImpactDone).toBe(true);
+    expect(touchingBoss.isDead).toBe(false);
+    for (let frame = 0; frame < 24; frame++) updateGame(state, IDLE_INPUT);
+    expect(touchingBoss.isDead).toBe(true);
+    expect(touchingBoss.grayChaserFinishBirdFrames).toBeUndefined();
   });
 
   it('para em forma de tornado por 2 segundos após um acerto pós-blocos e depois sobe', () => {
