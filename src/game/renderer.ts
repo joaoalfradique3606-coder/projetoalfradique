@@ -508,40 +508,6 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
         ctx.drawImage(activeSprite, -spriteW / 2, enemy.y + enemy.height - spriteH, spriteW, spriteH);
         ctx.restore();
       }
-      {
-        // A mira pertence à sequência de tijolos, não à animação do chefe.
-        // Desenhá-la enquanto houver marcador evita que suma quando a fase
-        // visual do chefe mudar durante a queda do tijolo.
-        const markers = (enemy as any).grayChaserBrickAiming as Array<{col:number;targetRow:number;timer:number;launched?:boolean}> | undefined;
-        markers?.forEach(marker => {
-          const mx = marker.col * TILE_SIZE + TILE_SIZE / 2;
-          const my = Number.isFinite((enemy as any).grayChaserFixedAimY)
-            ? (enemy as any).grayChaserFixedAimY
-            : state.cameraY + CANVAS_HEIGHT * 0.5;
-          ctx.save();
-          ctx.strokeStyle = '#ef4444'; ctx.fillStyle = 'rgba(239,68,68,0.16)'; ctx.lineWidth = 3;
-          ctx.fillRect(mx - 15, my - 15, 30, 30);
-          ctx.strokeRect(mx - 15, my - 15, 30, 30);
-          ctx.beginPath(); ctx.moveTo(mx - 22, my); ctx.lineTo(mx + 22, my);
-          ctx.moveTo(mx, my - 22); ctx.lineTo(mx, my + 22); ctx.stroke();
-          ctx.restore();
-        });
-      }
-      // Mantém o alvo visível inclusive durante a queda do jogador, até acertar ou pousar.
-      const aimActive = isGrayChaserAimVisible(enemy.grayChaserPhase, enemy.grayChaserAimX, enemy.grayChaserAimY);
-      if (aimActive) {
-        const ax = enemy.grayChaserAimX!, ay = enemy.grayChaserAimY!;
-        const aimLocked = enemy.grayChaserPhase === 'locked' || enemy.grayChaserPhase === 'strike' || enemy.grayChaserPhase === 'air_hunt' || (enemy as any).grayChaserAimLocked === true;
-        ctx.save(); ctx.strokeStyle = aimLocked ? '#ef4444' : '#facc15'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(ax, ay, 16, 0, Math.PI * 2); ctx.moveTo(ax - 23, ay); ctx.lineTo(ax + 23, ay); ctx.moveTo(ax, ay - 23); ctx.lineTo(ax, ay + 23); ctx.stroke();
-        if (enemy.grayChaserPhase === 'tracking' || enemy.grayChaserPhase === 'launch') {
-          const secondsLeft = Math.max(0, Math.ceil((enemy.grayChaserTimer || 0) / 60));
-          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 16px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.lineWidth = 3; ctx.strokeStyle = '#111827'; ctx.strokeText(String(secondsLeft), ax, ay);
-          ctx.fillText(String(secondsLeft), ax, ay);
-        }
-        ctx.restore();
-      }
     } else if (enemy.type === 'goomba' || enemy.type === 'alien_cat') {
       drawCatSprite(ctx, enemyCatImg, enemy.x, enemy.y, enemy.width, enemy.height, enemy.walkDir === 1, true);
     } else if (enemy.type === 'shadow_man' || enemy.type === 'shadow_man_v2' || enemy.type === 'shadow_man_v3') {
@@ -1212,6 +1178,35 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
     ctx.restore();
   }
   drawSpecialHeadBars(ctx, state);
+  // Draw all Gray Chaser targets last, above terrain, sprites and particles.
+  state.enemies.forEach(enemy => {
+    if (enemy.type !== 'gray_chaser' || enemy.isDead) return;
+    const markers = (enemy as any).grayChaserBrickAiming as Array<{col:number; timer:number; launched?:boolean}> | undefined;
+    const fixedY = Number.isFinite((enemy as any).grayChaserFixedAimY)
+      ? (enemy as any).grayChaserFixedAimY : state.cameraY + CANVAS_HEIGHT * 0.5;
+    markers?.forEach(marker => {
+      const x = marker.col * TILE_SIZE + TILE_SIZE / 2;
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = '#16090b'; ctx.lineWidth = 7;
+      ctx.strokeRect(x - 15, fixedY - 15, 30, 30);
+      ctx.fillStyle = 'rgba(239,68,68,0.25)'; ctx.fillRect(x - 15, fixedY - 15, 30, 30);
+      ctx.strokeStyle = '#ff4040'; ctx.lineWidth = 3;
+      ctx.strokeRect(x - 15, fixedY - 15, 30, 30);
+      ctx.beginPath(); ctx.moveTo(x - 22, fixedY); ctx.lineTo(x + 22, fixedY);
+      ctx.moveTo(x, fixedY - 22); ctx.lineTo(x, fixedY + 22); ctx.stroke();
+      if (!marker.launched) {
+        ctx.font = 'bold 14px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.strokeStyle = '#111'; ctx.lineWidth = 3; ctx.strokeText(String(Math.ceil(marker.timer / 60)), x, fixedY);
+        ctx.fillStyle = '#fff'; ctx.fillText(String(Math.ceil(marker.timer / 60)), x, fixedY);
+      }
+      ctx.restore();
+    });
+    if (isGrayChaserAimVisible(enemy.grayChaserPhase, enemy.grayChaserAimX, enemy.grayChaserAimY)) {
+      drawTargetReticle(ctx, enemy.grayChaserAimX!, enemy.grayChaserAimY!, true, true);
+    }
+  });
 
   // A mira do gato branco fica sobre o personagem, nunca escondida atrás dele.
   state.enemies.forEach(enemy => {
