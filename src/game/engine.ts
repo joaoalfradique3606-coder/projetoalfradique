@@ -347,6 +347,113 @@ function updateShadowCutscene(state: GameState, input: InputState): GameState {
   return state;
 }
 
+function beginShadowWallBossScene(state: GameState) {
+  const p = state.player;
+  p.vx = 0;
+  p.vy = 0;
+  p.isJumping = false;
+  p.isGrounded = true;
+  state.shadowWallBossScene = {
+    active: true,
+    phase: 'rising',
+    timer: 0,
+    x: state.cameraX - 140,
+    topY: state.cameraY + CANVAS_HEIGHT + 250,
+    hits: 0,
+    birdX: p.x + p.width + 100,
+    birdY: state.cameraY + 150,
+    lockedPlayerX: p.x,
+    lockedPlayerY: p.y,
+    flashFrames: 0,
+  };
+}
+
+function updateShadowWallBossScene(state: GameState): GameState {
+  const scene = state.shadowWallBossScene;
+  if (!scene?.active) return state;
+  const p = state.player;
+  const wallHeight = CANVAS_HEIGHT * 1.4;
+  const wallWidth = wallHeight * (1312 / 3149);
+  const lockedPlayerCenter = scene.lockedPlayerX + p.width / 2;
+  p.x = scene.lockedPlayerX;
+  p.y = scene.lockedPlayerY;
+  p.vx = 0;
+  p.vy = 0;
+  p.isJumping = false;
+  p.isGrounded = true;
+
+  if (scene.phase === 'rising') {
+    scene.timer++;
+    const progress = Math.min(1, scene.timer / 120);
+    const startY = state.cameraY + CANVAS_HEIGHT + 250;
+    const targetY = state.cameraY + 12;
+    scene.topY = startY + (targetY - startY) * progress;
+    if (progress >= 1) {
+      scene.phase = 'approaching';
+      scene.timer = 0;
+    }
+    return state;
+  }
+
+  if (scene.phase === 'approaching') {
+    const distance = lockedPlayerCenter - (scene.x + wallWidth);
+    const attackAtDistance = [420, 250, 90][scene.hits] ?? 90;
+    if (distance <= attackAtDistance) {
+      scene.phase = 'bird_attack';
+      scene.timer = 0;
+      scene.birdX = lockedPlayerCenter + 100;
+      scene.birdY = scene.topY + wallHeight * 0.2;
+    } else {
+      scene.x += 0.72;
+    }
+    return state;
+  }
+
+  if (scene.phase === 'bird_attack') {
+    scene.timer++;
+    const targetX = scene.x + wallWidth * 0.58;
+    if (scene.timer <= 25) {
+      const t = scene.timer / 25;
+      const eased = t * t * (3 - 2 * t);
+      scene.birdX = lockedPlayerCenter + 100 + (targetX - lockedPlayerCenter - 100) * eased;
+    } else {
+      scene.birdX = targetX - (scene.timer - 25) * 14;
+    }
+    if (scene.timer === 25) {
+      scene.hits = Math.min(3, scene.hits + 1);
+      addParticles(state, targetX, scene.birdY, '#dbeafe', 18);
+      addParticles(state, targetX, scene.birdY, '#a78bfa', 10);
+    }
+    if (scene.timer >= 48) {
+      scene.timer = 0;
+      if (scene.hits >= 3) {
+        scene.phase = 'flash';
+        scene.flashFrames = 18;
+      } else {
+        scene.phase = 'approaching';
+      }
+    }
+    return state;
+  }
+
+  if (scene.phase === 'flash') {
+    scene.timer++;
+    scene.flashFrames = Math.max(0, 18 - scene.timer);
+    if (scene.timer >= 18) {
+      scene.phase = 'small_form';
+      scene.timer = 0;
+      scene.x = state.cameraX + 40;
+    }
+    return state;
+  }
+
+  if (scene.phase === 'small_form') {
+    scene.timer++;
+    if (scene.timer >= 36) scene.active = false;
+  }
+  return state;
+}
+
 function spawnPowerUp(state: GameState, col: number, row: number, content: string) {
   if (content === 'coin') {
     playCoinSfx();
@@ -408,6 +515,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     state.player.vx = 0;
     input = { ...input, left: false, right: false, run: false };
   }
+  if (state.shadowWallBossScene?.active) return updateShadowWallBossScene(state);
   if (state.shadowObserverFrames && state.shadowObserverFrames > 0) {
     state.shadowObserverFrames--;
     if (state.shadowObserverFrames === 0) state.shadowGlitchActive = true;
@@ -2919,6 +3027,11 @@ function checkTileInteractions(state: GameState) {
     const pc = Math.floor((p.x + p.width / 2) / TILE_SIZE);
     for (let c = pc - 1; c <= pc; c++) for (let r = 0; r < state.levelHeight; r++) {
       const tile = getTile(state, c, r);
+      if (tile.type === 'shadow_wall_trigger') {
+        state.tiles[r][c] = { type: 'empty' } as any;
+        beginShadowWallBossScene(state);
+        return;
+      }
       if (tile.type === 'boss_trigger' || tile.type === 'cat_boss_trigger' || tile.type === 'orange_boss_trigger' || tile.type === 'pink_boss_trigger' || tile.type === 'parrot_tornado_boss_trigger') {
         state.tiles[r][c] = { type: 'empty' } as any;
         const kind = tile.type === 'cat_boss_trigger' ? 'cat_king' : tile.type === 'orange_boss_trigger' ? 'orange_runner' : tile.type === 'pink_boss_trigger' ? 'pink_bird' : tile.type === 'parrot_tornado_boss_trigger' ? 'parrot_tornado' : isGrayParrotBossLevel() ? 'gray_parrot' : 'alien';

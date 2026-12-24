@@ -105,6 +105,9 @@ export function buildLevel(): { tiles: Tile[][], enemies: Enemy[], coins: Coin[]
         case 'H': // Ninho com ovo que choca após seis pisadas
           tiles[r][c] = { type: 'bird_egg', stompCount: 0, pressed: false };
           break;
+        case 'h': // Gatilho invisível / Chefe muralha serpentino
+          tiles[r][c] = { type: 'shadow_wall_trigger' };
+          break;
         case 'E': // Caveira rosa / chefe pássaro
           tiles[r][c] = { type: 'pink_boss_trigger' };
           break;

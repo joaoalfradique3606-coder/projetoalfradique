@@ -108,6 +108,7 @@ import grayParrotUrl from '../assets/world/papagaio-cinza.png';
 import featherUrl from '../assets/world/boss-pink-feather-pdf.png';
 import pinkChickUrl from '../assets/world/boss-pink-chick-pdf.png';
 import eggUrl from '../assets/world/boss-pink-egg-pdf.png';
+import shadowWallBossUrl from '../assets/boss/shadow-serpent-wall.png';
 
 const redCatSitImg = new Image(); redCatSitImg.src = redCatSitAsset.url;
 const redCatJumpImg = new Image(); redCatJumpImg.src = redCatJumpAsset.url;
@@ -132,6 +133,7 @@ const pinkSideImg = new Image(); pinkSideImg.src = pinkSideUrl;
 const featherImg = new Image(); featherImg.src = featherUrl;
 const pinkChickImg = new Image(); pinkChickImg.src = pinkChickUrl;
 const eggImg = new Image(); eggImg.src = eggUrl;
+const shadowWallBossImg = new Image(); shadowWallBossImg.src = shadowWallBossUrl;
 
 function drawTransparentSprite(ctx: CanvasRenderingContext2D, image: HTMLImageElement,
   sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number) {
@@ -1178,6 +1180,7 @@ function drawPancake(ctx: CanvasRenderingContext2D, x: number, y: number, size: 
   }
 
   // Player
+  drawShadowWallBossScene(ctx, state);
   drawAllyBird(ctx, state);
   drawPlayer(ctx, state);
   if ((state.bossShieldFrames ?? 0) > 0) {
@@ -1860,6 +1863,52 @@ function drawPlayer(ctx: CanvasRenderingContext2D, state: GameState) {
   ctx.rotate(angle);
   ctx.translate(-pivotX, -pivotY);
   drawPlayerSprite(ctx, state);
+  ctx.restore();
+}
+
+function drawShadowWallBossScene(ctx: CanvasRenderingContext2D, state: GameState) {
+  const scene = state.shadowWallBossScene;
+  if (!scene) return;
+
+  if (scene.phase === 'small_form') {
+    if (!allyBirdLevelImg.complete || !allyBirdLevelImg.naturalWidth) return;
+    const height = 76;
+    const width = height * (allyBirdLevelImg.naturalWidth / allyBirdLevelImg.naturalHeight);
+    const floorY = state.player.y + state.player.height;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(allyBirdLevelImg, scene.x, floorY - height, width, height);
+    ctx.restore();
+    return;
+  }
+
+  if (!scene.active || !shadowWallBossImg.complete || !shadowWallBossImg.naturalWidth) return;
+  const height = CANVAS_HEIGHT * 1.4;
+  const width = height * (shadowWallBossImg.naturalWidth / shadowWallBossImg.naturalHeight);
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(shadowWallBossImg, scene.x, scene.topY, width, height);
+
+  const barWidth = 84;
+  const barHeight = 11;
+  const barX = Math.max(state.cameraX + 12, scene.x + width / 2 - barWidth / 2);
+  const barY = Math.max(state.cameraY + 12, scene.topY + 24);
+  ctx.fillStyle = 'rgba(9, 9, 18, 0.9)';
+  ctx.fillRect(barX - 4, barY - 4, barWidth + 8, barHeight + 8);
+  for (let i = 0; i < 3; i++) {
+    const segmentX = barX + i * 28;
+    ctx.fillStyle = i < 3 - scene.hits ? '#ef4444' : '#3f3f46';
+    ctx.fillRect(segmentX, barY, 24, barHeight);
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(segmentX, barY, 24, barHeight);
+  }
+
+  if (scene.phase === 'bird_attack' && allyBirdLevelImg.complete && allyBirdLevelImg.naturalWidth > 0) {
+    const birdHeight = 48;
+    const birdWidth = birdHeight * (allyBirdLevelImg.naturalWidth / allyBirdLevelImg.naturalHeight);
+    ctx.drawImage(allyBirdLevelImg, scene.birdX - birdWidth / 2, scene.birdY - birdHeight / 2, birdWidth, birdHeight);
+  }
   ctx.restore();
 }
 

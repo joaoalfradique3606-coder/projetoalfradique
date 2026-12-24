@@ -49,6 +49,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
     larissaShards: 0, ceramicPetTimer: 0, bossActive: false, bossShieldCharges: 0,
     daviBreath: 0, stherWaffles: 0, pedroAmmo: 0, teleportFrozen: false, shadowCutsceneActive: false,
     orangeCutsceneActive: false, orangeCutscenePhase: undefined as string | undefined, grayChaserSpin: false,
+    shadowWallSceneActive: false, shadowWallFlashFrames: 0,
   });
   const shadowManEncounterKey = getShadowManEncounterKey(currentProfileId, activeLevelId, getActiveLevelMap());
 
@@ -259,7 +260,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
   // held touch key would stay stuck and make him walk by himself. Clear them.
   useEffect(() => {
     inputRef.current.clearTouchKeys?.();
-  }, [hudState.teleportFrozen, hudState.shadowCutsceneActive]);
+  }, [hudState.teleportFrozen, hudState.shadowCutsceneActive, hudState.shadowWallSceneActive]);
 
 
   // Victory fanfare when the level is finished
@@ -380,6 +381,8 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
         orangeCutsceneActive: !!state.orangeCutsceneActive,
         orangeCutscenePhase: state.orangeCutscenePhase,
         grayChaserSpin: state.enemies.some(e => e.type === 'gray_chaser' && !e.isDead && e.grayChaserPhase === 'gray_flip_spin'),
+        shadowWallSceneActive: !!state.shadowWallBossScene?.active,
+        shadowWallFlashFrames: state.shadowWallBossScene?.flashFrames ?? 0,
         bossActive: !!(state.boss?.active && state.boss.phase !== 'defeated'),
         bossShieldCharges: state.bossShieldCharges ?? 0,
 
@@ -426,6 +429,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
           height={CANVAS_HEIGHT}
           onPointerDown={(ev) => {
             const st = stateRef.current;
+            if (st?.shadowWallBossScene?.active) return;
             if (st?.shadowCutsceneActive) {
               inputRef.current.triggerJump();
               return;
@@ -466,7 +470,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
 
         {/* HUD overlay */}
         <div className="absolute inset-0" style={{ pointerEvents: 'none' }}>
-          {!hudState.shadowCutsceneActive && !orangeDialogueScene && !hudState.grayChaserSpin && <GameHUD
+          {!hudState.shadowCutsceneActive && !orangeDialogueScene && !hudState.grayChaserSpin && !hudState.shadowWallSceneActive && <GameHUD
             score={hudState.score} coins={hudState.coins} time={hudState.time}
             lives={hudState.lives} attempts={hudState.attempts}
             coffeeActive={hudState.coffeeActive} coffeeTimer={hudState.coffeeTimer}
@@ -484,7 +488,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
         {rhythmOpen && <RhythmMinigame onFinish={finishRhythm} />}
 
         {/* Mobile controls overlay */}
-        {showMobileControls && !rhythmOpen && !hudState.shadowCutsceneActive && !orangeDialogueScene && !hudState.grayChaserSpin && (
+        {showMobileControls && !rhythmOpen && !hudState.shadowCutsceneActive && !orangeDialogueScene && !hudState.grayChaserSpin && !hudState.shadowWallSceneActive && (
           <MobileControls
             onTouchChange={handleTouchChange}
             onCoffeeClick={handleCoffeeClick}
@@ -494,7 +498,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
             bossShieldActive={hudState.bossActive}
             bossShieldCharges={hudState.bossShieldCharges}
             showShoot={showShootButton}
-            hideControls={hudState.teleportFrozen || hudState.shadowCutsceneActive}
+            hideControls={hudState.teleportFrozen || hudState.shadowCutsceneActive || orangeDialogueScene || hudState.grayChaserSpin || hudState.shadowWallSceneActive}
 
           />
         )}
@@ -533,6 +537,14 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
               ← VOLTAR
             </button>
           </div>
+        )}
+
+        {hudState.shadowWallFlashFrames > 0 && (
+          <div
+            className="absolute inset-0"
+            style={{ zIndex: 10000, pointerEvents: 'auto', backgroundColor: 'rgba(255,255,255,0.98)' }}
+            aria-hidden="true"
+          />
         )}
       </div>
     </div>

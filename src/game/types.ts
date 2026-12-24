@@ -24,12 +24,26 @@ export interface AllyBirdState {
   hoverPhase: number;
 }
 
+export interface ShadowWallBossScene {
+  active: boolean;
+  phase: 'rising' | 'approaching' | 'bird_attack' | 'flash' | 'small_form';
+  timer: number;
+  x: number;
+  topY: number;
+  hits: number;
+  birdX: number;
+  birdY: number;
+  lockedPlayerX: number;
+  lockedPlayerY: number;
+  flashFrames: number;
+}
+
 export type TileType = 
   | 'empty' | 'ground' | 'brick' | 'question' 
   | 'question_used' | 'pipe_tl' | 'pipe_tr' | 'pipe_bl' | 'pipe_br'
   | 'flag_pole' | 'flag_top' | 'star' | 'invisible'
   | 'spring' | 'spikes' | 'boss_trigger' | 'cat_boss_trigger'
-  | 'orange_boss_trigger' | 'pink_boss_trigger' | 'parrot_tornado_boss_trigger' | 'bird_egg';
+  | 'orange_boss_trigger' | 'pink_boss_trigger' | 'parrot_tornado_boss_trigger' | 'bird_egg' | 'shadow_wall_trigger';
 
 export interface Tile {
   type: TileType;
@@ -453,6 +467,7 @@ export interface GameState {
   orangeDialogueStep?: number;
   orangeDialogueChars?: number;
   orangePlayerLockFrames?: number;
+  shadowWallBossScene?: ShadowWallBossScene;
 
 }
 
