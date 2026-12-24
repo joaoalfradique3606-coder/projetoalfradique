@@ -517,7 +517,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
           const mx = marker.col * TILE_SIZE + TILE_SIZE / 2;
           const my = Number.isFinite((enemy as any).grayChaserFixedAimY)
             ? (enemy as any).grayChaserFixedAimY
-            : state.cameraY + CANVAS_HEIGHT * 0.62;
+            : state.cameraY + CANVAS_HEIGHT * 0.5;
           ctx.save();
           ctx.strokeStyle = '#ef4444'; ctx.fillStyle = 'rgba(239,68,68,0.16)'; ctx.lineWidth = 3;
           ctx.fillRect(mx - 15, my - 15, 30, 30);
