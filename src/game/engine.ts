@@ -2177,7 +2177,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
       // A altura vertical da mira é definida uma vez e não acompanha pilhas
       // que cresçam nem os saltos do chefe.
       if (!Number.isFinite((enemy as any).grayChaserFixedAimY)) {
-        (enemy as any).grayChaserFixedAimY = state.cameraY + CANVAS_HEIGHT * 0.72;
+        (enemy as any).grayChaserFixedAimY = state.cameraY + CANVAS_HEIGHT * 0.5;
       }
       const aimMinX = state.cameraX + 32;
       const aimMaxX = state.cameraX + CANVAS_WIDTH - 32;
