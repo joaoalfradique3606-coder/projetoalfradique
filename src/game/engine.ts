@@ -2115,7 +2115,7 @@ function updateGrayChaser(state: GameState, enemy: Enemy, input: InputState) {
         falling.push({
           x: marker.col * TILE_SIZE,
           y: state.cameraY - TILE_SIZE * 2,
-          col: safeCol,
+          col: marker.col,
           targetRow,
           vy: 0,
           marker,
