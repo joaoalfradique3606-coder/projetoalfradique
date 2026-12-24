@@ -358,35 +358,44 @@ function beginShadowWallBossScene(state: GameState) {
     phase: 'rising',
     timer: 0,
     x: state.cameraX - 140,
-    topY: state.cameraY + CANVAS_HEIGHT + 250,
+    topY: state.cameraY + CANVAS_HEIGHT + 100,
     hits: 0,
     birdX: p.x + p.width + 100,
     birdY: state.cameraY + 150,
-    lockedPlayerX: p.x,
-    lockedPlayerY: p.y,
+    playerY: p.y,
     flashFrames: 0,
   };
 }
 
-function updateShadowWallBossScene(state: GameState): GameState {
+function updateShadowWallBossScene(state: GameState, input: InputState): GameState {
   const scene = state.shadowWallBossScene;
   if (!scene?.active) return state;
   const p = state.player;
-  const wallHeight = CANVAS_HEIGHT * 1.4;
+  const wallHeight = CANVAS_HEIGHT * 0.78;
   const wallWidth = wallHeight * (1312 / 3149);
-  const lockedPlayerCenter = scene.lockedPlayerX + p.width / 2;
-  p.x = scene.lockedPlayerX;
-  p.y = scene.lockedPlayerY;
+  const direction = input.left ? -1 : input.right ? 1 : 0;
+  if (direction < 0) {
+    p.x -= input.run ? RUN_SPEED : WALK_SPEED;
+    p.facing = -1;
+  } else if (direction > 0) {
+    p.x += input.run ? RUN_SPEED : WALK_SPEED;
+    p.facing = 1;
+  }
+  const minPlayerX = Math.max(0, state.cameraX + 8);
+  const maxPlayerX = Math.min(state.levelWidth * TILE_SIZE - p.width, state.cameraX + CANVAS_WIDTH - p.width - 8);
+  p.x = Math.max(minPlayerX, Math.min(maxPlayerX, p.x));
+  p.y = scene.playerY;
   p.vx = 0;
   p.vy = 0;
   p.isJumping = false;
   p.isGrounded = true;
+  const playerCenter = p.x + p.width / 2;
 
   if (scene.phase === 'rising') {
     scene.timer++;
     const progress = Math.min(1, scene.timer / 120);
-    const startY = state.cameraY + CANVAS_HEIGHT + 250;
-    const targetY = state.cameraY + 12;
+    const startY = state.cameraY + CANVAS_HEIGHT + 100;
+    const targetY = state.cameraY + CANVAS_HEIGHT * 0.18;
     scene.topY = startY + (targetY - startY) * progress;
     if (progress >= 1) {
       scene.phase = 'approaching';
@@ -396,15 +405,21 @@ function updateShadowWallBossScene(state: GameState): GameState {
   }
 
   if (scene.phase === 'approaching') {
-    const distance = lockedPlayerCenter - (scene.x + wallWidth);
-    const attackAtDistance = [420, 250, 90][scene.hits] ?? 90;
-    if (distance <= attackAtDistance) {
+    const screenRight = scene.x + wallWidth - state.cameraX;
+    const screenPlayerCenter = playerCenter - state.cameraX;
+    const secondHitLine = Math.max(CANVAS_WIDTH * 0.62, screenPlayerCenter - 110);
+    const shouldAttack = scene.hits === 0
+      ? screenRight >= CANVAS_WIDTH * 0.5
+      : scene.hits === 1
+        ? screenRight >= secondHitLine
+        : scene.x - state.cameraX >= CANVAS_WIDTH * 0.88;
+    if (shouldAttack) {
       scene.phase = 'bird_attack';
       scene.timer = 0;
-      scene.birdX = lockedPlayerCenter + 100;
-      scene.birdY = scene.topY + wallHeight * 0.2;
+      scene.birdX = playerCenter + 120;
+      scene.birdY = scene.topY + wallHeight * 0.18;
     } else {
-      scene.x += 0.72;
+      scene.x += 1.1;
     }
     return state;
   }
@@ -415,7 +430,7 @@ function updateShadowWallBossScene(state: GameState): GameState {
     if (scene.timer <= 25) {
       const t = scene.timer / 25;
       const eased = t * t * (3 - 2 * t);
-      scene.birdX = lockedPlayerCenter + 100 + (targetX - lockedPlayerCenter - 100) * eased;
+      scene.birdX = playerCenter + 120 + (targetX - playerCenter - 120) * eased;
     } else {
       scene.birdX = targetX - (scene.timer - 25) * 14;
     }
@@ -515,7 +530,7 @@ function updateGameStep(state: GameState, input: InputState): GameState {
     state.player.vx = 0;
     input = { ...input, left: false, right: false, run: false };
   }
-  if (state.shadowWallBossScene?.active) return updateShadowWallBossScene(state);
+  if (state.shadowWallBossScene?.active) return updateShadowWallBossScene(state, input);
   if (state.shadowObserverFrames && state.shadowObserverFrames > 0) {
     state.shadowObserverFrames--;
     if (state.shadowObserverFrames === 0) state.shadowGlitchActive = true;

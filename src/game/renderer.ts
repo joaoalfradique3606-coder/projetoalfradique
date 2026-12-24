@@ -1872,7 +1872,7 @@ function drawShadowWallBossScene(ctx: CanvasRenderingContext2D, state: GameState
 
   if (scene.phase === 'small_form') {
     if (!allyBirdLevelImg.complete || !allyBirdLevelImg.naturalWidth) return;
-    const height = 76;
+    const height = 38;
     const width = height * (allyBirdLevelImg.naturalWidth / allyBirdLevelImg.naturalHeight);
     const floorY = state.player.y + state.player.height;
     ctx.save();
@@ -1883,26 +1883,15 @@ function drawShadowWallBossScene(ctx: CanvasRenderingContext2D, state: GameState
   }
 
   if (!scene.active || !shadowWallBossImg.complete || !shadowWallBossImg.naturalWidth) return;
-  const height = CANVAS_HEIGHT * 1.4;
+  const height = CANVAS_HEIGHT * 0.78;
   const width = height * (shadowWallBossImg.naturalWidth / shadowWallBossImg.naturalHeight);
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(shadowWallBossImg, scene.x, scene.topY, width, height);
-
-  const barWidth = 84;
-  const barHeight = 11;
-  const barX = Math.max(state.cameraX + 12, scene.x + width / 2 - barWidth / 2);
-  const barY = Math.max(state.cameraY + 12, scene.topY + 24);
-  ctx.fillStyle = 'rgba(9, 9, 18, 0.9)';
-  ctx.fillRect(barX - 4, barY - 4, barWidth + 8, barHeight + 8);
-  for (let i = 0; i < 3; i++) {
-    const segmentX = barX + i * 28;
-    ctx.fillStyle = i < 3 - scene.hits ? '#ef4444' : '#3f3f46';
-    ctx.fillRect(segmentX, barY, 24, barHeight);
-    ctx.strokeStyle = '#f8fafc';
-    ctx.lineWidth = 1;
-    ctx.strokeRect(segmentX, barY, 24, barHeight);
-  }
+  ctx.save();
+  ctx.translate(scene.x + width, scene.topY);
+  ctx.scale(-1, 1);
+  ctx.drawImage(shadowWallBossImg, 0, 0, width, height);
+  ctx.restore();
 
   if (scene.phase === 'bird_attack' && allyBirdLevelImg.complete && allyBirdLevelImg.naturalWidth > 0) {
     const birdHeight = 48;

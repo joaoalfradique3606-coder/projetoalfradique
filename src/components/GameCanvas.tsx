@@ -488,7 +488,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
         {rhythmOpen && <RhythmMinigame onFinish={finishRhythm} />}
 
         {/* Mobile controls overlay */}
-        {showMobileControls && !rhythmOpen && !hudState.shadowCutsceneActive && !orangeDialogueScene && !hudState.grayChaserSpin && !hudState.shadowWallSceneActive && (
+        {showMobileControls && !rhythmOpen && !hudState.shadowCutsceneActive && !orangeDialogueScene && !hudState.grayChaserSpin && (
           <MobileControls
             onTouchChange={handleTouchChange}
             onCoffeeClick={handleCoffeeClick}
@@ -498,7 +498,7 @@ export default function GameCanvas({ selectedCharacter, isAdmin = false, unlimit
             bossShieldActive={hudState.bossActive}
             bossShieldCharges={hudState.bossShieldCharges}
             showShoot={showShootButton}
-            hideControls={hudState.teleportFrozen || hudState.shadowCutsceneActive || orangeDialogueScene || hudState.grayChaserSpin || hudState.shadowWallSceneActive}
+            hideControls={hudState.teleportFrozen || hudState.shadowCutsceneActive || orangeDialogueScene || hudState.grayChaserSpin}
 
           />
         )}

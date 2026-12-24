@@ -33,8 +33,7 @@ export interface ShadowWallBossScene {
   hits: number;
   birdX: number;
   birdY: number;
-  lockedPlayerX: number;
-  lockedPlayerY: number;
+  playerY: number;
   flashFrames: number;
 }
 
