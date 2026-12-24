@@ -44,6 +44,13 @@ export function setActiveLevelMap(map: string[] | null) {
 }
 export function getActiveLevelMap(): string[] { return activeMap; }
 
+// The recovered phase 8 is the only K-boss map with this exact compact layout.
+// Ordinary K markers therefore continue to spawn the generic alien boss.
+export function isGrayParrotBossLevel(): boolean {
+  return activeMap.length === 20 && Math.max(...activeMap.map(row => row.length)) === 60 &&
+    activeMap.some(row => row.includes('K'));
+}
+
 let activeTime: TimeOfDay = 'day';
 export function setActiveLevelTime(t: TimeOfDay | null | undefined) { activeTime = t || 'day'; }
 export function getActiveLevelTime(): TimeOfDay { return activeTime; }

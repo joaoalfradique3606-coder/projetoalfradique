@@ -241,7 +241,8 @@ export interface Flower {
 
 export type BossPhase = 'idle' | 'spawning_cats' | 'enraged_dive' | 'recover' | 'defeated';
 
-export type BossKind = 'alien' | 'cat_king' | 'orange_runner' | 'pink_bird' | 'parrot_tornado';
+export type BossKind = 'alien' | 'gray_parrot' | 'cat_king' | 'orange_runner' | 'pink_bird' | 'parrot_tornado';
+export type GrayParrotMode = 'normal' | 'map_rotating' | 'tornado_exit' | 'tornado_hit';
 
 // Alien kitten thrown by the boss. Stomp it and it flies straight up.
 export interface BossCat {
@@ -343,6 +344,10 @@ export interface Boss {
   parrotCountdown?: number;
   parrotRunnerDirection?: 1 | -1;
   parrotSequenceStarted?: boolean;
+  grayMode?: GrayParrotMode;
+  grayRotationFrames?: number;
+  grayMapRotation?: number;
+  grayTornadoFrames?: number;
 }
 
 export interface BossCopy {

@@ -11,8 +11,11 @@ import {
 import { playJumpSfx, playSpringSfx, playBlockHitSfx, playStompSfx, playCoinSfx, playAlienKillSfx, playDeathSfx, playDamageSfx, playTromboneSfx, playShadowVanishSfx, playShadowSceneMusic, playEggCrackSfx, playBirdChirpSfx, stop as stopMusic } from './music';
 import { DAMAGE_FLASH_FRAMES, damagePlayerHeart, defeatEnemy, isEnemyOnScreen, isIndestructibleEnemy, killPlayerByPit, rewardEnemyDefeat } from './combatRules';
 import { rememberShadowManSeen } from './shadowManMemory';
+import { isGrayParrotBossLevel } from './level';
 
 const FPS = 60;
+export const GRAY_PARROT_ROTATION_FRAMES = 3 * FPS;
+const PINK_FINAL_EGG_INTERVAL = FPS;
 const SHADOW_MAN_VISIBLE_FRAMES = Math.round(FPS * 0.5);
 const SPECIAL_TIMINGS: Partial<Record<GameState['selectedCharacter'], { duration?: number; cooldown: number }>> = {
   jp: { duration: 15 * FPS, cooldown: 30 * FPS },
@@ -2918,7 +2921,7 @@ function checkTileInteractions(state: GameState) {
       const tile = getTile(state, c, r);
       if (tile.type === 'boss_trigger' || tile.type === 'cat_boss_trigger' || tile.type === 'orange_boss_trigger' || tile.type === 'pink_boss_trigger' || tile.type === 'parrot_tornado_boss_trigger') {
         state.tiles[r][c] = { type: 'empty' } as any;
-        const kind = tile.type === 'cat_boss_trigger' ? 'cat_king' : tile.type === 'orange_boss_trigger' ? 'orange_runner' : tile.type === 'pink_boss_trigger' ? 'pink_bird' : tile.type === 'parrot_tornado_boss_trigger' ? 'parrot_tornado' : 'alien';
+        const kind = tile.type === 'cat_boss_trigger' ? 'cat_king' : tile.type === 'orange_boss_trigger' ? 'orange_runner' : tile.type === 'pink_boss_trigger' ? 'pink_bird' : tile.type === 'parrot_tornado_boss_trigger' ? 'parrot_tornado' : isGrayParrotBossLevel() ? 'gray_parrot' : 'alien';
         startBoss(state, kind);
         if ((kind === 'orange_runner' || kind === 'pink_bird') && state.boss) {
           state.orangeCutsceneActive = true;
@@ -3001,7 +3004,7 @@ function checkTileInteractions(state: GameState) {
   }
 }
 
-export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange_runner' | 'pink_bird' | 'parrot_tornado' = 'alien') {
+export function startBoss(state: GameState, kind: 'alien' | 'gray_parrot' | 'cat_king' | 'orange_runner' | 'pink_bird' | 'parrot_tornado' = 'alien') {
   const p = state.player;
   if (state.boss) return;
   if (kind === 'parrot_tornado') return;
@@ -3010,7 +3013,7 @@ export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange
   const orangeStartDirection: 1 | -1 = playerCenterX < bossStartX ? -1 : playerCenterX > bossStartX ? 1 : p.facing;
   {
     {
-      const bossName = kind === 'cat_king' ? 'GATO-REI SOMBRIO' : kind === 'orange_runner' ? 'CORREDOR LARANJA' : kind === 'pink_bird' ? 'PÁSSARO ROSA' : kind === 'parrot_tornado' ? 'PAPAGAIO TORNADO' : 'CHEFE ALIENÍGENA';
+      const bossName = kind === 'cat_king' ? 'GATO-REI SOMBRIO' : kind === 'orange_runner' ? 'CORREDOR LARANJA' : kind === 'pink_bird' ? 'PÁSSARO ROSA' : kind === 'parrot_tornado' ? 'PAPAGAIO TORNADO' : kind === 'gray_parrot' ? 'PAPAGAIO CINZA' : 'CHEFE ALIENÍGENA';
       if (kind !== 'orange_runner' && kind !== 'pink_bird') addFloatingText(state, `⚠ ${bossName}!`, p.x, p.y - 30);
       state.coffeeActive = false;
       state.coffeeTimer = 0;
@@ -3038,6 +3041,8 @@ export function startBoss(state: GameState, kind: 'alien' | 'cat_king' | 'orange
         pinkSlamDirection: 1, pinkSlamSequence: 0, pinkStompGraceFrames: 0, pinkTremorJumpTimer: 0,
         pinkFeatherRainFrames: 0, pinkFeatherSpawnTimer: 0,
         parrotTornadoMode: kind === 'parrot_tornado' ? 'parrot' : undefined, parrotTornadoTimer: 0, parrotJumpTimer: 45,
+        grayMode: kind === 'gray_parrot' ? 'normal' : undefined,
+        grayRotationFrames: 0, grayMapRotation: 0, grayTornadoFrames: 0,
       };
       state.bossShieldCharges = 3;
       state.bossShieldFrames = 0;
@@ -3110,6 +3115,7 @@ function bossGroundY(state: GameState): number {
 
 function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
   if (b.kind === 'parrot_tornado') return;
+  if (b.kind === 'gray_parrot' && (b.grayMode === 'tornado_exit' || b.grayMode === 'tornado_hit')) return;
   if (b.kind === 'orange_runner' && b.orangeForm === 'red') return;
   if (b.kind === 'pink_bird' && b.pinkMode !== 'stunned' && !(b.pinkMode === 'central_tremor' && b.pinkFinalDiveDone)) return;
   if (b.hitInvincible > 0 && b.kind !== 'parrot_tornado') return;
@@ -3119,6 +3125,18 @@ function bossHit(state: GameState, b: NonNullable<GameState['boss']>) {
   addParticles(state, b.x, b.y, '#4ade80', 20);
   addFloatingText(state, 'ACERTOU!', b.x, b.y - 40);
   playAlienKillSfx();
+  if (b.kind === 'gray_parrot' && b.hp === 6) {
+    b.stage = 2; b.grayMode = 'map_rotating'; b.grayRotationFrames = GRAY_PARROT_ROTATION_FRAMES;
+    b.grayMapRotation = 0; b.grayTornadoFrames = 0;
+    addFloatingText(state, 'O MAPA GIRA!', b.x, b.y - 45);
+    return;
+  }
+  if (b.kind === 'gray_parrot' && b.hp === 3) {
+    b.stage = 3; b.grayMode = 'tornado_hit'; b.grayTornadoFrames = 45;
+    b.grayRotationFrames = 0;
+    addFloatingText(state, 'TORNADO!', b.x, b.y - 45);
+    return;
+  }
   if (b.hp <= 0) {
     b.phase = 'defeated';
     b.defeatTimer = 150;
@@ -3325,6 +3343,7 @@ function updateCatKingBoss(state: GameState, b: NonNullable<GameState['boss']>) 
 
 function bossBodyHit(state: GameState, b: NonNullable<GameState['boss']>, width: number, height: number, stompVulnerable = true, stompPadding = 0) {
   const p = state.player;
+  if (b.kind === 'gray_parrot' && (b.grayMode === 'tornado_exit' || b.grayMode === 'tornado_hit')) return;
   const left = b.x - width / 2, right = b.x + width / 2, top = b.y - height, bottom = b.y;
   // Papagaio Tornado tem colisão própria: não depende da invencibilidade do
   // jogador nem do retângulo genérico, que podia descartar o contato antes do stomp.
@@ -3950,12 +3969,44 @@ function updatePinkBird(state: GameState, b: NonNullable<GameState['boss']>) {
   bossBodyHit(state, b, 118 * pinkScale, 72 * pinkScale, canStomp, b.stage >= 3 ? 18 : 0);
 }
 
+function updateGrayParrotBoss(state: GameState, b: NonNullable<GameState['boss']>) {
+  const p = state.player;
+  const ground = bossGroundY(state);
+  if ((b.introTimer ?? 0) > 0) { b.introTimer--; return; }
+  if (b.hitInvincible > 0) b.hitInvincible--;
+  b.phaseTimer++;
+  if (b.grayMode === 'map_rotating') {
+    const remaining = Math.max(0, (b.grayRotationFrames ?? 0) - 1);
+    b.grayRotationFrames = remaining;
+    const progress = 1 - remaining / GRAY_PARROT_ROTATION_FRAMES;
+    b.grayMapRotation = remaining === 0 ? Math.PI : progress * (9 * Math.PI);
+    if (remaining === 0) { b.grayMode = 'tornado_exit'; b.grayTornadoFrames = 45; b.x = b.arenaRightPx + 100; }
+    return;
+  }
+  if (b.grayMode === 'tornado_exit' || b.grayMode === 'tornado_hit') {
+    b.grayTornadoFrames = Math.max(0, (b.grayTornadoFrames ?? 0) - 1);
+    if (b.grayMode === 'tornado_exit') b.x += 7;
+    if (b.grayTornadoFrames === 0) {
+      b.grayMode = 'normal'; b.phase = 'recover'; b.phaseTimer = 0;
+      b.x = state.cameraX + CANVAS_WIDTH / 2; b.y = ground - 150;
+    }
+    return;
+  }
+  const left = b.arenaLeftPx + 70, right = b.arenaRightPx - 70;
+  b.x += b.vx;
+  if (b.x < left || b.x > right) { b.vx *= -1; b.x = Math.max(left, Math.min(right, b.x)); }
+  b.y = ground - 150 + Math.sin(b.phaseTimer / 24) * 12;
+  bossBodyHit(state, b, 96, 112, true);
+  if (p.invincibleFrames <= 0 && !p.isDead && p.x < b.x + 48 && p.x + p.width > b.x - 48 && p.y < b.y && p.y + p.height > b.y - 112 && p.vy <= 0) hurtPlayer(state, b.x);
+}
+
 function updateBoss(state: GameState) {
   const b = state.boss;
   if (!b || !b.active) return;
   if (b.kind === 'cat_king') { updateCatKingBoss(state, b); return; }
   if (b.kind === 'orange_runner') { updateOrangeRunner(state, b); return; }
   if (b.kind === 'pink_bird') { updatePinkBird(state, b); return; }
+  if (b.kind === 'gray_parrot') { updateGrayParrotBoss(state, b); return; }
   const p = state.player;
   const groundY = bossGroundY(state);
   const left = b.arenaLeftPx + 60;

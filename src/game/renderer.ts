@@ -104,6 +104,7 @@ import orangeBossUrl from '../assets/world/boss-orange-vehicle-pdf-restored.png'
 import redBossUrl from '../assets/world/boss-red-vehicle-pdf-restored.png';
 import tireUrl from '../assets/world/boss-tire-bounce.png';
 import pinkSideUrl from '../assets/world/boss-pink-side-pdf.png';
+import grayParrotUrl from '../assets/world/papagaio-cinza.png';
 import featherUrl from '../assets/world/boss-pink-feather-pdf.png';
 import pinkChickUrl from '../assets/world/boss-pink-chick-pdf.png';
 import eggUrl from '../assets/world/boss-pink-egg-pdf.png';
@@ -125,6 +126,8 @@ const transparentSpriteCache = new Map<string, HTMLCanvasElement>();
 const orangeBossImg = new Image(); orangeBossImg.src = orangeBossUrl;
 const redBossImg = new Image(); redBossImg.src = redBossUrl;
 const orangeTireImg = new Image(); orangeTireImg.src = tireUrl;
+const grayParrotImg = new Image();
+grayParrotImg.src = grayParrotUrl;
 const pinkSideImg = new Image(); pinkSideImg.src = pinkSideUrl;
 const featherImg = new Image(); featherImg.src = featherUrl;
 const pinkChickImg = new Image(); pinkChickImg.src = pinkChickUrl;
@@ -407,12 +410,14 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   const endCol = Math.min(state.levelWidth, Math.ceil((camX + CANVAS_WIDTH) / TILE_SIZE) + 1);
 
   const pinkFloorAngle = getPinkFloorTiltAngle(state);
+  const grayMapAngle = state.boss?.kind === 'gray_parrot' ? (state.boss.grayMapRotation ?? 0) : 0;
+  const mapAngle = grayMapAngle || pinkFloorAngle;
   ctx.save();
-  if (pinkFloorAngle !== 0) {
+  if (mapAngle !== 0) {
     const pivotX = camX + CANVAS_WIDTH / 2;
     const pivotY = camY + CANVAS_HEIGHT - 72;
     ctx.translate(pivotX, pivotY);
-    ctx.rotate(pinkFloorAngle);
+    ctx.rotate(mapAngle);
     ctx.translate(-pivotX, -pivotY);
   }
   for (let r = 0; r < state.levelHeight; r++) {
@@ -661,6 +666,20 @@ export function renderGame(ctx: CanvasRenderingContext2D, state: GameState) {
   if (state.boss && state.boss.active) {
     const b = state.boss;
     if (b.kind === 'cat_king') drawCatKingBoss(ctx, state, b);
+    else if (b.kind === 'gray_parrot') {
+      ctx.save();
+      const tornado = b.grayMode === 'tornado_exit' || b.grayMode === 'tornado_hit';
+      ctx.translate(b.x, b.y - 56);
+      if (tornado) ctx.rotate((b.phaseTimer ?? 0) * 0.35);
+      if (grayParrotImg.complete && grayParrotImg.naturalWidth) ctx.drawImage(grayParrotImg, -58, -66, 116, 120);
+      else { ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.arc(0, 0, tornado ? 42 : 34, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+      const bx = state.cameraX + CANVAS_WIDTH / 2 - 160, by = state.cameraY + 30, bwid = 320;
+      ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(bx - 4, by - 4, bwid + 8, 22);
+      ctx.fillStyle = '#4b5563'; ctx.fillRect(bx, by, bwid, 14);
+      ctx.fillStyle = '#d1d5db'; ctx.fillRect(bx, by, bwid * Math.max(0, b.hp) / 9, 14);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center'; ctx.fillText('PAPAGAIO CINZA', bx + bwid / 2, by - 8);
+    }
     else if (b.kind === 'orange_runner' || b.kind === 'pink_bird') {
       const isOrange = b.kind === 'orange_runner';
       const orangeRedForm = isOrange && b.orangeForm === 'red';
